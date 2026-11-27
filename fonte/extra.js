@@ -376,11 +376,11 @@ function rMestreCfg(){
     $('#cfEsqueceM').onclick=()=>esqueceMestre();
     return;
   }
-  B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos e o apagar ficha, e deixa controlar todo mundo na arena.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">${window.__porta?'<button class="bt" id="cfSaiM">Sair do modo mestre</button>':''}${t?'<button class="bt" id="cfEsqueceM">Esquecer este aparelho</button>':''}</div><div id="cfAparelhos"></div>`;
+  B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos, o editar e o apagar ficha (que vai pra lixeira e dá pra restaurar), e deixa controlar todo mundo na arena.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${window.__porta?'<button class="bt" id="cfSaiM">Sair do modo mestre</button>':''}${t?'<button class="bt" id="cfEsqueceM">Esquecer este aparelho</button>':''}</div><div id="cfLixo"></div><div id="cfAparelhos"></div>`;
   const s=$('#cfSaiM');if(s)s.onclick=()=>{window.__porta=false;marcaMestre();toast('Modo mestre desligado');rMestreCfg()};
   const q=$('#cfEsqueceM');if(q)q.onclick=()=>esqueceMestre();
-  listaAparelhos();
+  listaLixeira();listaAparelhos();
 }
 
 /* ---------- arena: o que cada classe mostra e pode fazer ---------- */

@@ -90,35 +90,77 @@ function editaArq(x){
 }
 
 /* ---------- PEDIDOS E GANHOS ---------- */
-function ganho(f,tipo,valor,motivo){(f.ganhos=f.ganhos||[]).push({em:Date.now(),tipo,valor:String(valor),motivo:motivo||''});if(f.ganhos.length>300)f.ganhos.splice(0,f.ganhos.length-300)}
+function ganho(f,tipo,valor,motivo,u){(f.ganhos=f.ganhos||[]).push({em:Date.now(),tipo,valor:String(valor),motivo:motivo||'',...(u?{u}:{})});if(f.ganhos.length>300)f.ganhos.splice(0,f.ganhos.length-300)}
 function rPedidosTodos(B){
   const M=ehMestre(),L=fichas.flatMap(f=>(f.pedidos||[]).map(p=>({f,p}))).sort((a,b)=>(a.p.st==='pendente'?0:1)-(b.p.st==='pendente'?0:1)||b.p.em-a.p.em);
   B.innerHTML=`<p class="trv">${M?'Pedidos dos jogadores. Aprovar ou negar fica registrado na ficha.':'Os pedidos que você fez ao mestre, de todas as suas fichas.'} Por enquanto eles ficam neste aparelho; com a nuvem, chegam no aparelho do mestre.</p>
   <div class="pdLista">${L.map(({f,p})=>pedidoHTML(f,p,M)).join('')||'<p class="trv">Nenhum pedido.</p>'}</div>`;
   bindPedidos(B,()=>rCronica());
 }
-const PD_T={perk:'Perk',jutsu:'Jutsu',item:'Item',nivel:'Nível',treino:'Treino',outro:'Outro'};
+const PD_T={perk:'Perk',jutsu:'Jutsu',item:'Item',nivel:'Nível',treino:'Treino',redis:'Redistribuir pontos',outro:'Outro'};
 function pedidoHTML(f,p,M){return `<article class="pd st-${p.st}"><header><b>${esc(f.nome)}</b><span class="tag">${PD_T[p.tipo]||'Outro'}</span><span class="pdSt">${p.st}</span><time>${new Date(p.em).toLocaleDateString('pt-BR')}</time></header><p>${esc(p.txt)}</p>${p.resp?`<p class="pdResp"><b>Mestre:</b> ${esc(p.resp)}</p>`:''}
   ${M&&p.st==='pendente'?`<div class="pdBt"><input placeholder="Resposta (opcional)" data-pr="${esc(f.id)}|${esc(p.id)}"><button class="bt pri mini" data-pa="${esc(f.id)}|${esc(p.id)}">Aprovar</button><button class="bt red mini" data-pn="${esc(f.id)}|${esc(p.id)}">Negar</button></div>`:''}</article>`}
 function bindPedidos(R,depois){
   const acha=k=>{const [fi,pi]=k.split('|'),f=fichas.find(x=>x.id===fi);return [f,f?.pedidos?.find(x=>x.id===pi)]};
-  const decide=(k,st)=>{const [f,p]=acha(k);if(!p)return;p.st=st;p.resp=($(`[data-pr="${CSS.escape(k)}"]`,R)?.value||'').trim();ganho(f,'pedido',`${PD_T[p.tipo]} ${st}`,p.txt.slice(0,80));salvar();sfx(st==='aprovado'?'ok':'hover');depois()};
+  const decide=(k,st)=>{const [f,p]=acha(k);if(!p)return;p.st=st;p.resp=($(`[data-pr="${CSS.escape(k)}"]`,R)?.value||'').trim();if(st==='aprovado'&&p.tipo==='redis'){f.libera=true;toast('Redistribuição liberada pra '+f.nome)}ganho(f,'pedido',`${PD_T[p.tipo]} ${st}`,p.txt.slice(0,80));salvar();sfx(st==='aprovado'?'ok':'hover');depois()};
   $$('[data-pa]',R).forEach(b=>b.onclick=()=>decide(b.dataset.pa,'aprovado'));$$('[data-pn]',R).forEach(b=>b.onclick=()=>decide(b.dataset.pn,'negado'));
 }
 /* seção dentro do Diário */
 const diarioOrig=EXTRA_ABA.diario.html,diarioBindOrig=EXTRA_ABA.diario.bind;
 EXTRA_ABA.diario.html=(f,k)=>diarioOrig(f,k)+`<div class="bloco"><h2>Pedidos ao mestre</h2><div class="pdNovo"><select id="pdT">${Object.entries(PD_T).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="pdX" placeholder="Ex.: quero aprender o Gōkakyū com o meu pai"><button class="bt pri" id="pdAdd">Pedir</button></div><div class="pdLista">${(f.pedidos||[]).slice().reverse().map(p=>pedidoHTML(f,p,ehMestre())).join('')||'<p class="trv">Nenhum pedido feito.</p>'}</div></div>
-<div class="bloco"><h2>Registro de ganhos</h2>${(f.ganhos||[]).length?`<div class="gnLista">${f.ganhos.slice(-40).reverse().map(g=>`<div><time>${new Date(g.em).toLocaleDateString('pt-BR')}</time><b>${esc(g.tipo)}</b><span>${esc(g.valor)}</span><small>${esc(g.motivo)}</small></div>`).join('')}</div>`:'<p class="trv">Cada nível, ryō, item e Rompimento que o mestre der aparece aqui.</p>'}</div>`;
-EXTRA_ABA.diario.bind=(f,re)=>{diarioBindOrig(f,re);$('#pdAdd').onclick=()=>{const t=$('#pdX').value.trim();if(!t)return toast('Escreva o pedido');(f.pedidos=f.pedidos||[]).push({id:'pd'+Date.now().toString(36),em:Date.now(),tipo:$('#pdT').value,txt:t,st:'pendente'});sfx('ok');toast('Pedido enviado ao mestre');re()};bindPedidos($('#fichaCorpo'),re)};
+${ehMestre()?`<div class="bloco gnMestre"><h2>Dar ou tirar</h2><p class="trv">Só o mestre vê. Aplica na hora na ficha e fica no registro, com opção de desfazer.</p>
+<div class="gnForm"><select id="gnT" aria-label="O que dar"><option value="nivel">Nível</option><option value="ryo">Ryō</option><option value="romp">Rompimento</option><option value="pkExtra">Ponto de perk do mestre</option><option value="item">Item</option></select><input id="gnV" type="number" step="1" placeholder="+1, −1, +500…" aria-label="Quantidade"><input id="gnN" placeholder="Nome do item" aria-label="Nome do item" hidden><input id="gnM" placeholder="Motivo (opcional)" aria-label="Motivo"><button class="bt pri" id="gnDar">Aplicar</button></div></div>
+<div class="bloco"><h2>Anotações do mestre</h2><p class="trv">Escondidas na tela dos players. (Elas viajam com a ficha, então não é um cofre: não escreva aqui o que ninguém pode descobrir mexendo no navegador.)</p><textarea id="gnNota" rows="4" placeholder="Segredos, ganchos, o que o ninja não sabe…">${esc(f.notaM||'')}</textarea></div>`:''}
+<div class="bloco"><h2>Registro de ganhos</h2>${(f.ganhos||[]).length?`<div class="gnLista">${f.ganhos.map((g,i)=>[g,i]).slice(-40).reverse().map(([g,i])=>`<div class="${g.desf?'desf':''}"><time>${new Date(g.em).toLocaleDateString('pt-BR')}</time><b>${esc(g.tipo)}</b><span>${esc(g.valor)}</span><small>${esc(g.motivo)}</small>${ehMestre()&&g.u&&!g.desf?`<button class="bt mini" data-gnu="${i}" title="Desfazer isso">↶ desfazer</button>`:g.desf?'<small>desfeito</small>':''}</div>`).join('')}</div>`:'<p class="trv">Cada nível, ryō, item e Rompimento que o mestre der aparece aqui.</p>'}</div>`;
+EXTRA_ABA.diario.bind=(f,re)=>{diarioBindOrig(f,re);$('#pdAdd').onclick=()=>{const t=$('#pdX').value.trim();if(!t)return toast('Escreva o pedido');(f.pedidos=f.pedidos||[]).push({id:'pd'+Date.now().toString(36),em:Date.now(),tipo:$('#pdT').value,txt:t,st:'pendente'});sfx('ok');toast('Pedido enviado ao mestre');re()};bindPedidos($('#fichaCorpo'),re);
+  if(!ehMestre())return;
+  const gt=$('#gnT');if(gt)gt.onchange=()=>{$('#gnN').hidden=gt.value!=='item'};
+  const dar=$('#gnDar');if(dar)dar.onclick=()=>{
+    const t=$('#gnT').value,v=Math.trunc(+$('#gnV').value),mt=$('#gnM').value.trim(),nm=$('#gnN').value.trim();
+    if(!v)return toast('Coloque uma quantidade (negativa pra tirar)');
+    if(t==='nivel')f.nivel=Math.max(1,Math.min(100,f.nivel+v));
+    else if(t==='ryo')f.ryo=Math.max(0,(f.ryo||0)+v);
+    else if(t==='romp')f.romp=Math.max(0,(f.romp||0)+v);
+    else if(t==='pkExtra')f.pkExtra=Math.max(0,Math.min(99,(+f.pkExtra||0)+v));
+    else{
+      if(!nm)return toast('Escreva o nome do item');
+      f.itens=f.itens||[];const ja=f.itens.find(x=>x.n===nm);
+      if(v>0){if(ja)ja.q+=v;else f.itens.push({n:nm,q:v,t:(FERRAMENTAS.find(x=>x[0]===nm)||[0,'item'])[1]})}
+      else{if(!ja)return toast('A ficha não tem esse item');ja.q+=v;if(ja.q<=0)f.itens=f.itens.filter(x=>x!==ja)}
+    }
+    window.__motivoGn=mt;salvar();sfx('ok');toast('Aplicado');re()};
+  $$('[data-gnu]',$('#fichaCorpo')).forEach(b=>b.onclick=()=>{window.__gnPula=true;const ok=desfazGanho(f,+b.dataset.gnu);if(ok){salvar();sfx('ok');toast('Desfeito')}re();window.__gnPula=false});
+  const nt=$('#gnNota');if(nt)nt.onchange=()=>{f.notaM=nt.value;salvar();toast('Anotação salva')};
+};
+function desfazGanho(f,i){
+  const g=(f.ganhos||[])[i];if(!g||!g.u||g.desf)return false;const u=g.u;
+  if(u.c==='nivel')f.nivel=Math.max(1,Math.min(100,f.nivel-u.d));
+  else if(u.c==='ryo')f.ryo=Math.max(0,(f.ryo||0)-u.d);
+  else if(u.c==='romp')f.romp=Math.max(0,(f.romp||0)-u.d);
+  else if(u.c==='pkExtra')f.pkExtra=Math.max(0,(+f.pkExtra||0)-u.d);
+  else if(u.c==='item'){const x=(f.itens||[]).find(q=>q.n===u.n);if(x){x.q-=u.d;if(x.q<=0)f.itens=f.itens.filter(q=>q!==x)}}
+  else if(u.c==='patente')f.patente=u.de;
+  else if(u.c==='cla')f.cla=u.de;
+  else if(u.c==='afin')f.afin=u.de;
+  else return false;
+  g.desf=true;ganho(f,'desfeito',`${g.tipo} ${g.valor}`,'');return true}
+
 /* o mestre mexeu: vira ganho */
-{const antes=new WeakMap();
- window.marcaGanhos=f=>{const a=antes.get(f),n0=(f.ganhos||[]).length;if(a&&ehMestre()){
-   if(f.nivel>a.nivel)ganho(f,'nível',`${a.nivel} → ${f.nivel}`,'recompensa do mestre');
-   if((f.ryo||0)!==(a.ryo||0))ganho(f,'ryō',`${(f.ryo||0)-(a.ryo||0)>0?'+':''}${fmt((f.ryo||0)-(a.ryo||0))}`,'');
-   if((f.romp||0)>(a.romp||0))ganho(f,'Rompimento',`${a.romp||0} → ${f.romp}`,'');
-   const ai=Object.fromEntries((a.itens||[]).map(x=>[x.n,x.q]));for(const x of f.itens||[]){const d=x.q-(ai[x.n]||0);if(d>0)ganho(f,'item',`+${d} ${x.n}`,'')}
-   if(f.patente!==a.patente)ganho(f,'patente',`${a.patente} → ${f.patente}`,'');
- }if((f.ganhos||[]).length!==n0)salvar();antes.set(f,{nivel:f.nivel,ryo:f.ryo,romp:f.romp,patente:f.patente,itens:(f.itens||[]).map(x=>({n:x.n,q:x.q}))})};}
+{const antes=new WeakMap(),nome=(L,id)=>(L.find(x=>x.id===id)||{n:id}).n;
+ window.marcaGanhos=f=>{const a=antes.get(f),n0=(f.ganhos||[]).length;if(a&&ehMestre()&&!window.__gnPula){
+   const mt=window.__motivoGn||'';window.__motivoGn='';const sg=n=>(n>0?'+':'−')+fmt(Math.abs(n));
+   if(f.nivel!==a.nivel)ganho(f,'nível',`${a.nivel} → ${f.nivel}`,mt||'recompensa do mestre',{c:'nivel',d:f.nivel-a.nivel});
+   if((f.ryo||0)!==(a.ryo||0))ganho(f,'ryō',sg((f.ryo||0)-(a.ryo||0)),mt,{c:'ryo',d:(f.ryo||0)-(a.ryo||0)});
+   if((f.romp||0)!==(a.romp||0))ganho(f,'Rompimento',`${a.romp||0} → ${f.romp||0}`,mt,{c:'romp',d:(f.romp||0)-(a.romp||0)});
+   if((+f.pkExtra||0)!==(+a.pkExtra||0))ganho(f,'ponto de perk',sg((+f.pkExtra||0)-(+a.pkExtra||0)),mt||'ponto do mestre',{c:'pkExtra',d:(+f.pkExtra||0)-(+a.pkExtra||0)});
+   const ai=Object.fromEntries((a.itens||[]).map(x=>[x.n,x.q]));for(const x of f.itens||[]){const d=x.q-(ai[x.n]||0);if(d>0)ganho(f,'item',`+${d} ${x.n}`,mt,{c:'item',n:x.n,d})}
+   if(f.patente!==a.patente)ganho(f,'patente',`${a.patente} → ${f.patente}`,mt,{c:'patente',de:a.patente});
+   if(window.__gnEd){ /* só quando veio do editor do mestre: o player mexendo na própria criação não entra aqui */
+     if(f.cla!==a.cla)ganho(f,'clã',`${nome(CLAS,a.cla)} → ${nome(CLAS,f.cla)}`,mt,{c:'cla',de:a.cla});
+     if(f.cls!==a.cls)ganho(f,'classe',`${nome(CLS,a.cls)} → ${nome(CLS,f.cls)}`,mt);
+     if((f.afin||'')!==(a.afin||''))ganho(f,'elementos',f.afin||'nenhum',mt,{c:'afin',de:a.afin||''});
+   }
+ }if((f.ganhos||[]).length!==n0)salvar();antes.set(f,{nivel:f.nivel,ryo:f.ryo,romp:f.romp,pkExtra:f.pkExtra,patente:f.patente,cla:f.cla,cls:f.cls,afin:f.afin,itens:(f.itens||[]).map(x=>({n:x.n,q:x.q}))})};}
 
 /* crônica ganha abas: linha do tempo, arquivos e pedidos */
 const rCronicaOrig=rCronica;

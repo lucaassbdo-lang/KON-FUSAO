@@ -774,3 +774,13 @@ html:not(.mestre) #fEditaM{display:none}
 .bt.trav{opacity:.4}
 .bolso.ext{border-color:#c9a24a}.bolso.ext b{color:#c9a24a}
 .bolso.ext input{width:68px;min-height:36px;margin-right:8px;padding:4px 8px;background:var(--ink2);border:1px solid #c9a24a;color:#fff;font:400 22px var(--disp)}
+
+/* dar ou tirar, anotações do mestre, desfazer */
+.gnForm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+.gnForm select,.gnForm input{min-height:44px;background:var(--ink2);border:1px solid var(--line);color:inherit;padding:0 10px;border-radius:6px;font:inherit}
+.gnForm #gnDar{grid-column:1/-1;min-height:44px}
+.gnForm #gnM,.gnForm #gnN{grid-column:1/-1}
+#gnNota{width:100%;background:var(--ink2);border:1px solid var(--line);color:inherit;padding:10px;border-radius:6px;font:inherit;resize:vertical}
+.gnLista>div.desf{opacity:.5;text-decoration:line-through}
+.gnLista>div .bt.mini{margin-left:auto}
+@media(max-width:560px){.gnForm{grid-template-columns:1fr}}

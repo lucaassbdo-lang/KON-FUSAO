@@ -5,6 +5,8 @@
 // GET  /api/dados?k=fichas   -> {v, apagadas, rev}
 // GET  /api/dados?k=<outra>  -> {v, em, rev}
 // POST /api/dados  {k:"fichas", fichas:[...], apagar:[ids], desapagar:[ids], mestre:chave}  (apagar só com chave de mestre)  -> mescla ficha por ficha (ninguém apaga a ficha do outro)
+// GET  /api/dados?k=lixeira  -> {v:[{f, em}]}   (fichas que o mestre apagou, guardadas por 120 dias)
+// POST /api/dados  {k:"fichas", restaurar:[ids], mestre:chave}  -> traz a ficha da lixeira de volta (só mestre)
 // POST /api/dados  {k:"fichas", v:[...]}                      -> formato antigo: também só mescla
 // POST /api/dados  {k:<outra>, v}                             -> substitui
 // k = "mesa" guarda a Mesa Tática livre (fica fora do "tudo")
@@ -19,6 +21,12 @@ const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-c
 
 const lerRev = async (store, k) => Number(await store.get("rev:" + k)) || 0;
 const marcaRev = async (store, k) => { const r = Date.now(); await store.set("rev:" + k, String(r)); return r; };
+const LIXO_DIAS = 120, LIXO_MAX = 60;
+const lerLixo = async (store) => {
+  const d = (await store.get("dados:lixeira", { type: "json" })) || {};
+  const lim = Date.now() - LIXO_DIAS * 864e5;
+  return (Array.isArray(d.v) ? d.v : []).filter((x) => x && x.f && x.f.id && (x.em || 0) > lim);
+};
 const lerFichas = async (store) => {
   const d = (await store.get("dados:fichas", { type: "json" })) || {};
   return { v: (Array.isArray(d.v) ? d.v : []).filter((f) => f && f.id && f.id !== TESTE_ID), apagadas: d.apagadas || {} };
@@ -42,6 +50,7 @@ export default async (req) => {
       }));
       return json(out);
     }
+    if (k === "lixeira") return json({ v: await lerLixo(store) });
     if (!ok(k)) return json({ erro: "chave inválida" }, 400);
     if (k === "fichas") { const f = await lerFichas(store); return json({ ...f, rev: await lerRev(store, k) }); }
     const d = (await store.get("dados:" + k, { type: "json" })) || { v: null, em: 0 };
@@ -59,16 +68,27 @@ export default async (req) => {
     const vem = Array.isArray(b.fichas) ? b.fichas : Array.isArray(b.v) ? b.v : [];
     let apagar = Array.isArray(b.apagar) ? b.apagar : [];
     let desapagar = Array.isArray(b.desapagar) ? b.desapagar : [];
+    let restaurar = Array.isArray(b.restaurar) ? b.restaurar : [];
     let negado = false;
-    /* só aparelho do mestre apaga ficha */
-    if ((apagar.length || desapagar.length) && !(await aparelhoDoMestre(store, b.mestre))) { apagar = []; desapagar = []; negado = true; }
+    /* só aparelho do mestre apaga ou restaura ficha */
+    if ((apagar.length || desapagar.length || restaurar.length) && !(await aparelhoDoMestre(store, b.mestre))) { apagar = []; desapagar = []; restaurar = []; negado = true; }
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
+    let lixo = null;
     for (const id of apagar) {
       if (typeof id !== "string" || !id) continue;
+      const velha = mapa.get(id);
+      if (velha) { lixo = lixo || (await lerLixo(store)); lixo = lixo.filter((x) => x.f.id !== id); lixo.unshift({ f: velha, em: agora }); }
       apagadas[id] = agora;
       mapa.delete(id);
+    }
+    for (const id of restaurar) { /* lixeira -> volta inteira, com carimbo novo pra vencer a marca de apagado */
+      lixo = lixo || (await lerLixo(store));
+      const x = lixo.find((q) => q.f.id === id); if (!x) continue;
+      delete apagadas[id];
+      mapa.set(id, { ...x.f, em: agora });
+      lixo = lixo.filter((q) => q.f.id !== id);
     }
     for (const id of desapagar) delete apagadas[id]; /* Desfazer do mestre */
     for (const f of vem) {
@@ -79,6 +99,7 @@ export default async (req) => {
     }
     /* guarda só as marcas de apagado dos últimos 180 dias */
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
+    if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
     return json({ ok: true, negado, rev: await marcaRev(store, "fichas") });
   }

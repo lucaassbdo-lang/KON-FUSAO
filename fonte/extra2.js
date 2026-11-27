@@ -35,7 +35,7 @@ EXTRA_ABA.perks={html(f,k){
   <div class="pkArena" style="--pc:${pkBusca?'#8a7a60':cor}">
     ${pkInvoca&&!pkBusca?`<div class="pkInvoca" aria-hidden="true"><img src="assets/selo.png" alt=""><i class="fu f1"></i><i class="fu f2"></i><i class="fu f3"></i><i class="fu f4"></i><i class="fu f5"></i><b>${kj}</b></div>`:''}
     <div class="pkRolos${pkInvoca&&!pkBusca?' surge':''}">${lista.map((x,i)=>{const l=pl(f,x[1]),[co]=PK_COR[x[0]];return `<article class="pkRolo${l?' tem':''}" style="--pc:${co};--i:${i}"><i class="vara a"></i><div class="pkPapel"><header><b>${esc(x[1])}</b><span class="pips">${[1,2,3].map(n=>`<i class="${n<=l?'on':''}"></i>`).join('')}</span></header>
-      <p>${esc(l?x[1+l]:x[2])}</p>${l<3?`<p class="prox"><small>${l?'Próximo':'Nível 1'}:</small> ${esc(x[2+l]||'')}</p>`:''}
+      ${l?`<p>${esc(x[1+l])}</p>`:''}${l<3?`<p class="prox"><small>${l?'Próximo':'Nível 1'}:</small> ${esc(x[2+l]||'')}</p>`:''}
       <footer><button class="bt mini" data-pk="${esc(x[1])}" data-v="-1" ${l?'':'disabled'} aria-label="Menos ${esc(x[1])}">−</button>${(()=>{const mot=l<3?pkMotivo(f,k,x[0]):'';return `<button class="bt mini${mot&&mot!=='ok'?' trav':''}" data-pk="${esc(x[1])}" data-v="1" ${l<3?'':'disabled'} ${mot&&mot!=='ok'?`data-mot="${esc(mot)}"`:''} aria-label="Mais ${esc(x[1])}">+</button>`})()}</footer></div><i class="vara b"></i></article>`}).join('')||'<p class="trv">Nenhuma perk encontrada.</p>'}</div>
   </div>`},
  bind(f,re){

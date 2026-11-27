@@ -80,7 +80,7 @@ const PK=[
 ['nin','Selo de Domínio','Efeitos negativos dos seus jutsus duram +1 turno.','O alvo leva −1 pra resistir.','−3.'],
 ['nin','Clones Sólidos','Seus clones aguentam 1 golpe a mais.','Um clone ajuda nos selos: +1 no dado do jutsu.','Treinar com clones dá +50% de aprendizagem.'],
 ['nin','Jutsu Supremo','1x por sessão, um jutsu causa o dobro.','O triplo.','O triplo em toda a área visível; depois −2 por 3 turnos.'],
-['nin','Natureza Moldada','Muda a forma de um jutsu já no Intermediário.','Dobra o alcance dos jutsus.','1x por luta, dois jutsus na mesma ação.'],
+['nin','Natureza Moldada','Já no Intermediário (e não só no Avançado) você escolhe a forma do jutsu na hora de usar, sem chakra extra. Formas: Projétil (1 alvo), Cone (até 3 à frente, extras com 50%), Linha (todos em fila, o primeiro leva 100% e os outros 50%), Esfera (área pequena ao redor do alvo, extras com 50%) ou Barreira (vira parede ou escudo com durabilidade igual ao dano que causaria). Elemento e dano base não mudam.','O alcance de todos os jutsus dobra, até onde você enxerga. A forma trocada mantém o alcance dobrado, e a Barreira pode ser erguida à distância.','1x por luta, dois jutsus na mesma ação: paga o chakra dos dois, rola cada um separado, e o segundo precisa ter forma ou elemento diferente do primeiro. Eco de Jutsu e Jutsu Supremo não entram no par.'],
 ['cha','Reserva Profunda','+10% de chakra máximo.','+20%.','+30%.'],
 ['cha','Controle Refinado','Jutsus custam 10% menos.','20%.','30%. Nunca abaixo de 50% do original.'],
 ['cha','Andar em Superfícies','Anda em árvores e paredes.','Anda na água.','Luta em qualquer superfície sem penalidade e +1 na esquiva nela.'],

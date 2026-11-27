@@ -163,6 +163,25 @@ async function listaAparelhos(){
   }catch(e){box.innerHTML='<p class="trv">Sem conexão com o servidor.</p>'}
 }
 
+/* ---------- lixeira de fichas (a nuvem guarda 120 dias) ---------- */
+async function listaLixeira(){
+  const box=$('#cfLixo'),t=chaveMestre();if(!box||!t||t==='local'||!nuvemOn)return;
+  box.innerHTML='<h3 class="mAparT">Lixeira de fichas</h3><p class="trv">Carregando…</p>';
+  try{
+    const r=await fetch('/api/dados?k=lixeira',{cache:'no-store'});const v=await r.json();
+    const vivas=new Set(fichas.map(f=>f.id));
+    const L=(v.v||[]).filter(x=>x.f&&!vivas.has(x.f.id));
+    box.innerHTML='<h3 class="mAparT">Lixeira de fichas</h3>'+(L.length?L.map(x=>`<div class="mApar"><div><b>${esc(x.f.nome||'Sem nome')}</b><small>${esc((CLAS.find(c=>c.id===x.f.cla)||{}).n||'')} · ${esc((CLS.find(c=>c.id===x.f.cls)||{}).n||'')} · nível ${x.f.nivel||1} · apagada em ${esc(mData(x.em))}</small></div><button class="bt mini" data-restaura="${esc(x.f.id)}">Restaurar</button></div>`).join(''):'<p class="trv">Nenhuma ficha apagada nos últimos 120 dias.</p>');
+    $$('[data-restaura]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;
+      try{
+        const [rr,vv]=await (async()=>{const q=await fetch('/api/dados',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:'fichas',fichas:[],restaurar:[b.dataset.restaura],mestre:t})});let j={};try{j=await q.json()}catch(e){}return [q,j]})();
+        if(!rr.ok||vv.negado){toast('Não deu pra restaurar: este aparelho não está guardado como do mestre.');b.disabled=false;return}
+        NUV.apaguei.delete(b.dataset.restaura);await nuvemPuxa(true);sfx('ok');toast('Ficha restaurada');listaLixeira();if(typeof rFichas==='function'&&atual==='fichas')rFichas();
+      }catch(e){toast('Sem conexão com o servidor.');b.disabled=false}
+    });
+  }catch(e){box.innerHTML='<h3 class="mAparT">Lixeira de fichas</h3><p class="trv">Sem conexão com o servidor.</p>'}
+}
+
 
 /* ---------- mestre edita a ficha de qualquer player ---------- */
 $('#fEditaM').onclick=()=>{
@@ -185,6 +204,7 @@ $('#fEditaM').onclick=()=>{
     <div class="campo"><label for="meAs">Maestria da assinatura</label><select id="meAs">${['Iniciante','Intermediário','Avançado'].map((r,i)=>opt(String(i),r,String(f.assin||0))).join('')}</select></div>
     <div class="campo"><label for="mePk">Pontos de perk do mestre</label><input id="mePk" type="number" min="0" max="99" value="${+f.pkExtra||0}"></div>
   </div>
+  <div class="campo" style="margin-top:10px"><label for="meMot">Motivo (vai pro registro de ganhos, opcional)</label><input id="meMot" placeholder="Ex.: venceu o chefe da missão"></div>
   <div class="campo"><label>Elementos</label><div class="elChips">${EL_BASE.map(chip).join('')}</div></div>
   <div class="campo" style="margin-top:10px"><label>Kekkei Genkai</label><div class="elChips">${EL_KG.map(chip).join('')}</div></div>
   <div class="campo" style="margin-top:10px"><label for="meElOutro">Outros elementos (separe com ·)</label><input id="meElOutro" value="${esc(outros.join(' · '))}" placeholder="Yin · Yang"></div>
@@ -204,7 +224,8 @@ $('#fEditaM').onclick=()=>{
     if(f.cls!==clsAntes){f.clsp={};if(f.trava)f.trava.clsp={};f.libera=true;avisos.push('os pontos da classe voltaram pro banco')}
     if(soma(f.livres)>livresTot(f)){f.libera=true;avisos.push('ficou ponto livre a mais: tire o excesso')}
     if(avisos.length)avisos.push('a redistribuição ficou liberada');
-    salvar();m.remove();sfx('ok');rFicha();
+    window.__motivoGn=v('meMot').trim();window.__gnEd=true;
+    salvar();m.remove();sfx('ok');rFicha();window.__gnEd=false;
     toast(avisos.length?'Ficha atualizada: '+avisos.join(', ')+'.':'Ficha atualizada');
   };
 };
