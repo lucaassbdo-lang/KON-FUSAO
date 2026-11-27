@@ -765,3 +765,12 @@ html:not(.mestre) #fApaga{display:none}
 .mApar>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .mApar small{color:var(--mut);overflow-wrap:anywhere}
 .mApar em{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ora);margin-left:6px}
+html:not(.mestre) #fEditaM{display:none}
+.elChips{display:flex;flex-wrap:wrap;gap:6px}
+.elChip{min-height:40px;padding:8px 14px;background:var(--ink3);border:1px solid var(--line);color:var(--mut);font:700 14px var(--body);letter-spacing:.04em;cursor:pointer}
+.elChip.on{background:color-mix(in srgb,var(--ora) 22%,var(--ink3));border-color:var(--ora);color:#fff}
+.pkCat.fora{opacity:.5}
+.pkCat.fora::after{content:"🔒";position:absolute;top:4px;right:6px;font-size:11px}
+.bt.trav{opacity:.4}
+.bolso.ext{border-color:#c9a24a}.bolso.ext b{color:#c9a24a}
+.bolso.ext input{width:68px;min-height:36px;margin-right:8px;padding:4px 8px;background:var(--ink2);border:1px solid #c9a24a;color:#fff;font:400 22px var(--disp)}

@@ -162,3 +162,49 @@ async function listaAparelhos(){
     $$('[data-tira]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{const [r2]=await mPost({acao:'tira',chave:t,id:b.dataset.tira});toast(r2.ok?'Aparelho tirado da lista':'Não deu pra tirar')}catch(e){toast('Sem conexão com o servidor.')}listaAparelhos()});
   }catch(e){box.innerHTML='<p class="trv">Sem conexão com o servidor.</p>'}
 }
+
+
+/* ---------- mestre edita a ficha de qualquer player ---------- */
+$('#fEditaM').onclick=()=>{
+  if(!ehMestre())return toast('Só o mestre edita a ficha por aqui.');
+  const f=fichas.find(x=>x.id===fAtual);if(!f)return;
+  const tem=new Set((f.afin||'').split(/\s*·\s*/).filter(Boolean));
+  const outros=[...tem].filter(e=>!EL_BASE.includes(e)&&!EL_KG.includes(e));
+  const chip=e=>`<button type="button" class="elChip${tem.has(e)?' on':''}" data-el="${esc(e)}" aria-pressed="${tem.has(e)}">${esc(e)}</button>`;
+  const opt=(v,t,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`;
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">EDITAR ${esc(f.nome||'NINJA')}</h2><p class="trv" style="margin:0 0 14px">Só o mestre vê isso. A mudança sobe pra nuvem e aparece no aparelho do player.</p>
+  <div class="campos">
+    <div class="campo"><label for="meNome">Nome</label><input id="meNome" value="${esc(f.nome||'')}"></div>
+    <div class="campo"><label for="meIdade">Idade</label><input id="meIdade" value="${esc(f.idade||'')}"></div>
+    <div class="campo"><label for="meVila">Vila</label><input id="meVila" value="${esc(f.vila||'')}"></div>
+    <div class="campo"><label for="meNv">Nível</label><input id="meNv" type="number" min="1" max="100" value="${f.nivel||1}"></div>
+    <div class="campo"><label for="meCla">Clã</label><select id="meCla">${CLAS.map(c=>opt(c.id,c.n+(c.u?' (único)':''),f.cla)).join('')}</select></div>
+    <div class="campo"><label for="meCls">Classe</label><select id="meCls">${CLS.map(c=>opt(c.id,c.n+' · '+c.f,f.cls)).join('')}</select></div>
+    <div class="campo"><label for="mePat">Patente</label><select id="mePat">${['Estudante','Genin','Chunin','Jounin','ANBU','Kage','Nukenin'].map(p=>opt(p,p,f.patente)).join('')}</select></div>
+    <div class="campo"><label for="meRomp">Rompimentos</label><input id="meRomp" type="number" min="0" max="20" value="${f.romp||0}"></div>
+    <div class="campo"><label for="meAs">Maestria da assinatura</label><select id="meAs">${['Iniciante','Intermediário','Avançado'].map((r,i)=>opt(String(i),r,String(f.assin||0))).join('')}</select></div>
+    <div class="campo"><label for="mePk">Pontos de perk do mestre</label><input id="mePk" type="number" min="0" max="99" value="${+f.pkExtra||0}"></div>
+  </div>
+  <div class="campo"><label>Elementos</label><div class="elChips">${EL_BASE.map(chip).join('')}</div></div>
+  <div class="campo" style="margin-top:10px"><label>Kekkei Genkai</label><div class="elChips">${EL_KG.map(chip).join('')}</div></div>
+  <div class="campo" style="margin-top:10px"><label for="meElOutro">Outros elementos (separe com ·)</label><input id="meElOutro" value="${esc(outros.join(' · '))}" placeholder="Yin · Yang"></div>
+  <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  m.classList.add('meModal');
+  $$('[data-el]',m).forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('[data-ok]',m).onclick=()=>{
+    const v=id=>$('#'+id,m).value;
+    const clsAntes=f.cls;
+    f.nome=v('meNome').trim()||f.nome;f.idade=v('meIdade').trim();f.vila=v('meVila').trim();
+    f.nivel=Math.max(1,Math.min(100,Math.floor(+v('meNv')||1)));
+    f.cla=v('meCla');f.cls=v('meCls');f.patente=v('mePat');
+    f.romp=Math.max(0,Math.floor(+v('meRomp')||0));f.assin=+v('meAs')||0;f.pkExtra=Math.max(0,Math.min(99,Math.floor(+v('mePk')||0)));
+    const els=[...$$('[data-el].on',m).map(b=>b.dataset.el),...v('meElOutro').split(/\s*[·,;]\s*/).map(x=>x.trim()).filter(Boolean)];
+    f.afin=[...new Set(els)].join(' · ');
+    const avisos=[];
+    if(f.cls!==clsAntes){f.clsp={};if(f.trava)f.trava.clsp={};f.libera=true;avisos.push('os pontos da classe voltaram pro banco')}
+    if(soma(f.livres)>livresTot(f)){f.libera=true;avisos.push('ficou ponto livre a mais: tire o excesso')}
+    if(avisos.length)avisos.push('a redistribuição ficou liberada');
+    salvar();m.remove();sfx('ok');rFicha();
+    toast(avisos.length?'Ficha atualizada: '+avisos.join(', ')+'.':'Ficha atualizada');
+  };
+};

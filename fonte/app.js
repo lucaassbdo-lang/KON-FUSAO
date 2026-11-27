@@ -148,26 +148,24 @@ function calc(f){
   const soco=f.cls==='bar'?10*(a.tai+a.nin):10*a.tai+[0,2,3,4][pl(f,'Punho de Aço')]*a.tai;
   const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin, gen=12*a.gen, cura=15*a.nin*(f.cls==='iya'?1.25:1);
   const acoes=Math.min(4,1+Math.floor(a.agi/100));
-  // proficiência: pools
-  const pools={classe:3,origem:2,romp:f.romp||0,mente:Math.floor(a.men/25)};
-  for(const k in a)pools['a_'+k]=Math.floor(a[k]/50);
-  const total=Object.values(pools).reduce((s,v)=>s+v,0);
-  // gasto (guloso)
-  const livre={...pools};let fora=0;
-  const catsCls=(cl.at||[]);
+  // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
+  // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
+  const alvo=[...(cl.at||[]),...(PK_GER.includes(cl.id)?['ger']:[])];
+  const doStatus=ATR.reduce((s,x)=>s+Math.floor((a[x.k]||0)/50),0);
+  const pools={classe:cl.id?3:0,status:doStatus,romp:f.romp||0,extra:Math.max(0,+f.pkExtra||0)};
+  const profTot=pools.classe+pools.status+pools.romp,total=profTot+pools.extra;
+  const usado={};for(const ct in PKCAT)usado[ct]=0;
   const ordem=Object.entries(f.perks||{}).flatMap(([n,l])=>{const p=PK.find(x=>x[1]===n);return p?Array(Math.min(3,l)).fill(p[0]):[]});
-  for(const cat of ordem){
-    const tenta=[];
-    if(cat!=='ger')tenta.push('a_'+cat);
-    if(cat==='ger'||catsCls.includes(cat))tenta.push('classe');
-    if(cat==='ger'||cat==='men')tenta.push('mente');
-    if(cat==='ger')tenta.push('origem');
-    tenta.push('romp');
-    const p=tenta.find(k=>livre[k]>0);if(p)livre[p]--;else fora++;
-  }
+  for(const ct of ordem)usado[ct]=(usado[ct]||0)+1;
+  let profUso=0,extUso=0,fora=0;
+  for(const ct in usado){let r=usado[ct];
+    if(alvo.includes(ct)){const n=Math.min(r,profTot-profUso);profUso+=n;r-=n}
+    if(r){const n=Math.min(r,pools.extra-extUso);extUso+=n;r-=n}
+    fora+=r}
+  const pk={alvo,profTot,profUso,extTot:pools.extra,extUso,usado};
   const gasto=ordem.length;
   const t=tierDe(f.nivel);
-  return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,prof:total,gasto,fora,pools,t};
+  return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,prof:total,gasto,fora,pools,pk,t};
 }
 const livresTot=f=>(CLA(f.cla)?.livre?5:3)*f.nivel;
 const clsTot=f=>CLSF(f.cls)?.pts||30;

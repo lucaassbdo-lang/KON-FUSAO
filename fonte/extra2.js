@@ -13,24 +13,36 @@ function poofSom(){if(!cfg.som||!AC)return;const t=AC.currentTime,d=.7,b=AC.crea
 /* ---------- PERKS: categorias no topo, pergaminhos invocados ---------- */
 const PK_COR={tai:['#d7263d','体'],agi:['#3fbf6f','速'],con:['#a8743a','耐'],cha:['#2f8fd8','気'],nin:['#ff6a13','術'],gen:['#9b5de5','幻'],men:['#1fa39a','知'],ger:['#c9a24a','全']};
 let pkCat='tai',pkInvoca=false,pkBusca='';
+/* pode comprar mais um nível dessa categoria? (mesma regra do API//CULTURA) */
+function pkMotivo(f,k,ct){const P=k.pk;
+  if(k.fora)return 'Tem nível de perk além do que dá pra pagar. Devolva um antes.';
+  if(P.alvo.includes(ct)&&P.profUso<P.profTot)return 'ok';
+  if(P.extUso<P.extTot)return 'ok';
+  if(!P.alvo.includes(ct))return `A ${(CLSF(f.cls)||{n:'classe'}).n} não compra perks de ${PKCAT[ct]}. Só com ponto do mestre.`;
+  return 'Sem proficiência sobrando.'}
 EXTRA_ABA.perks={html(f,k){
   const p=k.pools,cat=pkCat,[cor,kj]=PK_COR[cat]||['#888','?'];
   const lista=pkBusca?PK.filter(x=>(x[1]+' '+x.slice(2).join(' ')).toLowerCase().includes(pkBusca)):PK.filter(x=>x[0]===cat);
   const conta=c=>PK.filter(x=>x[0]===c).reduce((s,x)=>s+pl(f,x[1]),0);
-  return `<div class="bolsos"><div class="bolso"><b>${k.prof-k.gasto}</b>proficiência sobrando de ${k.prof}</div><div class="bolso cl"><b>${p.classe}</b>classe</div><div class="bolso cl"><b>${p.origem}</b>origem (gerais)</div><div class="bolso cl"><b>${p.mente}</b>Mente</div><div class="bolso cl"><b>${ATR.reduce((s,x)=>s+p['a_'+x.k],0)}</b>atributos em 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div></div>
-  ${k.fora?`<div class="aviso">${k.fora} nível(is) de perk sem proficiência que possa pagar. Confira a categoria com o mestre.</div>`:''}
-  <div class="pkCats" role="tablist">${Object.entries(PKCAT).map(([c,n])=>{const [co,kk]=PK_COR[c];const q=conta(c);return `<button role="tab" aria-selected="${c===cat&&!pkBusca}" class="pkCat${c===cat&&!pkBusca?' on':''}" data-pkc="${c}" style="--pc:${co}"><i>${kk}</i><b>${n}</b>${q?`<span>${q}</span>`:''}</button>`}).join('')}</div>
+  const P=k.pk,M=ehMestre(),cl=CLSF(f.cls);
+  const nomes=P.alvo.map(c=>PKCAT[c]).join(', ');
+  return `<p class="trv">Cada nível de perk custa 1 de proficiência. A proficiência${cl?' da '+esc(cl.n):''} só compra perks de <b>${esc(nomes||'nenhum atributo')}</b>. Os pontos do mestre compram qualquer uma.</p>
+  <div class="bolsos"><div class="bolso"><b>${P.profTot-P.profUso}</b>proficiência sobrando de ${P.profTot}</div><div class="bolso cl"><b>${p.classe}</b>da classe</div><div class="bolso cl"><b>${p.status}</b>dos atributos · 1 a cada 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div>
+  <div class="bolso ext">${M?`<input type="number" min="0" max="99" value="${p.extra}" id="pkExtra" aria-label="Pontos de perk do mestre">`:`<b>${P.extTot-P.extUso}<small>/${P.extTot}</small></b>`}do mestre (qualquer perk)</div></div>
+  ${k.fora?`<div class="aviso">${k.fora} nível(is) de perk além do que dá pra pagar. Devolva ou peça ponto ao mestre.</div>`:''}
+  <div class="pkCats" role="tablist">${Object.entries(PKCAT).map(([c,n])=>{const [co,kk]=PK_COR[c];const q=conta(c);return `<button role="tab" aria-selected="${c===cat&&!pkBusca}" title="${k.pk.alvo.includes(c)?'A sua classe compra essas':'Só com ponto do mestre'}" class="pkCat${c===cat&&!pkBusca?' on':''}${k.pk.alvo.includes(c)?'':' fora'}" data-pkc="${c}" style="--pc:${co}"><i>${kk}</i><b>${n}</b>${q?`<span>${q}</span>`:''}</button>`}).join('')}</div>
   <input class="busca" id="pkBusca" placeholder="Buscar em todas as perks" value="${esc(pkBusca)}" style="margin:12px 0">
   <div class="pkArena" style="--pc:${pkBusca?'#8a7a60':cor}">
     ${pkInvoca&&!pkBusca?`<div class="pkInvoca" aria-hidden="true"><img src="assets/selo.png" alt=""><i class="fu f1"></i><i class="fu f2"></i><i class="fu f3"></i><i class="fu f4"></i><i class="fu f5"></i><b>${kj}</b></div>`:''}
     <div class="pkRolos${pkInvoca&&!pkBusca?' surge':''}">${lista.map((x,i)=>{const l=pl(f,x[1]),[co]=PK_COR[x[0]];return `<article class="pkRolo${l?' tem':''}" style="--pc:${co};--i:${i}"><i class="vara a"></i><div class="pkPapel"><header><b>${esc(x[1])}</b><span class="pips">${[1,2,3].map(n=>`<i class="${n<=l?'on':''}"></i>`).join('')}</span></header>
       <p>${esc(l?x[1+l]:x[2])}</p>${l<3?`<p class="prox"><small>${l?'Próximo':'Nível 1'}:</small> ${esc(x[2+l]||'')}</p>`:''}
-      <footer><button class="bt mini" data-pk="${esc(x[1])}" data-v="-1" ${l?'':'disabled'} aria-label="Menos ${esc(x[1])}">−</button><button class="bt mini" data-pk="${esc(x[1])}" data-v="1" ${l<3?'':'disabled'} aria-label="Mais ${esc(x[1])}">+</button></footer></div><i class="vara b"></i></article>`}).join('')||'<p class="trv">Nenhuma perk encontrada.</p>'}</div>
+      <footer><button class="bt mini" data-pk="${esc(x[1])}" data-v="-1" ${l?'':'disabled'} aria-label="Menos ${esc(x[1])}">−</button>${(()=>{const mot=l<3?pkMotivo(f,k,x[0]):'';return `<button class="bt mini${mot&&mot!=='ok'?' trav':''}" data-pk="${esc(x[1])}" data-v="1" ${l<3?'':'disabled'} ${mot&&mot!=='ok'?`data-mot="${esc(mot)}"`:''} aria-label="Mais ${esc(x[1])}">+</button>`})()}</footer></div><i class="vara b"></i></article>`}).join('')||'<p class="trv">Nenhuma perk encontrada.</p>'}</div>
   </div>`},
  bind(f,re){
   $$('[data-pkc]').forEach(b=>b.onclick=()=>{if(pkCat===b.dataset.pkc&&!pkBusca)return;pkCat=b.dataset.pkc;pkBusca='';pkInvoca=true;poofSom();rFicha();setTimeout(()=>{pkInvoca=false},1400)});
   const bu=$('#pkBusca');bu.oninput=()=>{pkBusca=bu.value.toLowerCase().trim();clearTimeout(bu._t);bu._t=setTimeout(()=>{const pos=bu.selectionStart;rFicha();const n=$('#pkBusca');if(n){n.focus();n.setSelectionRange(pos,pos)}},220)};
-  $$('[data-pk]').forEach(b=>b.onclick=()=>{const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,(f.perks[n]||0)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;salvar();rFicha();$('#ficha').scrollTop=y});
+  const px=$('#pkExtra');if(px)px.onchange=()=>{f.pkExtra=Math.max(0,Math.min(99,Math.floor(+px.value||0)));salvar();rFicha()};
+  $$('[data-pk]').forEach(b=>b.onclick=()=>{if(b.dataset.mot){sfx('corte');return toast(b.dataset.mot)}const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,(f.perks[n]||0)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;salvar();rFicha();$('#ficha').scrollTop=y});
  }};
 
 /* ---------- ESCOLHA SEU NINJA: vitrine + elenco ---------- */

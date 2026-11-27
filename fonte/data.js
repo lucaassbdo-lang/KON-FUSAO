@@ -133,6 +133,11 @@ const PK=[
 ['ger','Sorte do Diabo','1x por luta, contra golpe que te derrubaria, d20 15+ e erra.','12+.','8+.'],
 ['ger','Gato Preto','1x por luta, um inimigo leva −2 no próximo dado.','−3, 2x por luta.','−4, e se tirar 1 a ação volta contra ele.'],
 ['ger','Fio da Navalha','Crítico no 19–20.','18–20.','17–20.']];
+/* perks: igual ao API//CULTURA. A proficiência só compra perks dos atributos da classe;
+   estas classes também compram as gerais. Os pontos extras do mestre compram qualquer uma. */
+const PK_GER=['kag','chi','kug','iya'];
+const EL_BASE=['Katon','Fuuton','Raiton','Doton','Suiton'];
+const EL_KG=['Hyōton','Mokuton','Jiton','Yōton','Futton','Bakuton','Ranton','Shakuton'];
 const PKCAT={tai:'Taijutsu',con:'Constituição',agi:'Agilidade',nin:'Ninjutsu',cha:'Chakra',gen:'Genjutsu',men:'Mente',ger:'Gerais'};
 
 const RK={D:[.7,50,'Academia'],C:[1,150,'Genin'],B:[1.2,300,'Chunin'],A:[1.5,600,'Jounin'],S:[2,1000,'Elite/Kage']};
