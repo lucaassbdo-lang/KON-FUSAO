@@ -111,4 +111,54 @@ $('#cfTuto').onclick=()=>{ir('titulo');setTimeout(()=>tutorial(0),500)};
  $('.menu').addEventListener('mouseleave',()=>{ult=null})}
 
 /* a marca de modo mestre (e o botão Apagar) acompanham quem é mestre de verdade: porta, dono do site ou online */
-{const mm=()=>{document.documentElement.classList.toggle('mestre',!!ehMestre())};mm();addEventListener('hashchange',mm);setInterval(mm,1500)}
+function marcaMestre(){document.documentElement.classList.toggle('mestre',!!ehMestre())}
+marcaMestre();addEventListener('hashchange',marcaMestre);setInterval(marcaMestre,1500);
+
+/* ---------- aparelhos do mestre ----------
+   Quem passa pela porta fica guardado: a chave vai pro navegador e o servidor anota IP e navegador.
+   Da próxima vez, o mestre entra pelas Configurações, sem a porta. */
+const MTK='konfusao.mestreTk';
+function chaveMestre(){try{return localStorage.getItem(MTK)||''}catch(e){return ''}}
+const mPost=async o=>{const r=await fetch('/api/mestre',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});let v={};try{v=await r.json()}catch(e){}return [r,v]};
+async function guardaMestre(senha){
+  if(typeof window.claude?.use==='function')return;
+  try{
+    const [r,v]=await mPost({acao:'entra',senha});
+    if(!(r.headers.get('content-type')||'').includes('json')){try{localStorage.setItem(MTK,'local')}catch(e){}return}  /* site sem servidor */
+    if(r.ok&&v.chave){try{localStorage.setItem(MTK,v.chave)}catch(e){}setTimeout(()=>toast('Este aparelho ficou guardado. Da próxima vez, entre pelas Configurações.'),8000)}
+    else setTimeout(()=>toast(v.erro||'Não consegui guardar este aparelho como do mestre.'),8000);
+  }catch(e){setTimeout(()=>toast('Sem conexão: este aparelho não ficou guardado como do mestre.'),8000)}
+}
+async function entraMestre(){
+  const t=chaveMestre();if(!t)return false;
+  const liga=()=>{window.__porta=true;marcaMestre();sfx('ok');toast('Modo mestre ligado');return true};
+  if(t==='local')return liga();
+  try{
+    const [r,v]=await mPost({acao:'confere',chave:t});
+    if(r.ok)return liga();
+    if(r.status===403){try{localStorage.removeItem(MTK)}catch(e){}toast('Este aparelho saiu da lista do mestre. Entre pela porta de novo.');return false}
+    toast(v.erro||'O servidor não respondeu. Tente de novo.');
+  }catch(e){toast('Sem conexão com o servidor.')}
+  return false;
+}
+async function esqueceMestre(){
+  const t=chaveMestre();
+  if(t&&t!=='local'){try{await mPost({acao:'tira',chave:t})}catch(e){}}
+  try{localStorage.removeItem(MTK)}catch(e){}
+  window.__porta=false;marcaMestre();toast('Este aparelho foi esquecido');rMestreCfg();
+}
+function navNome(ua){ua=ua||'';
+  const so=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone/iPad':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Aparelho';
+  const nv=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'navegador';
+  return so+' · '+nv}
+const mData=n=>n?new Date(n).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'?';
+async function listaAparelhos(){
+  const box=$('#cfAparelhos'),t=chaveMestre();if(!box||!t||t==='local')return;
+  box.innerHTML='<p class="trv">Carregando aparelhos…</p>';
+  try{
+    const [r,v]=await mPost({acao:'lista',chave:t});
+    if(!r.ok){box.innerHTML=`<p class="trv">${esc(v.erro||'Não deu pra ver a lista.')}</p>`;return}
+    box.innerHTML=`<h3 class="mAparT">Aparelhos guardados como do mestre</h3>`+v.aparelhos.slice().reverse().map(a=>`<div class="mApar"><div><b>${esc(navNome(a.nav))}${a.id===v.eu?' <em>este aparelho</em>':''}</b><small>IP ${esc(a.ipUlt||a.ip)}${a.ip&&a.ipUlt&&a.ip!==a.ipUlt?` · entrou pelo IP ${esc(a.ip)}`:''}</small><small>entrou ${mData(a.em)} · último acesso ${mData(a.ult)}</small></div>${a.id===v.eu?'':`<button class="bt mini red" data-tira="${esc(a.id)}">Tirar</button>`}</div>`).join('');
+    $$('[data-tira]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{const [r2]=await mPost({acao:'tira',chave:t,id:b.dataset.tira});toast(r2.ok?'Aparelho tirado da lista':'Não deu pra tirar')}catch(e){toast('Sem conexão com o servidor.')}listaAparelhos()});
+  }catch(e){box.innerHTML='<p class="trv">Sem conexão com o servidor.</p>'}
+}

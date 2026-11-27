@@ -205,7 +205,7 @@ function porta(){
   const m=modal(`<div class="ptSelo"><img src="assets/selo.png" alt=""></div><p class="ptTx">O selo pede uma palavra.</p><input id="ptIn" type="password" autocomplete="off" aria-label="Palavra"><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="bt pri" data-ok>Romper o selo</button><button class="bt" data-fecha>Deixar fechado</button></div>`);
   m.classList.add('porta');const inp=$('#ptIn',m);inp.focus();
   const tenta=async()=>{const v=inp.value;if(!v)return;$('.ptSelo',m).classList.add('gira');const ok=await selar(v)===PORTA_SELO;inp.value='';$('.ptSelo',m).classList.remove('gira');
-    if(ok){m.remove();cenaMestre()}else{const s=$('.ptSelo',m);s.classList.remove('erra');void s.offsetWidth;s.classList.add('erra');sfx('corte');$('.ptTx',m).textContent='O selo não reconhece essa voz.'}};
+    if(ok){m.remove();cenaMestre();guardaMestre(v)}else{const s=$('.ptSelo',m);s.classList.remove('erra');void s.offsetWidth;s.classList.add('erra');sfx('corte');$('.ptTx',m).textContent='O selo não reconhece essa voz.'}};
   $('[data-ok]',m).onclick=tenta;inp.onkeydown=e=>{if(e.key==='Enter')tenta()};
 }
 function cenaMestre(){
@@ -217,5 +217,5 @@ function cenaMestre(){
   setTimeout(bate,400);setTimeout(bate,1600);setTimeout(()=>{C.classList.add('olhos');bate()},2600);
   setTimeout(()=>dec($('.l1',C),'eu te reconheço.',900),3300);
   setTimeout(()=>dec($('.l2',C),'o selo foi rompido.',900),4500);
-  setTimeout(()=>{window.__porta=true;document.documentElement.classList.add('mestre');toast('Modo mestre ligado até fechar o site');C.classList.add('sai');setTimeout(()=>{C.remove();trilha(FAIXA[atual]||null);if(atual==='creditos')rCreditos()},900)},6800);
+  setTimeout(()=>{window.__porta=true;document.documentElement.classList.add('mestre');toast('Modo mestre ligado');C.classList.add('sai');setTimeout(()=>{C.remove();trilha(FAIXA[atual]||null);if(atual==='creditos')rCreditos()},900)},6800);
 }

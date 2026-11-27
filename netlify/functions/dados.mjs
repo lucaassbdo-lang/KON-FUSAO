@@ -4,11 +4,12 @@
 // GET  /api/dados?k=tudo     -> {fichas, apagadas, cronica, mapa, arquivos, revs}
 // GET  /api/dados?k=fichas   -> {v, apagadas, rev}
 // GET  /api/dados?k=<outra>  -> {v, em, rev}
-// POST /api/dados  {k:"fichas", fichas:[...], apagar:[ids], desapagar:[ids]}  -> mescla ficha por ficha (ninguém apaga a ficha do outro)
+// POST /api/dados  {k:"fichas", fichas:[...], apagar:[ids], desapagar:[ids], mestre:chave}  (apagar só com chave de mestre)  -> mescla ficha por ficha (ninguém apaga a ficha do outro)
 // POST /api/dados  {k:"fichas", v:[...]}                      -> formato antigo: também só mescla
 // POST /api/dados  {k:<outra>, v}                             -> substitui
 // k = "mesa" guarda a Mesa Tática livre (fica fora do "tudo")
 import { getStore } from "@netlify/blobs";
+import { aparelhoDoMestre } from "../lib/mestre.mjs";
 
 const CHAVES = ["fichas", "cronica", "mapa", "arquivos"];
 const AVULSAS = new Set(["mesa"]);
@@ -56,15 +57,20 @@ export default async (req) => {
 
   if (b.k === "fichas") {
     const vem = Array.isArray(b.fichas) ? b.fichas : Array.isArray(b.v) ? b.v : [];
+    let apagar = Array.isArray(b.apagar) ? b.apagar : [];
+    let desapagar = Array.isArray(b.desapagar) ? b.desapagar : [];
+    let negado = false;
+    /* só aparelho do mestre apaga ficha */
+    if ((apagar.length || desapagar.length) && !(await aparelhoDoMestre(store, b.mestre))) { apagar = []; desapagar = []; negado = true; }
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
-    for (const id of Array.isArray(b.apagar) ? b.apagar : []) {
+    for (const id of apagar) {
       if (typeof id !== "string" || !id) continue;
       apagadas[id] = agora;
       mapa.delete(id);
     }
-    for (const id of Array.isArray(b.desapagar) ? b.desapagar : []) delete apagadas[id]; /* Desfazer do mestre */
+    for (const id of desapagar) delete apagadas[id]; /* Desfazer do mestre */
     for (const f of vem) {
       if (!f || typeof f.id !== "string" || !f.id || f.id === TESTE_ID) continue;
       if (apagadas[f.id] && (f.em || 0) <= apagadas[f.id]) continue; /* ficha apagada pelo mestre não volta */
@@ -74,7 +80,7 @@ export default async (req) => {
     /* guarda só as marcas de apagado dos últimos 180 dias */
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
-    return json({ ok: true, rev: await marcaRev(store, "fichas") });
+    return json({ ok: true, negado, rev: await marcaRev(store, "fichas") });
   }
 
   await store.setJSON("dados:" + b.k, { v: b.v, em: Date.now() });

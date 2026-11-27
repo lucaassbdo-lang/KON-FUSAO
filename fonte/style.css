@@ -760,3 +760,8 @@ html:has(#titulo:not([hidden])) #dadoR,html:has(#portao:not([hidden])) #dadoR{di
 @media(max-width:640px){.arMesa{height:68vh;margin-left:-6px;margin-right:-6px}}
 
 html:not(.mestre) #fApaga{display:none}
+.mAparT{font:700 13px var(--body);letter-spacing:.12em;text-transform:uppercase;margin:16px 0 6px;color:var(--mut)}
+.mApar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mApar>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mApar small{color:var(--mut);overflow-wrap:anywhere}
+.mApar em{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ora);margin-left:6px}
