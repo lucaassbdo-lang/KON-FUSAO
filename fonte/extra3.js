@@ -238,7 +238,8 @@ async function sobeFichas(manter){
   const sigs=mudou.map(f=>[f.id,fSig(f)]);
   try{
     const desapagar=mudou.filter(f=>NUV.apaguei.has(f.id)).map(f=>f.id); /* o mestre tocou em Desfazer */
-    const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar,mestre:(apagar.length||desapagar.length)?chaveMestre():undefined},manter);
+    const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined},manter);
+    if(v.jutsusBarrados)nuvAviso(ehMestre()?'A nuvem barrou o jutsu: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.':'Só o mestre ensina jutsu. O que você mexeu nos jutsus voltou ao que o mestre deu.');
     if(v.negado)nuvAviso('A nuvem não aceitou apagar: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.');
     for(const [id,sg] of sigs)NUV.fsig[id]=sg;
     for(const id of apagar){delete NUV.fsig[id];NUV.apaguei.add(id)}

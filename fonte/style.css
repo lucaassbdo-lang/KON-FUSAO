@@ -784,3 +784,5 @@ html:not(.mestre) #fEditaM{display:none}
 .gnLista>div.desf{opacity:.5;text-decoration:line-through}
 .gnLista>div .bt.mini{margin-left:auto}
 @media(max-width:560px){.gnForm{grid-template-columns:1fr}}
+
+html:not(.mestre) [data-jx]{display:none}

@@ -7,6 +7,7 @@
 // POST /api/dados  {k:"fichas", fichas:[...], apagar:[ids], desapagar:[ids], mestre:chave}  (apagar só com chave de mestre)  -> mescla ficha por ficha (ninguém apaga a ficha do outro)
 // GET  /api/dados?k=lixeira  -> {v:[{f, em}]}   (fichas que o mestre apagou, guardadas por 120 dias)
 // POST /api/dados  {k:"fichas", restaurar:[ids], mestre:chave}  -> traz a ficha da lixeira de volta (só mestre)
+// (quem não é mestre não consegue pôr, tirar nem mudar jutsu de ficha: o servidor devolve a lista que o mestre deu)
 // POST /api/dados  {k:"fichas", v:[...]}                      -> formato antigo: também só mescla
 // POST /api/dados  {k:<outra>, v}                             -> substitui
 // k = "mesa" guarda a Mesa Tática livre (fica fora do "tudo")
@@ -70,8 +71,10 @@ export default async (req) => {
     let desapagar = Array.isArray(b.desapagar) ? b.desapagar : [];
     let restaurar = Array.isArray(b.restaurar) ? b.restaurar : [];
     let negado = false;
+    const eMestre = b.mestre ? !!(await aparelhoDoMestre(store, b.mestre)) : false;
     /* só aparelho do mestre apaga ou restaura ficha */
-    if ((apagar.length || desapagar.length || restaurar.length) && !(await aparelhoDoMestre(store, b.mestre))) { apagar = []; desapagar = []; restaurar = []; negado = true; }
+    if ((apagar.length || desapagar.length || restaurar.length) && !eMestre) { apagar = []; desapagar = []; restaurar = []; negado = true; }
+    let jutsusBarrados = false;
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
@@ -91,17 +94,24 @@ export default async (req) => {
       lixo = lixo.filter((q) => q.f.id !== id);
     }
     for (const id of desapagar) delete apagadas[id]; /* Desfazer do mestre */
-    for (const f of vem) {
+    for (let f of vem) {
       if (!f || typeof f.id !== "string" || !f.id || f.id === TESTE_ID) continue;
       if (apagadas[f.id] && (f.em || 0) <= apagadas[f.id]) continue; /* ficha apagada pelo mestre não volta */
       const l = mapa.get(f.id);
-      if (!l || (f.em || 0) >= (l.em || 0)) mapa.set(f.id, f);
+      if (!l || (f.em || 0) >= (l.em || 0)) {
+        /* só o mestre ensina jutsu: quem não é mestre não acrescenta, não tira e não muda rank nem treino */
+        if (!eMestre) {
+          const certo = l ? l.jutsus || [] : [];
+          if (JSON.stringify(f.jutsus || []) !== JSON.stringify(certo)) { jutsusBarrados = true; f = { ...f, jutsus: certo, em: agora + 1 }; }
+        }
+        mapa.set(f.id, f);
+      }
     }
     /* guarda só as marcas de apagado dos últimos 180 dias */
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
-    return json({ ok: true, negado, rev: await marcaRev(store, "fichas") });
+    return json({ ok: true, negado, jutsusBarrados, rev: await marcaRev(store, "fichas") });
   }
 
   await store.setJSON("dados:" + b.k, { v: b.v, em: Date.now() });
