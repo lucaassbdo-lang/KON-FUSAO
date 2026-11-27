@@ -32,7 +32,7 @@ if(!cfg.semTeste&&!fichas.some(f=>f.id===TESTE_ID)){fichas.unshift(fichaTeste())
 
 /* ---------- modo mestre ---------- */
 let mestreOnline=false;
-const ehMestre=()=>(typeof window.claude?.use==='function'?false:!!cfg.mestre)||mestreOnline||!!window.__dono||!!window.__porta;
+const ehMestre=()=>mestreOnline||!!window.__dono||!!window.__porta;
 
 /* ---------- trava de pontos ---------- */
 function travar(f){f.trava={livres:{...(f.livres||{})},clsp:{...(f.clsp||{})}}}
@@ -367,12 +367,9 @@ function abreArena(){if(!nuvemPronta)nuvemPronta=NUVEM.init();rArena();nuvemPron
 /* ---------- modo mestre nas configurações ---------- */
 function rMestreCfg(){
   const B=$('#cfMestre');if(!B)return;
-  if(typeof window.claude?.use==='function'&&!window.__dono){cfg.mestre=false;B.innerHTML=`<h2>Mestre</h2><p>Aqui no Claude, só o dono do site é o mestre. Quem entra pelo link joga como player.</p><button class="bt" id="cfTeste2">Restaurar ficha teste</button>`;$('#cfTeste2').onclick=()=>{fichas=fichas.filter(f=>f.id!==TESTE_ID);fichas.unshift(fichaTeste());delete cfg.semTeste;salvaCfg();salvar();toast('Ficha teste restaurada')};return}
-  B.innerHTML=`<h2>Mestre</h2><label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700"><input type="checkbox" id="cfM" ${cfg.mestre||window.__dono?'checked':''}${window.__dono?' disabled':''} style="width:22px;height:22px;accent-color:var(--ora)"> Modo mestre neste aparelho</label>
-  <p>Libera nível, patente, Rompimento, ryō, inventário e a redistribuição de pontos, e deixa controlar todo mundo na arena.${mestreOnline?' Online, você é o mestre por ser o dono do site.':''}</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt" id="cfPin">${cfg.pinM?'Trocar PIN do mestre':'Pôr PIN do mestre'}</button><button class="bt" id="cfTeste2">Restaurar ficha teste</button></div>`;
-  $('#cfM').onchange=async e=>{if(e.target.checked&&cfg.pinM){const p=prompt('PIN do mestre');if(!p||await hash('m:'+p)!==cfg.pinM){e.target.checked=false;return toast('PIN errado')}}cfg.mestre=e.target.checked;salvaCfg();toast(cfg.mestre?'Modo mestre ligado':'Modo mestre desligado')};
-  $('#cfPin').onclick=async()=>{const p=prompt('Novo PIN do mestre (deixe vazio pra tirar)');if(p===null)return;cfg.pinM=p?await hash('m:'+p):'';salvaCfg();toast(p?'PIN salvo':'PIN removido');rMestreCfg()};
+  if(!ehMestre()){B.innerHTML='';B.hidden=true;return}
+  B.hidden=false;
+  B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos e o apagar ficha, e deixa controlar todo mundo na arena.</p><button class="bt" id="cfTeste2">Restaurar ficha teste</button>`;
   $('#cfTeste2').onclick=()=>{fichas=fichas.filter(f=>f.id!==TESTE_ID);fichas.unshift(fichaTeste());delete cfg.semTeste;salvaCfg();salvar();toast('Ficha teste restaurada');$('#mCont').textContent=fichas.length+' ninja(s)'};
 }
 

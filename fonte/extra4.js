@@ -11,7 +11,7 @@ function avisoAcao(txt,rotulo,fn,ms){
   e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||8000);
 }
 /* apagar ficha agora tem 8 segundos pra desfazer */
-$('#fApaga').onclick=()=>{const f=fichas.find(x=>x.id===fAtual);if(!f)return;
+$('#fApaga').onclick=()=>{if(!ehMestre())return toast('Só o mestre apaga fichas.');const f=fichas.find(x=>x.id===fAtual);if(!f)return;
   const i=fichas.indexOf(f);fichas.splice(i,1);salvar();ir('fichas');sfx('corte');
   avisoAcao(`${f.nome} foi apagado.`,'Desfazer',()=>{fichas.splice(Math.min(i,fichas.length),0,f);salvar();rFichas2();toast('Voltou')});};
 /* sair da criação no meio pergunta antes */
@@ -109,3 +109,6 @@ $('#cfTuto').onclick=()=>{ir('titulo');setTimeout(()=>tutorial(0),500)};
 {let ult=null,tq=0;const tic=b=>{const n=performance.now();if(b===ult&&n-tq<400)return;ult=b;tq=n;toca('aba')};
  $$('.mItem').forEach(b=>{b.addEventListener('mouseenter',()=>{if(matchMedia('(hover:hover)').matches)tic(b)});b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))tic(b)})});
  $('.menu').addEventListener('mouseleave',()=>{ult=null})}
+
+/* a marca de modo mestre (e o botão Apagar) acompanham quem é mestre de verdade: porta, dono do site ou online */
+{const mm=()=>{document.documentElement.classList.toggle('mestre',!!ehMestre())};mm();addEventListener('hashchange',mm);setInterval(mm,1500)}

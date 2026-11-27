@@ -758,3 +758,5 @@ html:has(#titulo:not([hidden])) #dadoR,html:has(#portao:not([hidden])) #dadoR{di
 .aDist{display:inline-block;margin-top:4px;color:var(--ora);font-weight:700}
 #arVerMesa.on{border-color:var(--ora);color:var(--ora)}
 @media(max-width:640px){.arMesa{height:68vh;margin-left:-6px;margin-right:-6px}}
+
+html:not(.mestre) #fApaga{display:none}
