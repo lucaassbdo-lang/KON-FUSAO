@@ -28,7 +28,7 @@ function fichaTeste(){return {id:TESTE_ID,teste:true,nome:'Ryuu Teste',idade:'13
   ryo:1500,itens:[{n:'Kunai',q:6,t:'arma'},{n:'Shuriken',q:10,t:'arma'},{n:'Papel explosivo',q:2,t:'selo'},{n:'Pílula de soldado',q:1,t:'remédio'}],
   diario:[{id:'d1',em:Date.now(),titulo:'Sessão 0: o exame da academia',texto:'Passou no exame com o Bunshin tremido. Ganhou a bandana.',img:''}],
   est:{rolo:'cobra',kanji:'龍',cor:'#4cc3ff',fundo:'vila',luz:60,blur:2,vin:50,mus:'menu',fonte:'anton'},trava:{livres:{tai:17,agi:14,con:12,cha:8},clsp:{tai:12,agi:10,con:8}},hp:[]}}
-if(!cfg.semTeste&&!fichas.some(f=>f.id===TESTE_ID)){fichas.unshift(fichaTeste());salvar()}
+/* a ficha de teste (Ryuu) não é mais criada sozinha */
 
 /* ---------- modo mestre ---------- */
 let mestreOnline=false;
@@ -204,7 +204,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
   ouve(){if(this.ouvindo||!this.db)return;this.ouvindo=true;
     try{this.db.doc('arena/mesa').onSnapshot(snap=>{const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));if(v&&v.s){try{const novo=JSON.parse(v.s);if(!novo){AR=null;if(atual==='arena')rArena()}else if(!AR||novo.rev>=(AR.rev||0)){AR=novo;if(atual==='arena')rArena()}}catch(e){}}})}catch(e){}},
   /* consulta adaptativa: rápida quando a luta mexe, devagar quando parada, nada com a aba escondida */
-  pollar(){let espera=3000,quietos=0;const vai=async()=>{if(!document.hidden&&atual==='arena'){try{const r=await fetch('/api/arena');const v=await r.json();if(v&&v.rev!==this.rev){this.rev=v.rev;AR=JSON.parse(v.s||'null');rArena();quietos=0}else quietos++}catch(e){quietos++}}
+  pollar(){let espera=3000,quietos=0;const vai=async()=>{if(!document.hidden&&atual==='arena'){try{const r=await fetch('/api/arena?rev='+encodeURIComponent(this.rev??''));const v=await r.json();if(v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;AR=JSON.parse(v.s||'null');rArena();quietos=0}else quietos++}catch(e){quietos++}}
     espera=quietos<5?3000:quietos<20?8000:15000;setTimeout(vai,espera)};this.acorda=()=>{quietos=0};setTimeout(vai,espera)},
   async apaga(){
     if(this.modo==='artefato'){try{await this.db.doc('arena/mesa').set({s:'null',rev:0,em:Date.now()})}catch(e){}}
@@ -369,8 +369,7 @@ function rMestreCfg(){
   const B=$('#cfMestre');if(!B)return;
   if(!ehMestre()){B.innerHTML='';B.hidden=true;return}
   B.hidden=false;
-  B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos e o apagar ficha, e deixa controlar todo mundo na arena.</p><button class="bt" id="cfTeste2">Restaurar ficha teste</button>`;
-  $('#cfTeste2').onclick=()=>{fichas=fichas.filter(f=>f.id!==TESTE_ID);fichas.unshift(fichaTeste());delete cfg.semTeste;salvaCfg();salvar();toast('Ficha teste restaurada');$('#mCont').textContent=fichas.length+' ninja(s)'};
+  B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos e o apagar ficha, e deixa controlar todo mundo na arena.</p>`;
 }
 
 /* ---------- arena: o que cada classe mostra e pode fazer ---------- */

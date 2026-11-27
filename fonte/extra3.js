@@ -165,25 +165,140 @@ function cartaCla2(c){return `<div class="cCls cCla" data-vcla="${c.id}" tabinde
 function detalheCla(id){const c=CLA(id);const m=modal(`<div class="dCls"><button class="fecha" data-fecha aria-label="Fechar">✕</button><header><i class="kj">${CLA_KJ[c.id]||'族'}</i><div><h2>${esc(c.n)}</h2><p class="frase">${c.u?'Clã único · só um player':'Clã comum'}</p></div></header><p class="papel">${esc(c.t)}</p><div class="ats grande"><span>${esc(fxTxt(c))}</span></div>${c.p.map((p,i)=>`<section${i?'':''}><h4>${esc(p[0])}</h4><p>${esc(p[1])}</p></section>`).join('')}${c.h?`<section><h4>Hiden</h4><p>${esc(c.h)}</p></section>`:''}${c.w?`<section class="fraca"><h4>Peso</h4><p>${esc(c.w)}</p></section>`:''}</div>`);m.classList.add('folha')}
 function jutsusHTML(has){return Object.entries(EL).map(([e,n])=>{const L=JT.filter(j=>j[0]===e&&has(...j));if(!L.length)return '';return `<section class="jtSec" style="--c:${EL_COR[e]||'#888'}"><h2><i>${EL_KJ[e]||''}</i>${esc(n)}<small>${L.length}</small></h2><div class="jtCartas">${L.map(j=>{const s=SELOS[j[1]];return `<article class="jtCarta"><header><b>${esc(j[1])}</b><span class="rk r-${j[2]}">${j[2]}</span></header><p>${esc(j[3])}</p>${s?`<div class="selos">${[...s].slice(0,8).map(c=>`<span>${esc(c)}<small>${SELO_N[c]||'Cruz'}</small></span>`).join('')}${s.length>8?'<span>…</span>':''}</div>`:''}<footer><small>${fmt(RK[j[2]]?.[1]||0)} chakra · ×${String(RK[j[2]]?.[0]||1).replace('.',',')}</small></footer></article>`}).join('')}</div></section>`}).join('')}
 
-/* ---------- NUVEM (Netlify): fichas, crônica, mapa e arquivos ---------- */
-const NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos'};
-var nuvemOn=false,nuvT={};
-var nuvUlt={};
-/* só sobe quando mudou de verdade, e junta as mudanças de 4 s numa chamada */
-function nuvemSobe(k,v){if(!nuvemOn||!NUV_K[k])return;clearTimeout(nuvT[k]);nuvT[k]=setTimeout(()=>{const body=JSON.stringify({k:NUV_K[k],v});let h=0;for(let i=0;i<body.length;i+=7)h=(h*31+body.charCodeAt(i))|0;const sig=body.length+':'+h;if(nuvUlt[k]===sig)return;nuvUlt[k]=sig;fetch('/api/dados',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:body.length<60000}).catch(()=>{nuvUlt[k]=''})},4000)}
-(async()=>{
-  if(typeof window.claude?.use==='function')return;
-  try{const r=await fetch('/api/dados?k=tudo',{headers:{accept:'application/json'}});if(!r.ok||!(r.headers.get('content-type')||'').includes('json'))return;nuvemOn=true;
-    const T=await r.json();const fs=T.fichas,cr=T.cronica,mp=T.mapa,aq=T.arquivos;
-    if(Array.isArray(fs)){const porId=new Map(fichas.map(f=>[f.id,f]));for(const f of fs){const l=porId.get(f.id);if(!l||(f.em||0)>(l.em||0))porId.set(f.id,f)}fichas=[...porId.values()];try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}}
-    if(cr&&Array.isArray(cr.arcos)){CRON=cr;try{localStorage.setItem(CRON_KEY,JSON.stringify(CRON))}catch(e){}}
-    if(mp&&mp.pins){MAPA=mp;try{localStorage.setItem(MAPA_KEY,JSON.stringify(MAPA))}catch(e){}}
-    if(aq&&Array.isArray(aq.itens)){ARQ=aq;try{localStorage.setItem(ARQ_KEY,JSON.stringify(ARQ))}catch(e){}}
-    nuvemSobe('konfusao.fichas',fichas);
-    toast('Mesa sincronizada com a nuvem');
-    ({fichas:rFichas2,cronica:rCronica,mapa:rMapa})[atual]?.();
+/* ---------- NUVEM (Netlify): fichas, crônica, mapa e arquivos ----------
+   Fichas sobem uma por uma e o servidor mescla: ninguém apaga a ficha do outro.
+   Pra ver o que os outros mudaram, o site pergunta só as versões (consulta pequena)
+   e baixa o conteúdo apenas quando alguma versão mudou. */
+var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos'};
+var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY};
+var nuvemOn=false,nuvT={},nuvUlt={};
+var NUV={revs:{},fsig:{},falhas:0,avisou:0,pend:{},puxando:false,ultPuxa:0,apaguei:new Set()};
+var nuvSig=s=>{let h=0;for(let i=0;i<s.length;i+=3)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h};
+var fSig=f=>nuvSig(JSON.stringify(Object.assign({},f,{em:0})));
+var fSuja=f=>NUV.fsig[f.id]!==fSig(f);
+function nuvAviso(t){if(Date.now()-NUV.avisou<60000)return;NUV.avisou=Date.now();toast(t)}
+async function nuvPost(corpo,manter){
+  const body=JSON.stringify(corpo);
+  const r=await fetch('/api/dados',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:!!manter&&body.length<60000});
+  let v={};try{v=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(v.erro||('erro '+r.status));e.st=r.status;throw e}
+  return v;
+}
+/* fichas: manda só as que mudaram (e as que o mestre apagou) */
+async function sobeFichas(manter){
+  if(!nuvemOn)return;
+  const mudou=fichas.filter(f=>f.id!==TESTE_ID&&fSuja(f));
+  const ids=new Set(fichas.map(f=>f.id));
+  const apagar=ehMestre()?Object.keys(NUV.fsig).filter(id=>!ids.has(id)):[];
+  if(!mudou.length&&!apagar.length)return;
+  const agora=Date.now();for(const f of mudou)f.em=Math.max(agora,(f.em||0)+1);
+  try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}
+  const sigs=mudou.map(f=>[f.id,fSig(f)]);
+  try{
+    const desapagar=mudou.filter(f=>NUV.apaguei.has(f.id)).map(f=>f.id); /* o mestre tocou em Desfazer */
+    const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar},manter);
+    for(const [id,sg] of sigs)NUV.fsig[id]=sg;
+    for(const id of apagar){delete NUV.fsig[id];NUV.apaguei.add(id)}
+    for(const id of desapagar)NUV.apaguei.delete(id);
+    if(v.rev)NUV.revs.fichas=v.rev;NUV.falhas=0;
+  }catch(e){
+    NUV.falhas++;
+    nuvAviso(e.st===413?'A ficha ficou grande demais pra nuvem (imagem pesada). Ela está salva neste aparelho: troque o retrato por um menor.':'Não consegui mandar a ficha pra nuvem. Ela está salva neste aparelho e sobe sozinha quando a conexão voltar.');
+    clearTimeout(nuvT.fichasRe);nuvT.fichasRe=setTimeout(()=>sobeFichas(),Math.min(60000,5000*NUV.falhas));
+  }
+}
+async function sobeOutra(k,v,manter){
+  const nome=NUV_K[k];const body=JSON.stringify(v);const sg=nuvSig(body);if(nuvUlt[k]===sg){delete NUV.pend[nome];return}
+  try{const r=await nuvPost({k:nome,v},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
+  catch(e){NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
+}
+function nuvemSobe(k,v){
+  if(!NUV||!NUV_K[k])return; /* chamado antes da nuvem carregar: a mescla inicial cuida */const nome=NUV_K[k];NUV.pend[nome]=true;
+  if(!nuvemOn)return;
+  clearTimeout(nuvT[k]);nuvT[k]=setTimeout(()=>{nuvT[k]=0;nome==='fichas'?sobeFichas():sobeOutra(k,v)},1500);
+}
+/* fechar a aba, trocar de app ou bloquear o celular: manda na hora o que ainda não subiu */
+function nuvemDescarrega(){
+  if(!nuvemOn)return;
+  for(const k in nuvT){if(!nuvT[k]||!NUV_K[k])continue;clearTimeout(nuvT[k]);nuvT[k]=0;const nome=NUV_K[k];
+    if(nome==='fichas')sobeFichas(true);else{let v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}sobeOutra(k,v,true)}}
+}
+addEventListener('pagehide',nuvemDescarrega);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)nuvemDescarrega();else nuvemPuxa(true)});
+addEventListener('focus',()=>nuvemPuxa(true));
+
+/* junta o que veio do servidor com o que está aqui, ficha por ficha */
+function mesclaFichas(srv,apagadas){
+  apagadas=apagadas||{};const porId=new Map(srv.map(f=>[f.id,f]));const out=[];let mudouAberta=false;
+  for(const l of fichas){
+    if(l.id===TESTE_ID)continue;
+    const s=porId.get(l.id);
+    if(s){porId.delete(l.id);
+      if(fSuja(l)&&(l.em||0)>(s.em||0)){out.push(l)}            /* a daqui é mais nova e ainda não subiu */
+      else{if(l.id===fAtual&&fSig(l)!==fSig(s))mudouAberta=true;out.push(s);NUV.fsig[s.id]=fSig(s)}
+    }else if(apagadas[l.id]&&(l.em||0)<=apagadas[l.id]){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}  /* o mestre apagou */
+    else if(NUV.fsig[l.id]&&!fSuja(l)){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}                     /* sumiu do servidor */
+    else out.push(l);                                                                                                  /* nova, ainda não subiu */
+  }
+  for(const s of porId.values()){out.push(s);NUV.fsig[s.id]=fSig(s)}
+  fichas=out;try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}
+  if(fichas.some(fSuja))nuvemSobe('konfusao.fichas',fichas);
+  return mudouAberta;
+}
+function aplicaOutra(nome,v){
+  if(NUV.pend[nome])return false; /* tem mudança daqui esperando pra subir: não atropela */
+  const ok={cronica:x=>x&&Array.isArray(x.arcos),mapa:x=>x&&x.pins,arquivos:x=>x&&Array.isArray(x.itens)}[nome];
+  if(!ok||!ok(v))return false;
+  if(nome==='cronica')CRON=v;else if(nome==='mapa')MAPA=v;else ARQ=v;
+  const k=NUV_LOCAL[nome];try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}nuvUlt[k]=nuvSig(JSON.stringify(v));return true;
+}
+const digitando=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!$('#portao')?.contains(a)};
+function nuvRedesenha(quais,aberta){
+  if(digitando())return;
+  if(quais.fichas){if(atual==='fichas')rFichas2();else if(atual==='titulo')$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';
+    else if(atual==='ficha'&&aberta){if(fichas.some(f=>f.id===fAtual))rFicha();else{toast('Essa ficha foi apagada pelo mestre.');ir('fichas')}}}
+  if(quais.cronica&&atual==='cronica')rCronica();
+  if(quais.mapa&&atual==='mapa')rMapa();
+}
+/* pergunta só as versões; baixa o que mudou */
+async function nuvemPuxa(agora){
+  if(NUV.puxando||document.hidden)return;
+  if(!nuvemOn){if(agora||Date.now()-NUV.ultPuxa>30000)nuvemLiga();return}
+  if(agora&&Date.now()-NUV.ultPuxa<2000)return;
+  NUV.puxando=true;NUV.ultPuxa=Date.now();
+  try{
+    const r=await fetch('/api/dados?k=revs');if(!r.ok)throw 0;const rv=await r.json();
+    const mudou=Object.keys(rv).filter(k=>rv[k]&&rv[k]!==NUV.revs[k]);const quais={};let aberta=false;
+    for(const k of mudou){
+      const d=await (await fetch('/api/dados?k='+k)).json();
+      if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v,d.apagadas);quais.fichas=1}}
+      else if(aplicaOutra(k,d.v))quais[k]=1;
+      NUV.revs[k]=rv[k];
+    }
+    if(mudou.length)nuvRedesenha(quais,aberta);
   }catch(e){}
-})();
+  NUV.puxando=false;
+}
+async function nuvemLiga(){
+  if(typeof window.claude?.use==='function'||location.protocol==='file:')return;
+  NUV.ultPuxa=Date.now();
+  let r;
+  try{r=await fetch('/api/dados?k=tudo',{headers:{accept:'application/json'}})}catch(e){nuvAviso('Sem conexão com a nuvem: por enquanto tudo fica salvo só neste aparelho.');return}
+  if(!(r.headers.get('content-type')||'').includes('json'))return;   /* site sem servidor (teste local): fica só no aparelho */
+  if(!r.ok){nuvAviso('A nuvem da mesa não respondeu: por enquanto tudo fica salvo só neste aparelho.');return}
+  try{
+    const T=await r.json();nuvemOn=true;NUV.revs=Object.assign({},T.revs||{});
+    if(Array.isArray(T.fichas))mesclaFichas(T.fichas,T.apagadas);
+    for(const n of ['cronica','mapa','arquivos']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else aplicaOutra(n,T[n])}
+    sobeFichas();
+    toast('Mesa sincronizada com a nuvem');
+    nuvRedesenha({fichas:1,cronica:1,mapa:1},true);
+  }catch(e){}
+}
+/* tira a ficha de teste (Ryuu) deste aparelho */
+if(fichas.some(f=>f.id===TESTE_ID)){fichas=fichas.filter(f=>f.id!==TESTE_ID);try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}}
+nuvemLiga();
+setInterval(()=>nuvemPuxa(false),10000);
 
 /* ---------- backup completo ---------- */
 const BK_K=['konfusao.fichas','konfusao.cronica','konfusao.mapa','konfusao.arquivos','konfusao.arena','konfusao.cfg'];
