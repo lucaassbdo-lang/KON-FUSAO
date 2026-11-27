@@ -17,8 +17,9 @@ let pkCat='tai',pkInvoca=false,pkBusca='';
 function pkMotivo(f,k,ct){const P=k.pk;
   if(k.fora)return 'Tem nível de perk além do que dá pra pagar. Devolva um antes.';
   if(P.alvo.includes(ct)&&P.profUso<P.profTot)return 'ok';
+  if((ct==='ger'||ct==='men')&&P.menUso<P.menTot)return 'ok';
   if(P.extUso<P.extTot)return 'ok';
-  if(!P.alvo.includes(ct))return `A ${(CLSF(f.cls)||{n:'classe'}).n} não compra perks de ${PKCAT[ct]}. Só com ponto do mestre.`;
+  if(!P.alvo.includes(ct))return ct==='ger'?`Perk Geral: ${(CLSF(f.cls)||{n:'a classe'}).n} não compra. Cada 25 de Mente dá 1 ponto pra Gerais, ou peça ponto ao mestre.`:`A ${(CLSF(f.cls)||{n:'classe'}).n} não compra perks de ${PKCAT[ct]}. Só com ponto do mestre.`;
   return 'Sem proficiência sobrando.'}
 EXTRA_ABA.perks={html(f,k){
   const p=k.pools,cat=pkCat,[cor,kj]=PK_COR[cat]||['#888','?'];
@@ -26,8 +27,8 @@ EXTRA_ABA.perks={html(f,k){
   const conta=c=>PK.filter(x=>x[0]===c).reduce((s,x)=>s+pl(f,x[1]),0);
   const P=k.pk,M=ehMestre(),cl=CLSF(f.cls);
   const nomes=P.alvo.map(c=>PKCAT[c]).join(', ');
-  return `<p class="trv">Cada nível de perk custa 1 de proficiência. A proficiência${cl?' da '+esc(cl.n):''} só compra perks de <b>${esc(nomes||'nenhum atributo')}</b>. Os pontos do mestre compram qualquer uma.</p>
-  <div class="bolsos"><div class="bolso"><b>${P.profTot-P.profUso}</b>proficiência sobrando de ${P.profTot}</div><div class="bolso cl"><b>${p.classe}</b>da classe</div><div class="bolso cl"><b>${p.status}</b>dos atributos · 1 a cada 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div>
+  return `<p class="trv">Cada nível de perk custa 1 de proficiência. A proficiência${cl?' da '+esc(cl.n):''} só compra perks de <b>${esc(nomes||'nenhum atributo')}</b>. A Mente dá 1 ponto a cada 25, que compra perks Gerais e de Mente em qualquer classe. Os pontos do mestre compram qualquer uma.</p>
+  <div class="bolsos"><div class="bolso"><b>${P.profTot-P.profUso}</b>proficiência sobrando de ${P.profTot}</div><div class="bolso cl"><b>${p.classe}</b>da classe</div><div class="bolso cl"><b>${p.status}</b>dos atributos · 1 a cada 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div><div class="bolso cl"><b>${P.menTot-P.menUso}<small>/${P.menTot}</small></b>de Mente · 1 a cada 25 (Gerais e Mente)</div>
   <div class="bolso ext">${M?`<input type="number" min="0" max="99" value="${p.extra}" id="pkExtra" aria-label="Pontos de perk do mestre">`:`<b>${P.extTot-P.extUso}<small>/${P.extTot}</small></b>`}do mestre (qualquer perk)</div></div>
   ${k.fora?`<div class="aviso">${k.fora} nível(is) de perk além do que dá pra pagar. Devolva ou peça ponto ao mestre.</div>`:''}
   <div class="pkCats" role="tablist">${Object.entries(PKCAT).map(([c,n])=>{const [co,kk]=PK_COR[c];const q=conta(c);return `<button role="tab" aria-selected="${c===cat&&!pkBusca}" title="${k.pk.alvo.includes(c)?'A sua classe compra essas':'Só com ponto do mestre'}" class="pkCat${c===cat&&!pkBusca?' on':''}${k.pk.alvo.includes(c)?'':' fora'}" data-pkc="${c}" style="--pc:${co}"><i>${kk}</i><b>${n}</b>${q?`<span>${q}</span>`:''}</button>`}).join('')}</div>

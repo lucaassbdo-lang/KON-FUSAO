@@ -152,17 +152,19 @@ function calc(f){
   // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
   const alvo=[...(cl.at||[]),...(PK_GER.includes(cl.id)?['ger']:[])];
   const doStatus=ATR.reduce((s,x)=>s+Math.floor((a[x.k]||0)/50),0);
-  const pools={classe:cl.id?3:0,status:doStatus,romp:f.romp||0,extra:Math.max(0,+f.pkExtra||0)};
-  const profTot=pools.classe+pools.status+pools.romp,total=profTot+pools.extra;
+  // Mente também paga: 1 a cada 25 de Mente, só em perks Gerais e de Mente (qualquer classe).
+  const pools={classe:cl.id?3:0,status:doStatus,romp:f.romp||0,mente:Math.floor((a.men||0)/25),extra:Math.max(0,+f.pkExtra||0)};
+  const profTot=pools.classe+pools.status+pools.romp,total=profTot+pools.mente+pools.extra;
   const usado={};for(const ct in PKCAT)usado[ct]=0;
   const ordem=Object.entries(f.perks||{}).flatMap(([n,l])=>{const p=PK.find(x=>x[1]===n);return p?Array(Math.min(3,l)).fill(p[0]):[]});
   for(const ct of ordem)usado[ct]=(usado[ct]||0)+1;
-  let profUso=0,extUso=0,fora=0;
+  let profUso=0,menUso=0,extUso=0,fora=0;
   for(const ct in usado){let r=usado[ct];
     if(alvo.includes(ct)){const n=Math.min(r,profTot-profUso);profUso+=n;r-=n}
+    if(r&&(ct==='ger'||ct==='men')){const n=Math.min(r,pools.mente-menUso);menUso+=n;r-=n}
     if(r){const n=Math.min(r,pools.extra-extUso);extUso+=n;r-=n}
     fora+=r}
-  const pk={alvo,profTot,profUso,extTot:pools.extra,extUso,usado};
+  const pk={alvo,profTot,profUso,menTot:pools.mente,menUso,extTot:pools.extra,extUso,usado};
   const gasto=ordem.length;
   const t=tierDe(f.nivel);
   return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,prof:total,gasto,fora,pools,pk,t};
