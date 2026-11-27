@@ -1,0 +1,5 @@
+node_modules/
+fonte/_dev.html
+.env
+*.zip
+.DS_Store
