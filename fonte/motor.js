@@ -106,7 +106,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   b=cap(b);
   b+=penal(autor,nota);
   if(!o.previa){const bf=usaBuff(autor,nota);b+=bf}
-  const pen=3*(autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
+  const pen=SEQ.pen*(autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
   if(temC(autor,'Cego'))nota.push('cego');
   return {b:b-pen,nota};
 }
@@ -265,7 +265,7 @@ function agir(A,acao){
 function fecha(A,autor,res,L){
   if(res.quebra){res.fimTurno=true;L(`   ⟲ Sequência quebrada: o turno passa.`)}
   else if(autor.seq>=acoesDe(autor)){res.fimTurno=true;L(`   ⟲ ${autor.nome} usou todas as ações.`)}
-  else L(`   → ${autor.nome} ainda tem ${acoesDe(autor)-autor.seq} ação(ões) (a próxima leva −${3*autor.seq}).`);
+  else L(`   → ${autor.nome} ainda tem ${acoesDe(autor)-autor.seq} ação(ões) (a próxima leva −${SEQ.pen*autor.seq}).`);
   if(autor.mestreDe)res.fimTurno=false;
   res.linhas.forEach(t=>log(A,t));
 }

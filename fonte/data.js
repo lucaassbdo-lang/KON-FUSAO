@@ -1,6 +1,8 @@
+/* sequência de ações: Agilidade por ação extra e penalidade acumulada no dado por ação já feita no turno */
+const SEQ={agi:50,pen:2};
 const ATR=[
  {k:'tai',n:'Taijutsu',d:'Dano corpo a corpo (punho e arma pesada), força bruta, quebrar guarda.'},
- {k:'agi',n:'Agilidade',d:'Velocidade, esquiva, precisão, kenjutsu leve e arremesso. +1 ação a cada 100.'},
+ {k:'agi',n:'Agilidade',d:'Velocidade, esquiva, precisão, kenjutsu leve e arremesso. +1 ação a cada 50.'},
  {k:'con',n:'Constituição',d:'Vida, resistência, stamina, aguentar veneno e cansaço.'},
  {k:'cha',n:'Chakra',d:'Tamanho da reserva, controle e defesa contra genjutsu.'},
  {k:'nin',n:'Ninjutsu',d:'Poder e alcance dos jutsus, elementos, fuuinjutsu e ninjutsu médico.'},
@@ -64,7 +66,7 @@ const PK=[
 ['con','Corpo Endurecido','Quem te acerta corpo a corpo toma 5% do dano (verdadeiro).','10%.','15%.'],
 ['con','Postura de Montanha','Imune a empurrão e a ser derrubado.','Bloqueio multiplica a resistência por 2,5.','Por 3.'],
 ['agi','Passo Fantasma','+1 na esquiva.','+2.','+3, e 20 natural na esquiva dá +1 ação no próximo turno.'],
-['agi','Saque Relâmpago','+1 no dado da primeira ação do turno.','+2.','+2, e a segunda ação não sofre o −3.'],
+['agi','Saque Relâmpago','+1 no dado da primeira ação do turno.','+2.','+2, e a segunda ação não sofre a penalidade da sequência.'],
 ['agi','Chuva de Aço','O arremesso acerta 2 vezes (extras com metade do dano).','3 vezes.','4 vezes.'],
 ['agi','Mira de Agulha','Dobra o alcance e ignora cobertura parcial.','+3 de dano à distância por ponto de Agilidade.','+5 por ponto.'],
 ['agi','Dança das Lâminas','Duas armas sem penalidade.','+0,2x de dano com duas armas.','+0,4x.'],
@@ -151,7 +153,7 @@ const JT=[
 ['doton','Shinjū Zanshu','C','Puxa o alvo pra terra. Preso.'],['doton','Doryūheki','C','Muralha: jutsu de defesa que protege quem está atrás.'],['doton','Kajū Gan','B','Fica pesado e cai sobre o alvo. Derrubado.'],['doton','Doryūdan','B','Dragão de lama em área.'],['doton','Yomi Numa','A','Pântano em área grande. Todos Presos.'],
 ['suiton','Kirigakure','C','Névoa em área: Cego, menos sensores e Furtivo.'],['suiton','Mizu Bunshin','C','1 clone de água. Só perto de água.'],['suiton','Suirō','C','Prisão de água. Preso; o usuário também fica preso segurando.'],['suiton','Suijinheki','B','Parede de água: jutsu de defesa.'],['suiton','Suiryūdan','B','Dragão de água. Encharcado.'],['suiton','Suikōdan','B','Tubarão de água, alcance longo. Encharcado.'],['suiton','Daibakufu','A','Cachoeira em área grande. Encharcado e Derrubado.'],
 ['neutro','Bunshin','D','Ilusão de clone: engana 1 ataque (não engana sensor).'],['neutro','Kawarimi','D','A defesa Kawarimi.'],['neutro','Henge','D','Muda a aparência.'],['neutro','Shunshin','C','Teleporte curto sem gastar ação, 1x por turno.'],['neutro','Kuchiyose','C','Invocação. A maestria limita o rank invocado.'],['neutro','Kage Bunshin','B','Clones sólidos: 1 / 2 / 4 pela maestria, 1 ação cada com 30% do dano, somem com um acerto. +100 de chakra por clone extra.'],['neutro','Rasengan','A','Precisa de Refino. Ignora 50% da resistência e Derruba. No Avançado sai com 1 ação.'],['neutro','Tajū Kage Bunshin','A','Kinjutsu. Clones em dobro. Gasta 50% do chakra máximo.'],
-['corpo','Konoha Reppu','D','Rasteira. Derrubado.'],['corpo','Konoha Senpū','C','Chute giratório: todo mundo colado.'],['corpo','Dynamic Entry','C','Entra atacando sem gastar o movimento.'],['corpo','Kage Buyō + Shishi Rendan','B','Se acertar, o próximo golpe não leva o −3.'],['corpo','Omote Renge','B','Kinjutsu, 1º Portão. Derrubado e Atordoado. Perde 10% da vida.'],['corpo','Ura Renge','A','Kinjutsu, 5º Portão. Perde 20% da vida.'],['corpo','Mikazuki no Mai','A','Kenjutsu: 3 cortes ao mesmo tempo, defende os 3.'],['corpo','Silent Killing','B','Kenjutsu na névoa ou no Oculto: conta como Oculto.'],
+['corpo','Konoha Reppu','D','Rasteira. Derrubado.'],['corpo','Konoha Senpū','C','Chute giratório: todo mundo colado.'],['corpo','Dynamic Entry','C','Entra atacando sem gastar o movimento.'],['corpo','Kage Buyō + Shishi Rendan','B','Se acertar, o próximo golpe não leva a penalidade da sequência.'],['corpo','Omote Renge','B','Kinjutsu, 1º Portão. Derrubado e Atordoado. Perde 10% da vida.'],['corpo','Ura Renge','A','Kinjutsu, 5º Portão. Perde 20% da vida.'],['corpo','Mikazuki no Mai','A','Kenjutsu: 3 cortes ao mesmo tempo, defende os 3.'],['corpo','Silent Killing','B','Kenjutsu na névoa ou no Oculto: conta como Oculto.'],
 ['gen','Kai','D','Quebra genjutsu (seu, ou de um aliado com toque).'],['gen','Narakumi','C','Visão de pesadelo. Amedrontado.'],['gen','Kasumi Jūsha','C','Cópias: os 2 próximos ataques do alvo têm 50% de mirar numa.'],['gen','Kokuangyō','B','Escuridão total. Cego.'],['gen','Nehan Shōja','B','Penas do sono em área. Atordoado 2 turnos.'],['gen','Jubaku Satsu','A','Árvore ilusória: Preso, e o golpe é crítico.'],
 ['med','Shōsen','C','Cura um aliado tocado.'],['med','Chakra no Mesu','C','Bisturi: ignora toda a resistência. Sangrando.'],['med','Saikan Chūshutsu','B','Tira veneno. Precisa de água.'],['med','Ranshinshō','A','Embaralha os nervos: o alvo erra a próxima ação.'],
 ['fuu','Papel Explosivo','D','Item: dano de rank C em área pequena.'],['fuu','Kekkai','B','Barreira: ninguém entra nem sai por 3 turnos.'],['fuu','Fuuja Hōin','A','Sela um poder (Selo Amaldiçoado). Custa 30% da vida.'],

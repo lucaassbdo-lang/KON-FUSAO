@@ -198,25 +198,67 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         try{const u=await claude.use('user');if(u)mestreOnline=!!(await u.isOwner())}catch(e){}
       }
     }catch(e){}
-    if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json'}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){this.modo='netlify';const v=await r.json();if(v&&v.s){AR=JSON.parse(v.s);this.rev=v.rev}this.pollar();return}}catch(e){}
+    if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json'}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){this.modo='netlify';const v=await r.json();if(v&&v.s){AR=JSON.parse(v.s);this.rev=v.rev;this.baseS=v.s}this.pollar();return}}catch(e){}
     this.modo='local';try{AR=JSON.parse(localStorage.getItem(ARENA_KEY)||'null')}catch(e){AR=null}
   },
   ouve(){if(this.ouvindo||!this.db)return;this.ouvindo=true;
     try{this.db.doc('arena/mesa').onSnapshot(snap=>{const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));if(v&&v.s){try{const novo=JSON.parse(v.s);if(!novo){AR=null;if(atual==='arena')rArena()}else if(!AR||novo.rev>=(AR.rev||0)){AR=novo;if(atual==='arena')rArena()}}catch(e){}}})}catch(e){}},
   /* consulta adaptativa: rápida quando a luta mexe, devagar quando parada, nada com a aba escondida */
-  pollar(){let espera=3000,quietos=0;const vai=async()=>{if(!document.hidden&&atual==='arena'){try{const r=await fetch('/api/arena?rev='+encodeURIComponent(this.rev??''));const v=await r.json();if(v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;AR=JSON.parse(v.s||'null');rArena();quietos=0}else quietos++}catch(e){quietos++}}
-    espera=quietos<5?3000:quietos<20?8000:15000;setTimeout(vai,espera)};this.acorda=()=>{quietos=0};setTimeout(vai,espera)},
+  pollar(){let espera=1500,quietos=0;const vai=async()=>{
+      /* não busca enquanto há jogada nossa por salvar: senão a versão velha do servidor atropela a jogada */
+      if(!document.hidden&&atual==='arena'&&!this.sujo&&!this.salvando){try{const r=await fetch('/api/arena?rev='+encodeURIComponent(this.rev??''));const v=await r.json();
+        if(!this.sujo&&!this.salvando&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';AR=JSON.parse(v.s||'null');rArena();quietos=0}else quietos++}catch(e){quietos++}}
+      espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
+    this.acorda=()=>{quietos=0;clearTimeout(this.timer);this.timer=setTimeout(vai,400)};
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.acorda()});
+    this.timer=setTimeout(vai,espera)},
   async apaga(){
     if(this.modo==='artefato'){try{await this.db.doc('arena/mesa').set({s:'null',rev:0,em:Date.now()})}catch(e){}}
-    else if(this.modo==='netlify'){try{await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:'null',apaga:true})});this.rev=0}catch(e){}}
+    else if(this.modo==='netlify'){try{await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:'null',apaga:true})});this.rev=0;this.baseS='null'}catch(e){}}
     else{try{localStorage.removeItem(ARENA_KEY)}catch(e){}}
+  },
+  /* manda a luta pro servidor, uma vez por vez (várias jogadas seguidas viram um envio só, sempre sobre a versão mais nova) */
+  async envia(){
+    this.salvando=true;let tent=0;
+    try{
+      while(this.sujo&&AR&&tent++<4){
+        this.sujo=false;const s=JSON.stringify(AR);
+        let r,v;try{r=await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s,base:this.rev})});v=await r.json()}catch(e){this.sujo=true;toast('Sem conexão com o servidor.');break}
+        if(r.status===409&&v.atual){
+          /* alguém salvou no meio: junta a nossa jogada com a dele em vez de jogar a nossa fora */
+          let base=null,rem=null;try{base=JSON.parse(this.baseS||'null');rem=JSON.parse(v.atual.s||'null')}catch(e){}
+          AR=fundeAR(base,AR,rem);this.rev=v.atual.rev;this.baseS=v.atual.s;this.sujo=true;rArena();
+        }else if(v.rev!=null){this.rev=v.rev;this.baseS=s}
+        else{toast(v.erro||'Não deu pra salvar a arena.');break}
+      }
+    }finally{this.salvando=false}
   },
   async salva(){
     if(!AR)return;this.acorda&&this.acorda();AR.rev=(AR.rev||0)+1;const s=JSON.stringify(AR);
     if(this.modo==='artefato'){try{await this.db.doc('arena/mesa').set({s,rev:AR.rev,em:Date.now()})}catch(e){toast('Não deu pra salvar online (só quem foi convidado pode mexer).')}}
-    else if(this.modo==='netlify'){try{const r=await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s,base:this.rev})});const v=await r.json();if(v.rev)this.rev=v.rev;if(r.status===409&&v.atual){AR=JSON.parse(v.atual.s);this.rev=v.atual.rev;toast('Alguém mexeu antes: atualizei a arena.');rArena()}}catch(e){toast('Sem conexão com o servidor.')}}
+    else if(this.modo==='netlify'){this.sujo=true;if(!this.salvando)await this.envia()}
     else{try{localStorage.setItem(ARENA_KEY,s)}catch(e){}}
   }};
+/* junta duas versões da luta que partiram da mesma base: o que EU mudei vale, o resto vem do servidor */
+function fundeAR(b,l,r){
+  if(!l||!r||l.id!==r.id)return r||l;      /* outra luta (ou apagada): vale a do servidor */
+  if(!b||b.id!==l.id)return l;
+  const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  const out=JSON.parse(JSON.stringify(r)),bm=new Map(b.comb.map(c=>[c.id,c])),lm=new Map(l.comb.map(c=>[c.id,c])),vistos=new Set(),comb=[];
+  for(const c of r.comb){vistos.add(c.id);const bc=bm.get(c.id),lc=lm.get(c.id);
+    if(!lc){if(!bc)comb.push(c);continue}        /* eu tirei da luta (tinha na base): sai; o outro pôs agora: fica */
+    comb.push(bc&&eq(bc,lc)?c:lc)}                /* eu não mexi: vale o do servidor; eu mexi: vale o meu */
+  for(const c of l.comb)if(!vistos.has(c.id)&&!bm.has(c.id))comb.push(c); /* entrou por mim */
+  out.comb=comb;
+  for(const k of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){
+    if(k==='comb'||k==='log'||k==='rev')continue;
+    if(!eq(b[k],l[k]))out[k]=l[k]}
+  const ids=new Set(comb.map(c=>c.id));out.ordem=(out.ordem||[]).filter(x=>ids.has(x));
+  if(out.vez>=out.ordem.length)out.vez=0;
+  const chave=x=>x.em+'|'+x.t,ja=new Set((r.log||[]).map(chave)),bl=new Set((b.log||[]).map(chave));
+  out.log=(r.log||[]).concat((l.log||[]).filter(x=>!bl.has(chave(x))&&!ja.has(chave(x)))).sort((x,y)=>x.em-y.em).slice(-400);
+  out.rev=r.rev;return out;
+}
 const modoTxt=()=>({local:'Neste aparelho',artefato:'Online (Claude)',netlify:'Online (servidor)'}[NUVEM.modo]);
 function lutadorDeFicha(f,lado){
   const k=calc(f),e=est(f);
@@ -252,7 +294,7 @@ function rArena(){
   const A=arAcao,autor=MOTOR.achar(AR,A.autor),ehDano=!['cura','escudo','plano','alem','leitura'].includes(A.tipo);
   const tecs=autor?.fichaId?(fichas.find(x=>x.id===autor.fichaId)?.jutsus||[]):[];
   B.innerHTML=`<div class="arTopoInfo"><b>${esc(AR.nome)}</b><span>Rodada ${AR.rodada}</span><span>Vez: ${esc(vez?.nome||'—')}</span>
-    ${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
+    <button class="bt" id="arCalc">∑ Calculadora</button>${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
   <div class="arGrade">
    <section class="arLado"><h3>Aliados</h3>${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</section>
    <section class="arAcao bloco"><h2>Ação</h2>
@@ -342,12 +384,30 @@ function addLutador(){
   ${(()=>{const L=AR.comb.filter(c=>c.fichaId&&!c.caido).flatMap(c=>{const f=fichas.find(x=>x.id===c.fichaId);return (f?.parceiros||[]).map(p=>({c,f,p}))});return L.length?`<div class="campo"><label>Invocar parceiro <small>(age no turno do dono)</small></label><div class="aAlvos">${L.map(({c,p})=>`<button data-ip="${esc(c.id)}|${esc(p.id)}">${esc(p.nome)} · ${esc(c.nome)}</button>`).join('')}</div></div>`:''})()}
   <div class="campo"><label for="lLado">Lado</label><select id="lLado"><option value="a">Aliados</option><option value="i">Inimigos</option></select></div>
   <h3 style="font:400 20px var(--disp);margin:14px 0 6px">NPC rápido</h3><div class="campos"><div class="campo"><label for="nN">Nome</label><input id="nN" value="Ninja da Névoa"></div><div class="campo"><label for="nV">Nível</label><input id="nV" type="number" min="1" max="100" value="20"></div>
-  <div class="campo"><label for="nT">Estilo</label><select id="nT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div></div>
+  <div class="campo"><label for="nT">Estilo</label><select id="nT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
+  <div class="campo"><label for="nQ">Quantos</label><input id="nQ" type="number" min="1" max="20" value="1"></div><div class="campo"><label for="nHP">Vida <small>(vazio = automática)</small></label><input id="nHP" type="number" min="1" placeholder="auto"></div></div>
   <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="nC"> Chefe (vida dobrada, turnos intercalados)</label>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" id="nAdd">Criar NPC</button><button class="bt" data-fecha>Fechar</button></div>`);
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" id="nAdd">Criar NPC</button><button class="bt" id="nSalva">Salvar no bestiário</button><button class="bt" data-fecha>Fechar</button></div>
+  <h3 style="font:400 20px var(--disp);margin:14px 0 6px">Bestiário <small style="font:12px var(--corpo,inherit);opacity:.7">(toque pra chamar pra luta)</small></h3><div class="aAlvos" id="nBest"></div>`);
   $$('[data-ip]',m).forEach(b=>b.onclick=()=>{const [cid,pid]=b.dataset.ip.split('|'),c=MOTOR.achar(AR,cid),f=fichas.find(x=>x.id===c.fichaId),p=f.parceiros.find(x=>x.id===pid);snapshot();const L=lutadorDeParceiro(f,p,c);AR.comb.push(L);MOTOR.log(AR,`💨 ${c.nome} invoca ${p.nome}.`);poofSom();b.disabled=true;salvaAR();rArena()});
   $$('[data-af]',m).forEach(b=>b.onclick=()=>{const f=fichas.find(x=>x.id===b.dataset.af);snapshot();AR.comb.push(lutadorDeFicha(f,$('#lLado',m).value));MOTOR.log(AR,`＋ ${f.nome} entrou na luta.`);b.disabled=true;salvaAR();rArena()});
-  $('#nAdd',m).onclick=()=>{snapshot();const L=npc($('#nN',m).value.trim()||'NPC',Math.max(1,Math.min(100,+$('#nV',m).value||10)),$('#nT',m).value,$('#lLado',m).value,$('#nC',m).checked);AR.comb.push(L);MOTOR.log(AR,`＋ ${L.nome} (NPC) entrou na luta.`);salvaAR();toast(L.nome+' criado');rArena()};
+  /* cria 1 ou vários NPCs de uma vez (Capanga 1, Capanga 2...), com vida opcional */
+  const criaNpcs=(d)=>{
+    snapshot();const q=Math.max(1,Math.min(20,+d.qtd||1)),vida=Math.round(+d.vida)||0,lado=$('#lLado',m).value;let ult=null;
+    for(let i=1;i<=q;i++){
+      const L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe);
+      if(vida>0){L.st.vidaMax=vida;L.vida=vida}
+      AR.comb.push(L);ult=L}
+    MOTOR.log(AR,q>1?`＋ ${q}× ${d.nome} (NPC) entraram na luta.`:`＋ ${ult.nome} (NPC) entrou na luta.`);
+    salvaAR();toast(q>1?`${q} NPCs criados`:ult.nome+' criado');rArena()};
+  const lerForm=()=>({nome:$('#nN',m).value.trim()||'NPC',nv:Math.max(1,Math.min(100,+$('#nV',m).value||10)),tipo:$('#nT',m).value,chefe:$('#nC',m).checked,qtd:Math.max(1,Math.min(20,+$('#nQ',m).value||1)),vida:+$('#nHP',m).value||0});
+  const pintaBest=()=>{const B=cfg.bestiario||[],el=$('#nBest',m);
+    el.innerHTML=B.length?B.map(x=>`<span style="display:inline-flex;gap:2px"><button data-bs="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button><button data-bx="${esc(x.id)}" title="Apagar do bestiário" aria-label="Apagar ${esc(x.nome)} do bestiário">✕</button></span>`).join(''):'<span class="trv">Vazio. Monte um NPC acima e toque em “Salvar no bestiário”.</span>';
+    $$('[data-bs]',el).forEach(b=>b.onclick=()=>{const x=(cfg.bestiario||[]).find(y=>y.id===b.dataset.bs);if(x)criaNpcs(x)});
+    $$('[data-bx]',el).forEach(b=>b.onclick=()=>{cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.id!==b.dataset.bx);salvaCfg();pintaBest()})};
+  $('#nAdd',m).onclick=()=>criaNpcs(lerForm());
+  $('#nSalva',m).onclick=()=>{const d=lerForm();cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),...d});salvaCfg();pintaBest();toast(d.nome+' salvo no bestiário')};
+  pintaBest();
 }
 function login(){
   const eu=EU()||{};
@@ -416,8 +476,8 @@ const PARC_T={invocacao:['Invocação','5 pontos por nível + 30, fórmulas norm
 function parcStats(f,p){
   const a=Object.fromEntries(ATR.map(x=>[x.k,+(p.at?.[x.k]||0)])),nv=+p.nv||1,dono=attrs(f);
   if(p.tipo==='marionete'){const m=dono.men;return {...a,genA:0,soco:15*m,arma:15*m,jut:0,gen:0,cura:0,res:Math.round(dono.con/2),acoes:1,cls:'kug',assin:0,passo:0,vidaMax:1200+60*m,ckMax:0}}
-  if(p.tipo==='ninken')return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:0,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/100)),cls:'tai',assin:0,passo:0,vidaMax:600+25*nv,ckMax:500+100*a.cha};
-  return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:15*a.nin,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/100)),cls:p.cls||'tai',assin:0,passo:0,vidaMax:2000+50*(nv+a.con),ckMax:500+100*a.cha};
+  if(p.tipo==='ninken')return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:0,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:'tai',assin:0,passo:0,vidaMax:600+25*nv,ckMax:500+100*a.cha};
+  return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:15*a.nin,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:p.cls||'tai',assin:0,passo:0,vidaMax:2000+50*(nv+a.con),ckMax:500+100*a.cha};
 }
 const parcPts=p=>p.tipo==='marionete'?0:p.tipo==='ninken'?(+p.nv||1):5*(+p.nv||1)+30;
 EXTRA_ABA.parc={html(f){

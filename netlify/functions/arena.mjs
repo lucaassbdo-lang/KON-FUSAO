@@ -7,7 +7,8 @@ import { getStore } from "@netlify/blobs";
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
 export default async (req) => {
-  const store = getStore("konfusao");
+  /* consistência forte: sem isso o Blobs pode devolver a luta/versão antiga por alguns segundos (arena lenta e falsos "alguém mexeu antes") */
+  const store = getStore({ name: "konfusao", consistency: "strong" });
   if (req.method === "GET") {
     const tem = new URL(req.url).searchParams.get("rev");
     if (tem != null) {

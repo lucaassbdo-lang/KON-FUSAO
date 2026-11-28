@@ -13,7 +13,7 @@ const JANELA = 15 * 60 * 1000;
 
 export default async (req, context) => {
   if (req.method !== "POST") return new Response("Método não aceito", { status: 405 });
-  const store = getStore("konfusao");
+  const store = getStore({ name: "konfusao", consistency: "strong" });
   let b;
   try { b = await req.json(); } catch { return json({ erro: "JSON inválido" }, 400); }
   const ip = ipDe(req, context);

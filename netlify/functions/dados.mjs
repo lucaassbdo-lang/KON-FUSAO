@@ -35,7 +35,7 @@ const lerFichas = async (store) => {
 };
 
 export default async (req) => {
-  const store = getStore("konfusao");
+  const store = getStore({ name: "konfusao", consistency: "strong" });
 
   if (req.method === "GET") {
     const k = new URL(req.url).searchParams.get("k");
