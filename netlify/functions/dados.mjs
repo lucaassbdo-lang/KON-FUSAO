@@ -102,7 +102,10 @@ export default async (req) => {
       if (!l || (f.em || 0) >= (l.em || 0)) {
         /* só o mestre ensina jutsu: quem não é mestre não acrescenta, não tira e não muda rank nem treino */
         if (!eMestre) {
-          const certo = l ? l.jutsus || [] : [];
+          /* ficha nova: pode trazer os jutsus iniciais (clã e 1 extra), só no Iniciante e sem treino */
+          const certo = l ? l.jutsus || [] : (Array.isArray(f.jutsus) ? f.jutsus : [])
+            .filter((j) => j && typeof j.n === "string" && j.n.length <= 60 && (j.m || "Iniciante") === "Iniciante" && !j.a && !j.ma && !j.r && !j.e && !j.s)
+            .slice(0, 8).map((j) => ({ n: j.n, m: "Iniciante", a: 0, ma: 0, ...(j.ini ? { ini: 1 } : {}), ...(j.ext ? { ext: 1 } : {}) }));
           if (JSON.stringify(f.jutsus || []) !== JSON.stringify(certo)) { jutsusBarrados = true; f = { ...f, jutsus: certo, em: agora + 1 }; }
           /* doujutsu, estágio e selo são do mestre; a casa (ramo) só se escolhe uma vez */
           const g = { ...f }; let mexeu = false;
@@ -111,7 +114,10 @@ export default async (req) => {
             if (JSON.stringify(g[c]) !== JSON.stringify(ref)) { mexeu = true; if (ref === undefined) delete g[c]; else g[c] = ref; }
           }
           if (l && l.ramo && g.ramo !== l.ramo) { mexeu = true; g.ramo = l.ramo; }
-          if (mexeu) { djBarrados = true; f = { ...g, em: agora + 1 }; }
+          /* dono da ficha: quem já tem dono não perde o controle pra outro player (só o mestre troca) */
+          let donoMexeu = false;
+          if (l && l.dono && g.dono !== l.dono) { donoMexeu = true; g.dono = l.dono; if (l.donoNome) g.donoNome = l.donoNome; else delete g.donoNome; }
+          if (mexeu || donoMexeu) { if (mexeu) djBarrados = true; f = { ...g, em: agora + 1 }; }
         }
         mapa.set(f.id, f);
       }

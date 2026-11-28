@@ -207,7 +207,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
   pollar(){let espera=1500,quietos=0;const vai=async()=>{
       /* não busca enquanto há jogada nossa por salvar: senão a versão velha do servidor atropela a jogada */
       if(!document.hidden&&atual==='arena'&&!this.sujo&&!this.salvando){try{const r=await fetch('/api/arena?rev='+encodeURIComponent(this.rev??''));const v=await r.json();
-        if(!this.sujo&&!this.salvando&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';AR=JSON.parse(v.s||'null');rArena();quietos=0}else quietos++}catch(e){quietos++}}
+        if(!this.sujo&&!this.salvando&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';AR=JSON.parse(v.s||'null');rArenaSuave();quietos=0}else quietos++}catch(e){quietos++}}
       espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
     this.acorda=()=>{quietos=0;clearTimeout(this.timer);this.timer=setTimeout(vai,400)};
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.acorda()});
@@ -227,7 +227,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         if(r.status===409&&v.atual){
           /* alguém salvou no meio: junta a nossa jogada com a dele em vez de jogar a nossa fora */
           let base=null,rem=null;try{base=JSON.parse(this.baseS||'null');rem=JSON.parse(v.atual.s||'null')}catch(e){}
-          AR=fundeAR(base,AR,rem);this.rev=v.atual.rev;this.baseS=v.atual.s;this.sujo=true;rArena();
+          AR=fundeAR(base,AR,rem);this.rev=v.atual.rev;this.baseS=v.atual.s;this.sujo=true;rArenaSuave();
         }else if(v.rev!=null){this.rev=v.rev;this.baseS=s}
         else{toast(v.erro||'Não deu pra salvar a arena.');break}
       }
@@ -262,7 +262,7 @@ function fundeAR(b,l,r){
 const modoTxt=()=>({local:'Neste aparelho',artefato:'Online (Claude)',netlify:'Online (servidor)'}[NUVEM.modo]);
 function lutadorDeFicha(f,lado){
   const k=calc(f),e=est(f);
-  const st={...k.a,genA:k.a.gen,soco:Math.round(k.soco),arma:Math.round(k.arma),jut:Math.round(k.jut),gen:Math.round(k.gen),cura:Math.round(k.cura),res:Math.round(k.res),acoes:k.acoes,cls:f.cls,assin:f.assin||0,passo:pl(f,'Passo Fantasma'),vidaMax:Math.round(k.vida),ckMax:Math.round(k.ck)};
+  const st={...k.a,genA:k.a.gen,soco:Math.round(k.soco),arma:Math.round(k.arma),jut:Math.round(k.jut),gen:Math.round(k.gen),cura:Math.round(k.cura),res:Math.round(k.res),acoes:k.acoes,cls:f.cls,cla:f.cla,assin:f.assin||0,passo:pl(f,'Passo Fantasma'),vidaMax:Math.round(k.vida),ckMax:Math.round(k.ck)};
   return MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:''});
 }
 const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachim',{agi:.4,tai:.2,con:.25,cha:.15}],nin:['Ninjutsu',{nin:.4,cha:.3,con:.2,agi:.1}],gen:['Genjutsu',{gen:.4,cha:.3,men:.15,con:.15}],shi:['Tanque',{con:.5,tai:.2,cha:.2,agi:.1}]};
@@ -272,34 +272,57 @@ function npc(nome,nv,tipo,lado,chefe){
   const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(chefe){L.st.vidaMax*=2;L.vida=L.st.vidaMax}return L;
 }
 function podeMexer(c){if(!c)return false;if(ehMestre())return true;const eu=EU();return !!(eu&&c.dono&&c.dono===eu.id)}
+/* controle do mestre: só age quem ele liberou (AR.lib). A liberação zera quando a vez passa, a menos que "liberar a vez sozinho" esteja ligado. */
+const liberado=c=>!!(AR&&c&&((AR.lib||[]).includes(c.id)||(c.mestreDe&&(AR.lib||[]).includes(c.mestreDe))));
+function podeAgir(c){if(!c)return false;if(ehMestre())return true;return podeMexer(c)&&liberado(c)}
+function ajustaLib(){const v=MOTOR.daVez(AR);AR.lib=AR.auto&&v&&v.lado==='a'?[v.id]:[]}
+function passaVez(){MOTOR.proximo(AR);ajustaLib()}
 function snapshot(){if(AR){arHist.push(JSON.stringify(AR));if(arHist.length>25)arHist.shift()}}
 function salvaAR(){NUVEM.salva()}
 
+/* redesenha sem voltar ao topo: guarda a rolagem da cena e o campo em foco */
+let arPend=false;
 function rArena(){
+  const cena=$('#arena'),y=cena?cena.scrollTop:0,ae=document.activeElement;let foco=null;
+  if(ae&&ae.closest&&ae.closest('#arCorpo')&&ae!==document.body){
+    const da=Object.keys(ae.dataset||{})[0];
+    foco={id:ae.id||'',sel:da?`[data-${da.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${ae.dataset[da]}"]`:'',ini:ae.selectionStart,fim:ae.selectionEnd}}
+  rArena0();
+  if(cena)cena.scrollTop=y;
+  if(foco){const el=foco.id?document.getElementById(foco.id):(foco.sel?document.querySelector('#arCorpo '+foco.sel):null);
+    if(el){try{el.focus({preventScroll:true});if(foco.ini!=null&&el.setSelectionRange)el.setSelectionRange(foco.ini,foco.fim)}catch(x){}}}
+  if(cena){cena.scrollTop=y;requestAnimationFrame(()=>{cena.scrollTop=y})}
+}
+/* vindo da nuvem: não atropela quem está digitando */
+function rArenaSuave(){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#arCorpo')&&/INPUT|TEXTAREA/.test(ae.tagName)){arPend=true;return}rArena()}
+document.addEventListener('focusout',()=>{if(arPend){arPend=false;setTimeout(()=>{if(atual==='arena')rArena()},60)}});
+function rArena0(){
   const B=$('#arCorpo'),eu=EU();
   $('#arModo').textContent=modoTxt()+(ehMestre()?' · mestre':'');
   $('#arQuem').textContent=eu?.apelido?eu.apelido:'Entrar';
   if(!AR){B.innerHTML=`<div class="arVazio"><h2>Nenhuma luta aberta</h2><p>${ehMestre()?'Abra uma arena, chame os ninjas das fichas e monte os inimigos.':'Espere o mestre abrir a arena, ou entre como mestre nas Configurações.'}</p>${ehMestre()?'<button class="bt pri" id="arNova">Abrir arena</button>':''}</div>`;const n=$('#arNova');if(n)n.onclick=novaLuta;return}
   const vez=MOTOR.daVez(AR);
   if(!arAcao.autor||!MOTOR.achar(AR,arAcao.autor))arAcao.autor=vez?.id||AR.comb[0]?.id||'';
+  if(!ehMestre()&&!podeAgir(MOTOR.achar(AR,arAcao.autor))){const p=AR.comb.find(c=>!c.caido&&podeAgir(c));if(p)arAcao.autor=p.id}
+  const meus=eu?AR.comb.filter(c=>!c.caido&&c.dono&&c.dono===eu.id):[],travado=!ehMestre()&&meus.length&&!meus.some(podeAgir);
   const card=c=>{const v=Math.max(0,c.vida/c.st.vidaMax*100),k=Math.max(0,c.ck/c.st.ckMax*100),eu2=EU();
     return `<div class="luta${c.caido?' caido':''}${vez&&vez.id===c.id?' vez':''}${arAcao.alvos.includes(c.id)?' alvo':''}" data-lc="${c.id}" style="--c:${esc(c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'))}">
-      <div class="lTopo"><i>${esc(c.kanji||'忍')}</i><b>${esc(c.nome)}</b>${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
+      <div class="lTopo"><i>${esc(c.kanji||'忍')}</i><b>${esc(c.nome)}</b>${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">🔒</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
       <div class="lBar"><span class="v" style="width:${v}%"></span>${c.escudo.v?`<span class="e" style="width:${Math.min(100,c.escudo.v/c.st.vidaMax*100)}%"></span>`:''}</div><small>${fmt(c.vida)} / ${fmt(c.st.vidaMax)}${c.escudo.v?` · ⛨ ${fmt(c.escudo.v)}`:''}</small>
       <div class="lBar ck"><span class="v" style="width:${k}%"></span></div><small>${fmt(c.ck)} / ${fmt(c.st.ckMax)} chakra · ${MOTOR.acoesDe(c)-(vez&&vez.id===c.id?c.seq:0)} ação(ões)</small>
       ${c.cond.length?`<div class="lCond">${c.cond.map(k=>`<span>${esc(k.n)}${k.c?' ×'+k.c:''}${k.t<90?' '+k.t:''}</span>`).join('')}</div>`:''}
       ${estadoClasse(c)}
-      <div class="lBt">${livres(c)}${ehMestre()?`<button class="bt mini" data-lv="${c.id}">Vida/chakra</button><button class="bt mini" data-lk="${c.id}">Condição</button><button class="bt mini" data-lx="${c.id}" aria-label="Tirar da luta">✕</button>`:''}${!c.dono&&eu?`<button class="bt mini" data-lm="${c.id}">É meu</button>`:''}</div></div>`};
+      <div class="lBt">${livres(c)}${ehMestre()&&c.lado==='a'&&!c.caido?`<button class="bt mini${liberado(c)?' on':''}" data-lb="${c.id}">${liberado(c)?'Travar':'Liberar'}</button>`:''}${ehMestre()?`<button class="bt mini" data-lv="${c.id}">Vida/chakra</button><button class="bt mini" data-lk="${c.id}">Condição</button><button class="bt mini" data-lx="${c.id}" aria-label="Tirar da luta">✕</button>`:''}${!c.dono&&eu?`<button class="bt mini" data-lm="${c.id}">É meu</button>`:''}</div></div>`};
   const al=AR.comb.filter(c=>c.lado==='a'),ini=AR.comb.filter(c=>c.lado==='i');
   const A=arAcao,autor=MOTOR.achar(AR,A.autor),ehDano=!['cura','escudo','plano','alem','leitura'].includes(A.tipo);
   const tecs=autor?.fichaId?(fichas.find(x=>x.id===autor.fichaId)?.jutsus||[]):[];
   B.innerHTML=`<div class="arTopoInfo"><b>${esc(AR.nome)}</b><span>Rodada ${AR.rodada}</span><span>Vez: ${esc(vez?.nome||'—')}</span>
-    <button class="bt" id="arCalc">∑ Calculadora</button>${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
+    <button class="bt" id="arCalc">∑ Calculadora</button>${ehMestre()?`<button class="bt" id="arLibTodos">🔓 Liberar aliados</button><button class="bt" id="arTravaTodos">🔒 Travar todos</button><label class="arAuto"><input type="checkbox" id="arAuto"${AR.auto?' checked':''}> liberar a vez sozinho</label>`:''}${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
   <div class="arGrade">
    <section class="arLado"><h3>Aliados</h3>${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</section>
-   <section class="arAcao bloco"><h2>Ação</h2>
+   <section class="arAcao bloco"><h2>Ação</h2>${travado?'<div class="arTrava">🔒 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):''}
      <div class="campos">
-      <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(c=>!c.caido).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeMexer(c)?'':' disabled'}>${esc(c.nome)}</option>`).join('')}</select></div>
+      <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(c=>!c.caido).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 🔒':''}</option>`).join('')}</select></div>
       <div class="campo"><label for="aTipo">Tipo</label><select id="aTipo">${Object.entries(MOTOR.TIPOS).filter(([k])=>!['plano','leitura'].includes(k)||autor?.st.cls==='chi').map(([k,n])=>`<option value="${k}"${k===A.tipo?' selected':''}>${n}</option>`).join('')}</select></div>
       ${['jutsu','genjutsu','tecnica','cura','escudo'].includes(A.tipo)?`<div class="campo"><label for="aRank">Rank</label><select id="aRank">${Object.keys(MOTOR.RKM).map(r=>`<option${r===A.rank?' selected':''}>${r}</option>`).join('')}</select></div>`:''}
       ${A.tipo==='jutsu'?`<div class="campo"><label for="aElem">Elemento</label><select id="aElem"><option value="">Nenhum</option>${['katon','fuuton','raiton','doton','suiton'].map(e=>`<option value="${e}"${e===A.elem?' selected':''}>${EL[e]}</option>`).join('')}</select></div>`:''}
@@ -311,17 +334,39 @@ function rArena(){
       <div class="campo"><label for="aExtra">Bônus extra</label><input id="aExtra" type="number" value="${A.extra||0}"></div>
       <div class="campo"><label for="aIgn">Ignora resistência</label><select id="aIgn">${[[0,'Não'],[.5,'50%'],[.75,'75%']].map(([v,n])=>`<option value="${v}"${+A.ignora===v?' selected':''}>${n}</option>`).join('')}</select></div></div>
       <div class="campo"><label>Condição extra no acerto</label><div class="aAlvos">${['Atordoado','Preso','Derrubado','Sangrando','Envenenado','Cego','Chakra bloqueado','Amedrontado','Em genjutsu'].map(n=>`<button class="${A.conds.includes(n)?'on':''}" data-acn="${n}">${n}</button>`).join('')}</div></div>
-      ${A.alvos.length?`<div class="aDefs"><h3>Defesa de cada alvo</h3>${A.alvos.map(id=>{const a=MOTOR.achar(AR,id);if(!a)return '';const d=A.def[id]||{tipo:'nenhuma'};return `<div class="aDef"><b>${esc(a.nome)}</b>
+      ${A.alvos.length?`<div class="aDefs"><h3>Defesa de cada alvo</h3>${A.alvos.map(id=>{const a=MOTOR.achar(AR,id);if(!a)return '';const d=A.def[id]||{tipo:'nenhuma'};return `<div class="aAl"><div class="aDef"><b>${esc(a.nome)}</b>
         <select data-dt="${id}" aria-label="Defesa de ${esc(a.nome)}">${Object.entries(MOTOR.DEFS).filter(([k])=>k!=='aparar'||a.st.cls==='ken').filter(([k])=>k!=='madeira'||(a.st.cls==='kug'&&AR.comb.some(m=>m.mestreDe===a.id&&m.parceiro==='marionete'&&!m.caido))).map(([k,n])=>`<option value="${k}"${k===d.tipo?' selected':''}>${n}${k==='kawarimi'?' (50 chakra)':k==='negar'?' (só jutsu)':''}</option>`).join('')}</select>
         ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
-        ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`:''}`:''}
+        ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:''}`:''}
      ${autor?`<p class="aPrev">${previa(autor)}</p>`:''}
-     <div class="aBts"><button class="bt pri" id="aVai"${autor&&podeMexer(autor)?'':' disabled'}>Resolver</button><button class="bt" id="aProx"${vez&&(podeMexer(vez))?'':' disabled'}>Passar a vez</button>${ehMestre()?`<button class="bt" id="aDesfaz"${arHist.length?'':' disabled'}>Desfazer</button>`:''}</div>
+     <div class="aBts"><button class="bt pri" id="aVai"${autor&&podeAgir(autor)?'':' disabled'}>Resolver</button><button class="bt" id="aProx"${vez&&podeAgir(vez)?'':' disabled'}>Passar a vez</button>${ehMestre()?`<button class="bt" id="aDesfaz"${arHist.length?'':' disabled'}>Desfazer</button>`:''}</div>
    </section>
    <section class="arLado"><h3>Inimigos</h3>${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</section>
   </div>
   <section class="bloco arLog"><h2>Registro <button class="bt mini" id="arCopia">Copiar pro Discord</button></h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')}</div></section>`;
   bindArena();
+}
+/* ---------- cartões da calculadora da arena ---------- */
+const pct=n=>`${n}%`;
+function cabecaAutor(c,vez){
+  const n=MOTOR.acoesDe(c),usadas=vez&&vez.id===c.id?c.seq:0,pen=SEQ.pen*usadas;
+  const k=c.cond.map(x=>x.n+(x.c?' ×'+x.c:'')).join(', ');
+  return `<div class="aQuem" style="--c:${esc(c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'))}"><i>${esc(c.kanji||'忍')}</i><div><b>${esc(c.nome)}</b><small>${fmt(c.vida)}/${fmt(c.st.vidaMax)} vida · ${fmt(c.ck)}/${fmt(c.st.ckMax)} chakra</small></div>
+    <div class="aChips"><span>${n-usadas} de ${n} ação(ões)</span>${pen?`<span class="r">−${pen} na próxima</span>`:''}${vez&&vez.id===c.id?'<span class="on">É a vez</span>':'<span>Fora da vez</span>'}${k?`<span class="r">${esc(k)}</span>`:''}</div></div>`;
+}
+function cartaAlvo(autor,a){
+  const A=arAcao;
+  if(['cura','escudo'].includes(A.tipo)){const b=MOTOR.danoBase(autor,A.tipo,A.rank);return `<div class="aPv"><span>${A.tipo==='cura'?'Cura':'Escudo'} de <b>${fmt(b)}</b> em ${esc(a.nome)}</span></div>`}
+  if(A.nomeTec==='Kikaichū Kyūshū')return `<div class="aPv"><span>Sem dano. Marca ${esc(a.nome)} e drena <b>${ABURAME.dreno}</b> de chakra na hora (tem ${fmt(a.ck)}).</span></div>`;
+  const p=MOTOR.previa(AR,autor,{...A,alvos:A.alvos},a),pr=p.pr,d=p.dano;
+  const depois=x=>Math.max(0,a.vida-Math.max(0,x-p.escudo));
+  const barra=[['erro',pr.erro,'#8a8f98'],['evitou',pr.evitou,'#4cc3ff'],['bloq',pr.bloq,'#7d6cff'],['raspao',pr.raspao,'#ffb020'],['acerto',pr.acerto,'#e5384f']].filter(x=>x[1]>0);
+  return `<div class="aPv">
+    <div class="aPvLn"><span>Ataque <b>d20 ${p.atk.b>=0?'+':''}${p.atk.b}</b></span>${p.def?`<span>Defesa <b>d20 ${p.def.b>=0?'+':''}${p.def.b}</b></span>`:`<span>${p.dt==='madeira'?'Escudo de Madeira':'Sem defesa'}</span>`}<span>Resist. <b>${fmt(A.tipo==='genjutsu'?a.st.cha:a.st.res)}</b></span>${p.escudo?`<span>⛨ <b>${fmt(p.escudo)}</b></span>`:''}</div>
+    <div class="aPvBar" role="img" aria-label="Chances do golpe">${barra.map(([k,v,c])=>`<i style="width:${v}%;background:${c}" title="${k} ${v}%"></i>`).join('')}</div>
+    <div class="aPvLn leg">${pr.acerto?`<span style="--c:#e5384f">Acerta ${pct(pr.acerto)}</span>`:''}${pr.raspao?`<span style="--c:#ffb020">Raspão ${pct(pr.raspao)}</span>`:''}${pr.bloq?`<span style="--c:#7d6cff">Bloqueado ${pct(pr.bloq)}</span>`:''}${pr.evitou?`<span style="--c:#4cc3ff">Evita ${pct(pr.evitou)}</span>`:''}${pr.erro?`<span style="--c:#8a8f98">Erro ${pct(pr.erro)}</span>`:''}</div>
+    <div class="aPvLn dn"><span>Acerto <b>${fmt(d.acerto)}</b> → ${fmt(depois(d.acerto))}</span><span>Raspão <b>${fmt(d.raspao)}</b></span><span>Crítico <b>${fmt(d.crit)}</b> → ${fmt(depois(d.crit))}</span></div>
+    ${p.atk.nota.length?`<small class="aNota">${esc(p.atk.nota.join(' · '))}${p.def?.nota.length?' | defesa: '+esc(p.def.nota.join(' · ')):''}</small>`:''}</div>`;
 }
 function previa(autor){
   const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
@@ -335,18 +380,18 @@ function previa(autor){
 function bindArena(){
   const A=arAcao,re=()=>rArena();
   const on=(s,ev,fn)=>{const el=$(s);if(el)el[ev]=fn};
-  on('#arAdd','onclick',addLutador);on('#arIni','onclick',()=>{snapshot();MOTOR.iniciar(AR);salvaAR();re()});
+  on('#arAdd','onclick',addLutador);on('#arIni','onclick',()=>{snapshot();MOTOR.iniciar(AR);ajustaLib();salvaAR();re()});
   on('#arFecha','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENCERRAR A LUTA?</h2><p style="color:var(--mut)">A vida e o chakra de quem veio de ficha voltam pra ficha.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Encerrar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=()=>{for(const c of AR.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(f){f.vidaAt=c.vida;f.ckAt=c.ck}}salvar();AR=null;arHist=[];NUVEM.apaga();m.remove();re()}});
   on('#aAutor','onchange',e=>{A.autor=e.target.value;A.nomeTec='';re()});
   on('#aTipo','onchange',e=>{A.tipo=e.target.value;re()});on('#aRank','onchange',e=>{A.rank=e.target.value;re()});on('#aElem','onchange',e=>{A.elem=e.target.value;re()});
-  on('#aTec','onchange',e=>{A.nomeTec=e.target.value;const au=MOTOR.achar(AR,A.autor),f=au&&fichas.find(x=>x.id===au.fichaId),j=f?.jutsus?.find(x=>x.n===A.nomeTec),d=j&&JT.find(x=>x[1]===j.n);if(j)A.maestria=j.m||'Intermediário';if(d||j){const r=j.r||d?.[2];if(r)A.rank=r;if(d&&EL[d[0]]&&['katon','fuuton','raiton','doton','suiton'].includes(d[0])){A.tipo='jutsu';A.elem=d[0]}else if(d&&d[0]==='gen')A.tipo='genjutsu';else if(d&&d[0]==='corpo')A.tipo='tecnica';else if(d&&d[0]==='med')A.tipo='cura'}re()});
-  on('#aDado','onchange',e=>{A.dAtk=Math.max(1,Math.min(20,+e.target.value||0))||''});on('#aExtra','onchange',e=>{A.extra=+e.target.value||0;re()});on('#aIgn','onchange',e=>{A.ignora=+e.target.value});
+  on('#aTec','onchange',e=>{A.nomeTec=e.target.value;const au=MOTOR.achar(AR,A.autor),f=au&&fichas.find(x=>x.id===au.fichaId),j=f?.jutsus?.find(x=>x.n===A.nomeTec),d=j&&JT.find(x=>x[1]===j.n);if(j)A.maestria=j.m||'Intermediário';if(d||j){const r=j.r||d?.[2];if(r)A.rank=r;const fx=JT_FX[A.nomeTec];if(fx){A.tipo=fx.tipo;A.elem='';A.ignora=fx.ignora||0;A.conds=[...(fx.conds||[])]}else if(d&&EL[d[0]]&&['katon','fuuton','raiton','doton','suiton'].includes(d[0])){A.tipo='jutsu';A.elem=d[0]}else if(d&&d[0]==='gen')A.tipo='genjutsu';else if(d&&d[0]==='corpo')A.tipo='tecnica';else if(d&&d[0]==='med')A.tipo='cura'}re()});
+  on('#aDado','onchange',e=>{A.dAtk=Math.max(1,Math.min(20,+e.target.value||0))||'';re()});on('#aExtra','onchange',e=>{A.extra=+e.target.value||0;re()});on('#aIgn','onchange',e=>{A.ignora=+e.target.value;re()});
   $$('[data-aa]').forEach(b=>b.onclick=()=>{const id=b.dataset.aa;A.alvos=A.alvos.includes(id)?A.alvos.filter(x=>x!==id):[...A.alvos,id];toca('aba');re()});
   $$('[data-lc]').forEach(c=>c.onclick=e=>{if(e.target.closest('button'))return;const id=c.dataset.lc;A.alvos=A.alvos.includes(id)?A.alvos.filter(x=>x!==id):[...A.alvos,id];toca('aba');re()});
   $$('[data-acn]').forEach(b=>b.onclick=()=>{const n=b.dataset.acn;A.conds=A.conds.includes(n)?A.conds.filter(x=>x!==n):[...A.conds,n];re()});
   $$('[data-dt]').forEach(s=>s.onchange=()=>{A.def[s.dataset.dt]={...(A.def[s.dataset.dt]||{}),tipo:s.value};re()});
-  $$('[data-dd]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dd]=A.def[s.dataset.dd]||{tipo:'esquiva'}).d=Math.max(1,Math.min(20,+s.value||0))||0});
-  $$('[data-dx]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dx]=A.def[s.dataset.dx]||{tipo:'esquiva'}).extra=+s.value||0});
+  $$('[data-dd]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dd]=A.def[s.dataset.dd]||{tipo:'esquiva'}).d=Math.max(1,Math.min(20,+s.value||0))||0;re()});
+  $$('[data-dx]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dx]=A.def[s.dataset.dx]||{tipo:'esquiva'}).extra=+s.value||0;re()});
   $$('[data-dr]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dr]=A.def[s.dataset.dr]||{tipo:'negar'}).rank=s.value});
   on('#aMae','onchange',e=>{A.maestria=e.target.value;re()});on('#aEst','onchange',e=>{A.est=e.target.value;re()});on('#aEstilo','onchange',e=>{A.estilo=e.target.value;re()});
   const ck=(id,k)=>{const el=$(id);if(el)el.onchange=()=>{A[k]=el.checked;re()}};ck('#aFolha','folha');ck('#aBist','bisturi');ck('#aLimpa','limpa');
@@ -355,18 +400,22 @@ function bindArena(){
   $$('[data-pl]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.pl);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">USAR PLANO</h2><p style="color:var(--mut)">Aliado ganha +2 no próximo dado. Inimigo leva −2.</p><div class="aAlvos">${AR.comb.filter(x=>!x.caido).map(x=>`<button data-pv="${x.id}">${esc(x.nome)} ${x.lado===c.lado?'(+2)':'(−2)'}</button>`).join('')}</div><button class="bt" data-fecha style="margin-top:10px">Cancelar</button>`);
     $$('[data-pv]',m).forEach(x=>x.onclick=()=>{const al=MOTOR.achar(AR,x.dataset.pv);snapshot();const e=MOTOR.usaPlano(AR,c,al,al.lado===c.lado?2:-2);if(e)return toast(e);salvaAR();m.remove();re()})});
   $$('[data-dsa]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.dsa);snapshot();if(MOTOR.temC(c,'Desarmado'))c.cond=c.cond.filter(k=>k.n!=='Desarmado');else MOTOR.poeCond(c,'Desarmado',99);MOTOR.log(AR,`🗡 ${c.nome} ${MOTOR.temC(c,'Desarmado')?'perdeu a arma':'pegou a arma de volta'}.`);salvaAR();re()});
+  on('#arLibTodos','onclick',()=>{snapshot();AR.lib=AR.comb.filter(c=>c.lado==='a'&&!c.caido).map(c=>c.id);toast('Aliados liberados');salvaAR();re()});
+  on('#arTravaTodos','onclick',()=>{snapshot();AR.lib=[];toast('Todos travados');salvaAR();re()});
+  on('#arAuto','onchange',e=>{AR.auto=e.target.checked;if(AR.auto)ajustaLib();salvaAR();re()});
+  $$('[data-lb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.lb;AR.lib=(AR.lib||[]).includes(id)?AR.lib.filter(x=>x!==id):[...(AR.lib||[]),id];salvaAR();re()});
   on('#aVai','onclick',()=>{
-    const autor=MOTOR.achar(AR,A.autor);if(!podeMexer(autor))return toast('Esse ninja não é seu.');
+    const autor=MOTOR.achar(AR,A.autor);if(!podeMexer(autor))return toast('Esse ninja não é seu.');if(!podeAgir(autor))return toast('O mestre ainda não liberou o seu movimento.');
     snapshot();
     const marca=autor.st.cls==='kag'&&A.alvos.length&&A.alvos.every(id=>(autor.marcas?.[id]||0)>=3);
     const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca});
     if(!r.ok){arHist.pop();return toast(r.erro)}
     const ult=r.linhas.join(' ');if(/CRÍTICO/.test(ult))sfx('gongo');else if(/✔|◐|▣/.test(ult))toca('entra');else toca('aba');
     A.dAtk='';A.def={};A.conds=[];A.folha=false;A.bisturi=false;
-    if(r.fimTurno&&MOTOR.daVez(AR)?.id===A.autor){toast(r.quebra?'Sequência quebrada: a vez passa.':'Acabaram as ações: a vez passa.');MOTOR.proximo(AR);A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[]}
+    if(r.fimTurno&&MOTOR.daVez(AR)?.id===A.autor){toast(r.quebra?'Sequência quebrada: a vez passa.':'Acabaram as ações: a vez passa.');passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[]}
     salvaAR();re();
   });
-  on('#aProx','onclick',()=>{snapshot();MOTOR.proximo(AR);A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];A.def={};toca('aba');salvaAR();re()});
+  on('#aProx','onclick',()=>{if(!podeAgir(MOTOR.daVez(AR)))return toast('O mestre ainda não liberou o seu movimento.');snapshot();passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];A.def={};toca('aba');salvaAR();re()});
   on('#aDesfaz','onclick',()=>{const s=arHist.pop();if(s){AR=JSON.parse(s);salvaAR();toast('Desfeito');re()}});
   on('#arCopia','onclick',async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
   $$('[data-lx]').forEach(b=>b.onclick=()=>{snapshot();AR.comb=AR.comb.filter(c=>c.id!==b.dataset.lx);AR.ordem=AR.ordem.filter(x=>x!==b.dataset.lx);if(AR.vez>=AR.ordem.length)AR.vez=0;A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
@@ -409,20 +458,63 @@ function addLutador(){
   $('#nSalva',m).onclick=()=>{const d=lerForm();cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),...d});salvaCfg();pintaBest();toast(d.nome+' salvo no bestiário')};
   pintaBest();
 }
-function login(){
+/* ---------- etapa 4: login salvo no aparelho e "essas fichas são suas?" ---------- */
+const PERFIL_KEY='konfusao.perfil';
+(function restauraPerfil(){try{if(!cfg.perfil){const p=JSON.parse(localStorage.getItem(PERFIL_KEY)||'null');if(p&&p.id){cfg.perfil=p;salvaCfg()}}}catch(e){}})();
+function gravaPerfil(p){try{if(p)localStorage.setItem(PERFIL_KEY,JSON.stringify(p));else localStorage.removeItem(PERFIL_KEY)}catch(e){}}
+function mudouPerfil(){const e=$('#arQuem');if(e)e.textContent=EU()?.apelido||'Entrar'}
+function login(depois){
   const eu=EU()||{};
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENTRAR NA ARENA</h2><p style="color:var(--mut)">${NUVEM.modo==='artefato'?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':'Apelido e um PIN de 4 números. O PIN prova que o ninja é seu quando a mesa estiver online.'}</p>
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${eu.apelido?'SEU LOGIN':'ENTRAR'}</h2><p style="color:var(--mut)">${NUVEM.modo==='artefato'?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':'Apelido e um PIN de 4 números. O PIN prova que o ninja é seu quando a mesa estiver online. O login fica salvo neste aparelho: você não precisa entrar de novo.'}</p>
   <div class="campos"><div class="campo"><label for="lgA">Apelido</label><input id="lgA" value="${esc(eu.apelido||'')}" maxlength="20"></div>${NUVEM.modo==='artefato'?'':`<div class="campo"><label for="lgP">PIN</label><input id="lgP" inputmode="numeric" maxlength="4" type="password" value=""></div>`}</div>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Entrar</button>${eu.apelido?'<button class="bt" id="lgSai">Sair</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Entrar</button>${eu.apelido?'<button class="bt" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button>':''}<button class="bt" data-fecha>${eu.apelido?'Fechar':'Agora não'}</button></div>`);
+  const fecha=m.querySelector('[data-fecha]');if(fecha&&!eu.apelido)fecha.addEventListener('click',()=>{cfg.loginAdiado=1;salvaCfg()});
   $('[data-ok]',m).onclick=async()=>{const a=$('#lgA',m).value.trim();if(!a)return toast('Escolha um apelido');let id=eu.id;
     if(NUVEM.modo!=='artefato'){const p=$('#lgP',m).value;if(!/^\d{4}$/.test(p))return toast('O PIN tem 4 números');const h=await hash(a.toLowerCase()+':'+p);id='u'+h.slice(0,16)}
-    cfg.perfil={id,apelido:a,online:NUVEM.modo==='artefato'};salvaCfg();m.remove();toast('Bem-vindo, '+a);rArena()};
-  const s=$('#lgSai',m);if(s)s.onclick=()=>{delete cfg.perfil;salvaCfg();m.remove();rArena()};
+    cfg.perfil={id,apelido:a,online:NUVEM.modo==='artefato'};delete cfg.loginAdiado;salvaCfg();gravaPerfil(cfg.perfil);m.remove();mudouPerfil();toast('Bem-vindo, '+a);
+    if(atual==='arena')rArena();if(atual==='fichas')rFichas();
+    if(!ehMestre())setTimeout(()=>perguntaFichas(),250)};
+  const mi=$('#lgMinhas',m);if(mi)mi.onclick=()=>{m.remove();perguntaFichas(true)};
+  const s=$('#lgSai',m);if(s)s.onclick=()=>{delete cfg.perfil;cfg.loginAdiado=1;salvaCfg();gravaPerfil(null);m.remove();mudouPerfil();if(atual==='arena')rArena();if(atual==='fichas')rFichas()};
+}
+/* pergunta quais fichas são do player; só pergunta uma vez por ficha (a não ser que ele peça) */
+function perguntaFichas(forcar){
+  const eu=EU();if(!eu)return;if(ehMestre()&&!forcar)return;
+  const visto=new Set(cfg.donoVisto||[]);
+  const livres=fichas.filter(f=>!f.teste&&!f.dono&&(forcar||!visto.has(f.id)));
+  const minhas=fichas.filter(f=>!f.teste&&f.dono===eu.id);
+  if(!livres.length&&!forcar)return;
+  if(!livres.length&&!minhas.length){toast('Nenhuma ficha sem dono por aqui.');return}
+  const linha=(f,on)=>{const c=CLA(f.cla),cl=CLSF(f.cls);return `<label class="linha" style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="checkbox" data-fc="${esc(f.id)}"${on?' checked':''}><span><b>${esc(f.nome)}</b> <small style="color:var(--mut)">nv ${f.nivel} · ${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}</small></span></label>`};
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ESSAS FICHAS SÃO SUAS?</h2><p style="color:var(--mut)">${esc(eu.apelido)}, marque as fichas que são suas. Elas passam a entrar na arena já com você como dono, e ninguém mais consegue pegar o controle delas.</p>
+  ${minhas.length?`<p style="margin:10px 0 2px"><b>Já são suas</b> <small style="color:var(--mut)">(desmarque para soltar)</small></p>${minhas.map(f=>linha(f,true)).join('')}`:''}
+  ${livres.length?`<p style="margin:10px 0 2px"><b>Sem dono</b></p>${livres.map(f=>linha(f,false)).join('')}`:''}
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Nenhuma é minha</button></div>`);
+  const marcaVisto=()=>{cfg.donoVisto=[...new Set([...(cfg.donoVisto||[]),...livres.map(f=>f.id)])];salvaCfg()};
+  const fecha=m.querySelector('[data-fecha]');if(fecha)fecha.addEventListener('click',marcaVisto);
+  $('[data-ok]',m).onclick=()=>{
+    const ids=new Set($$('[data-fc]:checked',m).map(i=>i.dataset.fc));let n=0,arMexeu=false;
+    for(const f of [...livres,...minhas]){
+      if(ids.has(f.id)&&f.dono!==eu.id){f.dono=eu.id;f.donoNome=eu.apelido;f.em=Date.now();n++}
+      else if(!ids.has(f.id)&&f.dono===eu.id){delete f.dono;delete f.donoNome;f.em=Date.now();n++}
+      if(typeof AR!=='undefined'&&AR&&AR.comb)for(const c of AR.comb){if(c.fichaId===f.id&&c.lado==='a'&&!c.parceiro){const novo=ids.has(f.id)?eu.id:null;if((c.dono||null)!==novo&&(!c.dono||c.dono===eu.id)){c.dono=novo;arMexeu=true}}}
+    }
+    marcaVisto();if(n)salvar();if(arMexeu)salvaAR();
+    m.remove();toast(n?`${n} ficha(s) atualizada(s)`:'Nada mudou');
+    if(atual==='fichas')rFichas();if(atual==='arena')rArena()};
+}
+/* na primeira visita pede o login; depois que o login existe, só pergunta das fichas novas */
+function iniciaLogin(){
+  if(document.querySelector('.modal,[data-fecha]'))return;
+  if(!EU()){if(!cfg.loginAdiado&&!ehMestre())login();return}
+  if(!ehMestre())perguntaFichas();
 }
 async function hash(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h).toString(16).padStart(16,'0')}}
 $('#arQuemBt').onclick=login;
 let nuvemPronta=null;
-function abreArena(){if(!nuvemPronta)nuvemPronta=NUVEM.init();rArena();nuvemPronta.then(()=>{if(atual==='arena')rArena()})}
+function abreArena(){if(!nuvemPronta)nuvemPronta=NUVEM.init();rArena();nuvemPronta.then(()=>{if(atual==='arena')rArena();iniciaLogin()})}
+setTimeout(()=>{try{iniciaLogin()}catch(e){}},3500);
+{const b=$('#btMinhas');if(b)b.onclick=()=>{if(!EU())return login();perguntaFichas(true)}}
 
 /* ---------- modo mestre nas configurações ---------- */
 function rMestreCfg(){
@@ -452,7 +544,7 @@ function estadoClasse(c){const t=[];
   if(c.buffs?.length)t.push(c.buffs.map(b=>(b.v>0?'+':'')+b.v+' plano').join(' '));if(c.quedas)t.push(`${c.quedas} queda(s)`);
   if(c.mestreDe)t.push(`${c.parceiro||'parceiro'} de ${esc(MOTOR.achar(AR,c.mestreDe)?.nome||'?')}`);
   return t.length?`<div class="lEst">${t.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
-function livres(c){if(!podeMexer(c)||c.caido)return '';const cl=c.st.cls,b=[];
+function livres(c){if(!podeAgir(c)||c.caido)return '';const cl=c.st.cls,b=[];
   if(cl==='shi')b.push(`<select class="mini" data-po="${c.id}" aria-label="Postura"><option value=""${!c.postura?' selected':''}>Postura</option><option value="muralha"${c.postura==='muralha'?' selected':''}>Muralha</option><option value="contra"${c.postura==='contra'?' selected':''}>Contra-golpe</option></select>`);
   if(cl==='kag'&&!c.oculto&&MOTOR.turnoDe(AR,c))b.push(`<button class="bt mini" data-oc="${c.id}">Oculto</button>`);
   if(cl==='chi'&&c.planos)b.push(`<button class="bt mini" data-pl="${c.id}">Usar plano</button>`);

@@ -179,7 +179,7 @@ function rFichas(){
   g.innerHTML=fichas.map(f=>{const c=CLA(f.cla),cl=CLSF(f.cls);const e=est(f);return `<button class="ninja${f.morto?' morto':''}" data-abre="${esc(f.id)}" aria-label="Abrir ${esc(f.nome)}" style="--c:${esc(e.cor||'#ff6a13')}">
     ${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="sem">${esc(e.kanji||'忍')}</span>`}${f.ret&&e.kanji?`<span class="kjC">${esc(e.kanji)}</span>`:''}${f.teste?'<span class="tTeste">TESTE</span>':''}
     <span class="nv">${f.nivel}</span>
-    <span class="rot"><b>${esc(f.nome)}</b><span>${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}${f.morto?' · caído':''}</span></span></button>`}).join('')+
+    <span class="rot"><b>${esc(f.nome)}</b><span>${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}${f.morto?' · caído':''}${f.dono?(cfg.perfil&&f.dono===cfg.perfil.id?' · sua':(f.donoNome?' · '+esc(f.donoNome):'')):''}</span></span></button>`}).join('')+
     `<button class="ninja novo" data-ir="novo">+ Novo ninja</button>`;
   $$('[data-abre]',g).forEach(b=>b.onclick=()=>{fAtual=b.dataset.abre;aba='status';desenrolar=true;abrindo=true;ir('ficha',false,'entra')});
   $('#selVazio').hidden=fichas.length>0;
@@ -246,7 +246,7 @@ function detalheCls(id,escolher){const c=CLSF(id),u=CLS_UI[id]||['忍',''];
   m.classList.add('folha');const e=$('[data-esc]',m);if(e)e.onclick=()=>{m.remove();escolher()};return m}
 
 /* ---------- criação ---------- */
-const PASSOS=['Identidade','Clã','Classe','Nível','Pontos','Fim'];
+const PASSOS=['Identidade','Clã','Classe','Nível','Pontos','Jutsus','Fim'];
 let rasc=null,passo=0;
 const novaF=()=>({id:'f'+Date.now().toString(36),nome:'',idade:'',vila:'Konoha',ret:'',cla:'',cls:'',nivel:null,patente:'Genin',afin:'',livres:{},clsp:{},perks:{},jutsus:[],romp:0,vidaAt:null,ckAt:null,inv:'',hist:'',parc:'',alem:'',morto:false});
 const unicoOcupado=(id,eu)=>fichas.some(f=>f.cla===id&&!f.morto&&f.id!==eu);
@@ -280,14 +280,42 @@ function rNovo(){
       </div>`:''}
     </div>`}
   else if(passo===4){h=`<h2>Distribua os pontos</h2><p>Os fixos do clã já entram sozinhos. Você distribui os livres em qualquer atributo e os da classe nos atributos dela.</p>${distHTML(f)}`}
+  else if(passo===5){h=jutsusIniHTML(f)}
   else{const k=calc(f),c=CLA(f.cla),cl=CLSF(f.cls),fl=livresTot(f)-soma(f.livres),fc=clsTot(f)-soma(f.clsp);
     h=`<h2>${esc(f.nome)||'Sem nome'}</h2><p>${c?c.n:'?'} · ${cl?cl.n:'?'} · nível ${f.nivel} (${k.t[2]}) · afinidade ${esc(f.afin||'—')}</p>
     ${fl||fc?`<div class="aviso">Ainda sobram ${fl} livres e ${fc} da classe. Dá pra terminar e distribuir depois na ficha.</div>`:'<div class="okk">Pontos distribuídos.</div>'}
-    <div class="stats">${statsHTML(k)}</div><p>Perks, jutsus e o resto você monta na ficha.</p>`}
+    <div class="stats">${statsHTML(k)}</div><p>Os jutsus iniciais já entram na ficha. Perks e o resto você monta lá.</p>`}
   C.innerHTML=h;
   $('#navSt').textContent=passo===4?`Livres: ${livresTot(f)-soma(f.livres)} · Classe: ${clsTot(f)-soma(f.clsp)}`:'';
-  $('#pAnt').disabled=passo===0;$('#pProx').textContent=passo===5?'Criar ninja':'Próximo';
+  $('#pAnt').disabled=passo===0;$('#pProx').textContent=passo===6?'Criar ninja':'Próximo';
   bindNovo();window.narraNovo&&narraNovo(passo,rasc);
+}
+
+/* ---------- jutsus iniciais e jutsu extra (criação) ---------- */
+const jtInfo=n=>JT.find(j=>j[1]===n);
+const jtTag=n=>{const d=jtInfo(n);return d?d[2]:'?'};
+function iniVagas(f){const e=INI_ESC[f.cla]||{};return [...Array(e.D||0).fill('D'),...Array(e.C||0).fill('C')]}
+function iniOpcoes(f,rank,ja){const fixos=INI[f.cla]||[];return JT.filter(j=>!j[4]&&j[2]===rank&&j[1]!=='Kawarimi'&&!fixos.includes(j[1])&&!ja.includes(j[1]))}
+function iniFalta(f){const x=f._jx||{};const v=iniVagas(f);if(v.some((_,i)=>!(x.esc||[])[i]))return 'Escolha os jutsus iniciais do seu clã';return ''}
+function montaJutsus(f){const x=f._jx||{};const out=jtIniciais(f.cla);
+  (x.esc||[]).forEach(n=>{if(n&&!out.some(j=>j.n===n))out.push({n,m:'Iniciante',a:0,ma:0,ini:1})});
+  if(x.ext&&!out.some(j=>j.n===x.ext))out.push({n:x.ext,m:'Iniciante',a:0,ma:0,ext:1});return out}
+function jutsusIniHTML(f){
+  const x=f._jx=f._jx||{esc:[],ext:''},c=CLA(f.cla),fixos=INI[f.cla]||[],vagas=iniVagas(f);
+  const linha=n=>{const d=jtInfo(n);return `<div class="linha"><b>${esc(n)} <span class="tag">${d?d[2]:'?'}</span></b><span>${esc(d?d[3]:'')}</span></div>`};
+  const escolhidos=(x.esc||[]).filter(Boolean);
+  const selVaga=(r,i)=>{const ja=[...escolhidos.filter((_,k)=>k!==i),x.ext].filter(Boolean);return `<div class="campo"><label for="iE${i}">Jutsu rank ${r}</label><select id="iE${i}" data-ie="${i}"><option value="">Escolha</option>${iniOpcoes(f,r,ja).map(j=>`<option value="${esc(j[1])}"${(x.esc||[])[i]===j[1]?' selected':''}>${esc(j[1])} — ${esc(j[3])}</option>`).join('')}</select></div>`};
+  const jaTem=[...fixos,...escolhidos];
+  const extraOp=['D','C'].map(r=>`<optgroup label="Rank ${r}">${jtExtra().filter(j=>j[2]===r&&!jaTem.includes(j[1])).map(j=>`<option value="${esc(j[1])}"${x.ext===j[1]?' selected':''}>${esc(j[1])} — ${esc(j[3])}</option>`).join('')}</optgroup>`).join('');
+  return `<h2>Jutsus iniciais</h2><p>${c?esc(c.n):'Seu clã'} já começa com estes jutsus no <b>Iniciante</b>. Todo ninja também tem o Kawarimi, que é regra de combate.</p>
+    <div class="lista">${fixos.length?fixos.map(linha).join(''):'<p class="trv">Este clã não tem jutsu fixo. Escolha abaixo.</p>'}</div>
+    ${vagas.length?`<div class="bloco"><h2>Sua escolha</h2><p>${f.cla==='semcla'?'Sem clã: 2 jutsus de rank D e 1 de rank C, à sua escolha.':'Mais 1 jutsu de rank C. No caso do Sarutobi, de preferência do seu segundo elemento.'}</p><div class="campos">${vagas.map((r,i)=>selVaga(r,i)).join('')}</div></div>`:''}
+    <div class="bloco"><h2>Jutsu extra <small>opcional</small></h2><p>Toda ficha pode pegar 1 jutsu de rank D ou C, de qualquer tipo ou elemento, pra complementar. Jutsu de clã fica de fora.</p>
+    <div class="campo"><label for="iX">Jutsu extra</label><select id="iX"><option value="">Nenhum por enquanto</option>${extraOp}</select></div></div>`}
+function bindIni(C,f){
+  const x=f._jx=f._jx||{esc:[],ext:''};
+  $$('[data-ie]',C).forEach(s=>s.onchange=()=>{x.esc=x.esc||[];x.esc[+s.dataset.ie]=s.value;if(x.ext&&x.esc.includes(x.ext))x.ext='';sfx('ok');rNovo()});
+  const ex=$('#iX',C);if(ex)ex.onchange=()=>{x.ext=ex.value;sfx('ok');rNovo()};
 }
 function distHTML(f){
   const c=CLA(f.cla)||{fx:{}},cl=CLSF(f.cls)||{at:[]},a=attrs(f),fl=livresTot(f)-soma(f.livres),fc=clsTot(f)-soma(f.clsp);
@@ -309,6 +337,7 @@ function bindNovo(){
   $$('[data-ramo]',C).forEach(el=>{el.onclick=()=>{f.ramo=el.dataset.ramo;sfx('ok');rNovo()}});
   $$('[data-cla]',C).forEach(el=>{const go=()=>{if(el.classList.contains('trava'))return toast('Esse clã único já tem dono');if(f.cla!==el.dataset.cla)f.ramo='';f.cla=el.dataset.cla;sfx('ok');rNovo()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   $$('[data-cls]',C).forEach(el=>{const go=()=>{if(f.cls!==el.dataset.cls)f.clsp={};f.cls=el.dataset.cls;sfx('ok');rNovo()};el.onclick=e=>{if(e.target.closest('.info')){e.stopPropagation();sfx('ok');detalheCls(el.dataset.cls,go);return}go()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  if(passo===5)bindIni(C,f);
   if(passo===3){
     const r=rolaEstado(f),A=r.af,gira=id=>{const d=$(id);if(d){d.classList.remove('gira');void d.offsetWidth;d.classList.add('gira')}};
     $('#rolaNv').onclick=()=>{if(r.nv.length>=ROLA.nvTent)return;const v=1+Math.floor(Math.random()*ROLA.nvLados);r.nv.push(v);f.nivel=v;ajustaLivres(f);sfx('dado');rNovo();gira('#dNv')};
@@ -358,8 +387,10 @@ $('#pProx').onclick=()=>{
   if(passo===1&&!f.cla)return toast('Escolha um clã');if(passo===1&&CLA(f.cla)?.ramos&&!f.ramo)return toast('Escolha a casa do clã');
   if(passo===2&&!f.cls)return toast('Escolha uma classe');
   if(passo===3){if(f.nivel==null)return toast('Role o nível');const A=rolaEstado(f).af;if(!A.fim)return toast('Termine as chances de elemento');if(!A.els.length)return toast('Gire os elementos')}
-  if(passo<5){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
-  f.vidaAt=null;f.ckAt=null;delete f._r;travar(f);f.hp=[];fichas.push(f);salvar();sfx('gongo');fAtual=f.id;rasc=null;aba='status';ir('ficha');toast('Ninja registrado');
+  if(passo===5){const falta=iniFalta(f);if(falta)return toast(falta)}
+  if(passo<6){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
+  f.jutsus=montaJutsus(f);delete f._jx;
+  f.vidaAt=null;f.ckAt=null;delete f._r;travar(f);f.hp=[];{const eu=cfg.perfil;if(eu&&!ehMestre()){f.dono=eu.id;f.donoNome=eu.apelido}}fichas.push(f);salvar();sfx('gongo');fAtual=f.id;rasc=null;aba='status';ir('ficha');toast('Ninja registrado');
 };
 $('#pCancel').onclick=()=>{rasc=null;ir('titulo')};
 
@@ -384,7 +415,7 @@ function rFicha(){
   const B=$('#fichaCorpo');let h='';
   if(aba==='status'){
     h=`<div class="radarBox">${radar(k.a)}<div class="attrs" style="margin:0">${ATR.map(x=>`<div class="attr"><small>${x.n}</small><b>${k.a[x.k]}</b><span>${k.a[x.k]>=50?'+'+Math.floor(k.a[x.k]/50)+' prof. ':''}</span></div>`).join('')}</div></div><div class="stats">${statsHTML(k)}</div>
-    <div class="bloco"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
+    <div class="bloco"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl,k.acoes).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
     <div class="bloco"><h2>Jutsu por rank</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">Ninjutsu</th><th class="n">Genjutsu</th><th class="n">Físico</th><th class="n">Custo</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${fmt(k.jut*v[0])}</td><td class="n">${fmt(k.gen*v[0])}</td><td class="n">${fmt(k.soco*v[0])}</td><td class="n">${fmt(v[1])}</td></tr>`).join('')}</table></div></div>
     <div class="bloco"><h2>Classe: ${esc(cl.n)}</h2><p class="frase">${esc(cl.f||'')}</p>${cl.as?`<p><b>${cl.as[0]}:</b> ${cl.as[1]}</p><p><b>${cl.hb[0]}:</b> ${cl.hb[1]}</p><p><span class="tag r">${cl.fr[0]}</span> ${cl.fr[1]}</p>`:''}</div>
     <div class="bloco"><h2>Clã: ${esc(c.n)}</h2>${(c.p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}</div>`;
@@ -449,7 +480,7 @@ function radar(a){
   <polygon points="${poly}" fill="color-mix(in srgb,var(--ora) 27%,transparent)" stroke="var(--ora)" stroke-width="2.5"/>
   ${ATR.map((x,i)=>{const [px,py]=pt(i,R+22);return `<text x="${px}" y="${py+5}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="14" fill="var(--paper)">${x.n.slice(0,3).toUpperCase()}</text>`}).join('')}</svg>`;
 }
-function dados(f,cl){
+function dados(f,cl,acoes){
   const cap=x=>Math.min(5,x),dono=1,bar=cl.id==='bar',base=bar?1:2,nBase=bar?'Baransu':'classe';
   const L=[];
   if(bar)L.push(['Teste geral (fora do seu turno)',1,'+1 Baransu'],['Teste geral (no seu turno)',cap(1+dono),'+1 Baransu +1 dono do turno']);
@@ -458,7 +489,9 @@ function dados(f,cl){
   if(cl.id==='shi')L.push(['Bloqueio',2,'+2 classe']);
   if(cl.id==='ken')L.push(['Aparar (com arma)',2,'+2 classe']);
   const t=cap(base+dono);
-  L.push(['Segunda ação da sequência',t-SEQ.pen,`já descontado: +${t} (${nBase} + dono) −${SEQ.pen} da sequência`],['Terceira ação',t-2*SEQ.pen,`já descontado: +${t} (${nBase} + dono) −${2*SEQ.pen} da sequência`]);
+  /* só aparecem as ações que a pessoa realmente tem (1 + Agilidade/SEQ.agi, máx. 4) */
+  const ORD=['','','Segunda','Terceira','Quarta'];
+  for(let n=2;n<=Math.min(4,acoes||1);n++){const p=SEQ.pen*(n-1);L.push([ORD[n]+' ação da sequência',t-p,`já descontado: +${t} (${nBase} + dono) −${p} da sequência`])}
   return L;
 }
 function bindFicha(f){

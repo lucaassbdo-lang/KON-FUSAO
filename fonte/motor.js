@@ -56,6 +56,12 @@ function comecaTurno(A,c){
     let p=0;if(k.n==='Sangrando'||k.n==='Queimado (Katon)')p=.03;if(k.n==='Envenenado')p=.05;
     if(p){const d=Math.round(c.st.vidaMax*p);c.vida=Math.max(0,c.vida-d);msgs.push(`${k.n} −${d}`)}
   }
+  /* Colmeia: os insetos drenam o chakra de quem está Marcado e levam pro Aburame */
+  const mk=c.cond.find(k=>k.n==='Marcado');
+  if(mk){const ab=A.comb.find(x=>x.id===mk.por&&vivo(x));
+    if(ab&&!(ab.colmeiaOff>0)){const g=Math.min(c.ck,mk.dreno||100);c.ck-=g;ab.ck=Math.min(ab.st.ckMax,ab.ck+g);msgs.push(`Marcado: os insetos drenam ${g} chakra (vão pra ${ab.nome})`)}
+    else msgs.push('Marcado, mas a colmeia está fora de combate')}
+  if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)L(`🐛 A colmeia de ${c.nome} se recupera.`)}
   /* marionetes custam chakra pra manter */
   const fios=A.comb.filter(m=>m.mestreDe===c.id&&vivo(m)&&m.parceiro==='marionete');
   if(fios.length){const g=30*fios.length;c.ck=Math.max(0,c.ck-g);msgs.push(`fios −${g} chakra`)}
@@ -110,7 +116,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   if(temC(autor,'Cego'))nota.push('cego');
   return {b:b-pen,nota};
 }
-function bonusDefesa(A,alvo,tipo,extra,atk){
+function bonusDefesa(A,alvo,tipo,extra,atk,o){
   let b=0;const nota=[];
   if(temC(alvo,'Guarda quebrada')){nota.push('guarda quebrada')}
   else{
@@ -123,7 +129,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk){
   if(extra){b+=extra;nota.push((extra>0?'+':'')+extra+' extra')}
   b=cap(b);
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
-  b+=penal(alvo,nota);b+=usaBuff(alvo,nota);
+  b+=penal(alvo,nota);if(!(o&&o.previa))b+=usaBuff(alvo,nota);
   return {b,nota};
 }
 function danoBase(autor,tipo,rank){
@@ -144,6 +150,61 @@ function custo(tipo,rank,autor,maestria){
 }
 const COND_EL={katon:['Queimado (Katon)',2],raiton:['Paralisado (Raiton)',1],suiton:['Encharcado (Suiton)',99]};
 const ESTILO_KEN={rapido:'Rápido',pesado:'Pesado (+0,3x)',defensivo:'Defensivo',elemental:'Elemental'};
+
+/* Aburame: Marca (1 por alvo, 3 turnos) e Katon queimando a colmeia */
+function marca(A,ab,alvo,acao,L){
+  const grande=acao.nomeTec==='Kidaichū',dr=grande?ABURAME.drenoGrande:ABURAME.dreno;
+  const k=alvo.cond.find(x=>x.n==='Marcado');
+  if(k){k.t=ABURAME.dura;k.por=ab.id;k.dreno=Math.max(k.dreno||0,dr)}else alvo.cond.push({n:'Marcado',t:ABURAME.dura,por:ab.id,dreno:dr});
+  alvo.cond=alvo.cond.filter(x=>!['Furtivo','Oculto'].includes(x.n));if(alvo.oculto)alvo.oculto=false;
+  L(`   ↳ ${alvo.nome} fica Marcado (${ABURAME.dura} turnos, drena ${dr} de chakra por turno).`)}
+function queimaColmeia(A,ab,L){
+  let n=0;for(const c of A.comb)for(const k of c.cond)if(k.n==='Marcado'&&k.por===ab.id)n++;
+  for(const c of A.comb)c.cond=c.cond.filter(k=>!(k.n==='Marcado'&&k.por===ab.id));
+  ab.colmeiaOff=1;L(`   🔥 O Katon queima a colmeia de ${ab.nome}: ${n} Marca(s) somem e a drenagem fica bloqueada por 1 turno.`)}
+
+/* ---------- prévia (não gasta nada): bônus, chances e dano esperado contra UM alvo ---------- */
+function previa(A,autor,acao,alvo){
+  const tipo=acao.tipo,rank=acao.rank||'C',fis=FISICO.includes(tipo),r={};
+  const ba=bonusAtaque(A,autor,tipo,+acao.extra||0,alvo,{maestria:acao.maestria,previa:true});
+  r.atk=ba;r.base=Math.round(danoBase(autor,tipo,rank));r.custo=custo(tipo,rank,autor,acao.maestria);
+  const df=(acao.def||{})[alvo.id]||{tipo:'nenhuma'};let dt=df.tipo||'nenhuma';
+  const oculto=autor.oculto||acao.ocultoMarca;
+  if(oculto&&!['nenhuma','kawarimi'].includes(dt))dt='nenhuma';
+  if(dt==='negar'&&!['jutsu','genjutsu'].includes(tipo))dt='nenhuma';
+  if(dt==='aparar'&&(alvo.st.cls!=='ken'||!fis))dt='nenhuma';
+  if(dt==='esquiva'&&temC(alvo,'Preso'))dt='nenhuma';
+  r.dt=dt;
+  r.def=dt!=='nenhuma'&&dt!=='madeira'?bonusDefesa(A,alvo,dt,df.extra||0,autor,{previa:true}):null;
+  /* chances: enumera o d20 do ataque e o da defesa (ou usa o valor digitado) */
+  const critMin=oculto&&autor.st.cls==='kag'?18:20,pr={erro:0,evitou:0,raspao:0,acerto:0,bloq:0};
+  const ds=acao.dAtk?[+acao.dAtk]:Array.from({length:20},(_,i)=>i+1),es=dt==='nenhuma'?[0]:(df.d?[+df.d]:Array.from({length:20},(_,i)=>i+1));
+  for(const atk of ds)for(const dd of es){
+    const crit=atk>=critMin,totA=Math.max(0,atk+ba.b);let res='acerto';
+    if(atk===1)res='erro';
+    else if(dt!=='nenhuma'&&dt!=='madeira'){const totD=Math.max(0,dd+r.def.b);
+      if(crit)res=dt==='bloqueio'?'bloq':'acerto';else if(totD>totA)res=dt==='bloqueio'?'bloq':'evitou';else if(totD===totA)res='raspao';else res=dt==='bloqueio'?'bloq':'acerto'}
+    pr[res]++}
+  const n=ds.length*es.length;for(const k in pr)pr[k]=Math.round(pr[k]/n*100);r.pr=pr;
+  /* dano em cada resultado (mesma ordem do golpe de verdade, sem sorteio) */
+  const dano=(res,crit)=>{
+    let d=danoBase(autor,tipo,rank);
+    if(fis&&autor.st.cls==='gen')d*=.5;if(fis&&autor.st.cls==='ken'&&temC(autor,'Desarmado'))d*=.5;
+    if(acao.estilo==='pesado'&&autor.st.cls==='ken')d*=1.3;
+    if(acao.elem==='doton'||acao.elem==='fuuton')d*=1.1;
+    if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))d*=1.3;
+    if(autor.st.cls==='tai'&&fis&&autor.impeto){const t=[.5,.75,1];d*=1+Math.min(t[autor.st.assin||0],.1*autor.impeto)}
+    if(autor.st.cls==='bar'&&autor.adapt[alvo.id])d*=1+.1*(1+(autor.st.assin||0));
+    if(autor.modo)d*=1+ESTAGIOS[autor.modo.est][0];
+    if(crit)d*=1.5;if(res==='raspao')d*=.5;
+    if(alvo.st.cls==='shi')d*=.75;
+    if(A.comb.some(s=>s.lado===alvo.lado&&s.id!==alvo.id&&s.st.cls==='shi'&&s.postura==='muralha'&&vivo(s)))d*=.8;
+    const rb=tipo==='genjutsu'?alvo.st.cha:alvo.st.res;let ign=acao.ignora||0;if(fis&&autor.st.cls==='iya')ign=1;
+    let rs=rb*(1-ign)*(res==='bloq'?2:1);rs=Math.min(rs,d/2);return Math.round(Math.max(0,d-rs))};
+  r.dano={acerto:dano('acerto',false),raspao:dano('raspao',false),crit:dano('acerto',true),bloq:dano('bloq',false)};
+  r.escudo=alvo.escudo.v||0;
+  return r;
+}
 
 /* ações de apoio sem alvo inimigo */
 function apoio(A,autor,acao,L){
@@ -168,6 +229,12 @@ function agir(A,acao){
     autor.seq++;fecha(A,autor,res,L);return res}
   if(acao.bisturi&&autor.usos.bisturi)return {ok:false,erro:'O Bisturi de Chakra já foi usado nesta luta.'};
   if(acao.folha&&autor.usos.folha)return {ok:false,erro:'A Folha Rodopiante já foi usada neste turno.'};
+  if(acao.nomeTec==='Kikaichū Kyūshū'&&autor.st.cla==='aburame'){
+    const g0=custo(tipo,rank,autor,acao.maestria);if(g0>autor.ck)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${g0}).`};autor.ck-=g0;
+    L(`🐛 ${autor.nome} usa Kikaichū Kyūshū${g0?` (−${g0} chakra)`:''} em ${alvos.map(a=>a.nome).join(', ')}.`);
+    if(autor.colmeiaOff>0)L(`   ↳ A colmeia está queimada por mais ${autor.colmeiaOff} turno(s). Nada acontece.`);
+    else for(const a of alvos){marca(A,autor,a,acao,L);const g=Math.min(a.ck,ABURAME.dreno);a.ck-=g;autor.ck=Math.min(autor.st.ckMax,autor.ck+g);L(`   ↳ Drena ${g} de chakra de ${a.nome} na hora.`)}
+    autor.seq++;fecha(A,autor,res,L);return res}
   const gasto=custo(tipo,rank,autor,acao.maestria);
   if(gasto>autor.ck)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${gasto}).`};
   autor.ck-=gasto;
@@ -243,6 +310,8 @@ function agir(A,acao){
       L(`   ${tag} ${alvoDano.nome}: ${d} de dano${ab?` (+${ab} no escudo)`:''} · ${passo.join(' ')} → ${alvoDano.vida}/${alvoDano.st.vidaMax}`);
       /* efeitos de classe depois do golpe */
       if(resultado==='acerto'||resultado==='raspao'){
+        if(autor.st.cla==='aburame'&&!autor.colmeiaOff){marca(A,autor,alvoDano,acao,L)}
+        if(a.st.cla==='aburame'&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,a,L)}
         if(autor.st.cls==='tai'&&fis)autor.impeto++;
         if(autor.st.cls==='kag'){autor.marcas[a.id]=(autor.marcas[a.id]||0)+1;if(autor.marcas[a.id]>=3){L(`   ↳ Ponto Vital: 3 marcas em ${a.nome}. O próximo golpe nele conta como Oculto.`)}}
         if(tipo==='genjutsu'){const mx=[2,3,4][autor.st.assin||0]||2,cm=Math.min(mx,camadas(alvoDano)+1);poeCond(alvoDano,'Em genjutsu',99,{c:cm});L(`   ↳ ${alvoDano.nome} está em genjutsu: ${cm} camada(s), −${2*cm} nos dados.`)}
@@ -273,6 +342,6 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas};
+return {previa,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;

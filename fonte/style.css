@@ -462,7 +462,7 @@ html.calmo .tArte video{display:none}
 .aAlvos{display:flex;flex-wrap:wrap;gap:6px}.aAlvos button{min-height:38px;padding:4px 12px;background:var(--ink3);border:1px solid var(--line);font-weight:700}
 .aAlvos button.on{background:var(--ora);border-color:var(--ora);color:#111}
 .aDefs h3{font:400 18px var(--disp);letter-spacing:.04em;margin:12px 0 6px}
-.aDef{display:grid;grid-template-columns:minmax(90px,1fr) minmax(120px,1.2fr) 90px 80px auto;gap:6px;align-items:center;margin-bottom:6px}
+.aDef{display:grid;grid-template-columns:minmax(90px,1fr) minmax(120px,1.2fr) 110px 90px auto;gap:6px;align-items:center;margin-bottom:6px}
 .aDef select,.aDef input,.arAcao select,.arAcao input{min-height:40px;padding:4px 8px;background:var(--ink);border:1px solid var(--line)}
 .aPrev{margin:12px 0;padding:8px 12px;background:var(--ink3);border-left:3px solid var(--ora);font-weight:600;font-size:15px}
 .aBts{display:flex;flex-wrap:wrap;gap:8px}
@@ -810,3 +810,20 @@ html:not(.mestre) #djAbre{display:none}
 .kcUsa{flex:1;display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center;padding:4px 10px;background:var(--ink);border:1px solid var(--line);color:var(--paper);cursor:pointer;text-align:left}
 .kcDel,.kcLimpa{min-width:40px;background:transparent;border:1px solid var(--line);color:var(--paper2);cursor:pointer}.kcLimpa{min-width:0;margin-left:8px;padding:2px 8px;font-size:12px}
 .kcVazio{margin:0;color:var(--paper2);font-size:14px}
+
+/* arena: calculadora com tudo à vista */
+.aQuem{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px;margin:0 0 12px;background:var(--ink2);border:1px solid var(--line);border-left:4px solid var(--c)}
+.aQuem i{font:400 30px var(--disp);font-style:normal;color:var(--c)}.aQuem b{font:400 22px var(--disp);letter-spacing:.03em}.aQuem small{display:block;color:var(--mut);font-variant-numeric:tabular-nums}
+.aChips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.aChips span{padding:2px 8px;background:var(--ink3);border:1px solid var(--line);font-size:13px;font-weight:600}.aChips .on{border-color:var(--ora);color:var(--ora)}.aChips .r{border-color:#d7263d;color:#ff8a98}
+.aAl{margin-bottom:10px;border:1px solid var(--line);background:var(--ink2);padding:8px}.aAl .aDef{margin-bottom:6px}
+.aPv{display:grid;gap:6px;padding:8px 10px;background:var(--ink);border-left:3px solid var(--ora);font-size:14px}
+.aPvLn{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut)}.aPvLn b{color:var(--txt,#fff);font-variant-numeric:tabular-nums}
+.aPvBar{display:flex;height:12px;overflow:hidden;background:var(--ink3);border:1px solid var(--line)}.aPvBar i{display:block;height:100%}
+.aPvLn.leg span{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--txt,#fff)}.aPvLn.leg span:before{content:"";width:10px;height:10px;background:var(--c)}
+.aPvLn.dn{padding-top:4px;border-top:1px dashed var(--line)}.aNota{color:var(--dim,#8a8f98);font-size:12px}
+.aBts{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;margin-top:8px;background:linear-gradient(transparent,var(--ink) 30%)}
+.aPrev{position:sticky;bottom:58px;z-index:3}
+
+.arTrava{margin:0 0 12px;padding:10px 12px;background:#2a1217;border:1px solid #d7263d;border-left-width:4px;color:#ffb3bd;font-weight:700}
+.tag.lib{background:#12301f;color:#6be39b;border-color:#2c7a4b}.tag.trv{opacity:.7}
+.arAuto{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);padding:0 8px}.bt.mini.on{border-color:var(--ora);color:var(--ora)}
