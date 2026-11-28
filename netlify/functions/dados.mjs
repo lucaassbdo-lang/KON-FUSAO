@@ -14,7 +14,8 @@
 import { getStore } from "@netlify/blobs";
 import { aparelhoDoMestre } from "../lib/mestre.mjs";
 
-const CHAVES = ["fichas", "cronica", "mapa", "arquivos"];
+const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus"];
+const SO_MESTRE = new Set(["doujutsus"]); /* só aparelho do mestre grava */
 const AVULSAS = new Set(["mesa"]);
 const TESTE_ID = "ficha-teste"; /* a ficha de teste (Ryuu) não vai mais pra nuvem */
 const ok = (k) => CHAVES.includes(k) || AVULSAS.has(k);
@@ -74,7 +75,7 @@ export default async (req) => {
     const eMestre = b.mestre ? !!(await aparelhoDoMestre(store, b.mestre)) : false;
     /* só aparelho do mestre apaga ou restaura ficha */
     if ((apagar.length || desapagar.length || restaurar.length) && !eMestre) { apagar = []; desapagar = []; restaurar = []; negado = true; }
-    let jutsusBarrados = false;
+    let jutsusBarrados = false, djBarrados = false;
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
@@ -103,6 +104,14 @@ export default async (req) => {
         if (!eMestre) {
           const certo = l ? l.jutsus || [] : [];
           if (JSON.stringify(f.jutsus || []) !== JSON.stringify(certo)) { jutsusBarrados = true; f = { ...f, jutsus: certo, em: agora + 1 }; }
+          /* doujutsu, estágio e selo são do mestre; a casa (ramo) só se escolhe uma vez */
+          const g = { ...f }; let mexeu = false;
+          for (const c of ["dj", "djEst", "seloOff"]) {
+            const ref = l ? l[c] : undefined;
+            if (JSON.stringify(g[c]) !== JSON.stringify(ref)) { mexeu = true; if (ref === undefined) delete g[c]; else g[c] = ref; }
+          }
+          if (l && l.ramo && g.ramo !== l.ramo) { mexeu = true; g.ramo = l.ramo; }
+          if (mexeu) { djBarrados = true; f = { ...g, em: agora + 1 }; }
         }
         mapa.set(f.id, f);
       }
@@ -111,9 +120,10 @@ export default async (req) => {
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
-    return json({ ok: true, negado, jutsusBarrados, rev: await marcaRev(store, "fichas") });
+    return json({ ok: true, negado, jutsusBarrados, djBarrados, rev: await marcaRev(store, "fichas") });
   }
 
+  if (SO_MESTRE.has(b.k) && !(b.mestre && (await aparelhoDoMestre(store, b.mestre)))) return json({ erro: "só o mestre grava isso", negado: true }, 403);
   await store.setJSON("dados:" + b.k, { v: b.v, em: Date.now() });
   return json({ ok: true, rev: CHAVES.includes(b.k) ? await marcaRev(store, b.k) : 0 });
 };

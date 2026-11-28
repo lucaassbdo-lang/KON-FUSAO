@@ -219,7 +219,7 @@ function rComp(){
   }else if(compAba==='cond'){
     h=`<div class="bloco"><h2>Condições</h2><div class="scroll"><table><tr><th>Condição</th><th>Efeito</th><th>Como sai</th></tr>${COND.filter(c=>has(...c)).map(c=>`<tr><td><b>${c[0]}</b></td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</table></div></div>`;
   }else{
-    h=`<div class="bloco"><h2>Estágios</h2><p>Todo poder é um modo que se liga: custa 1 ação, dura 3 a 5 turnos, rola Controle a cada turno e deixa Exausto no fim.</p><div class="scroll"><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="lista">${ALEM.filter(a=>has(...a)).map(a=>`<div class="linha"><b>${a[0]}<br><span class="tag r">${a[1]}</span></b><span>${a[2]}</span></div>`).join('')}</div>`;
+    h=`<div class="bloco"><h2>Estágios</h2><p>Todo poder é um modo que se liga: custa 1 ação, dura 3 a 5 turnos, rola Controle a cada turno e deixa Exausto no fim.</p><div class="scroll"><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="lista">${alemLinhas().filter(a=>has(...a)).map(a=>`<div class="linha"><b>${a[0]}<br><span class="tag r">${a[1]}</span></b><span>${a[2]}</span></div>`).join('')}</div>`;
   }
   B.innerHTML=h||'<p style="color:var(--mut)">Nada encontrado.</p>';
   $$('[data-vcla]',B).forEach(el=>{const v=()=>{sfx('ok');detalheCla(el.dataset.vcla)};el.onclick=v;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();v()}}});
@@ -260,7 +260,7 @@ function rNovo(){
     <div class="campo"><label for="nVila">Vila</label><select id="nVila">${['Konoha','Suna','Kiri','Kumo','Iwa','Sem vila'].map(v=>`<option${v===f.vila?' selected':''}>${v}</option>`).join('')}</select></div>
     <div class="campo"><label for="nRet">Retrato</label><input id="nRet" type="file" accept="image/*"></div></div>
     ${f.ret?`<img src="${esc(f.ret)}" alt="Retrato" style="width:120px;aspect-ratio:3/4;object-fit:cover;border:2px solid var(--ora)">`:''}`}
-  else if(passo===1){h=`<h2>Escolha o clã</h2><p>O clã dá <b>+2 fixos por nível</b> e 2 passivas. Clã único: só um player pode ter.</p><div class="grade">${CLAS.map(c=>{const tv=c.u&&unicoOcupado(c.id,f.id);return `<div class="carta escolha${f.cla===c.id?' on':''}${tv?' trava':''}" data-cla="${c.id}" tabindex="0" role="button" aria-pressed="${f.cla===c.id}">${c.u?`<span class="selo">${tv?'OCUPADO':'ÚNICO'}</span>`:''}<h3>${c.n}</h3><p class="frase">${esc(c.t)}</p><p><span class="tag">${fxTxt(c)}</span></p>${c.p.map(p=>`<p><b>${p[0]}</b></p>`).join('')}</div>`}).join('')}</div>`}
+  else if(passo===1){h=`<h2>Escolha o clã</h2><p>O clã dá <b>+2 fixos por nível</b> e 2 passivas. Clã único: só um player pode ter.</p><div class="grade">${CLAS.map(c=>{const tv=c.u&&unicoOcupado(c.id,f.id);return `<div class="carta escolha${f.cla===c.id?' on':''}${tv?' trava':''}" data-cla="${c.id}" tabindex="0" role="button" aria-pressed="${f.cla===c.id}">${c.u?`<span class="selo">${tv?'OCUPADO':'ÚNICO'}</span>`:''}<h3>${c.n}</h3><p class="frase">${esc(c.t)}</p><p><span class="tag">${fxTxt(c)}</span></p>${c.p.map(p=>`<p><b>${p[0]}</b></p>`).join('')}</div>`}).join('')}</div>${ramoPick(f)}`}
   else if(passo===2){h=`<h2>Escolha a classe</h2><p>A classe dá <b>30 pontos</b> nos atributos dela e <b>+2 no dado</b> do tipo dela. Toque em Detalhes pra ver tudo.</p><div class="gCls">${CLS.map(c=>cartaCls(c,f.cls||'')).join('')}</div>`}
   else if(passo===3){const r=rolaEstado(f),A=r.af,cont=afBase(f),pc=proxChance(f);
     h=`<h2>Nível e afinidade</h2><p>Tudo aqui é no dado. O mestre ainda pode ajustar depois, na ficha.</p>
@@ -306,7 +306,8 @@ function bindNovo(){
     $('#nNome').oninput=e=>f.nome=e.target.value;$('#nIdade').oninput=e=>f.idade=e.target.value;$('#nVila').onchange=e=>f.vila=e.target.value;
     $('#nRet').onchange=e=>lerRetrato(e.target.files[0],u=>{f.ret=u;rNovo()});
   }
-  $$('[data-cla]',C).forEach(el=>{const go=()=>{if(el.classList.contains('trava'))return toast('Esse clã único já tem dono');f.cla=el.dataset.cla;sfx('ok');rNovo()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  $$('[data-ramo]',C).forEach(el=>{el.onclick=()=>{f.ramo=el.dataset.ramo;sfx('ok');rNovo()}});
+  $$('[data-cla]',C).forEach(el=>{const go=()=>{if(el.classList.contains('trava'))return toast('Esse clã único já tem dono');if(f.cla!==el.dataset.cla)f.ramo='';f.cla=el.dataset.cla;sfx('ok');rNovo()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   $$('[data-cls]',C).forEach(el=>{const go=()=>{if(f.cls!==el.dataset.cls)f.clsp={};f.cls=el.dataset.cls;sfx('ok');rNovo()};el.onclick=e=>{if(e.target.closest('.info')){e.stopPropagation();sfx('ok');detalheCls(el.dataset.cls,go);return}go()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   if(passo===3){
     const r=rolaEstado(f),A=r.af,gira=id=>{const d=$(id);if(d){d.classList.remove('gira');void d.offsetWidth;d.classList.add('gira')}};
@@ -354,7 +355,7 @@ $('#pAnt').onclick=()=>{if(passo>0){passo--;toca('aba');rNovo()}};
 $('#pProx').onclick=()=>{
   const f=rasc;
   if(passo===0&&!f.nome.trim())return toast('Dê um nome ao ninja');
-  if(passo===1&&!f.cla)return toast('Escolha um clã');
+  if(passo===1&&!f.cla)return toast('Escolha um clã');if(passo===1&&CLA(f.cla)?.ramos&&!f.ramo)return toast('Escolha a casa do clã');
   if(passo===2&&!f.cls)return toast('Escolha uma classe');
   if(passo===3){if(f.nivel==null)return toast('Role o nível');const A=rolaEstado(f).af;if(!A.fim)return toast('Termine as chances de elemento');if(!A.els.length)return toast('Gire os elementos')}
   if(passo<5){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
@@ -364,7 +365,7 @@ $('#pCancel').onclick=()=>{rasc=null;ir('titulo')};
 
 /* ---------- ficha ---------- */
 let fAtual=null,aba='status',abrindo=false;
-const ABF=[['status','Status'],['pontos','Pontos'],['jutsus','Jutsus'],['perks','Perks'],['parc','Parceiros'],['alem','Além do Limite'],['inv','Inventário'],['diario','Diário'],['estilo','Estilo'],['cartao','Cartão']];
+const ABF=[['status','Status'],['pontos','Pontos'],['jutsus','Jutsus'],['perks','Perks'],['parc','Parceiros'],['alem','Além do Limite'],['dj','Doujutsu'],['inv','Inventário'],['diario','Diário'],['estilo','Estilo'],['cartao','Cartão']];
 function statsHTML(k){return `<div class="stat r"><small>Vida</small><b>${fmt(k.vida)}</b></div><div class="stat b"><small>Chakra</small><b>${fmt(k.ck)}</b></div><div class="stat o"><small>Soco</small><b>${fmt(k.soco)}</b></div><div class="stat o"><small>Arma</small><b>${fmt(k.arma)}</b></div><div class="stat b"><small>Jutsu (rank C)</small><b>${fmt(k.jut)}</b><span>× rank</span></div><div class="stat"><small>Genjutsu (C)</small><b>${fmt(k.gen)}</b></div><div class="stat"><small>Cura (C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Resistência</small><b>${fmt(k.res)}</b><span>até metade do golpe</span></div><div class="stat"><small>Ações</small><b>${k.acoes}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div>`}
 function rFicha(){
   const f=fichas.find(x=>x.id===fAtual);if(!f)return ir('fichas');
@@ -378,7 +379,7 @@ function rFicha(){
   <div class="barra ck"><span>Chakra</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,f.ckAt/k.ck*100))}%"></i></span><span class="v"><input id="cAt" type="number" value="${f.ckAt}" aria-label="Chakra atual"> / ${fmt(k.ck)}</span></div></div>`;
   $('#fRet').onchange=e=>lerRetrato(e.target.files[0],u=>{f.ret=u;salvar();rFicha()});
   $('#vAt').onchange=e=>{f.vidaAt=+e.target.value;salvar();rFicha()};$('#cAt').onchange=e=>{f.ckAt=+e.target.value;salvar();rFicha()};
-  $('#fichaAbas').innerHTML=ABF.map(([a,n])=>`<button class="aba${a===aba?' on':''}" data-fa="${a}">${n}</button>`).join('');
+  $('#fichaAbas').innerHTML=ABF.filter(([a])=>a!=='dj'||djTem(f)).map(([a,n])=>`<button class="aba${a===aba?' on':''}" data-fa="${a}">${n}</button>`).join('');
   $$('[data-fa]').forEach(b=>b.onclick=()=>{if(aba===b.dataset.fa)return;aba=b.dataset.fa;toca('aba');desenrolar=true;rFicha()});
   const B=$('#fichaCorpo');let h='';
   if(aba==='status'){

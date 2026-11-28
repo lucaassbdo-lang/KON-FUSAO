@@ -211,8 +211,9 @@ function jutsusHTML(has){return Object.entries(EL).map(([e,n])=>{const L=JT.filt
    Fichas sobem uma por uma e o servidor mescla: ninguém apaga a ficha do outro.
    Pra ver o que os outros mudaram, o site pergunta só as versões (consulta pequena)
    e baixa o conteúdo apenas quando alguma versão mudou. */
-var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos'};
-var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY};
+const DJ_KEY='konfusao.doujutsus';let DJS=null;try{DJS=JSON.parse(localStorage.getItem(DJ_KEY)||'null')}catch(e){}
+var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos','konfusao.doujutsus':'doujutsus'};
+var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY,doujutsus:DJ_KEY};
 var nuvemOn=false,nuvT={},nuvUlt={};
 var NUV={revs:{},fsig:{},falhas:0,avisou:0,pend:{},puxando:false,ultPuxa:0,apaguei:new Set()};
 var nuvSig=s=>{let h=0;for(let i=0;i<s.length;i+=3)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h};
@@ -240,6 +241,7 @@ async function sobeFichas(manter){
     const desapagar=mudou.filter(f=>NUV.apaguei.has(f.id)).map(f=>f.id); /* o mestre tocou em Desfazer */
     const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined},manter);
     if(v.jutsusBarrados)nuvAviso(ehMestre()?'A nuvem barrou o jutsu: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.':'Só o mestre ensina jutsu. O que você mexeu nos jutsus voltou ao que o mestre deu.');
+    if(v.djBarrados)nuvAviso(ehMestre()?'A nuvem barrou o doujutsu: entre pela porta do mestre de novo.':'Doujutsu, estágio e selo são do mestre. O que você mexeu voltou ao que ele deu.');
     if(v.negado)nuvAviso('A nuvem não aceitou apagar: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.');
     for(const [id,sg] of sigs)NUV.fsig[id]=sg;
     for(const id of apagar){delete NUV.fsig[id];NUV.apaguei.add(id)}
@@ -253,7 +255,7 @@ async function sobeFichas(manter){
 }
 async function sobeOutra(k,v,manter){
   const nome=NUV_K[k];const body=JSON.stringify(v);const sg=nuvSig(body);if(nuvUlt[k]===sg){delete NUV.pend[nome];return}
-  try{const r=await nuvPost({k:nome,v},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
+  try{const r=await nuvPost({k:nome,v,mestre:nome==='doujutsus'&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
   catch(e){NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
 }
 function nuvemSobe(k,v){
@@ -291,9 +293,9 @@ function mesclaFichas(srv,apagadas){
 }
 function aplicaOutra(nome,v){
   if(NUV.pend[nome])return false; /* tem mudança daqui esperando pra subir: não atropela */
-  const ok={cronica:x=>x&&Array.isArray(x.arcos),mapa:x=>x&&x.pins,arquivos:x=>x&&Array.isArray(x.itens)}[nome];
+  const ok={cronica:x=>x&&Array.isArray(x.arcos),mapa:x=>x&&x.pins,arquivos:x=>x&&Array.isArray(x.itens),doujutsus:x=>x&&Array.isArray(x.itens)}[nome];
   if(!ok||!ok(v))return false;
-  if(nome==='cronica')CRON=v;else if(nome==='mapa')MAPA=v;else ARQ=v;
+  if(nome==='cronica')CRON=v;else if(nome==='mapa')MAPA=v;else if(nome==='doujutsus')DJS=v;else ARQ=v;
   const k=NUV_LOCAL[nome];try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}nuvUlt[k]=nuvSig(JSON.stringify(v));return true;
 }
 const digitando=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!$('#portao')?.contains(a)};
@@ -303,6 +305,7 @@ function nuvRedesenha(quais,aberta){
     else if(atual==='ficha'&&aberta){if(fichas.some(f=>f.id===fAtual))rFicha();else{toast('Essa ficha foi apagada pelo mestre.');ir('fichas')}}}
   if(quais.cronica&&atual==='cronica')rCronica();
   if(quais.mapa&&atual==='mapa')rMapa();
+  if(quais.doujutsus&&atual==='ficha'&&typeof aba!=='undefined'&&aba==='dj')rFicha();
 }
 /* pergunta só as versões; baixa o que mudou */
 async function nuvemPuxa(agora){
@@ -333,7 +336,7 @@ async function nuvemLiga(){
   try{
     const T=await r.json();nuvemOn=true;NUV.revs=Object.assign({},T.revs||{});
     if(Array.isArray(T.fichas))mesclaFichas(T.fichas,T.apagadas);
-    for(const n of ['cronica','mapa','arquivos']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else aplicaOutra(n,T[n])}
+    for(const n of ['cronica','mapa','arquivos','doujutsus']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else aplicaOutra(n,T[n])}
     sobeFichas();
     toast('Mesa sincronizada com a nuvem');
     nuvRedesenha({fichas:1,cronica:1,mapa:1},true);

@@ -786,3 +786,9 @@ html:not(.mestre) #fEditaM{display:none}
 @media(max-width:560px){.gnForm{grid-template-columns:1fr}}
 
 html:not(.mestre) [data-jx]{display:none}
+
+.djCab{border-left:4px solid var(--dj,#d33)}
+.djEst.trav{opacity:.55}
+.djEst.lib b{color:var(--dj,inherit)}
+.djPreco{color:#e8a0a0}
+html:not(.mestre) #djAbre{display:none}
