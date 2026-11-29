@@ -318,12 +318,19 @@ function rArena0(){
   const tecs=autor?.fichaId?(fichas.find(x=>x.id===autor.fichaId)?.jutsus||[]):[];
   B.innerHTML=`<div class="arTopoInfo"><b>${esc(AR.nome)}</b><span>Rodada ${AR.rodada}</span><span>Vez: ${esc(vez?.nome||'—')}</span>
     <button class="bt" id="arCalc">∑ Calculadora</button>${ehMestre()?`<button class="bt" id="arLibTodos">🔓 Liberar aliados</button><button class="bt" id="arTravaTodos">🔒 Travar todos</button><label class="arAuto"><input type="checkbox" id="arAuto"${AR.auto?' checked':''}> liberar a vez sozinho</label>`:''}${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
-  <div class="arGrade">
-   <section class="arLado"><h3>Aliados</h3>${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</section>
-   <section class="arAcao bloco"><h2>Ação</h2>${travado?'<div class="arTrava">🔒 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):''}
+  <div class="arCampo">
+   <section class="arLado ini"><h3>Inimigos</h3><div class="arTira">${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
+   <section class="arLado ali"><h3>Aliados</h3><div class="arTira">${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
+  </div>
+  <div class="arHud">
+   <section class="aJan aVoce">${travado?'<div class="arTrava">🔒 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):'<p class="trv">Escolha quem age.</p>'}
+     <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(c=>!c.caido).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 🔒':''}</option>`).join('')}</select></div></section>
+   <section class="aJan aCmd"><h3>Comandos</h3><ul class="aMenu">${Object.entries(MOTOR.TIPOS).filter(([k])=>!['plano','leitura'].includes(k)||autor?.st.cls==='chi').map(([k,n])=>`<li><button type="button" class="${k===A.tipo?'on':''}" data-tp="${k}"><i aria-hidden="true">☛</i><em aria-hidden="true">${TIPO_IC[k]||'•'}</em>${n}</button></li>`).join('')}
+     <li class="sep"><button type="button" id="aProx"${vez&&podeAgir(vez)?'':' disabled'}><i aria-hidden="true">☛</i><em aria-hidden="true">⏭</em>Passar a vez</button></li>
+     ${ehMestre()?`<li><button type="button" id="aDesfaz"${arHist.length?'':' disabled'}><i aria-hidden="true">☛</i><em aria-hidden="true">↶</em>Desfazer</button></li><li><button type="button" id="aMestreVC"><i aria-hidden="true">☛</i><em aria-hidden="true">±</em>Dano / cura</button></li><li><button type="button" id="aMestreCd"><i aria-hidden="true">☛</i><em aria-hidden="true">☍</em>Efeitos</button></li>`:''}</ul></section>
+   <section class="aJan aSub"><h3>${esc(MOTOR.TIPOS[A.tipo]||'Ação')}</h3>
      <div class="campos">
       <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(c=>!c.caido).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 🔒':''}</option>`).join('')}</select></div>
-      <div class="campo"><label for="aTipo">Tipo</label><select id="aTipo">${Object.entries(MOTOR.TIPOS).filter(([k])=>!['plano','leitura'].includes(k)||autor?.st.cls==='chi').map(([k,n])=>`<option value="${k}"${k===A.tipo?' selected':''}>${n}</option>`).join('')}</select></div>
       ${['jutsu','genjutsu','tecnica','cura','escudo'].includes(A.tipo)?`<div class="campo"><label for="aRank">Rank</label><select id="aRank">${Object.keys(MOTOR.RKM).map(r=>`<option${r===A.rank?' selected':''}>${r}</option>`).join('')}</select></div>`:''}
       ${A.tipo==='jutsu'?`<div class="campo"><label for="aElem">Elemento</label><select id="aElem"><option value="">Nenhum</option>${['katon','fuuton','raiton','doton','suiton'].map(e=>`<option value="${e}"${e===A.elem?' selected':''}>${EL[e]}</option>`).join('')}</select></div>`:''}
       ${tecs.length&&A.tipo!=='soco'&&A.tipo!=='arma'?`<div class="campo"><label for="aTec">Técnica</label><select id="aTec"><option value="">—</option>${tecs.map(j=>`<option${j.n===A.nomeTec?' selected':''}>${esc(j.n)}</option>`).join('')}</select></div>`:''}
@@ -339,13 +346,13 @@ function rArena0(){
         ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
         ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:''}`:''}
      ${autor?`<p class="aPrev">${previa(autor)}</p>`:''}
-     <div class="aBts"><button class="bt pri" id="aVai"${autor&&podeAgir(autor)?'':' disabled'}>Resolver</button><button class="bt" id="aProx"${vez&&podeAgir(vez)?'':' disabled'}>Passar a vez</button>${ehMestre()?`<button class="bt" id="aDesfaz"${arHist.length?'':' disabled'}>Desfazer</button>`:''}</div>
+     <div class="aBts"><button class="bt pri" id="aVai"${autor&&podeAgir(autor)?'':' disabled'}>Resolver</button></div>
    </section>
-   <section class="arLado"><h3>Inimigos</h3>${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</section>
   </div>
   <section class="bloco arLog"><h2>Registro <button class="bt mini" id="arCopia">Copiar pro Discord</button></h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')}</div></section>`;
   bindArena();
 }
+const TIPO_IC={soco:'✊',arma:'⚔',tecnica:'💥',jutsu:'🔥',genjutsu:'👁',cura:'✚',escudo:'⛨',plano:'📜',leitura:'🔎',alem:'✸'};
 /* ---------- cartões da calculadora da arena ---------- */
 const pct=n=>`${n}%`;
 function cabecaAutor(c,vez){
@@ -366,8 +373,20 @@ function cartaAlvo(autor,a){
     <div class="aPvBar" role="img" aria-label="Chances do golpe">${barra.map(([k,v,c])=>`<i style="width:${v}%;background:${c}" title="${k} ${v}%"></i>`).join('')}</div>
     <div class="aPvLn leg">${pr.acerto?`<span style="--c:#e5384f">Acerta ${pct(pr.acerto)}</span>`:''}${pr.raspao?`<span style="--c:#ffb020">Raspão ${pct(pr.raspao)}</span>`:''}${pr.bloq?`<span style="--c:#7d6cff">Bloqueado ${pct(pr.bloq)}</span>`:''}${pr.evitou?`<span style="--c:#4cc3ff">Evita ${pct(pr.evitou)}</span>`:''}${pr.erro?`<span style="--c:#8a8f98">Erro ${pct(pr.erro)}</span>`:''}</div>
     <div class="aPvLn dn"><span>Acerto <b>${fmt(d.acerto)}</b> → ${fmt(depois(d.acerto))}</span><span>Raspão <b>${fmt(d.raspao)}</b></span><span>Crítico <b>${fmt(d.crit)}</b> → ${fmt(depois(d.crit))}</span></div>
+    ${contaDano(a,p,depois)}
     ${p.atk.nota.length?`<small class="aNota">${esc(p.atk.nota.join(' · '))}${p.def?.nota.length?' | defesa: '+esc(p.def.nota.join(' · ')):''}</small>`:''}</div>`;
 }
+/* quadro do golpe: total, o que sobra de vida e a conta passo a passo (como na arena do Api-Cultura) */
+function contaDano(a,p,depois){
+  const crit=+arAcao.dAtk===20,k=crit?'crit':'acerto',v=p.dano[k],sobra=depois(v),mx=a.st.vidaMax||1,pv=Math.max(0,a.vida/mx*100),ps=Math.max(0,sobra/mx*100);
+  const passos=(p.conta[k]||[]).map(([n,x])=>`<span>${esc(String(n))} <b>${esc(String(x))}</b></span>`).join('');
+  return `<div class="aDet"><div class="aDetTot"><small>em ${esc(a.nome)}</small><b class="${crit?'crit':''}">${fmt(v)}</b><u>${crit?'CRÍTICO · ':''}se acertar</u>
+    <i class="aDetBar"><s style="width:${pv.toFixed(1)}%"></s><em style="left:${ps.toFixed(1)}%;width:${Math.max(0,pv-ps).toFixed(1)}%"></em></i><u>${sobra<=0?'derruba':'sobra '+fmt(sobra)+' de vida'}</u></div>
+    <details class="aDetConta"${arConta?' open':''}><summary>ver a conta<u>${p.escudo?'⛨ '+fmt(p.escudo)+' de escudo':''}</u></summary><div class="aPassos">${passos}<span class="fim">= <b>${fmt(v)}</b></span></div></details>
+    <div class="aDetCrit" role="group" aria-label="crítico"><button type="button" class="${crit?'':'on'}" data-crit="0">golpe normal</button><button type="button" class="c ${crit?'on':''}" data-crit="1">✸ crítico</button></div></div>`;
+}
+let arConta=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('aDetConta'))arConta=e.target.open},true);
 function previa(autor){
   const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
   if(A.tipo==='plano')return `Prepara um plano (${autor.planos||0}/${1+(autor.st.assin||0)} prontos). Depois, no cartão, use o plano em alguém: +2 pra aliado ou −2 pra inimigo no próximo dado.`;
@@ -383,7 +402,10 @@ function bindArena(){
   on('#arAdd','onclick',addLutador);on('#arIni','onclick',()=>{snapshot();MOTOR.iniciar(AR);ajustaLib();salvaAR();re()});
   on('#arFecha','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENCERRAR A LUTA?</h2><p style="color:var(--mut)">A vida e o chakra de quem veio de ficha voltam pra ficha.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Encerrar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=()=>{for(const c of AR.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(f){f.vidaAt=c.vida;f.ckAt=c.ck}}salvar();AR=null;arHist=[];NUVEM.apaga();m.remove();re()}});
   on('#aAutor','onchange',e=>{A.autor=e.target.value;A.nomeTec='';re()});
-  on('#aTipo','onchange',e=>{A.tipo=e.target.value;re()});on('#aRank','onchange',e=>{A.rank=e.target.value;re()});on('#aElem','onchange',e=>{A.elem=e.target.value;re()});
+  $$('[data-tp]').forEach(b=>b.onclick=()=>{A.tipo=b.dataset.tp;toca('aba');re()});
+  on('#aMestreVC','onclick',()=>{const id=A.alvos[0]||A.autor;const b=$(`[data-lv="${id}"]`);if(b)b.click();else toast('Marque um alvo.')});
+  on('#aMestreCd','onclick',()=>{const id=A.alvos[0]||A.autor;const b=$(`[data-lk="${id}"]`);if(b)b.click();else toast('Marque um alvo.')});
+  $$('[data-crit]').forEach(b=>b.onclick=()=>{A.dAtk=b.dataset.crit==='1'?20:'';re()});on('#aRank','onchange',e=>{A.rank=e.target.value;re()});on('#aElem','onchange',e=>{A.elem=e.target.value;re()});
   on('#aTec','onchange',e=>{A.nomeTec=e.target.value;const au=MOTOR.achar(AR,A.autor),f=au&&fichas.find(x=>x.id===au.fichaId),j=f?.jutsus?.find(x=>x.n===A.nomeTec),d=j&&JT.find(x=>x[1]===j.n);if(j)A.maestria=j.m||'Intermediário';if(d||j){const r=j.r||d?.[2];if(r)A.rank=r;const fx=JT_FX[A.nomeTec];if(fx){A.tipo=fx.tipo;A.elem='';A.ignora=fx.ignora||0;A.conds=[...(fx.conds||[])]}else if(d&&EL[d[0]]&&['katon','fuuton','raiton','doton','suiton'].includes(d[0])){A.tipo='jutsu';A.elem=d[0]}else if(d&&d[0]==='gen')A.tipo='genjutsu';else if(d&&d[0]==='corpo')A.tipo='tecnica';else if(d&&d[0]==='med')A.tipo='cura'}re()});
   on('#aDado','onchange',e=>{A.dAtk=Math.max(1,Math.min(20,+e.target.value||0))||'';re()});on('#aExtra','onchange',e=>{A.extra=+e.target.value||0;re()});on('#aIgn','onchange',e=>{A.ignora=+e.target.value;re()});
   $$('[data-aa]').forEach(b=>b.onclick=()=>{const id=b.dataset.aa;A.alvos=A.alvos.includes(id)?A.alvos.filter(x=>x!==id):[...A.alvos,id];toca('aba');re()});

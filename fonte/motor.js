@@ -188,20 +188,27 @@ function previa(A,autor,acao,alvo){
   const n=ds.length*es.length;for(const k in pr)pr[k]=Math.round(pr[k]/n*100);r.pr=pr;
   /* dano em cada resultado (mesma ordem do golpe de verdade, sem sorteio) */
   const dano=(res,crit)=>{
-    let d=danoBase(autor,tipo,rank);
-    if(fis&&autor.st.cls==='gen')d*=.5;if(fis&&autor.st.cls==='ken'&&temC(autor,'Desarmado'))d*=.5;
-    if(acao.estilo==='pesado'&&autor.st.cls==='ken')d*=1.3;
-    if(acao.elem==='doton'||acao.elem==='fuuton')d*=1.1;
-    if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))d*=1.3;
-    if(autor.st.cls==='tai'&&fis&&autor.impeto){const t=[.5,.75,1];d*=1+Math.min(t[autor.st.assin||0],.1*autor.impeto)}
-    if(autor.st.cls==='bar'&&autor.adapt[alvo.id])d*=1+.1*(1+(autor.st.assin||0));
-    if(autor.modo)d*=1+ESTAGIOS[autor.modo.est][0];
-    if(crit)d*=1.5;if(res==='raspao')d*=.5;
-    if(alvo.st.cls==='shi')d*=.75;
-    if(A.comb.some(s=>s.lado===alvo.lado&&s.id!==alvo.id&&s.st.cls==='shi'&&s.postura==='muralha'&&vivo(s)))d*=.8;
+    let d=danoBase(autor,tipo,rank);const P=[['dano base',Math.round(d)]];
+    const m=(x,t)=>{d*=x;P.push([t,'×'+String(x).replace('.',',')])};
+    if(fis&&autor.st.cls==='gen'){d*=.5;P.push(['Corpo de Suporte','×0,5'])}
+    if(fis&&autor.st.cls==='ken'&&temC(autor,'Desarmado')){d*=.5;P.push(['desarmado','×0,5'])}
+    if(acao.estilo==='pesado'&&autor.st.cls==='ken')m(1.3,'estilo Pesado');
+    if(acao.elem==='doton'||acao.elem==='fuuton')m(1.1,'elemento');
+    if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))m(1.3,'alvo encharcado');
+    if(autor.st.cls==='tai'&&fis&&autor.impeto){const t=[.5,.75,1];m(1+Math.min(t[autor.st.assin||0],.1*autor.impeto),'Ímpeto')}
+    if(autor.st.cls==='bar'&&autor.adapt[alvo.id])m(1+.1*(1+(autor.st.assin||0)),'Adaptação');
+    if(autor.modo)m(1+ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
+    if(crit)m(1.5,'crítico');if(res==='raspao')m(.5,'raspão');
+    if(alvo.st.cls==='shi')m(.75,'Bastião do alvo');
+    if(A.comb.some(s=>s.lado===alvo.lado&&s.id!==alvo.id&&s.st.cls==='shi'&&s.postura==='muralha'&&vivo(s)))m(.8,'Muralha de um aliado');
     const rb=tipo==='genjutsu'?alvo.st.cha:alvo.st.res;let ign=acao.ignora||0;if(fis&&autor.st.cls==='iya')ign=1;
-    let rs=rb*(1-ign)*(res==='bloq'?2:1);rs=Math.min(rs,d/2);return Math.round(Math.max(0,d-rs))};
-  r.dano={acerto:dano('acerto',false),raspao:dano('raspao',false),crit:dano('acerto',true),bloq:dano('bloq',false)};
+    let rs=rb*(1-ign)*(res==='bloq'?2:1);const teto=d/2;
+    P.push(['dano antes da resistência',Math.round(d)]);
+    P.push([(tipo==='genjutsu'?'resistência de Chakra':'resistência')+(ign?' (ignora '+Math.round(ign*100)+'%)':'')+(res==='bloq'?' (dobrada, bloqueio)':''),'−'+Math.round(Math.min(rs,teto))+(rs>teto?' (teto: metade do dano)':'')]);
+    rs=Math.min(rs,teto);const v=Math.round(Math.max(0,d-rs));return {v,P}};
+  const D={acerto:dano('acerto',false),raspao:dano('raspao',false),crit:dano('acerto',true),bloq:dano('bloq',false)};
+  r.dano={acerto:D.acerto.v,raspao:D.raspao.v,crit:D.crit.v,bloq:D.bloq.v};
+  r.conta={acerto:D.acerto.P,raspao:D.raspao.P,crit:D.crit.P,bloq:D.bloq.P};
   r.escudo=alvo.escudo.v||0;
   return r;
 }

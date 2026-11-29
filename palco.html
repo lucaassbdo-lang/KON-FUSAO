@@ -198,6 +198,9 @@ const novo=(o={})=>Object.assign({w:30,h:20,cel:50,m:1.5,grade:'quad',enc:false,
   faixas:[[2,'corpo a corpo'],[10,'curto'],[25,'médio'],[50,'longo']]},o);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r1=n=>Math.round(n*10)/10;
+/* o que aparece na mesa é escolha de cada um (fica só neste aparelho) */
+const VIS=(()=>{let v={lin:1,des:1};try{Object.assign(v,JSON.parse(localStorage.getItem('mesaVis')||'{}'))}catch(x){}return v})();
+const salvaVis=()=>{try{localStorage.setItem('mesaVis',JSON.stringify(VIS))}catch(x){}};
 const fm=n=>(r1(n)+'').replace('.',',');
 
 /* distância e faixa (em unidades do mundo → metros) */
@@ -343,12 +346,14 @@ function monta(host,op){
     barra.innerHTML=FERR.map(([k,i,n])=>`<button class="${k===ferr?'on':''}" data-f="${k}" title="${n}" aria-label="${n}">${i}</button>`).join('')
       +(['caneta','seta','area'].includes(ferr)?`<span class="sep"></span>${CORES.map(c=>`<button class="cor${c===cor?' on':''}" style="--c:${c};background:${c}" data-c="${c}" aria-label="Cor ${c}"></button>`).join('')}`:'')
       +(ferr==='area'?`<span class="sep"></span>${AREAS.map(([k,n])=>`<button class="txt sempre${k===areaK?' on':''}" data-ak="${k}">${n}</button>`).join('')}`:'')
+      +`<span class="sep"></span><button class="${VIS.lin?'on':''}" data-v="lin" title="${VIS.lin?'Esconder':'Mostrar'} linhas de alcance, medidas e rastros" aria-label="Linhas de alcance e rastros">〰</button><button class="${VIS.des?'on':''}" data-v="des" title="${VIS.des?'Esconder':'Mostrar'} desenhos e áreas" aria-label="Desenhos e áreas">✎</button>`
       +`<span class="dir"><button data-z="1.25" aria-label="Afastar">−</button><button data-z=".8" aria-label="Aproximar">+</button><button data-z="0" title="Enquadrar a mesa" aria-label="Enquadrar">⛶</button>`
       +(m?`<button data-p="formacao" title="Formação">⚑ <span class="txt">Formação</span></button><button data-p="config" title="Ajustes da mesa">⚙ <span class="txt">Mesa</span></button>`:'')+`</span>`;
     barra.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{escolhe(b.dataset.f)});
     barra.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cor=b.dataset.c;rBarra()});
     barra.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{areaK=b.dataset.ak;rBarra()});
     barra.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const z=+b.dataset.z;if(!z){enquadra(enquadra.tudo=!enquadra.tudo);O.som('tic');return}const r=svg.getBoundingClientRect();zoom(z,r.left+r.width/2,r.top+r.height/2)});
+    barra.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIS[b.dataset.v]=VIS[b.dataset.v]?0:1;salvaVis();rBarra();desenha()});
     barra.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>abrePainel(b.dataset.p));
   }
   const DICAS={mover:'Arraste as peças. Arraste o fundo pra mover a mesa. Toque numa peça pra ver distâncias. Duplo toque no chão = ping.',mira:'Toque nas peças pra marcar ou desmarcar como alvo.',regua:'Arraste pra medir.',caneta:'Desenhe livre na mesa.',seta:'Arraste pra traçar a trajetória.',area:'Arraste a partir do centro (círculo) ou da origem (cone e linha).',ping:'Toque num ponto pra chamar atenção.',apaga:'Toque num desenho ou área pra apagar.'};
@@ -371,18 +376,18 @@ function monta(host,op){
     if(e.grade!=='nada')h+=`<rect width="${W}" height="${H}" fill="url(#${e.grade==='hex'?'msGh':'msGq'})"/>`;
     h+=`<rect width="${W}" height="${H}" fill="url(#msVin)" pointer-events="none"/><rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
     /* áreas */
-    e.areas.forEach((A,i)=>{h+=`<g class="msAr" data-ar="${i}" fill="${A.c}" fill-opacity=".18" stroke="${A.c}" stroke-width="3" stroke-dasharray="10 6">${formaArea(e,A)}</g>`});
+    if(VIS.des)e.areas.forEach((A,i)=>{h+=`<g class="msAr" data-ar="${i}" fill="${A.c}" fill-opacity=".18" stroke="${A.c}" stroke-width="3" stroke-dasharray="10 6">${formaArea(e,A)}</g>`});
     /* traços */
-    e.tracos.forEach((t,i)=>{
+    if(VIS.des)e.tracos.forEach((t,i)=>{
       if(t.k==='s')h+=`<line class="msTr" data-tr="${i}" x1="${t.p[0]}" y1="${t.p[1]}" x2="${t.p[2]}" y2="${t.p[3]}" stroke="${t.c}" stroke-width="7" stroke-linecap="round" marker-end="${ponta(t.c)}" opacity=".92"/>`;
       else{let d='';for(let k=0;k<t.p.length;k+=2)d+=(k?'L':'M')+t.p[k]+' '+t.p[k+1];h+=`<path class="msTr" data-tr="${i}" d="${d}" fill="none" stroke="${t.c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`}});
     /* rastros de movimento (desta rodada) */
-    for(const t of T){const r=e.rastro[t.id];if(!r||!r.length)continue;const pts=[...r,[t.p.x,t.p.y]];let tot=0;for(let k=1;k<pts.length;k++)tot+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
+    if(VIS.lin)for(const t of T){const r=e.rastro[t.id];if(!r||!r.length)continue;const pts=[...r,[t.p.x,t.p.y]];let tot=0;for(let k=1;k<pts.length;k++)tot+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
       h+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${esc(t.cor||'#fff')}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85" marker-end="${ponta(t.cor||'#fff')}"/>`;
       pts.slice(0,-1).forEach(p=>h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${c*.16}" fill="none" stroke="${esc(t.cor||'#fff')}" stroke-opacity=".5" stroke-width="2"/>`);
       const p0=pts[pts.length-2];h+=`<text x="${(p0[0]+t.p.x)/2}" y="${(p0[1]+t.p.y)/2-8}" text-anchor="middle" font-size="${F(.3)}" font-weight="700" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke" opacity=".85">${fm(tot/c*e.m)} m</text>`}
     /* anéis de alcance da peça selecionada */
-    const S=sel&&T.find(t=>t.id===sel);
+    const S=VIS.lin&&sel&&T.find(t=>t.id===sel);
     if(S){e.faixas.slice().reverse().forEach(([lim,n],k)=>{const rr=lim/e.m*c;h+=`<circle cx="${S.p.x}" cy="${S.p.y}" r="${rr}" fill="${esc(S.cor||'#fff')}" fill-opacity="${.03+k*.015}" stroke="${esc(S.cor||'#fff')}" stroke-opacity=".45" stroke-width="2" stroke-dasharray="${k===e.faixas.length-1?'':'8 8'}"/><text x="${S.p.x}" y="${S.p.y-rr+c*.34}" text-anchor="middle" font-size="${F(.26)}" font-weight="700" fill="#fff" fill-opacity=".75">${esc(n)} · ${fm(lim)} m</text>`});
       for(const t of T){if(t.id===S.id||(t.oculto&&!m&&t.lado!=='a'))continue;const d=metros(e,S.p,t.p);const vx=t.p.x-S.p.x,vy=t.p.y-S.p.y,L=Math.hypot(vx,vy)||1,a=raio(S)+4,b=raio(t)+4;
         if(alv.has(t.id))h+=`<line x1="${S.p.x+vx/L*a}" y1="${S.p.y+vy/L*a}" x2="${t.p.x-vx/L*b}" y2="${t.p.y-vy/L*b}" stroke="#ff3b3b" stroke-width="3" stroke-dasharray="12 6"/>`;
