@@ -317,10 +317,10 @@ function rArena0(){
   const A=arAcao,autor=MOTOR.achar(AR,A.autor),ehDano=!['cura','escudo','plano','alem','leitura'].includes(A.tipo);
   const tecs=autor?.fichaId?(fichas.find(x=>x.id===autor.fichaId)?.jutsus||[]):[];
   B.innerHTML=`<div class="arTopoInfo"><b>${esc(AR.nome)}</b><span>Rodada ${AR.rodada}</span><span>Vez: ${esc(vez?.nome||'—')}</span>
-    <button class="bt" id="arCalc">∑ Calculadora</button>${ehMestre()?`<button class="bt" id="arLibTodos">🔓 Liberar aliados</button><button class="bt" id="arTravaTodos">🔒 Travar todos</button><label class="arAuto"><input type="checkbox" id="arAuto"${AR.auto?' checked':''}> liberar a vez sozinho</label>`:''}${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
+    <button class="bt" id="arCalc">∑ Calculadora</button><button class="bt" id="arLogBt">📜 Registro</button>${ehMestre()?`<button class="bt" id="arLibTodos">🔓 Liberar aliados</button><button class="bt" id="arTravaTodos">🔒 Travar todos</button><label class="arAuto"><input type="checkbox" id="arAuto"${AR.auto?' checked':''}> liberar a vez sozinho</label>`:''}${ehMestre()?`<button class="bt" id="arAdd">+ Lutador</button><button class="bt" id="arIni">${AR.ordem.length?'Reiniciar ordem':'Começar luta'}</button><button class="bt" id="arFecha">Encerrar</button>`:''}</div>
   <div class="arCampo">
-   <section class="arLado ini"><h3>Inimigos</h3><div class="arTira">${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
-   <section class="arLado ali"><h3>Aliados</h3><div class="arTira">${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
+   <section class="arLado ini${ini.length?'':' vz'}"><h3>Inimigos</h3><div class="arTira">${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
+   <section class="arLado ali${al.length?'':' vz'}"><h3>Aliados</h3><div class="arTira">${al.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
   </div>
   <div class="arHud">
    <section class="aJan aVoce">${travado?'<div class="arTrava">🔒 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):'<p class="trv">Escolha quem age.</p>'}
@@ -344,12 +344,11 @@ function rArena0(){
       ${A.alvos.length?`<div class="aDefs"><h3>Defesa de cada alvo</h3>${A.alvos.map(id=>{const a=MOTOR.achar(AR,id);if(!a)return '';const d=A.def[id]||{tipo:'nenhuma'};return `<div class="aAl"><div class="aDef"><b>${esc(a.nome)}</b>
         <select data-dt="${id}" aria-label="Defesa de ${esc(a.nome)}">${Object.entries(MOTOR.DEFS).filter(([k])=>k!=='aparar'||a.st.cls==='ken').filter(([k])=>k!=='madeira'||(a.st.cls==='kug'&&AR.comb.some(m=>m.mestreDe===a.id&&m.parceiro==='marionete'&&!m.caido))).map(([k,n])=>`<option value="${k}"${k===d.tipo?' selected':''}>${n}${k==='kawarimi'?' (50 chakra)':k==='negar'?' (só jutsu)':''}</option>`).join('')}</select>
         ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
-        ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:''}`:''}
+        ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:'<div class="aDefs vazio"><span aria-hidden="true">☛</span><p>Toque num inimigo (no campo ou nos cartões) para ver a conta do golpe aqui.</p></div>'}`:''}
      ${autor?`<p class="aPrev">${previa(autor)}</p>`:''}
      <div class="aBts"><button class="bt pri" id="aVai"${autor&&podeAgir(autor)?'':' disabled'}>Resolver</button></div>
    </section>
-  </div>
-  <section class="bloco arLog"><h2>Registro <button class="bt mini" id="arCopia">Copiar pro Discord</button></h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')}</div></section>`;
+  </div>`;
   bindArena();
 }
 const TIPO_IC={soco:'✊',arma:'⚔',tecnica:'💥',jutsu:'🔥',genjutsu:'👁',cura:'✚',escudo:'⛨',plano:'📜',leitura:'🔎',alem:'✸'};
@@ -439,6 +438,8 @@ function bindArena(){
   });
   on('#aProx','onclick',()=>{if(!podeAgir(MOTOR.daVez(AR)))return toast('O mestre ainda não liberou o seu movimento.');snapshot();passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];A.def={};toca('aba');salvaAR();re()});
   on('#aDesfaz','onclick',()=>{const s=arHist.pop();if(s){AR=JSON.parse(s);salvaAR();toast('Desfeito');re()}});
+  on('#arLogBt','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">REGISTRO</h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')||'<p>Nada ainda.</p>'}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" id="arCopia">Copiar pro Discord</button><button class="bt" data-fecha>Fechar</button></div>`);
+    $('#arCopia',m).onclick=async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){const x=$('#arLogTx',m);if(x){const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}}}});
   on('#arCopia','onclick',async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
   $$('[data-lx]').forEach(b=>b.onclick=()=>{snapshot();AR.comb=AR.comb.filter(c=>c.id!==b.dataset.lx);AR.ordem=AR.ordem.filter(x=>x!==b.dataset.lx);if(AR.vez>=AR.ordem.length)AR.vez=0;A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
   $$('[data-lm]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lm),eu=EU();if(!eu)return login();if(c.dono&&!ehMestre())return;c.dono=eu.id;salvaAR();toast(`${c.nome} agora é seu.`);re()});

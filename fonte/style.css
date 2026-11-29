@@ -849,3 +849,55 @@ html:not(.mestre) #djAbre{display:none}
 @media(max-width:1000px){.arHud{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.aSub{grid-column:1/-1}}
 @media(max-width:640px){.arCampo{grid-template-columns:1fr}.arHud{position:static;grid-template-columns:1fr;max-height:none}.aJan{overflow:visible}}
 @media(min-width:1001px){.aSub{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:14px}.aSub>h3,.aSub>.aPrev,.aSub>.aBts{grid-column:1/-1}.aSub>.aDefs{grid-column:2;grid-row:2/span 8}.aSub>.campo,.aSub>.campos,.aSub>.aChk,.aSub>.aAlvos{grid-column:1}}
+
+/* ---------- arena: acabamento (menos espaço morto) ---------- */
+.arCampo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;margin:8px 0}
+.arCampo:has(.vz){grid-template-columns:minmax(0,1fr)}
+.arCampo:has(.ini.vz):not(:has(.ali.vz)){grid-template-columns:minmax(0,1fr)}
+.arLado.vz{display:flex;align-items:center;gap:10px}.arLado.vz .arTira{padding:0}.arLado.vz .trv{font-size:13px;opacity:.7}
+.arLado h3{font-size:16px}
+.arTira .luta{flex:0 0 190px;padding:8px 10px;gap:3px}
+.arHud{grid-template-columns:230px 190px minmax(0,1fr);gap:6px;padding:6px;max-height:56vh}
+.aJan{padding:8px 10px;gap:6px}
+.aVoce .campo{margin-top:auto}.aVoce .aQuem{margin:0}
+.aMenu button{min-height:34px;font-size:14px}
+.aSub{align-content:start}
+.aSub .campos{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0}
+.aSub .campo{gap:3px}.aSub .campo label{font-size:11px}
+.aSub .campo input,.aSub .campo select{min-height:36px;padding:4px 8px;font-size:14px}
+.aSub .aAlvos{gap:4px}.aSub .aAlvos button{min-height:32px;padding:2px 10px;font-size:13px}
+.aSub .aDefs h3{margin:0 0 6px}
+.aSub .aPrev{font-size:13px;margin:0;padding:6px 8px}
+.aSub .aBts{display:flex}.aSub .aBts .bt{flex:1;min-height:42px;font-size:16px}
+.aDefs.vazio{display:grid;place-content:center;justify-items:center;gap:6px;min-height:140px;border:1px dashed var(--line);color:var(--mut);text-align:center;padding:12px}
+.aDefs.vazio span{font-size:28px;color:var(--ora)}.aDefs.vazio p{margin:0;max-width:26ch;font-size:14px}
+@media(min-width:1001px){.aSub{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}.aSub>.aDefs{grid-row:2/span 6}}
+@media(max-width:1000px){.arHud{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* ---------- arena como tela cheia: mesa grande + lista ao lado + comandos embaixo ---------- */
+@media(min-width:901px) and (min-height:560px){
+  #arena:not([hidden]){display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-top:8px;padding-bottom:8px}
+  #arena .topo{flex:none;margin-bottom:6px}
+  #arCorpo{flex:1;min-height:0;max-width:none;width:100%}
+  #arCorpo:has(.arHud){display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"topo topo" "mesa lado" "hud hud";gap:8px}
+  #arCorpo:has(.arHud)>.arTopoInfo{grid-area:topo;margin:0;gap:6px 10px}
+  #arCorpo:has(.arHud)>.arTopoInfo b{font-size:22px}
+  #arCorpo:has(.arHud)>.arTopoInfo .bt{min-height:34px;padding:0 10px;font-size:14px}
+  #arCorpo:has(.arHud)>.arMesa{grid-area:mesa;height:auto;min-height:0;margin:0}
+  #arCorpo:has(.arHud)>.arCampo{grid-area:lado;display:flex;flex-direction:column;gap:8px;margin:0;min-height:0;overflow-y:auto;padding-right:4px}
+  #arCorpo:has(.arHud)>.arHud{grid-area:hud;position:static;margin:0;max-height:36vh;backdrop-filter:none;border-top:2px solid var(--ora)}
+  .arCampo .arLado{display:block}.arCampo .arLado.vz{display:flex}
+  .arCampo .arTira{flex-direction:column;overflow:visible}
+  .arCampo .arTira .luta{flex:none;width:100%}
+  .arHud{grid-template-columns:200px 210px minmax(0,1fr)}
+  .aMenu{grid-template-columns:1fr 1fr;column-gap:4px}.aMenu li.sep{grid-column:1/-1;margin-top:2px;padding-top:2px}
+  .aMenu button{min-height:30px;font-size:13px;padding:2px 6px}
+}
+.luta .lTopo b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.luta .lBt{display:flex;flex-wrap:wrap;gap:4px}.luta .lBt .bt.mini{min-height:28px;padding:0 8px;font-size:12px}
+.arCampo .luta small{font-size:12px}
+@media(max-width:900px){.arHud{position:static}}
+.aSub>.aPrev{position:static}
+.aSub>.aBts{position:sticky;bottom:0;margin:0;padding:6px 0 0;background:var(--ink2)}
+@media(min-width:901px) and (min-height:560px){.arHud{grid-template-columns:190px 250px minmax(0,1fr)}.aMenu button{white-space:nowrap}}
+@media(min-width:901px) and (min-height:560px){.arHud{grid-template-columns:190px 280px minmax(0,1fr)}.aMenu button em{flex:none}}
