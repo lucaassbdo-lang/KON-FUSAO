@@ -7,7 +7,12 @@ const KEY='konfusao.fichas', CFG='konfusao.cfg';
 let fichas=[], cfg={som:1,vol:.6,mus:1,vmus:.45};
 try{fichas=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){fichas=[]}
 try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(CFG)||'{}'))}catch(e){}
-document.documentElement.classList.toggle('calmo',!!cfg.calmo);
+const midiaMovimento=matchMedia('(prefers-reduced-motion: reduce)');
+const comEfeitos=()=>!cfg.calmo&&!cfg.zineCalmo&&!midiaMovimento.matches;
+function aplicaMovimento(){document.documentElement.classList.toggle('zineCalmo',!!cfg.zineCalmo);document.documentElement.classList.toggle('calmo',!comEfeitos());window.menuVid?.(atual==='titulo')}
+midiaMovimento.addEventListener('change',aplicaMovimento);
+document.documentElement.classList.toggle('calmo',!comEfeitos());
+document.documentElement.classList.toggle('zineCalmo',!!cfg.zineCalmo);
 const salvar=()=>{try{const fa=fichas.find(x=>x.id===fAtual);if(fa)fa.em=Date.now();localStorage.setItem(KEY,JSON.stringify(fichas));nuvemSobe('konfusao.fichas',fichas);window.__salvaHook&&__salvaHook()}catch(e){toast('Não deu pra salvar neste navegador. Use Exportar.')}};
 const salvaCfg=()=>{try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -39,7 +44,7 @@ const MUS={titulo:'assets/bgm-titulo.mp3',menu:'assets/bgm-menu.mp3',criacao:'as
 let musG=null,tocando=null;const fx={};
 function volMus(){if(musG)musG.gain.setTargetAtTime(cfg.mus?cfg.vmus*.6:0,AC.currentTime,.15)}
 async function trilha(nome){
-  if(!AC)return;if(!musG){musG=AC.createGain();musG.connect(AC.destination);volMus()}
+  if(!AC||!cfg.mus)return;if(!musG){musG=AC.createGain();musG.connect(AC.destination);volMus()}
   if(tocando===nome)return;const antes=tocando;tocando=nome;const t=AC.currentTime;
   if(antes&&fx[antes]){const o=fx[antes];o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.8);setTimeout(()=>{if(tocando!==antes)o.parar()},900)}
   if(!nome)return;
@@ -62,22 +67,25 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?
 document.addEventListener('pointerover',e=>{if(e.target.closest('.mItem,.aba,.ninja,.escolha,.bt'))sfx('hover')});
 
 /* ---------- cenas ---------- */
-const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa'];
-let atual=null;
+const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa'];
+let atual=null, trocaCena;
 function ir(nome,semCorte,somCorte){
   if(!CENAS.includes(nome))nome='titulo';
-  if(!semCorte&&atual&&atual!==nome){const c=$('#cortina');c.classList.remove('vai');void c.offsetWidth;c.classList.add('vai');somCorte?toca(somCorte):sfx('corte')}
+  if(!semCorte&&atual&&atual!==nome&&comEfeitos()){const c=$('#cortina');c.classList.remove('vai');void c.offsetWidth;c.classList.add('vai');somCorte?toca(somCorte):sfx('corte')}
+  const destinoMesa=nome==='mapa'?'mapa':'arena';
+  if(nome==='mesa')nome='mapa';
   trilha(FAIXA[nome]);
-  setTimeout(()=>{
+  clearTimeout(trocaCena);
+  trocaCena=setTimeout(()=>{
     $$('.cena').forEach(c=>c.hidden=c.id!==nome);
     const el=$('#'+nome);el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra');el.scrollTop=0;
-    atual=nome;window.menuVid&&menuVid(nome==='titulo');
-    if(location.hash.slice(1)!==nome)history.replaceState(null,'','#'+nome);
-    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':''},fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:abreArena,cronica:rCronica,creditos:rCreditos,mapa:rMapa})[nome]();
-  },semCorte?0:230);
+    atual=nome;marcaMestre();window.menuVid&&menuVid(nome==='titulo');
+    if(nome!=='arena'&&location.hash.slice(1)!==nome)history.replaceState(null,'','#'+nome);
+    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':''},fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
+  },semCorte||!comEfeitos()?0:120);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){e.preventDefault();ir(b.dataset.ir,false,b.classList.contains('mItem')?'menu':b.classList.contains('voltar')?'aba':null)}});
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==atual&&$('#portao').hidden)ir(h,true)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&$('#portao').hidden&&(h!==atual||h==='arena'&&painelMesaAt!=='arena'))ir(h,true)});
 
 
 /* ---------- menu: a noite da Kyuubi (montagem com legenda) ---------- */
@@ -85,27 +93,32 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h
   const T=$('.tArte'),V=$('#tVid'),L=$('#tLeg');
   const LEG=[];
   let vivo=false,atualL=-1;
-  const calmo=false;
+
   function escolhe(){const v=innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';if(!V.src.endsWith(v))V.src=v}
   /* o filme passa uma vez; depois fica a arte da Kurama com efeitos e, um tempo depois, o filme volta */
   const ARTE_MS=40000;let fase='filme',tArte=0;
   V.addEventListener('playing',()=>{T.classList.remove('arte');T.classList.add('vid');fase='filme'});
   V.addEventListener('error',()=>T.classList.remove('vid'));
   const vaiArte=()=>{fase='arte';T.classList.remove('vid');T.classList.remove('arte');void T.offsetWidth;T.classList.add('arte');clearTimeout(tArte);tArte=setTimeout(volta,ARTE_MS)};
-  const volta=()=>{if($('#titulo').hidden){fase='filme';return}T.classList.remove('arte');setTimeout(()=>{V.currentTime=0;V.play().catch(()=>{})},900)};
+  const volta=()=>{if($('#titulo').hidden||!comEfeitos()){fase='filme';return}T.classList.remove('arte');setTimeout(()=>{if(comEfeitos()&&!$('#titulo').hidden){V.currentTime=0;V.play().catch(()=>{})}},900)};
   V.addEventListener('ended',vaiArte);
   const passo=()=>{if(!vivo)return;const t=V.currentTime,k=LEG.findIndex(l=>t>=l[0]&&t<l[1]);
     if(k!==atualL){atualL=k;if(k<0)L.classList.remove('on');else{L.classList.remove('on');setTimeout(()=>{if(atualL===k){L.textContent=LEG[k][2];L.classList.add('on')}},k===atualL?0:60)}}
     requestAnimationFrame(passo)};
-  window.menuVid=on=>{if(cfg.calmo)return;if(on){escolhe();if(fase==='arte'){if(!T.classList.contains('arte'))vaiArte();return}V.play().then(()=>{if(!vivo){vivo=true;requestAnimationFrame(passo)}}).catch(()=>{})}else{vivo=false;V.pause();clearTimeout(tArte);L.classList.remove('on');atualL=-1}};
-  addEventListener('resize',()=>{if(!$('#titulo').hidden){const p=!V.paused;escolhe();if(p)V.play().catch(()=>{})}});
+  window.menuVid=on=>{if(on&&comEfeitos()){escolhe();if(fase==='arte'){if(!T.classList.contains('arte'))vaiArte();return}V.play().then(()=>{if(!vivo){vivo=true;requestAnimationFrame(passo)}}).catch(()=>{})}else{vivo=false;V.pause();clearTimeout(tArte);L.classList.remove('on');atualL=-1}};
+  addEventListener('resize',()=>{if(!$('#titulo').hidden&&comEfeitos()&&V.src){const p=!V.paused;escolhe();if(p)V.play().catch(()=>{})}});
 }
 /* dono do site entra como mestre */
 (async()=>{try{if(typeof window.claude?.use==='function'){const u=await claude.use('user');if(u&&await u.isOwner()){window.__dono=true}}}catch(e){}})();
 /* ---------- portão e céu ---------- */
+$('#portao').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  if (!e.repeat) e.currentTarget.click();
+});
 $('#portao').addEventListener('click',()=>{
   try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
-  sfx('gongo');$('#portao').hidden=true;Object.values(SFX_ARQ).forEach(([u])=>carrega(u));
+  sfx('gongo');$('#portao').hidden=true;if(cfg.som)Object.values(SFX_ARQ).forEach(([u])=>carrega(u));
   const h=location.hash.slice(1);ir(CENAS.includes(h)&&h!=='ficha'?h:'titulo',true);
 });
 {
@@ -113,11 +126,11 @@ $('#portao').addEventListener('click',()=>{
   const rs=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio};rs();addEventListener('resize',rs);
   const novo=y=>({x:Math.random()*W,y:y??-20,s:(Math.random()*.8+.4)*devicePixelRatio,vy:Math.random()*.6+.35,vx:Math.random()*.6-.1,r:Math.random()*6.28,vr:(Math.random()-.5)*.04,f:Math.random()<.55,c:['#ff6a13','#d7263d','#ffb072','#8a3b16'][Math.random()*4|0]});
   for(let i=0;i<70;i++)P.push(novo(Math.random()*innerHeight*devicePixelRatio));
-  const calmo=false;
+
   const loop=()=>{
     if(!$('#titulo').hidden){
       cx.clearRect(0,0,W,H);
-      for(const p of P){
+      for(const p of comEfeitos()?P:[]){
         p.y+=p.vy*p.s*1.4;p.x+=p.vx*p.s+Math.sin(p.y/60)*.4;p.r+=p.vr;
         if(p.y>H+20)Object.assign(p,novo());
         cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);
@@ -126,37 +139,37 @@ $('#portao').addEventListener('click',()=>{
         cx.restore();
       }
     }
-    if(!calmo)requestAnimationFrame(loop);
+    requestAnimationFrame(loop);
   };loop();
 }
 
 /* ---------- cálculos ---------- */
 const tierDe=nv=>TIERS.find(t=>nv>=t[0]&&nv<=t[1])||TIERS[TIERS.length-1];
-const pl=(f,n)=>Math.min(3,f.perks?.[n]||0);
+const pl=(f,n)=>Math.max(0,Math.min(3,Math.trunc(Number(f?.perks?.[n])||0)));
 function attrs(f){
   const c=CLA(f.cla)||{fx:{}},a={};
-  for(const {k} of ATR)a[k]=(f.livres?.[k]||0)+(f.clsp?.[k]||0)+(c.fx[k]||0)*f.nivel;
+  for(const {k} of ATR)a[k]=(Number(f.livres?.[k])||0)+(Number(f.clsp?.[k])||0)+(c.fx[k]||0)*f.nivel;
   return a;
 }
 function calc(f){
   const a=attrs(f),cl=CLSF(f.cls)||{},c=CLA(f.cla)||{};
-  let vida=2000+50*(f.nivel+a.con)+[0,10,20,30][pl(f,'Coração de Mamute')]*a.con;
+  let vida=2000+50*(Number(f.nivel)+a.con)+[0,10,20,30][pl(f,'Coração de Mamute')]*a.con;
   if(pl(f,'Coração de Mamute')===3)vida*=1.1;
   let ck=(500+100*a.cha)*(1+.1*pl(f,'Reserva Profunda'));
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
   const res=a.con*(1+pl(f,'Pele de Ferro'));
-  const soco=f.cls==='bar'?10*(a.tai+a.nin):10*a.tai+[0,2,3,4][pl(f,'Punho de Aço')]*a.tai;
+  const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'));
   const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin, gen=12*a.gen, cura=15*a.nin*(f.cls==='iya'?1.25:1);
-  const acoes=Math.min(4,1+Math.floor(a.agi/100));
+  const acoes=Math.min(4,1+Math.floor(a.agi/SEQ.agi));
   // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
   // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
   const alvo=[...(cl.at||[]),...(PK_GER.includes(cl.id)?['ger']:[])];
   const doStatus=ATR.reduce((s,x)=>s+Math.floor((a[x.k]||0)/50),0);
   // Mente também paga: 1 a cada 25 de Mente, só em perks Gerais e de Mente (qualquer classe).
-  const pools={classe:cl.id?3:0,status:doStatus,romp:f.romp||0,mente:Math.floor((a.men||0)/25),extra:Math.max(0,+f.pkExtra||0)};
+  const pools={classe:cl.id?3:0,status:doStatus,romp:Number(f.romp)||0,mente:Math.floor((a.men||0)/25),extra:Math.max(0,+f.pkExtra||0)};
   const profTot=pools.classe+pools.status+pools.romp,total=profTot+pools.mente+pools.extra;
   const usado={};for(const ct in PKCAT)usado[ct]=0;
-  const ordem=Object.entries(f.perks||{}).flatMap(([n,l])=>{const p=PK.find(x=>x[1]===n);return p?Array(Math.min(3,l)).fill(p[0]):[]});
+  const ordem=Object.entries(f.perks||{}).flatMap(([n,l])=>{const p=PK.find(x=>x[1]===n);return p?Array(pl(f,n)).fill(p[0]):[]});
   for(const ct of ordem)usado[ct]=(usado[ct]||0)+1;
   let profUso=0,menUso=0,extUso=0,fora=0;
   for(const ct in usado){let r=usado[ct];
@@ -171,22 +184,83 @@ function calc(f){
 }
 const livresTot=f=>(CLA(f.cla)?.livre?5:3)*f.nivel;
 const clsTot=f=>CLSF(f.cls)?.pts||30;
-const soma=o=>Object.values(o||{}).reduce((s,v)=>s+v,0);
+const soma=o=>Object.values(o||{}).reduce((s,v)=>s+(Number(v)||0),0);
 
 /* ---------- títulos e fichas ---------- */
 function rFichas(){
   const g=$('#selGrade');
   g.innerHTML=fichas.map(f=>{const c=CLA(f.cla),cl=CLSF(f.cls);const e=est(f);return `<button class="ninja${f.morto?' morto':''}" data-abre="${esc(f.id)}" aria-label="Abrir ${esc(f.nome)}" style="--c:${esc(e.cor||'#ff6a13')}">
     ${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="sem">${esc(e.kanji||'忍')}</span>`}${f.ret&&e.kanji?`<span class="kjC">${esc(e.kanji)}</span>`:''}${f.teste?'<span class="tTeste">TESTE</span>':''}
-    <span class="nv">${f.nivel}</span>
-    <span class="rot"><b>${esc(f.nome)}</b><span>${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}${f.morto?' · caído':''}</span></span></button>`}).join('')+
+    <span class="nv">${f.nivel}</span>${iniPendente(f)&&podeIni(f)?'<span class="tAviso">escolher jutsus</span>':''}
+    <span class="rot"><b>${esc(f.nome)}</b><span>${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}${f.morto?' · caído':''}${f.dono?(cfg.perfil&&f.dono===cfg.perfil.id?' · sua':(f.donoNome?' · '+esc(f.donoNome):'')):''}</span></span></button>`}).join('')+
     `<button class="ninja novo" data-ir="novo">+ Novo ninja</button>`;
   $$('[data-abre]',g).forEach(b=>b.onclick=()=>{fAtual=b.dataset.abre;aba='status';desenrolar=true;abrindo=true;ir('ficha',false,'entra')});
   $('#selVazio').hidden=fichas.length>0;
+  const pend=fichas.filter(f=>iniPendente(f)&&podeIni(f));if(pend.length&&!window.__avisoIni){window.__avisoIni=1;setTimeout(()=>toast(pend.length===1?pend[0].nome+' pode escolher os jutsus iniciais':pend.length+' fichas podem escolher os jutsus iniciais'),600)}
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=[...document.querySelectorAll('.modal')].pop();if(m)m.remove()}});
-function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="caixa">${html}</div>`;document.body.append(m);m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-fecha]'))m.remove()});return m}
-$('#btExport').onclick=()=>{const txt=JSON.stringify(fichas);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR FICHAS</h2><p style="color:var(--mut)">Copie o texto e guarde, ou cole no Importar de outro navegador.</p><textarea readonly>${esc(txt)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-cp>Copiar</button><button class="bt" data-fecha>Fechar</button></div>`);
+const podeIni=f=>ehMestre()||!f.dono||(cfg.perfil&&f.dono===cfg.perfil.id);
+/* ficha criada antes da escolha de jutsus iniciais: aviso + janela de escolha */
+function abreIniFicha(f){
+  const g={cla:f.cla,afin:f.afin,_ja:(f.jutsus||[]).map(j=>j.n),_jx:{esc:[],ext:''}};
+  const m=modal('<div id="iniC"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="bt pri" data-ok>Guardar jutsus</button><button class="bt" id="iniDisp">Dispensar aviso</button><button class="bt" data-fecha>Depois</button></div>');
+  const C=$('#iniC',m);
+  const pinta=()=>{const y=C.scrollTop;C.innerHTML=jutsusIniHTML(g);bindIni(C,g,pinta);C.scrollTop=y};pinta();C.style.cssText='max-height:68vh;overflow:auto';
+  $('#iniDisp',m).onclick=()=>{f.iniOk=1;salvar();m.remove();rFichas();if($('#ficha')&&!$('#ficha').hidden)rFicha();toast('Aviso dispensado')};
+  $('[data-ok]',m).onclick=()=>{const falta=iniFalta(g);if(falta)return toast(falta);
+    f.jutsus=f.jutsus||[];montaJutsus(g).forEach(j=>{if(!f.jutsus.some(x=>nomeJutsu(x.n)===j.n))f.jutsus.push(j)});f.iniOk=1;salvar();m.remove();sfx('gongo');toast('Jutsus iniciais guardados');rFichas();if($('#ficha')&&!$('#ficha').hidden)rFicha()};
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const m=[...document.querySelectorAll('.modal')].pop();
+  if(!m)return;
+  e.preventDefault();e.stopImmediatePropagation();m.remove();
+});
+const alvosFoco='button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]';
+function gestoFechar(raiz,fecha){
+  const alca=raiz.querySelector('.alcaPainel');
+  let inicio;
+  alca.onpointerdown=e=>{inicio=e.clientY;alca.setPointerCapture(e.pointerId)};
+  alca.onpointercancel=()=>inicio=undefined;
+  alca.onpointerup=e=>{if(inicio!==undefined&&e.clientY-inicio>48)fecha();inicio=undefined};
+}
+function modal(html){
+  const anterior=document.activeElement;
+  const m=document.createElement('div');
+  m.className='modal';
+  m.innerHTML='<div class="caixa" role="dialog" aria-modal="true" tabindex="-1"><div class="alcaPainel" aria-hidden="true"></div>'+html+'</div>';
+  const caixa=m.firstElementChild, titulo=caixa.querySelector('h1,h2,h3');
+  caixa.setAttribute('aria-label',titulo?.textContent||'Opções');
+  document.body.append(m);
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-fecha]'))m.remove()});
+  gestoFechar(caixa,()=>m.remove());
+  m.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();m.remove();return}
+    if(e.key!=='Tab')return;
+    const itens=$$(alvosFoco,caixa).filter(n=>n.getClientRects().length), primeiro=itens[0],ultimo=itens.at(-1);
+    if(!primeiro||(e.shiftKey&&(document.activeElement===primeiro||document.activeElement===caixa))||(!e.shiftKey&&document.activeElement===ultimo)){
+      e.preventDefault();(e.shiftKey?ultimo||caixa:primeiro||caixa).focus();
+    }
+  });
+  const fim=new MutationObserver(()=>{
+    if(m.isConnected)return;
+    fim.disconnect();
+    if(anterior?.isConnected&&!$('.modal')&&document.activeElement===document.body)anterior.focus({preventScroll:true});
+  });
+  fim.observe(document.body,{childList:true});
+  caixa.focus({preventScroll:true});
+  return m;
+}
+if(window.visualViewport){
+  const atualizaJanela=()=>{
+    const v=window.visualViewport, estilos=document.documentElement.style;
+    estilos.setProperty('--oculto-teclado',Math.max(0,innerHeight-v.height-v.offsetTop)+'px');
+    estilos.setProperty('--area-visivel',v.height+'px');
+  };
+  visualViewport.addEventListener('resize',atualizaJanela);
+  visualViewport.addEventListener('scroll',atualizaJanela);
+  atualizaJanela();
+}
+$('#btExport').onclick=()=>{const txt=JSON.stringify(ehMestre()?fichas:fichas.map(fichaPublica));const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR FICHAS</h2><p style="color:var(--mut)">Copie o texto e guarde, ou cole no Importar de outro navegador.</p><textarea readonly>${esc(txt)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-cp>Copiar</button><button class="bt" data-fecha>Fechar</button></div>`);
   $('[data-cp]',m).onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiado')}catch(e){$('textarea',m).select();toast('Selecionado: copie com Ctrl+C')}}};
 $('#btImport').onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">IMPORTAR FICHAS</h2><p style="color:var(--mut)">Cole aqui o texto exportado. As fichas entram junto com as que já existem.</p><textarea></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Importar</button><button class="bt" data-fecha>Cancelar</button></div>`);
   $('[data-ok]',m).onclick=()=>{try{const v=JSON.parse($('textarea',m).value);const arr=Array.isArray(v)?v:[v];let n=0;for(const f of arr){if(f&&f.nome&&f.cla){f.id=f.id&&!fichas.some(x=>x.id===f.id)?f.id:'f'+Date.now()+Math.random().toString(36).slice(2,6);fichas.push(f);n++}}salvar();m.remove();rFichas2();toast(n+' ficha(s) importada(s)')}catch(e){toast('Texto inválido')}}};
@@ -197,13 +271,13 @@ const ABAS=[['sistema','Sistema'],['clas','Clãs'],['classes','Classes'],['perks
 function rComp(){
   $('#compAbas').innerHTML=ABAS.map(([k,n])=>`<button class="aba${k===compAba?' on':''}" data-ca="${k}">${n}</button>`).join('');
   $$('[data-ca]').forEach(b=>b.onclick=()=>{compAba=b.dataset.ca;toca('aba');rComp()});
-  const q=compQ.toLowerCase(),has=(...t)=>!q||t.join(' ').toLowerCase().includes(q);
+  const q=nomeLore(compQ),has=(...t)=>!q||nomeLore(t.join(' ')).includes(q);
   const B=$('#compCorpo');let h='';
   if(compAba==='sistema'){
     h=`<div class="bloco"><h2>O dado</h2><p>Tudo é <b>d20 + bônus fixos</b>: +1 pro dono do turno, +2 da classe no tipo de teste dela e os perks. <b>O atributo não soma no dado</b>, ele pesa no dano, na vida e no chakra. O teto de bônus é <b>+5</b>.</p></div>
     <div class="bloco"><h2>Pontos</h2><p><b>3 livres por nível</b> · <b>+2 fixos de clã por nível</b> · <b>30 pontos da classe</b> na criação (Baransu: 40 em qualquer atributo) · Sem clã: 5 livres por nível. Nenhum atributo fica negativo.</p></div>
     <div class="bloco"><h2>Fórmulas</h2><div class="scroll"><table><tr><th>O quê</th><th>Fórmula</th></tr>
-    <tr><td>Vida</td><td>2.000 + 50 × (nível + Constituição)</td></tr><tr><td>Chakra</td><td>500 + 100 × Chakra</td></tr><tr><td>Soco</td><td>10 × Taijutsu</td></tr><tr><td>Arma</td><td>10 × Agilidade</td></tr><tr><td>Jutsu</td><td>18 × Ninjutsu × rank</td></tr><tr><td>Genjutsu</td><td>12 × Genjutsu × rank (mental)</td></tr><tr><td>Cura</td><td>15 × Ninjutsu × rank</td></tr><tr><td>Resistência</td><td>Constituição, até metade do golpe</td></tr><tr><td>Ações</td><td>1 + 1 a cada 100 de Agilidade (máx. 4), −3 acumulado por ação extra</td></tr></table></div></div>
+    <tr><td>Vida</td><td>2.000 + 50 × (nível + Constituição)</td></tr><tr><td>Chakra</td><td>500 + 100 × Chakra</td></tr><tr><td>Soco</td><td>10 × Taijutsu</td></tr><tr><td>Arma</td><td>10 × Agilidade</td></tr><tr><td>Jutsu</td><td>18 × Ninjutsu × rank</td></tr><tr><td>Genjutsu</td><td>12 × Genjutsu × rank (mental)</td></tr><tr><td>Cura</td><td>15 × Ninjutsu × rank</td></tr><tr><td>Resistência</td><td>Constituição, até metade do golpe</td></tr><tr><td>Ações</td><td>1 + 1 a cada 50 de Agilidade (máx. 4), −2 acumulado por ação extra</td></tr></table></div></div>
     <div class="bloco"><h2>Ranks</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">×</th><th class="n">Chakra</th><th>Acesso</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${String(v[0]).replace('.',',')}</td><td class="n">${fmt(v[1])}</td><td>${v[2]}</td></tr>`).join('')}</table></div><p>A e S pedem 2 ações. Técnica física usa o mesmo multiplicador e custa metade do chakra.</p></div>
     <div class="bloco"><h2>Combate</h2><p><b>Ordem por lado:</b> quem puxou a briga age primeiro; o chefe tem turnos intercalados. <b>Sequência:</b> se uma ação falha, a sequência quebra e o turno passa. Fora do turno, só defesa ou contra-ataque.</p><p><b>Esquiva</b>: venceu, não toma nada. <b>Bloqueio</b>: sempre toma algo, resistência dobra, e se vencer quebra a sequência inimiga. <b>Kawarimi</b>: como esquiva, gasta chakra e reposiciona. <b>Contra-jutsu</b>: choque de técnicas. Empate é raspão (metade).</p><p><b>Queda:</b> ao zerar, d20 contra uma DT que sobe +1 a cada nova queda (teto 20).</p></div>
     <div class="bloco"><h2>Progressão</h2><div class="scroll"><table><tr><th>Tier</th><th>Níveis</th></tr>${TIERS.map(t=>`<tr><td>${t[2]}</td><td>${t[0]}–${t[1]}</td></tr>`).join('')}</table></div><p>Nível é recompensa do mestre. No teto do tier (25, 45, 65, 80) só sobe com <b>Rompimento</b>. Maestria: Iniciante → Intermediário (treino) → Avançado e ocultos (Rompimento). Sozinho ×1, pergaminho ×1,5, mestre ×2 de aprendizagem.</p></div>
@@ -246,10 +320,39 @@ function detalheCls(id,escolher){const c=CLSF(id),u=CLS_UI[id]||['忍',''];
   m.classList.add('folha');const e=$('[data-esc]',m);if(e)e.onclick=()=>{m.remove();escolher()};return m}
 
 /* ---------- criação ---------- */
-const PASSOS=['Identidade','Clã','Classe','Nível','Pontos','Fim'];
+const PASSOS=['Identidade','Clã','Classe','Nível','Pontos','Jutsus','Fim'];
 let rasc=null,passo=0;
 const novaF=()=>({id:'f'+Date.now().toString(36),nome:'',idade:'',vila:'Konoha',ret:'',cla:'',cls:'',nivel:null,patente:'Genin',afin:'',livres:{},clsp:{},perks:{},jutsus:[],romp:0,vidaAt:null,ckAt:null,inv:'',hist:'',parc:'',alem:'',morto:false});
 const unicoOcupado=(id,eu)=>fichas.some(f=>f.cla===id&&!f.morto&&f.id!==eu);
+const rotuloNaturezaJutsu = j => ({hyoton:'Hyōton',jiton:'Jiton',...EL})[naturezaJutsu(j)] || 'Técnica';
+function selosFicha(f) {
+  const outros = new Map();
+  for (const e of [herancaElemental(f), ...afinidadesEscritas(f)]) {
+    const k=chaveElemento(e);
+    if(e&&!ELEM_JT.includes(k)&&!outros.has(k))outros.set(k,e);
+  }
+  return elsDe(f).map(seloAfinidade).join('')+[...outros.values()].map(e=>`<span class="claHeranca">${esc(e)}</span>`).join('');
+}
+function seloAfinidade(e) {
+  return `<span class="el el-${e}">${EL[e]}</span>`;
+}
+function cartaClaCriacao(c, f) {
+  const ocupado = c.u && unicoOcupado(c.id,f.id);
+  const heranca = herancaElemental({cla:c.id});
+  const fixas = afinidadesGarantidas({cla:c.id});
+  const alternativas = afinidadesAlternativas({cla:c.id});
+  return `<button type="button" class="claOpcao" data-cla="${c.id}" aria-pressed="${f.cla===c.id}"${ocupado?' disabled':''}>
+    <span class="claTopo"><strong>${esc(c.n)}</strong>${c.u?`<small class="claUnico">${ocupado?'Ocupado':'Clã único'}</small>`:''}</span>
+    <span class="claDescricao">${esc(c.t)}</span>
+    <span class="claAtributos">${esc(fxTxt(c))}</span>
+    ${fixas.length || alternativas.length || heranca ? `<span class="claElementos">
+      ${fixas.map(seloAfinidade).join('')}
+      ${alternativas.length?`<span class="claHeranca">${alternativas.map(e=>EL[e]).join(' ou ')}</span>`:''}
+      ${heranca?`<span class="claHeranca">${heranca}</span>`:''}
+    </span>`:''}
+    <span class="claPassivas">${c.p.map(([n])=>esc(n)).join(' · ')}</span>
+  </button>`;
+}
 function rNovo(){
   if(!rasc){rasc=novaF();passo=0}
   $('#trilha').innerHTML=PASSOS.map((p,i)=>`<span class="${i===passo?'on':i<passo?'ok':''}">${i+1}. ${p}</span>`).join('');
@@ -260,10 +363,17 @@ function rNovo(){
     <div class="campo"><label for="nVila">Vila</label><select id="nVila">${['Konoha','Suna','Kiri','Kumo','Iwa','Sem vila'].map(v=>`<option${v===f.vila?' selected':''}>${v}</option>`).join('')}</select></div>
     <div class="campo"><label for="nRet">Retrato</label><input id="nRet" type="file" accept="image/*"></div></div>
     ${f.ret?`<img src="${esc(f.ret)}" alt="Retrato" style="width:120px;aspect-ratio:3/4;object-fit:cover;border:2px solid var(--ora)">`:''}`}
-  else if(passo===1){h=`<h2>Escolha o clã</h2><p>O clã dá <b>+2 fixos por nível</b> e 2 passivas. Clã único: só um player pode ter.</p><div class="grade">${CLAS.map(c=>{const tv=c.u&&unicoOcupado(c.id,f.id);return `<div class="carta escolha${f.cla===c.id?' on':''}${tv?' trava':''}" data-cla="${c.id}" tabindex="0" role="button" aria-pressed="${f.cla===c.id}">${c.u?`<span class="selo">${tv?'OCUPADO':'ÚNICO'}</span>`:''}<h3>${c.n}</h3><p class="frase">${esc(c.t)}</p><p><span class="tag">${fxTxt(c)}</span></p>${c.p.map(p=>`<p><b>${p[0]}</b></p>`).join('')}</div>`}).join('')}</div>${ramoPick(f)}`}
+  else if(passo===1){
+    const c=CLA(f.cla);
+    h=`<h2>Escolha o clã</h2><p>Cada opção mostra os pontos por nível, as afinidades de saída e as passivas. Um clã único comporta um ninja ativo.</p>
+      <div class="claGrade">${CLAS.map(c=>cartaClaCriacao(c,f)).join('')}</div>
+      ${c?`<details class="bloco claDetalhes" open><summary>Passivas de ${esc(c.n)}</summary>
+        <dl>${c.p.map(([n,d])=>`<dt>${esc(n)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`:''}
+      ${ramoPick(f)}`;
+  }
   else if(passo===2){h=`<h2>Escolha a classe</h2><p>A classe dá <b>30 pontos</b> nos atributos dela e <b>+2 no dado</b> do tipo dela. Toque em Detalhes pra ver tudo.</p><div class="gCls">${CLS.map(c=>cartaCls(c,f.cls||'')).join('')}</div>`}
-  else if(passo===3){const r=rolaEstado(f),A=r.af,cont=afBase(f),pc=proxChance(f);
-    h=`<h2>Nível e afinidade</h2><p>Tudo aqui é no dado. O mestre ainda pode ajustar depois, na ficha.</p>
+  else if(passo===3){const r=rolaEstado(f),A=r.af,pc=proxChance(f);
+    h=`<h2>Nível e afinidade</h2><p>Role o nível e complete as afinidades. As naturezas fixas já vêm do clã.</p>
     <div class="rolaBox"><h3>Nível <small>1d${ROLA.nvLados} · ${ROLA.nvTent} tentativas · vale a última</small></h3>
       <div class="rolaLinha"><span class="dado" id="dNv">${f.nivel??'?'}</span><div class="rolaCol">
       <button class="bt pri" id="rolaNv"${r.nv.length>=ROLA.nvTent?' disabled':''}>${r.nv.length?'Rolar de novo':'Rolar 1d'+ROLA.nvLados} (${ROLA.nvTent-r.nv.length} restante${ROLA.nvTent-r.nv.length===1?'':'s'})</button>
@@ -271,34 +381,173 @@ function rNovo(){
       ${f.nivel!=null?`<small>Tier: <b>${tierDe(f.nivel)[2]}</b></small>`:''}</div></div></div>
     <div class="rolaBox"><h3>Afinidades <small>quantos elementos e quais</small></h3>
       <div class="rolaRegra">${afRegra(f)}</div>
-      <div class="hist chances">${Array.from({length:cont.g},(_, i)=>`<span class="ok">${i+2}º garantido</span>`).join('')}${A.ch.map(c=>`<span class="${c.ok?'ok':'no'}">${c.alvo}º · ${c.pct}% · tirou ${c.d} ${c.ok?'✓':'✗'}</span>`).join('')}</div>
-      ${!A.fim?`<button class="bt pri" id="rolaCh">Rolar chance do ${A.n+1}º elemento (${pc}%)</button>`:`<p class="rolaRes">Você tem <b>${A.n} elemento${A.n>1?'s':''}</b>${A.n===4?' · <b class="quadra">Quadra elemental</b>':''}.</p>`}
-      ${A.fim?`<div class="rolaLinha els">
-        ${f.cla==='semcla'&&A.n<4?`<label class="campo" style="min-width:160px"><span>Seu elemento (livre)</span><select id="afLivre"${A.giros?' disabled':''}><option value="">Escolha</option>${ROLA.els.map(e=>`<option${A.livre===e?' selected':''}>${e}</option>`).join('')}</select></label>`:''}
-        <div class="elsRes">${A.els.length?A.els.map(e=>`<span class="el el-${e.toLowerCase()}">${e}${afTravados(f).flat().includes(e)&&!(f.cla==='senju')?' <i title="Do clã">🔒</i>':''}</span>`).join(''):Array.from({length:A.n},()=>'<span class="el vazio">?</span>').join('')}</div>
-        ${A.n===4?(A.els.length?'':`<button class="bt pri" id="rolaEl">Revelar os 4</button>`):`<button class="bt pri" id="rolaEl"${A.giros>=2?' disabled':''}>${A.giros?'Trocar (1 giro de sobra)':'Girar elementos'} (${2-A.giros} restante${2-A.giros===1?'':'s'})</button>`}
-      </div>`:''}
-    </div>`}
+      <div class="afinResumo">${painelAfinidades(f,A)}</div>
+        </div>`}
   else if(passo===4){h=`<h2>Distribua os pontos</h2><p>Os fixos do clã já entram sozinhos. Você distribui os livres em qualquer atributo e os da classe nos atributos dela.</p>${distHTML(f)}`}
+  else if(passo===5){h=kitInicialHTML(f)}
   else{const k=calc(f),c=CLA(f.cla),cl=CLSF(f.cls),fl=livresTot(f)-soma(f.livres),fc=clsTot(f)-soma(f.clsp);
-    h=`<h2>${esc(f.nome)||'Sem nome'}</h2><p>${c?c.n:'?'} · ${cl?cl.n:'?'} · nível ${f.nivel} (${k.t[2]}) · afinidade ${esc(f.afin||'—')}</p>
+    h=`<h2>${esc(f.nome)||'Sem nome'}</h2><p>${c?c.n:'?'} · ${cl?cl.n:'?'} · nível ${f.nivel} (${k.t[2]}) · afinidade ${elsDe(f).map(e=>EL[e]).join(' · ')||'—'}${herancaElemental(f)?' · '+herancaElemental(f):''}</p>
     ${fl||fc?`<div class="aviso">Ainda sobram ${fl} livres e ${fc} da classe. Dá pra terminar e distribuir depois na ficha.</div>`:'<div class="okk">Pontos distribuídos.</div>'}
-    <div class="stats">${statsHTML(k)}</div><p>Perks, jutsus e o resto você monta na ficha.</p>`}
+    <div class="stats">${statsHTML(k)}</div>${classeEquipamento(f)?equipamentoHTML(f):''}` }
   C.innerHTML=h;
   $('#navSt').textContent=passo===4?`Livres: ${livresTot(f)-soma(f.livres)} · Classe: ${clsTot(f)-soma(f.clsp)}`:'';
-  $('#pAnt').disabled=passo===0;$('#pProx').textContent=passo===5?'Criar ninja':'Próximo';
+  $('#pAnt').disabled=passo===0;$('#pProx').textContent=passo===6?'Criar ninja':'Próximo';
   bindNovo();window.narraNovo&&narraNovo(passo,rasc);
 }
-function distHTML(f){
-  const c=CLA(f.cla)||{fx:{}},cl=CLSF(f.cls)||{at:[]},a=attrs(f),fl=livresTot(f)-soma(f.livres),fc=clsTot(f)-soma(f.clsp);
-  return `<div class="bolsos"><div class="bolso"><b>${fl}</b>livres de ${livresTot(f)}</div><div class="bolso cl"><b>${fc}</b>da classe de ${clsTot(f)}</div></div><div class="dist">${ATR.map(x=>{const pode=cl.id==='bar'||cl.at.includes(x.k);return `<div class="dl"><div><b>${x.n}</b><small>${x.d}</small></div>
-  <div class="fx" style="text-align:center"><span style="font:400 18px var(--disp);color:var(--dim)">${(c.fx[x.k]||0)*f.nivel}</span><em style="display:block;font-style:normal;font-size:12px;color:var(--dim)">clã</em></div>
-  <div class="num"><button data-d="clsp" data-k="${x.k}" data-v="-1" ${pode&&podeTirar(f,'clsp',x.k)&&(f.clsp[x.k]||0)>0?'':'disabled'} aria-label="Menos ${x.n} da classe">−</button><div><output>${f.clsp[x.k]||0}</output><em>classe</em></div><button data-d="clsp" data-k="${x.k}" data-v="1" ${pode&&fc>0?'':'disabled'} aria-label="Mais ${x.n} da classe">+</button></div>
-  <div class="num"><button data-d="livres" data-k="${x.k}" data-v="-1" ${podeTirar(f,'livres',x.k)&&(f.livres[x.k]||0)>0?'':'disabled'} aria-label="Menos ${x.n} livre">−</button><div><output>${f.livres[x.k]||0}</output><em>livres</em></div><button data-d="livres" data-k="${x.k}" data-v="1" ${fl>0?'':'disabled'} aria-label="Mais ${x.n} livre">+</button></div>
-  <span class="tot">${a[x.k]}</span></div>`}).join('')}</div>`;
+
+/* ---------- jutsus iniciais e jutsu extra (criação) ---------- */
+const jtInfo = infoJutsu;
+const jtTag = n => jtInfo(n)?.[2] || '?';
+function iniPendente(f) {
+  if (f.iniOk || f.morto) return false;
+  const L = f.jutsus || [];
+  if (L.some(j => j.ini || j.ext)) return false;
+  const nomes = new Set(L.map(j => nomeJutsu(j.n)));
+  const fixos = fixosIniciais(f);
+  return !(fixos.length && fixos.every(n => nomes.has(n)));
 }
-function bindDist(root,f,depois){
-  $$('[data-d]',root).forEach(b=>b.onclick=()=>{const d=b.dataset.d,k=b.dataset.k,v=+b.dataset.v;if(v<0&&f.trava&&!podeTirar(f,d,k))return toast('Ponto travado. Peça redistribuição ao mestre.');if(v<0&&!(f[d][k]>0))return;if(f.trava)regPonto(f,d,k,v);f[d][k]=Math.max(0,(f[d][k]||0)+v);if(!f[d][k])delete f[d][k];sfx('hover');depois()});
+const jtIniciais = f => fixosIniciais(f).map(n=>({n,m:'Iniciante',a:0,ma:0,ini:1}));
+function iniFalta(f) {
+  return revisaEscolhasIniciais(f).esc.includes('') ? 'Escolha todos os jutsus iniciais' : '';
+}
+function montaJutsus(f) {
+  const { esc: iniciais, ext } = revisaEscolhasIniciais(f);
+  const out = jtIniciais(f);
+  for (const n of iniciais) if (n) out.push({ n, m:'Iniciante', a:0, ma:0, ini:1 });
+  if (ext) out.push({ n:ext, m:'Iniciante', a:0, ma:0, ext:1 });
+  return out;
+}
+function jutsusIniHTML(f) {
+  const x = f._jx = revisaEscolhasIniciais(f);
+  const fixos = fixosIniciais(f), vagas = vagasIniciais(f);
+  const linha = n => {
+    const j=jtInfo(n);
+    return `<div class="linha"><b>${esc(n)} <span class="tag">${jtTag(n)} · ${esc(rotuloNaturezaJutsu(j))}</span></b><span>${esc(j?.[3])}</span></div>`;
+  };
+  const opcao = (j, selecionado) => `<option value="${esc(j[1])}"${selecionado===j[1]?' selected':''}>${esc(j[1])} · ${esc(rotuloNaturezaJutsu(j))}</option>`;
+  const selVaga = (rank,i) => {
+    const usados = [...x.esc.filter((_,k)=>i!==k), ...(f._ja||[]), x.ext];
+    return `<div class="campo"><label for="iE${i}">Jutsu ${i+1} · Rank ${rank}</label><select id="iE${i}" data-ie="${i}">
+      <option value="">Escolha</option>${opcoesJutsuInicial(f,rank,usados).map(j=>opcao(j,x.esc[i])).join('')}</select>
+      ${x.esc[i]?`<small>${esc(jtInfo(x.esc[i])?.[3])}</small>`:''}</div>`;
+  };
+  const extras = opcoesJutsuInicial(f,'',[...x.esc,...(f._ja||[])]);
+  return `<h2>Jutsus iniciais</h2><div class="claElementos">${elsDe(f).map(seloAfinidade).join('')}
+    ${herancaElemental(f)?`<span class="claHeranca">${herancaElemental(f)}</span>`:''}</div>
+    <p>As técnicas do clã começam no Iniciante. Kawarimi já faz parte das defesas da arena.</p>
+    ${fixos.length?`<div class="lista jutsuIniciais">${fixos.map(linha).join('')}</div>`:''}
+    ${vagas.length?`<div class="bloco"><h3>Escolhas iniciais</h3><div class="campos">${vagas.map(selVaga).join('')}</div></div>`:''}
+    <div class="bloco"><h3>Jutsu extra <small>opcional</small></h3><p>Escolha até uma técnica de rank D ou C. A lista combina as suas afinidades com as técnicas gerais.</p>
+    <div class="campo"><label for="iX">Técnica extra</label><select id="iX"><option value="">Nenhum por enquanto</option>
+      ${['D','C'].map(r=>`<optgroup label="Rank ${r}">${extras.filter(j=>j[2]===r).map(j=>opcao(j,x.ext)).join('')}</optgroup>`).join('')}</select>
+      ${x.ext?`<small>${esc(jtInfo(x.ext)?.[3])}</small>`:''}</div></div>`;
+}
+function kitInicialHTML(f){
+  const kit=selecaoKit(f);
+  f._kit=kit.nomes;
+  const fixos=new Set(fixosIniciais(f));
+  const candidatos=jutsusKit(f).sort((a,b)=>Number(fixos.has(b[1]))-Number(fixos.has(a[1]))||a[1].localeCompare(b[1],'pt-BR'));
+  return `<h2>Jutsus iniciais</h2><p>Escolha uma técnica de cada tipo. A terceira é opcional e segue sua ênfase.</p>
+    <label class="campo">Ênfase<select id="kitPapel"><option value="ofensivo"${kit.principal==='ofensivo'?' selected':''}>Ofensiva</option>
+    <option value="apoio"${kit.principal==='apoio'?' selected':''}>Apoio</option></select></label>
+    <div class="campos">${kit.papeis.map((papel,i)=>`<div class="campo"><label for="kit${i}">${papel==='apoio'?'Apoio':'Ofensivo'} · ${i===2?'opcional':'inicial'}</label>
+    <select id="kit${i}" data-kit="${i}"><option value="">${i===2?'Sem terceiro jutsu':'Escolha'}</option>
+    ${candidatos.filter(j=>papelKit(j)===papel&&!kit.nomes.some((n,k)=>k!==i&&n===j[1])).map(j=>`<option value="${esc(j[1])}" ${kit.nomes[i]===j[1]?'selected':''}>${esc(j[1])} · ${j[2]}${fixos.has(j[1])?' · do clã':''}</option>`).join('')}</select>
+    ${kit.nomes[i]?`<small>${esc(infoJutsu(kit.nomes[i])?.[3])}</small>`:''}</div>`).join('')}</div>`;
+}
+function ligaEscolhaJutsu(C){
+  for(const select of C.querySelectorAll('#iX,[data-ie],[data-kit]')){
+    const abrir=document.createElement('button');
+    abrir.type='button';abrir.className='bt escolheJutsu';
+    const rotulo=select.labels[0]?.textContent||'Jutsu';
+    abrir.textContent=select.value||'Escolher jutsu';
+    abrir.setAttribute('aria-label',rotulo+' · '+abrir.textContent);
+    select.hidden=true;select.after(abrir);
+    abrir.onclick=()=>{
+      const d=document.createElement('dialog');
+      d.className='jutsuEscolha';
+      d.innerHTML=`<h2>${esc(rotulo)}</h2><div class="jBusca"><input type="search" aria-label="Buscar jutsu" placeholder="Buscar nome, natureza ou efeito"><select aria-label="Filtrar rank"><option value="">Todos os ranks</option></select></div><div class="jResultados"></div><button type="button" class="bt jFecha">Voltar</button>`;
+      document.body.append(d);
+      const busca=d.querySelector('input'),rank=d.querySelector('select'),lista=d.querySelector('.jResultados');
+      const opcoes=Array.from(select.options,o=>{
+        const j=o.value&&jtInfo(o.value);
+        return {nome:o.value,titulo:o.value||o.textContent,rank:j?.[2]||'',natureza:j?rotuloNaturezaJutsu(j):'',efeito:j?.[3]||''};
+      });
+      for(const r of [...new Set(opcoes.map(o=>o.rank).filter(Boolean))].sort((a,b)=>'DCBAS'.indexOf(a)-'DCBAS'.indexOf(b)))rank.add(new Option('Rank '+r,r));
+      const normal=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      function mostra(){
+        lista.replaceChildren();
+        for(const o of opcoes){
+          if(rank.value&&o.rank!==rank.value||!normal([o.titulo,o.natureza,o.efeito].join(' ')).includes(normal(busca.value)))continue;
+          const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(select.value===o.nome));
+          b.innerHTML=`<strong>${esc(o.titulo)}</strong><small>${esc(o.rank?'Rank '+o.rank+' · '+o.natureza:'')}</small><span>${esc(o.efeito)}</span>`;
+          b.onclick=()=>{d.close();select.value=o.nome;select.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById(select.id)?.nextElementSibling?.focus()};
+          lista.append(b);
+        }
+        if(!lista.children.length)lista.textContent='Nenhum jutsu encontrado.';
+      }
+      busca.oninput=rank.onchange=mostra;d.querySelector('.jFecha').onclick=()=>d.close();
+      d.onclose=()=>d.remove();mostra();d.showModal();busca.focus();
+    };
+  }
+}
+function ligaKitInicial(C,f){
+  ligaEscolhaJutsu(C);
+  $('#kitPapel',C).onchange=e=>{f._papelKit=e.target.value;f._kit=[];rNovo()};
+  for(const el of $$('[data-kit]',C))el.onchange=()=>{f._kit[+el.dataset.kit]=el.value;rNovo();document.getElementById(el.id)?.focus()};
+}
+function bindIni(C,f,cb){ligaEscolhaJutsu(C);const rr=cb||rNovo;
+  const x=f._jx=f._jx||{esc:[],ext:''};
+  $$('[data-ie]',C).forEach(s=>s.onchange=()=>{x.esc=x.esc||[];x.esc[+s.dataset.ie]=s.value;if(x.ext&&x.esc.includes(x.ext))x.ext='';sfx('ok');rr()});
+  const ex=$('#iX',C);if(ex)ex.onchange=()=>{x.ext=ex.value;sfx('ok');rr()};
+}
+function faixaPontos(f, tipo, atributo) {
+  const anterior = Number(f[tipo]?.[atributo]) || 0;
+  const cl = CLSF(f.cls);
+  const elegivel = tipo==='livres' || cl?.id==='bar' || cl?.at.includes(atributo);
+  const teto = tipo==='livres' ? livresTot(f) : clsTot(f);
+  const minimo = podeTirar(f,tipo,atributo) ? Math.min(anterior,ehMestre()||f.libera?0:f.trava?.[tipo]?.[atributo]||0) : anterior;
+  const maximo = anterior + (elegivel ? Math.max(0,teto-soma(f[tipo]||{})) : 0);
+  return { anterior, minimo, maximo, elegivel };
+}
+function distHTML(f) {
+  const c=CLA(f.cla), cl=CLSF(f.cls);
+  const a=attrs(f), fl=livresTot(f)-soma(f.livres), fc=clsTot(f)-soma(f.clsp);
+  const classe=cl?.id==='bar'?'qualquer atributo':(cl?.at||[]).map(k=>AN[k]).join(', ');
+  return `<div class="bolsos"><div class="bolso"><b>${fl}</b>livres de ${livresTot(f)}</div><div class="bolso cl"><b>${fc}</b>da classe de ${clsTot(f)}</div></div>
+    <p class="distRegra"><b>${esc(cl?.n||'Classe')}</b> · pontos da classe em ${esc(classe||'atributos da classe')}. Digite o total ou use os atalhos.</p>
+    <div class="dist distRapida">${ATR.map(x=>{
+      const grupo=(tipo, titulo)=>{
+        const {anterior,minimo,maximo,elegivel}=faixaPontos(f,tipo,x.k);
+        const k=x.k, off=minimo===maximo;
+        const bot=(delta,nome)=>`<button type="button" class="bt mini" data-delta="${delta}" data-pool="${tipo}" data-atr="${k}" ${delta<0?minimo===anterior?'disabled':'':maximo===anterior?'disabled':''} aria-label="${nome} em ${x.n} · ${titulo}">${nome}</button>`;
+        return `<div class="distPool"><label for="pt-${tipo}-${k}">${titulo}${elegivel?'':' · fora da classe'}</label><div>
+          ${bot(-1,'−1')}<input id="pt-${tipo}-${k}" type="number" min="${minimo}" max="${maximo}" value="${anterior}" data-total-pts data-pool="${tipo}" data-atr="${k}" ${off?'disabled':''}>
+          ${bot(1,'+1')}${bot(10,'+10')}</div></div>`;
+      };
+      return `<section class="distAtributo"><div><h3>${x.n}</h3><small>${x.d}</small></div>
+        <div class="distFixo"><span>Clã</span><b>${(c?.fx?.[x.k]||0)*f.nivel}</b></div>
+        ${grupo('clsp','Classe')}${grupo('livres','Livres')}
+        <div class="distFixo"><span>Total</span><b>${a[x.k]}</b></div></section>`;
+    }).join('')}</div>`;
+}
+function bindDist(root,f,depois) {
+  const aplica=(el,editar)=>{
+    const {pool,atr}=el.dataset;
+    const {anterior,minimo,maximo}=faixaPontos(f,pool,atr);
+    const v=editar?Number(el.value):anterior+Number(el.dataset.delta);
+    const alvo=el.value===''&&editar||!Number.isFinite(v)?anterior:Math.max(minimo,Math.min(maximo,Math.trunc(v)));
+    if(alvo===anterior){if(editar)el.value=anterior;return;}
+    if(f.trava)regPonto(f,pool,atr,alvo-anterior);
+    if(alvo)(f[pool]||={})[atr]=alvo;else delete f[pool][atr];
+    const id=el.id;sfx('hover');depois();
+    if(id)document.getElementById(id)?.focus({preventScroll:true});
+  };
+  for(const b of $$('[data-delta]',root))b.onclick=()=>aplica(b,false);
+  for(const i of $$('[data-total-pts]',root)) {
+    i.onchange=()=>aplica(i,true);
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();aplica(i,true)}};
+  }
 }
 function bindNovo(){
   const f=rasc,C=$('#passo');
@@ -307,45 +556,76 @@ function bindNovo(){
     $('#nRet').onchange=e=>lerRetrato(e.target.files[0],u=>{f.ret=u;rNovo()});
   }
   $$('[data-ramo]',C).forEach(el=>{el.onclick=()=>{f.ramo=el.dataset.ramo;sfx('ok');rNovo()}});
-  $$('[data-cla]',C).forEach(el=>{const go=()=>{if(el.classList.contains('trava'))return toast('Esse clã único já tem dono');if(f.cla!==el.dataset.cla)f.ramo='';f.cla=el.dataset.cla;sfx('ok');rNovo()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  for (const botao of $$('[data-cla]',C)) botao.onclick=()=>{
+    if(botao.disabled)return;
+    const id=botao.dataset.cla;
+    if(f.cla!==id){ f.ramo=''; f._jx=null; }
+    f.cla=id;
+    sfx('ok');
+    rNovo();
+    $('[data-cla="'+id+'"]',C)?.focus({preventScroll:true});
+  };
   $$('[data-cls]',C).forEach(el=>{const go=()=>{if(f.cls!==el.dataset.cls)f.clsp={};f.cls=el.dataset.cls;sfx('ok');rNovo()};el.onclick=e=>{if(e.target.closest('.info')){e.stopPropagation();sfx('ok');detalheCls(el.dataset.cls,go);return}go()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  if(passo===5)ligaKitInicial(C,f);
   if(passo===3){
     const r=rolaEstado(f),A=r.af,gira=id=>{const d=$(id);if(d){d.classList.remove('gira');void d.offsetWidth;d.classList.add('gira')}};
     $('#rolaNv').onclick=()=>{if(r.nv.length>=ROLA.nvTent)return;const v=1+Math.floor(Math.random()*ROLA.nvLados);r.nv.push(v);f.nivel=v;ajustaLivres(f);sfx('dado');rNovo();gira('#dNv')};
     const ch=$('#rolaCh');if(ch)ch.onclick=()=>{const pct=proxChance(f),d=1+Math.floor(Math.random()*100),ok=d<=pct;A.ch.push({alvo:A.n+1,pct,d,ok});sfx('dado');if(ok){A.n++;if(A.n>=4)A.fim=true;toast(`Saiu! ${A.n}º elemento liberado`)}else{A.fim=true}rNovo()};
-    const lv=$('#afLivre');if(lv)lv.onchange=e=>{A.livre=e.target.value};
-    const re=$('#rolaEl');if(re)re.onclick=()=>{if(f.cla==='semcla'&&A.n<4&&!A.livre)return toast('Escolha seu elemento livre primeiro');A.els=sorteiaEls(f);A.giros++;f.afin=A.els.join(' · ');sfx('dado');rNovo()};
+    const lv=$('#afLivre');if(lv)lv.onchange=e=>{A.livre=e.target.value;rNovo()};
+    const re=$('#rolaEl');if(re)re.onclick=()=>{
+      Object.assign(A,sorteiaAfinidades(f,A));
+      A.giros++;
+      f.afin=A.els.map(e=>EL[e]).join(' · ');
+      sfx('dado');rNovo();
+    };
   }
   if(passo===4)bindDist(C,f,rNovo);
+  const equip=$('.equipFicha',C);
+  if(equip)equip.oninput=equip.onchange=()=>{f.equipamento=leEquipamento(f,equip)};
 }
 
 /* ===== rolagem de nível e afinidades ===== */
 function rolaEstado(f){
   if(!f._r)f._r={nv:[],af:null};
   const chave=f.cla+'|'+f.cls;
-  if(!f._r.af||f._r.af.chave!==chave){const b=afBase(f);f._r.af={chave,n:b.n,ch:[],fim:b.n>=4,els:[],giros:0,livre:''};f.afin=''}
+  if(!f._r.af||f._r.af.chave!==chave){
+    const n=inicioAfinidades(f);
+    f._r.af={chave,n,ch:[],fim:n>=4,els:[],giros:0,livre:'',herdado:''};
+    f.afin='';
+  }
+  const A=f._r.af;
+  const fixas=afinidadesGarantidas(f);
+  const automaticas=f.cla==='semcla'&&A.livre?[A.livre]:fixas;
+  if(A.fim && automaticas.length===A.n && !A.giros){
+    A.els=[...automaticas];
+    f.afin=A.els.map(e=>EL[e]).join(' · ');
+  }
   return f._r;
 }
-function afBase(f){const g=(ROLA.garante[f.cla]||0)+(ROLA.garante['cls_'+f.cls]||0);return {g,n:Math.min(4,1+g)}}
-function proxChance(f){const A=f._r.af,i=A.n-1;return ROLA.chance[i]+(ROLA.nat.includes(f.cla)?ROLA.natBonus[i]:0)}
-function afTravados(f){return ROLA.trava[f.cla]||[]}
-function sorteiaEls(f){
-  const A=f._r.af,out=[];
-  for(const op of afTravados(f)){const livres=op.filter(e=>!out.includes(e));if(livres.length&&out.length<A.n)out.push(livres[Math.floor(Math.random()*livres.length)])}
-  if(f.cla==='semcla'&&A.livre&&!out.includes(A.livre))out.push(A.livre);
-  const resto=ROLA.els.filter(e=>!out.includes(e)).sort(()=>Math.random()-.5);
-  while(out.length<A.n)out.push(resto.shift());
-  return out;
+function proxChance(f){
+  const i=f._r.af.n-1;
+  return ROLA.chance[i]+(ROLA.nat.includes(f.cla)?ROLA.natBonus[i]:0);
 }
 function afRegra(f){
-  const b=afBase(f),nat=ROLA.nat.includes(f.cla),t=afTravados(f);
-  const pcs=ROLA.chance.map((p,i)=>p+(nat?ROLA.natBonus[i]:0));
-  let x=`Começa com <b>${b.n}</b> elemento${b.n>1?'s':''}${b.g?' (garantido pelo '+[ROLA.garante[f.cla]?'clã':'',ROLA.garante['cls_'+f.cls]?'classe Ninjutsu':''].filter(Boolean).join(' e ')+')':''}. Cada acerto no d100 libera o próximo: 2º ${pcs[0]}% · 3º ${pcs[1]}% · 4º ${pcs[2]}%. Errou, para ali.`;
-  if(nat)x+=` <b>${CLA(f.cla).n}</b> tem afinidade natural: chances maiores.`;
-  if(t.length)x+=` Já vem com ${t.map(o=>o.join(' ou ')).join(' e ')}.`;
-  if(f.cla==='semcla')x+=' Sem clã: você escolhe 1 elemento, o resto é sorteado.';
-  x+=' Elementos não repetem. Com 4, revela tudo de uma vez. Com menos, 1 giro sorteia todos e sobra 1 pra trocar.';
-  return x;
+  const n=inicioAfinidades(f);
+  const livres=f.cla==='semcla'?' Escolha uma natureza.':'';
+  return `Começa com <b>${n} ${n===1?'natureza básica':'naturezas básicas'}</b>.${livres} Cada sucesso no d100 libera a próxima natureza, até quatro.`;
+}
+function painelAfinidades(f,A){
+  const fixas=afinidadesGarantidas(f);
+  const alternativas=afinidadesAlternativas(f);
+  const heranca=herancaElemental(f);
+  const visiveis=A.els.length?A.els:fixas;
+  const escolhaPendente=f.cla==='semcla'&&!A.livre;
+  const podeGirar=A.fim&&A.giros<2&&(!A.els.length||A.giros>0&&A.n<4);
+  return `${heranca?`<div class="afinHeranca"><span class="claHeranca">${heranca}</span><span>Kekkei genkai do clã</span></div>`:''}
+    ${fixas.length||alternativas.length?`<p class="afinFixas">Do clã <b>${fixas.map(e=>EL[e]).join(' e ')||alternativas.map(e=>EL[e]).join(' ou ')}</b></p>`:''}
+    ${A.ch.length?`<div class="hist chances">${A.ch.map(c=>`<span class="${c.ok?'ok':'no'}">${c.alvo}º · ${c.pct}% · tirou ${c.d} ${c.ok?'✓':'✗'}</span>`).join('')}</div>`:''}
+    ${!A.fim?`<button class="bt pri" id="rolaCh">Rolar chance do ${A.n+1}º elemento (${proxChance(f)}%)</button>`:''}
+    ${A.fim&&f.cla==='semcla'?`<label class="campo afinLivre">Natureza escolhida<select id="afLivre"${A.giros?' disabled':''}>
+      <option value="">Escolha</option>${ELEM_JT.map(e=>`<option value="${e}"${A.livre===e?' selected':''}>${EL[e]}</option>`).join('')}</select></label>`:''}
+    <div class="elsRes">${visiveis.map(seloAfinidade).join('')}${A.fim?`<span class="trv">${A.n} ${A.n===1?'natureza':'naturezas'}</span>`:''}</div>
+    ${podeGirar?`<button class="bt pri" id="rolaEl"${escolhaPendente?' disabled':''}>${A.giros?'Sortear novamente':'Revelar afinidades'}</button>`:''}`;
 }
 function ajustaLivres(f){let sobra=soma(f.livres)-livresTot(f);for(const k of Object.keys(f.livres).reverse()){if(sobra<=0)break;const t=Math.min(sobra,f.livres[k]);f.livres[k]-=t;sobra-=t;if(!f.livres[k])delete f.livres[k]}}
 function lerRetrato(file,cb){
@@ -355,39 +635,64 @@ $('#pAnt').onclick=()=>{if(passo>0){passo--;toca('aba');rNovo()}};
 $('#pProx').onclick=()=>{
   const f=rasc;
   if(passo===0&&!f.nome.trim())return toast('Dê um nome ao ninja');
-  if(passo===1&&!f.cla)return toast('Escolha um clã');if(passo===1&&CLA(f.cla)?.ramos&&!f.ramo)return toast('Escolha a casa do clã');
+  if(passo===1&&!f.cla)return toast('Escolha um clã');
+  if(passo>=1&&CLA(f.cla)?.u&&unicoOcupado(f.cla,f.id))return toast('Esse clã único já está ocupado. Volte à etapa Clã.');if(passo===1&&CLA(f.cla)?.ramos&&!f.ramo)return toast('Escolha a casa do clã');
   if(passo===2&&!f.cls)return toast('Escolha uma classe');
   if(passo===3){if(f.nivel==null)return toast('Role o nível');const A=rolaEstado(f).af;if(!A.fim)return toast('Termine as chances de elemento');if(!A.els.length)return toast('Gire os elementos')}
-  if(passo<5){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
-  f.vidaAt=null;f.ckAt=null;delete f._r;travar(f);f.hp=[];fichas.push(f);salvar();sfx('gongo');fAtual=f.id;rasc=null;aba='status';ir('ficha');toast('Ninja registrado');
+  if(passo===5&&selecaoKit(f).nomes.slice(0,2).includes(''))return toast('Escolha uma técnica ofensiva e uma de apoio.');
+  if(passo<6){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
+  if(classeEquipamento(f)){
+    const equipado=leEquipamento(f,$('.equipFicha',$('#passo')));
+    if(!equipado)return toast('Dê um nome ao seu equipamento de assinatura.');
+    f.equipamento=equipado;
+  }else delete f.equipamento;
+  f.jutsus=selecaoKit(f).nomes.filter(Boolean).map(n=>({n,m:'Iniciante',a:0,ma:0,ini:1}));
+  f.iniModelo=2;f.iniOk=1;delete f._jx;delete f._kit;delete f._papelKit;
+  f.vidaAt=null;f.ckAt=null;delete f._r;travar(f);f.hp=[];{const eu=cfg.perfil;if(eu&&!ehMestre()){f.dono=eu.id;f.donoNome=eu.apelido}}fichas.push(f);salvar();sfx('gongo');fAtual=f.id;rasc=null;aba='status';ir('ficha');toast('Ninja registrado');
 };
 $('#pCancel').onclick=()=>{rasc=null;ir('titulo')};
 
 /* ---------- ficha ---------- */
 let fAtual=null,aba='status',abrindo=false;
-const ABF=[['status','Status'],['pontos','Pontos'],['jutsus','Jutsus'],['perks','Perks'],['parc','Parceiros'],['alem','Além do Limite'],['dj','Doujutsu'],['inv','Inventário'],['diario','Diário'],['estilo','Estilo'],['cartao','Cartão']];
+const ABF=[['status','Status'],['bio','Biografia'],['pontos','Pontos'],['jutsus','Jutsus'],['perks','Perks'],['parc','Parceiros'],['alem','Além do Limite'],['dj','Dōjutsu'],['linhagem','Linhagem'],['inv','Inventário'],['diario','Diário'],['estilo','Estilo'],['cartao','Cartão'],['equip','Equipamento']];
 function statsHTML(k){return `<div class="stat r"><small>Vida</small><b>${fmt(k.vida)}</b></div><div class="stat b"><small>Chakra</small><b>${fmt(k.ck)}</b></div><div class="stat o"><small>Soco</small><b>${fmt(k.soco)}</b></div><div class="stat o"><small>Arma</small><b>${fmt(k.arma)}</b></div><div class="stat b"><small>Jutsu (rank C)</small><b>${fmt(k.jut)}</b><span>× rank</span></div><div class="stat"><small>Genjutsu (C)</small><b>${fmt(k.gen)}</b></div><div class="stat"><small>Cura (C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Resistência</small><b>${fmt(k.res)}</b><span>até metade do golpe</span></div><div class="stat"><small>Ações</small><b>${k.acoes}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div>`}
+let ultimaVidaFicha;
 function rFicha(){
   const f=fichas.find(x=>x.id===fAtual);if(!f)return ir('fichas');
   const k=calc(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?',at:[]};
   if(f.vidaAt==null)f.vidaAt=Math.round(k.vida);if(f.ckAt==null)f.ckAt=Math.round(k.ck);
   const teto=[25,45,65,80].find(x=>f.nivel===x);
+  const fichaCena=$('#ficha');
+  fichaCena.classList.toggle('fichaCaida',!!f.morto);
+  fichaCena.dataset.elemento=elsDe(f)[0]||'';
+  $('#fEditaM').hidden=!ehMestre();
   $('#fichaCab').innerHTML=`<div class="ret">${f.ret?`<img src="${esc(f.ret)}" alt="">`:esc(est(f).kanji||'忍')}<label>Trocar<input type="file" accept="image/*" hidden id="fRet"></label></div>
   <div class="fInfo"><span class="sub2">${esc(c.n)} · ${esc(cl.n)} · ${esc(f.vila)}</span><h1 class="placa">${esc(f.nome)}</h1>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><span class="tag">Nível ${f.nivel} · ${k.t[2]}</span><span class="tag b">${esc(f.patente)}</span>${f.afin?`<span class="tag">${esc(f.afin)}</span>`:''}${teto?'<span class="tag r">Teto do tier: precisa de Rompimento</span>':''}</div></div>
+  <div class="selosCab" style="display:flex;flex-wrap:wrap;align-items:center"><span class="tag">Nível ${f.nivel} · ${k.t[2]}</span>${f.patente&&f.patente!==k.t[2]?`<span class="tag b">${esc(f.patente)}</span>`: ''}${selosFicha(f)}${f.morto?'<span class="seloEstado">Caído</span>':''}${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="iniAbre">Jutsus iniciais pendentes</button>':''}${teto?'<span class="tag r">Teto do tier: precisa de Rompimento</span>':''}</div></div>
   <div class="barras"><div class="barra"><span>Vida</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,f.vidaAt/k.vida*100))}%"></i></span><span class="v"><input id="vAt" type="number" value="${f.vidaAt}" aria-label="Vida atual"> / ${fmt(k.vida)}</span></div>
   <div class="barra ck"><span>Chakra</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,f.ckAt/k.ck*100))}%"></i></span><span class="v"><input id="cAt" type="number" value="${f.ckAt}" aria-label="Chakra atual"> / ${fmt(k.ck)}</span></div></div>`;
+  const ia=$('#iniAbre');if(ia)ia.onclick=()=>abreIniFicha(f);
   $('#fRet').onchange=e=>lerRetrato(e.target.files[0],u=>{f.ret=u;salvar();rFicha()});
-  $('#vAt').onchange=e=>{f.vidaAt=+e.target.value;salvar();rFicha()};$('#cAt').onchange=e=>{f.ckAt=+e.target.value;salvar();rFicha()};
-  $('#fichaAbas').innerHTML=ABF.filter(([a])=>a!=='dj'||djTem(f)).map(([a,n])=>`<button class="aba${a===aba?' on':''}" data-fa="${a}">${n}</button>`).join('');
-  $$('[data-fa]').forEach(b=>b.onclick=()=>{if(aba===b.dataset.fa)return;aba=b.dataset.fa;toca('aba');desenrolar=true;rFicha()});
+  $('#vAt').onchange=e=>{const antes=[f.vidaAt,f.ckAt];f.vidaAt=Math.max(0,Math.min(Math.round(k.vida),Math.round(+e.target.value)||0));vidaUndo(f,...antes)};$('#cAt').onchange=e=>{const antes=[f.vidaAt,f.ckAt];f.ckAt=Math.max(0,Math.min(Math.round(k.ck),Math.round(+e.target.value)||0));vidaUndo(f,...antes)};
+  const secaoAntiga={bio:'status',dj:'alem',linhagem:'alem',cartao:'estilo',equip:'inv'};
+  aba=secaoAntiga[aba]||aba;
+  const abas=ABF.filter(([id])=>!secaoAntiga[id]).map(([id,n])=>[id,id==='estilo'?'Estilo e cartão':n]);
+  if(!abas.some(([a])=>a===aba))aba='status';
+  $('#fHerancas').hidden=!ehMestre();
+  $('#fHerancas').onclick=()=>editaHerancas(f);
+  $('#fichaAbas').innerHTML=abas.map(([a,n])=>`<button class="aba${a===aba?' on':''}" data-fa="${a}" aria-current="${a===aba?'page':'false'}">${n}</button>`).join('');
+  const faixa=$('#fichaAbas'),ativa=$('.aba.on',faixa);
+  if(ativa&&faixa.scrollWidth>faixa.clientWidth)faixa.scrollLeft=ativa.offsetLeft-faixa.offsetLeft-12;
+  $$('[data-fa]',faixa).forEach(b=>b.onclick=()=>{if(aba===b.dataset.fa)return;aba=b.dataset.fa;toca('aba');rFicha();$('.aba.on',faixa)?.focus({preventScroll:true})});
   const B=$('#fichaCorpo');let h='';
   if(aba==='status'){
     h=`<div class="radarBox">${radar(k.a)}<div class="attrs" style="margin:0">${ATR.map(x=>`<div class="attr"><small>${x.n}</small><b>${k.a[x.k]}</b><span>${k.a[x.k]>=50?'+'+Math.floor(k.a[x.k]/50)+' prof. ':''}</span></div>`).join('')}</div></div><div class="stats">${statsHTML(k)}</div>
-    <div class="bloco"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
+    <div class="bloco"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl,k.acoes).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
     <div class="bloco"><h2>Jutsu por rank</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">Ninjutsu</th><th class="n">Genjutsu</th><th class="n">Físico</th><th class="n">Custo</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${fmt(k.jut*v[0])}</td><td class="n">${fmt(k.gen*v[0])}</td><td class="n">${fmt(k.soco*v[0])}</td><td class="n">${fmt(v[1])}</td></tr>`).join('')}</table></div></div>
     <div class="bloco"><h2>Classe: ${esc(cl.n)}</h2><p class="frase">${esc(cl.f||'')}</p>${cl.as?`<p><b>${cl.as[0]}:</b> ${cl.as[1]}</p><p><b>${cl.hb[0]}:</b> ${cl.hb[1]}</p><p><span class="tag r">${cl.fr[0]}</span> ${cl.fr[1]}</p>`:''}</div>
-    <div class="bloco"><h2>Clã: ${esc(c.n)}</h2>${(c.p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}</div>`;
+    <div class="bloco"><h2>Clã: ${esc(c.n)}</h2><p>${esc(c.t||'')}</p>
+    ${ramoDe(f)?`<p><b>${esc(ramoDe(f).n)}</b> · ${esc(ramoDe(f).t)}</p>`:c.ramos&&podeIni(f)?'<button class="bt" id="fCasa">Escolher casa do clã</button>':''}
+    <h3>Passivas</h3>${(c.p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}</div>`;
   }else if(aba==='pontos'){
     const M=ehMestre(),ult=(f.hp||[]).slice(-24).reverse();
     h=`${M?'':'<p class="trv">Nível, patente e Rompimento quem mexe é o mestre. Ponto que já estava na ficha fica travado: dá pra tirar só o que você pôs agora.</p>'}
@@ -398,10 +703,23 @@ function rFicha(){
     <div class="campo"><label for="fAs">Maestria da assinatura${CLSF(f.cls)?' ('+esc(CLSF(f.cls).as[0])+')':''}</label><select id="fAs"${M?'':' disabled'}>${['Iniciante','Intermediário','Avançado'].map((r,i)=>`<option value="${i}"${i===(f.assin||0)?' selected':''}>${r}</option>`).join('')}</select></div></div>
     ${f.libera?`<div class="aviso ok">🔓 O mestre liberou a redistribuição: tira e põe onde quiser. Toque em Pronto quando acabar e tudo trava de novo. <button class="bt pri" id="ptPronto">Pronto</button></div>`:M?`<p><button class="bt" id="ptLibera">Liberar redistribuição</button></p>`:''}
     ${distHTML(f)}
-    <div class="bloco"><h2>Histórico de pontos</h2>${ult.length?`<div class="hpLista">${ult.map(x=>`<span class="${x.v>0?'mais':'menos'}">${x.v>0?'+':'−'}1 ${AN[x.k]} <small>${x.d==='clsp'?'classe':'livre'} · ${new Date(x.em).toLocaleDateString('pt-BR')}</small></span>`).join('')}</div>`:'<p class="trv">Nada ainda. Cada ponto posto ou tirado entra aqui.</p>'}</div>`;
+    <div class="bloco"><h2>Histórico de pontos</h2>${ult.length?`<div class="hpLista">${ult.map(x=>`<span class="${x.v>0?'mais':'menos'}">${x.v>0?'+':'−'}${Math.abs(x.v)} ${AN[x.k]} <small>${x.d==='clsp'?'classe':'livre'} · ${new Date(x.em).toLocaleDateString('pt-BR')}</small></span>`).join('')}</div>`:'<p class="trv">Nada ainda. Cada ponto posto ou tirado entra aqui.</p>'}</div>`;
   }else if(aba==='jutsus'){
-    h=`${ehMestre()?`<div class="bloco"><h2>Aprender</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="jSel" class="busca" style="max-width:420px">${Object.entries(EL).map(([e,n])=>`<optgroup label="${n}">${JT.filter(j=>j[0]===e).map(j=>`<option value="${esc(j[1])}">${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`).join('')}</select><button class="bt pri" id="jAdd">Adicionar</button><button class="bt" id="jNovo">Técnica própria</button></div><p>A barra laranja é a aprendizagem (100% vira maestria). A azul é a maestria dentro do rank. Treinar sozinho ×1, pergaminho ×1,5, mestre ×2.</p></div>`:`<div class="bloco"><h2>Jutsus</h2><p>Só o mestre ensina jutsu e muda o rank ou o treino. Pra aprender algo, faça um <b>pedido</b> no Diário da ficha.</p></div>`}
-    <div class="lista">${(f.jutsus||[]).map((j,i)=>{const d=JT.find(x=>x[1]===j.n);return `<div class="jt"><div><b>${esc(j.n)} <span class="tag">${esc(j.r||d?.[2]||'?')}</span></b><span>${esc(j.e||d?.[3]||'')}</span>${(j.s||SELOS[j.n])?`<div class="selos" aria-label="Selos de mão">${[...(j.s||SELOS[j.n])].map(c=>`<span title="${SELO_N[c]||'Selo cruzado'}">${esc(c)}<small>${SELO_N[c]||'Cruz'}</small></span>`).join('')}</div>`:''}</div>
+    const conhecidos=new Set([...(f.jutsus||[]),...jutsusLinhagem(f)].map(j=>nomeJutsu(j.n)));
+    const guia=(GUIA_TECNICAS_CLA[f.cla]||[]).map(n=>{
+      const j=infoJutsu(n);if(!j)return '';
+      const marco=nosLinhagem.get(TECNICAS_COM_MARCO[n]);
+      const situacao=conhecidos.has(n)?'Aprendida':jtLiberado(j,f)?'Disponível para aprender':marco?'Requer '+marco.n[1]:'Requer afinidade '+naturezaJutsu(j);
+      const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
+      const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
+      const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
+      const custo=MOTOR.custo(tipo,habilidade.rank,{st:{cls:f.cls,assin:f.assin,perks:f.perks}},habilidade.maestria);
+      return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+'</small></li>';
+    }).join('');
+    const grupos=Object.entries(EL).map(([e,n])=>[n,JT.filter(j=>j[0]===e&&jtLiberado(j,f)&&!conhecidos.has(j[1]))]).filter(([,jt])=>jt.length);
+    h=`${ehMestre()?`<div class="bloco"><h2>Aprender</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="jSel" class="busca" style="max-width:420px">${grupos.map(([n,jt])=>`<optgroup label="${n}">${jt.map(j=>`<option value="${esc(j[1])}">${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`).join('')||'<option value="">Sem novas técnicas compatíveis</option>'}</select><button class="bt pri" id="jAdd"${grupos.length?'':' disabled'}>Adicionar</button><button class="bt" id="jNovo">Técnica própria</button></div><p>A barra laranja é a aprendizagem (100% vira maestria). A azul é a maestria dentro do rank. Treinar sozinho ×1, pergaminho ×1,5, mestre ×2.</p></div>`:`<div class="bloco"><h2>Jutsus</h2><p>Só o mestre ensina jutsu e muda o rank ou o treino. Pra aprender algo, faça um <b>pedido</b> no Diário da ficha.</p></div>`}
+    ${guia?'<details class="bloco"><summary>'+(f.cla==='semcla'?'Treino geral':'Técnicas associadas ao clã')+'</summary><ul>'+guia+'</ul></details>':''}
+    <div class="lista">${(f.jutsus||[]).map((j,i)=>{if(JT_RETIRADOS.has(j.n))return '';const nome=nomeJutsu(j.n),d=jtInfo(nome);return `<div class="jt"><div><b>${esc(nome)} <span class="tag">${esc(j.r||d?.[2]||'?')}</span></b><span>${esc(j.e||d?.[3]||'')}</span>${(j.s||SELOS[j.n])?`<div class="selos" aria-label="Selos de mão">${[...(j.s||SELOS[j.n])].map(c=>`<span title="${SELO_N[c]||'Selo cruzado'}">${esc(c)}<small>${SELO_N[c]||'Cruz'}</small></span>`).join('')}</div>`:''}</div>
     <div><label>Rank de maestria</label><select data-jr="${i}"${ehMestre()?'':' disabled'} style="width:100%;min-height:40px;background:var(--ink2);border:1px solid var(--line)">${['Iniciante','Intermediário','Avançado','Oculto I','Oculto II'].map(r=>`<option${r===j.m?' selected':''}>${r}</option>`).join('')}</select></div>
     <div><label>Aprendizagem ${j.a||0}% · Maestria ${j.ma||0}%</label><input type="range" min="0" max="100" value="${j.a||0}" data-ja="${i}"${ehMestre()?'':' disabled'} aria-label="Aprendizagem"><input type="range" min="0" max="100" value="${j.ma||0}" data-jm="${i}"${ehMestre()?'':' disabled'} aria-label="Maestria" style="accent-color:var(--blue)"></div>
     <button class="bt mini" data-jx="${i}" aria-label="Remover ${esc(j.n)}">✕</button></div>`}).join('')||'<p style="color:var(--mut)">Nenhum jutsu ainda.</p>'}</div>`;
@@ -419,7 +737,46 @@ function rFicha(){
   }else{
     h=`<div class="campos"><div class="campo"><label for="fInv">Inventário e ryō</label><textarea id="fInv" style="min-height:220px">${esc(f.inv)}</textarea></div><div class="campo"><label for="fHist">História e anotações</label><textarea id="fHist" style="min-height:220px">${esc(f.hist)}</textarea></div></div>`;
   }
-  B.innerHTML=h;bindFicha(f);aplicaEstilo(f);window.marcaGanhos&&marcaGanhos(f);vidaRapida(f);lembraAba(f);
+  const extrasFicha=aba==='alem'?[...(djTem(f)?['dj']:[]),...(trilhasDaFicha(f).length?['linhagem']:[])]:aba==='estilo'?['cartao']:aba==='inv'&&classeEquipamento(f)?['equip']:[];
+  if(aba==='status')h+='<details id="sobreFicha"><summary>Sobre o personagem</summary>'+EXTRA_ABA.bio.html(f,k)+'</details>';
+  for(const id of extrasFicha)h+=EXTRA_ABA[id].html(f,k);
+  if(aba==='alem'){
+    const c=typeof AR!=='undefined'&&AR?.comb.find(c=>c.fichaId===f.id);
+    if(c?.modo){const [d,escudo,acoes,dt]=MOTOR.ESTAGIOS[c.modo.est];h='<section class="bloco"><h2>Modo ativo · '+esc(c.modo.est)+'</h2><p>+'+Math.round(d*100)+'% dano · '+Math.round(escudo*100)+'% escudo · +'+acoes+' ações · DT '+dt+' · '+c.modo.t+' turnos</p></section>'+h;}
+  }
+  B.innerHTML=h;bindFicha(f);
+  const reFicha=()=>{salvar();rFicha()};
+  for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
+  if(aba==='status')EXTRA_ABA.bio.bind(f,reFicha);
+  const bioBtn=document.createElement('button');
+  bioBtn.type='button';
+  bioBtn.id='fDados';
+  bioBtn.setAttribute('aria-label','Editar dados pessoais');
+  const dadosPessoais=[f.idade&&f.idade+' anos',f.bio?.genero,f.bio?.pronomes,f.bio?.altura&&f.bio.altura+' cm',f.bio?.peso&&f.bio.peso+' kg'].filter(Boolean);
+  for(const valor of dadosPessoais.length?dadosPessoais:['Dados pessoais']){
+    const chip=document.createElement('span');
+    chip.className='chipFicha';
+    chip.textContent=valor;
+    bioBtn.append(chip);
+  }
+  $('#fichaCab .placa').after(bioBtn);
+  bioBtn.onclick=()=>{
+    const campos=[['idade','Idade',24],...CAMPOS_BIO.slice(0,4)];
+    const m=modal('<h2>Dados pessoais</h2><form><fieldset '+(podeIni(f)?'':'disabled')+'>'+campos.map(([id,n,max])=>campoPessoal(id,n,id==='idade'?f.idade:f.bio?.[id],max,['altura','peso'].includes(id)?'number':'text')).join('')+'<button class="bt pri">Salvar</button></fieldset></form><button class="bt" data-fecha>Fechar</button>');
+    m.querySelector('form').onsubmit=e=>{e.preventDefault();if(!podeIni(f))return;const v=new FormData(e.target);f.bio||={};for(const [id] of campos){const valor=v.get(id).trim();if(id==='idade')f.idade=valor;else f.bio[id]=valor}m.remove();reFicha()};
+  };
+  const barraVida=$('.barra:not(.ck) .tr',fichaCena);
+  if(ultimaVidaFicha?.id===f.id&&ultimaVidaFicha.vida>f.vidaAt&&comEfeitos()){
+    const rastro=document.createElement('span');
+    rastro.className='rastroVida';
+    rastro.style.left=(100*f.vidaAt/k.vida)+'%';
+    rastro.style.width=(100*(ultimaVidaFicha.vida-f.vidaAt)/k.vida)+'%';
+    barraVida.append(rastro);
+    rastro.addEventListener('animationend',()=>rastro.remove(),{once:true});
+  }
+  ultimaVidaFicha={id:f.id,vida:f.vidaAt};
+  barraVida.classList.toggle('vidaBaixa',f.vidaAt>0&&f.vidaAt<k.vida/4&&!f.morto);
+  aplicaEstilo(f);window.marcaGanhos&&marcaGanhos(f);vidaRapida(f);lembraAba(f);
   if(abrindo){abrindo=false;if(!f.libera)travar(f);trilha(est(f).mus||null)}
   if(desenrolar){desenrolar=false;abreRolo()}
 }
@@ -431,7 +788,7 @@ function papelSom(){if(!cfg.som||!AC)return;const t=AC.currentTime,d=.55,b=AC.cr
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2600;f.Q.value=.7;g.gain.value=cfg.vol*.22;s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t)}
 function abreRolo(){
   const R=$('#rolo');if(!R)return;const P=$('.rPapel',R),V=$('.rVara',R);
-  if(cfg.calmo)return;
+  if(!comEfeitos())return;
   R.getAnimations({subtree:true}).forEach(a=>a.cancel());
   const W=P.offsetWidth,ease='cubic-bezier(.22,.8,.2,1)',dur=Math.min(900,420+W*.45);
   P.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:dur,easing:ease});
@@ -449,18 +806,30 @@ function radar(a){
   <polygon points="${poly}" fill="color-mix(in srgb,var(--ora) 27%,transparent)" stroke="var(--ora)" stroke-width="2.5"/>
   ${ATR.map((x,i)=>{const [px,py]=pt(i,R+22);return `<text x="${px}" y="${py+5}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="14" fill="var(--paper)">${x.n.slice(0,3).toUpperCase()}</text>`}).join('')}</svg>`;
 }
-function dados(f,cl){
-  const cap=x=>Math.min(5,x),dono=1,bonus=cl.id==='bar'?1:2;
-  const L=[['Teste geral (fora do seu turno)',0,''],['Teste geral (no seu turno)',dono,'dono do turno']];
-  L.push([`${cl.n||'Classe'}: ${cl.dado||''}`,cap(bonus+dono),'classe + dono do turno']);
-  if(pl(f,'Passo Fantasma'))L.push(['Esquiva',cap(pl(f,'Passo Fantasma')),'Passo Fantasma']);
-  if(cl.id==='shi')L.push(['Bloqueio',2,'classe']);
-  if(cl.id==='bar')L.push(['Qualquer teste',cap(1+dono),'Baransu + dono']);
-  L.push(['Segunda ação da sequência',cap(bonus+dono)-3,'−3'],['Terceira ação',cap(bonus+dono)-6,'−6']);
+function dados(f,cl,acoes){
+  const cap=x=>Math.min(5,x),dono=1,bar=cl.id==='bar',base=bar?1:2,nBase=bar?'Baransu':'classe';
+  const L=[];
+  if(bar)L.push(['Teste geral (fora do seu turno)',1,'+1 Baransu'],['Teste geral (no seu turno)',cap(1+dono),'+1 Baransu +1 dono do turno']);
+  else L.push(['Teste geral (fora do seu turno)',0,'sem bônus'],['Teste geral (no seu turno)',dono,'+1 dono do turno'],[`${cl.n||'Classe'}: ${cl.dado||''}`,cap(base+dono),'+2 classe +1 dono do turno']);
+  if(pl(f,'Passo Fantasma'))L.push(['Esquiva',cap(pl(f,'Passo Fantasma')),'+'+pl(f,'Passo Fantasma')+' Passo Fantasma']);
+  if(cl.id==='shi')L.push(['Bloqueio',2,'+2 classe']);
+  if(cl.id==='ken')L.push(['Aparar (com arma)',2,'+2 classe']);
+  const t=cap(base+dono);
+  /* só aparecem as ações que a pessoa realmente tem (1 + Agilidade/SEQ.agi, máx. 4) */
+  const ORD=['','','Segunda','Terceira','Quarta'];
+  for(let n=2;n<=Math.min(4,acoes||1);n++){const p=SEQ.pen*(n-1);L.push([ORD[n]+' ação da sequência',t-p,`já descontado: +${t} (${nBase} + dono) −${p} da sequência`])}
   return L;
 }
 function bindFicha(f){
   const re=()=>{salvar();rFicha()},B=$('#fichaCorpo');
+  const casa=$('#fCasa');
+  if(casa)casa.onclick=()=>{
+    const m=modal(ramoPick(f));
+    for(const b of $$('[data-ramo]',m)){
+      b.onclick=()=>{if(f.ramo||!podeIni(f))return;f.ramo=b.dataset.ramo;m.remove();re()};
+      b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}};
+    }
+  };
   if(aba==='pontos'){
     const lb=$('#ptLibera');if(lb)lb.onclick=()=>{f.libera=true;toast('Redistribuição liberada');re()};const pr=$('#ptPronto');if(pr)pr.onclick=()=>{f.libera=false;travar(f);toast('Pontos travados');re()};
     if($('#nvM'))$('#nvM').onclick=()=>{if(f.nivel>1){f.nivel--;ajustaLivres(f);re()}};if($('#nvP'))$('#nvP').onclick=()=>{if(f.nivel<100){f.nivel++;sfx('ok');toast('+'+(CLA(f.cla)?.livre?5:3)+' pontos livres');re()}};
@@ -468,7 +837,7 @@ function bindFicha(f){
     bindDist(B,f,re);
   }
   if(aba==='jutsus'&&ehMestre()){
-    $('#jAdd').onclick=()=>{const n=$('#jSel').value;if((f.jutsus||[]).some(j=>j.n===n))return toast('Já está na lista');(f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});sfx('ok');re()};
+    $('#jAdd').onclick=()=>{const n=$('#jSel').value;if(!jtLiberado(jtInfo(n),f))return toast('Escolha um jutsu compatível com a ficha.');if((f.jutsus||[]).some(j=>nomeJutsu(j.n)===n))return toast('Já está na lista');(f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});sfx('ok');re()};
     $('#jNovo').onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">TÉCNICA PRÓPRIA</h2><div class="campos"><div class="campo"><label for="tN">Nome</label><input id="tN"></div><div class="campo"><label for="tR">Rank</label><select id="tR">${Object.keys(RK).map(r=>`<option>${r}</option>`).join('')}</select></div></div><div class="campo"><label for="tE">Efeito</label><textarea id="tE"></textarea></div><div class="campo"><label>Selos de mão <small>(toque na ordem)</small></label><div class="selos pick">${Object.entries(SELO_N).map(([c,n])=>`<button type="button" data-sl="${c}">${c}<small>${n}</small></button>`).join('')}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><output id="tS" style="font:400 24px var(--brush);letter-spacing:.2em;min-height:30px"></output><button type="button" class="bt mini" id="tSx">Limpar</button></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Adicionar</button><button class="bt" data-fecha>Cancelar</button></div>`);
       let sl='';$$('[data-sl]',m).forEach(b=>b.onclick=()=>{if(sl.length<24){sl+=b.dataset.sl;$('#tS',m).textContent=sl;toca('aba')}});$('#tSx',m).onclick=()=>{sl='';$('#tS',m).textContent=''};
       $('[data-ok]',m).onclick=()=>{const n=$('#tN',m).value.trim();if(!n)return;(f.jutsus=f.jutsus||[]).push({n,r:$('#tR',m).value,e:$('#tE',m).value,s:sl,m:'Iniciante',a:0,ma:0});m.remove();re()}};
@@ -478,7 +847,7 @@ function bindFicha(f){
     $$('[data-jx]',B).forEach(b=>b.onclick=()=>{f.jutsus.splice(+b.dataset.jx,1);re()});
   }
   if(aba==='perks'&&!EXTRA_ABA.perks){
-    $$('[data-pk]',B).forEach(b=>b.onclick=()=>{const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,(f.perks[n]||0)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;re();$('#ficha').scrollTop=y});
+    $$('[data-pk]',B).forEach(b=>b.onclick=()=>{const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,pl(f,n)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;re();$('#ficha').scrollTop=y});
     $('#pkBusca').oninput=e=>{const q=e.target.value.toLowerCase();$$('[data-pkn]',B).forEach(el=>el.hidden=!!q&&!el.dataset.pkn.includes(q));$$('[data-pkcat]',B).forEach(bl=>bl.hidden=!$$('[data-pkn]:not([hidden])',bl).length)};
   }
   if(EXTRA_ABA[aba])EXTRA_ABA[aba].bind(f,re);
@@ -487,18 +856,18 @@ function bindFicha(f){
 }
 $('#fMorto').onclick=()=>{const f=fichas.find(x=>x.id===fAtual);if(!f)return;f.morto=!f.morto;salvar();toast(f.morto?'Ninja caído. O clã único fica livre.':'De volta à vida');rFicha()};
 $('#fApaga').onclick=()=>{if(!ehMestre())return toast('Só o mestre apaga fichas.');const f=fichas.find(x=>x.id===fAtual);if(!f)return;const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">APAGAR ${esc(f.nome)}?</h2><p style="color:var(--mut)">Não tem como desfazer. Exporte antes se quiser guardar.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Apagar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=()=>{fichas=fichas.filter(x=>x.id!==f.id);salvar();m.remove();ir('fichas')}};
-$('#fExp').onclick=()=>{const f=fichas.find(x=>x.id===fAtual);if(!f)return;const t=JSON.stringify(f);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR FICHA</h2><textarea readonly>${esc(t)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-cp>Copiar</button><button class="bt" data-fecha>Fechar</button></div>`);$('[data-cp]',m).onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){$('textarea',m).select()}}};
+$('#fExp').onclick=()=>{const f=fichas.find(x=>x.id===fAtual);if(!f)return;const t=JSON.stringify(ehMestre()?f:fichaPublica(f));const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR FICHA</h2><textarea readonly>${esc(t)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-cp>Copiar</button><button class="bt" data-fecha>Fechar</button></div>`);$('[data-cp]',m).onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){$('textarea',m).select()}}};
 
 /* ---------- configurações ---------- */
 function rConfig(){
-  $('#cfSom').checked=!!cfg.som;$('#cfVol').value=cfg.vol;$('#cfMus').checked=!!cfg.mus;$('#cfVMus').value=cfg.vmus;$('#cfIntro').checked=!cfg.semIntro;$('#cfCalmo').checked=!!cfg.calmo;
+  $('#cfSom').checked=!!cfg.som;$('#cfVol').value=cfg.vol;$('#cfMus').checked=!!cfg.mus;$('#cfVMus').value=cfg.vmus;$('#cfIntro').checked=!cfg.semIntro;$('#cfCalmo').checked=!cfg.calmo;
 }
 $('#cfSom').onchange=e=>{cfg.som=e.target.checked?1:0;salvaCfg();sfx('ok')};
 $('#cfVol').oninput=e=>{cfg.vol=+e.target.value;salvaCfg()};
 $('#cfTeste').onclick=()=>toca('entra');
 $('#cfIntro').onchange=e=>{cfg.semIntro=e.target.checked?0:1;salvaCfg();toca('aba')};
-$('#cfCalmo').onchange=e=>{cfg.calmo=e.target.checked?1:0;salvaCfg();document.documentElement.classList.toggle('calmo',!!cfg.calmo);toca('aba')};
-$('#cfMus').onchange=e=>{cfg.mus=e.target.checked?1:0;salvaCfg();volMus()};
+$('#cfCalmo').onchange=e=>{cfg.calmo=e.target.checked?0:1;salvaCfg();aplicaMovimento();toca('aba')};
+$('#cfMus').onchange=e=>{cfg.mus=e.target.checked?1:0;salvaCfg();volMus();if(cfg.mus)trilha(FAIXA[atual])};
 $('#cfVMus').oninput=e=>{cfg.vmus=+e.target.value;salvaCfg();volMus()};
 
 /* menu: contador */

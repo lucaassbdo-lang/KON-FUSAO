@@ -13,15 +13,24 @@
 // k = "mesa" guarda a Mesa Tática livre (fica fora do "tudo")
 import { getStore } from "@netlify/blobs";
 import { aparelhoDoMestre } from "../lib/mestre.mjs";
+import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
+import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica } from "../lib/catalogo-inicial.mjs";
+import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
 
 const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus"];
-const SO_MESTRE = new Set(["doujutsus"]); /* só aparelho do mestre grava */
+const SO_MESTRE = new Set(["doujutsus", "arquivos"]); /* só aparelho do mestre grava */
 const AVULSAS = new Set(["mesa"]);
 const TESTE_ID = "ficha-teste"; /* a ficha de teste (Ryuu) não vai mais pra nuvem */
 const ok = (k) => CHAVES.includes(k) || AVULSAS.has(k);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
-const lerRev = async (store, k) => Number(await store.get("rev:" + k)) || 0;
+const lerRev = async (store, k) => {
+  if (k === "arquivos") {
+    const meta = await store.getMetadata("dados:arquivos");
+    if (meta?.metadata?.rev !== undefined) return meta.metadata.rev;
+  }
+  return Number(await store.get("rev:" + k)) || 0;
+};
 const marcaRev = async (store, k) => { const r = Date.now(); await store.set("rev:" + k, String(r)); return r; };
 const LIXO_DIAS = 120, LIXO_MAX = 60;
 const lerLixo = async (store) => {
@@ -34,8 +43,15 @@ const lerFichas = async (store) => {
   return { v: (Array.isArray(d.v) ? d.v : []).filter((f) => f && f.id && f.id !== TESTE_ID), apagadas: d.apagadas || {} };
 };
 
-export default async (req) => {
-  const store = getStore("konfusao");
+function arquivosPublicos(v) {
+  if (!v || !Array.isArray(v.itens)) return null;
+  return { itens: v.itens.filter((item) => item && !item.oculto && item.pasta !== "meu")
+    .map(({ segredo, oculto, rec, ...item }) => item) };
+}
+
+export function criar(abrir = () => getStore({ name: "konfusao", consistency: "strong" })) {
+return async (req) => {
+  const store = abrir();
 
   if (req.method === "GET") {
     const k = new URL(req.url).searchParams.get("k");
@@ -43,36 +59,47 @@ export default async (req) => {
       const r = await Promise.all(CHAVES.map((c) => lerRev(store, c)));
       return json(Object.fromEntries(CHAVES.map((c, i) => [c, r[i]])));
     }
+    const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    const mestre = !!(["tudo", "arquivos", "fichas", "lixeira"].includes(k) && token && await aparelhoDoMestre(store, token));
     if (k === "tudo") { /* uma chamada só pra carregar a mesa inteira */
-      const out = { revs: {} };
+      const out = { revs: {}, arquivosMestre: mestre };
       await Promise.all(CHAVES.map(async (c) => {
         out.revs[c] = await lerRev(store, c);
-        if (c === "fichas") { const f = await lerFichas(store); out.fichas = f.v; out.apagadas = f.apagadas; }
-        else out[c] = ((await store.get("dados:" + c, { type: "json" })) || { v: null }).v;
+        if (c === "fichas") { const f = await lerFichas(store); out.fichas = mestre ? f.v : f.v.map(fichaPublica); out.apagadas = f.apagadas; }
+        else {
+          const d = await store.get("dados:" + c, { type: "json" });
+          out[c] = d?.v ?? null;
+          if (c === "arquivos" && d?.rev !== undefined) out.revs[c] = d.rev;
+        }
       }));
+      if (!mestre) out.arquivos = arquivosPublicos(out.arquivos);
       return json(out);
     }
-    if (k === "lixeira") return json({ v: await lerLixo(store) });
+    if (k === "lixeira") return mestre ? json({ v: await lerLixo(store) }) : json({ erro: "Só o mestre vê a lixeira." }, 403);
     if (!ok(k)) return json({ erro: "chave inválida" }, 400);
-    if (k === "fichas") { const f = await lerFichas(store); return json({ ...f, rev: await lerRev(store, k) }); }
+    if (k === "fichas") { const f = await lerFichas(store); return json({ ...f, v: mestre ? f.v : f.v.map(fichaPublica), rev: await lerRev(store, k) }); }
     const d = (await store.get("dados:" + k, { type: "json" })) || { v: null, em: 0 };
-    return json({ ...d, rev: await lerRev(store, k) });
+    const rev = d.rev ?? await lerRev(store, k);
+    if (k === "arquivos") return json({ ...d, v: mestre ? d.v : arquivosPublicos(d.v), rev, mestre });
+    return json({ ...d, rev });
   }
 
   if (req.method !== "POST") return new Response("Método não aceito", { status: 405 });
   let b;
   try { b = await req.json(); } catch { return json({ erro: "JSON inválido" }, 400); }
-  if (!ok(b.k)) return json({ erro: "chave inválida" }, 400);
+  if (!b || !ok(b.k)) return json({ erro: "chave inválida" }, 400);
   const txt = JSON.stringify(b.fichas ?? b.v ?? null);
   if (txt.length > 4_500_000) return json({ erro: "grande demais (tire imagens pesadas)" }, 413);
 
   if (b.k === "fichas") {
+    const eMestre = b.mestre ? !!(await aparelhoDoMestre(store, b.mestre)) : false;
+    const perfil = eMestre ? null : await perfilDaMesa(store,b);
+    if (!eMestre && b.prova && !perfil) return json({ erro: "Perfil inválido. Entre novamente." }, 403);
     const vem = Array.isArray(b.fichas) ? b.fichas : Array.isArray(b.v) ? b.v : [];
     let apagar = Array.isArray(b.apagar) ? b.apagar : [];
     let desapagar = Array.isArray(b.desapagar) ? b.desapagar : [];
     let restaurar = Array.isArray(b.restaurar) ? b.restaurar : [];
     let negado = false;
-    const eMestre = b.mestre ? !!(await aparelhoDoMestre(store, b.mestre)) : false;
     /* só aparelho do mestre apaga ou restaura ficha */
     if ((apagar.length || desapagar.length || restaurar.length) && !eMestre) { apagar = []; desapagar = []; restaurar = []; negado = true; }
     let jutsusBarrados = false, djBarrados = false;
@@ -102,8 +129,21 @@ export default async (req) => {
       if (!l || (f.em || 0) >= (l.em || 0)) {
         /* só o mestre ensina jutsu: quem não é mestre não acrescenta, não tira e não muda rank nem treino */
         if (!eMestre) {
-          const certo = l ? l.jutsus || [] : [];
-          if (JSON.stringify(f.jutsus || []) !== JSON.stringify(certo)) { jutsusBarrados = true; f = { ...f, jutsus: certo, em: agora + 1 }; }
+          const certo = validaIniciais(f, l);
+          const pedidos=chavesLinhagem(f);
+          const meu=perfil;
+          const podeComprar=l ? !!l.dono&&l.dono===meu?.id : f.dono===meu?.id&&!!meu;
+          const linhagem=podeComprar?validaCompras(l||f,l,pedidos):chavesLinhagem(l);
+          if(l)for(const campo of ['nivel','cla','cls','afin'])if(f[campo]!==l[campo])f={...f,[campo]:l[campo],em:agora+1};
+          const marcosLinhagem=marcosLinhagemValidos(l);
+          if(pedidos.length||linhagem.length||f.marcosLinhagem||marcosLinhagem.length)
+            f={...f,linhagem,marcosLinhagem,em:JSON.stringify(pedidos)===JSON.stringify(linhagem)?f.em:agora+1};
+          const iniOk = l?.iniOk || (f.iniOk && JSON.stringify(f.jutsus || []) === JSON.stringify(certo) ? 1 : undefined);
+          if (JSON.stringify(f.jutsus || []) !== JSON.stringify(certo)) {
+            jutsusBarrados = true;
+            f = { ...f, jutsus: certo, em: agora + 1 };
+          }
+          f = { ...f, iniOk };
           /* doujutsu, estágio e selo são do mestre; a casa (ramo) só se escolhe uma vez */
           const g = { ...f }; let mexeu = false;
           for (const c of ["dj", "djEst", "seloOff"]) {
@@ -111,7 +151,24 @@ export default async (req) => {
             if (JSON.stringify(g[c]) !== JSON.stringify(ref)) { mexeu = true; if (ref === undefined) delete g[c]; else g[c] = ref; }
           }
           if (l && l.ramo && g.ramo !== l.ramo) { mexeu = true; g.ramo = l.ramo; }
-          if (mexeu) { djBarrados = true; f = { ...g, em: agora + 1 }; }
+          /* dono da ficha: quem já tem dono não perde o controle pra outro player (só o mestre troca) */
+          let donoMexeu = false;
+          if (l && l.dono && g.dono !== l.dono) { donoMexeu = true; g.dono = l.dono; if (l.donoNome) g.donoNome = l.donoNome; else delete g.donoNome; }
+          if (mexeu || donoMexeu) { if (mexeu) djBarrados = true; f = { ...g, em: agora + 1 }; }
+        }
+        if (!eMestre) {
+          const eu = perfil;
+          const podeEditar = !l?.dono || l.dono === eu?.id;
+          const protegidos = podeEditar ? camposBingo : [...camposBingo, "idade", "hist", "bio", "equipamento"];
+          for (const campo of protegidos) {
+            if (l?.[campo] === undefined) delete f[campo];
+            else f[campo] = l[campo];
+          }
+        }
+        if (f.equipamento) {
+          const e = validaEquipamento(f, f.equipamento);
+          if (e) f.equipamento = e;
+          else delete f.equipamento;
         }
         mapa.set(f.id, f);
       }
@@ -124,8 +181,23 @@ export default async (req) => {
   }
 
   if (SO_MESTRE.has(b.k) && !(b.mestre && (await aparelhoDoMestre(store, b.mestre)))) return json({ erro: "só o mestre grava isso", negado: true }, 403);
+  if (b.k === "arquivos") {
+    if (!Array.isArray(b.v?.itens)) return json({ erro: "Cofre inválido" }, 400);
+    const atual = await store.getWithMetadata("dados:arquivos", { type: "json" });
+    const base = atual?.data?.rev ?? (Number(await store.get("rev:arquivos")) || 0);
+    if (b.base !== base) return json({ erro: "Outra pessoa salvou o Cofre enquanto você editava." }, 409);
+    if (atual && !atual.etag) return json({ erro: "Cofre indisponível" }, 503);
+    const rev = Math.max(Date.now(), base + 1);
+    const condicao = atual ? { onlyIfMatch: atual.etag } : { onlyIfNew: true };
+    const { modified } = await store.setJSON("dados:arquivos", { v: b.v, em: Date.now(), rev }, {
+      ...condicao, metadata: { rev }
+    });
+    return modified ? json({ ok: true, rev }) : json({ erro: "Outra pessoa salvou o Cofre enquanto você editava." }, 409);
+  }
   await store.setJSON("dados:" + b.k, { v: b.v, em: Date.now() });
   return json({ ok: true, rev: CHAVES.includes(b.k) ? await marcaRev(store, b.k) : 0 });
 };
+}
 
+export default criar();
 export const config = { path: "/api/dados" };

@@ -1,13 +1,17 @@
 /* ===== Doujutsus: montador do mestre, aba da ficha e casas (ramos) do clã ===== */
-const djItens=()=>(DJS&&Array.isArray(DJS.itens)&&DJS.itens.length?DJS.itens:DJ_BASE);
+const djItens=()=>DJ_BASE.map(base=>Array.isArray(DJS?.itens)?DJS.itens.find(d=>d.id===base.id)||base:base);
 const djPorId=id=>djItens().find(d=>d.id===id);
-const djDe=f=>(f.dj&&djPorId(f.dj))||djItens().find(d=>d.cla===f.cla)||null;
+const olhoConcedido=f=>(f.dj&&djPorId(f.dj))||djItens().find(d=>d.cla&&d.cla===f.cla);
 const ramoDe=f=>CLA(f.cla)?.ramos?.find(r=>r.id===f.ramo)||null;
-const djTem=f=>!!djDe(f)||!!CLA(f.cla)?.ramos;
-const djEstDe=f=>{const d=djDe(f);return d?Math.max(0,Math.min(d.est.length,Math.floor(+f.djEst||0))):0};
+function olhosDaFicha(f){
+  const concedido=olhoConcedido(f);
+  return djItens().map(d=>({d,n:Math.min(d.est.length,Math.max(
+    d.id===concedido?.id?Math.trunc(+f.djEst||0):0,patamarOcular(f,d)))})).filter(x=>x.n>0);
+}
+const djTem=f=>olhosDaFicha(f).length>0;
 function alemLinhas(){
   const nomeCla=id=>{const c=CLA(id);return c?c.n+(id==='namikaze'?' (oculto)':''):'Livre'};
-  return [...djItens().map(d=>[d.n,nomeCla(d.cla),d.est.map(e=>e.n+(e.ef?': '+e.ef:'')).join(' · ')+(d.obs?' '+d.obs:'')]),...ALEM.slice(4)];
+  return [...djItens().map(d=>[d.n,nomeCla(d.cla),d.est.map(e=>e.n+(e.ef?': '+e.ef:'')).join(' · ')+(d.obs?' '+d.obs:'')]),...ALEM.slice(3)];
 }
 function ramoPick(f){
   const c=CLA(f.cla);if(!c||!c.ramos)return '';
@@ -18,44 +22,54 @@ function djSalva(itens){
   nuvemSobe(DJ_KEY,DJS);
 }
 EXTRA_ABA.dj={html(f){
-  const mestre=ehMestre(),d=djDe(f),c=CLA(f.cla),r=ramoDe(f),n=djEstDe(f);
-  let h='';
-  if(c&&c.ramos){
-    h+=`<div class="bloco"><h2>Casa do clã</h2>`;
-    if(r){h+=`<p><span class="tag r">${esc(r.n)}</span> ${esc(r.t)}</p><div class="lista">${r.p.map(p=>`<div class="linha"><b>${esc(p[0])}</b><span>${esc(p[1])}</span></div>`).join('')}</div>`;
-      if(r.selo)h+=`<p class="trv">${f.seloOff?'O selo foi removido. A história mudou.':'O selo está ativo. O mestre pode acioná-lo 1x por sessão.'}</p>`}
-    else h+=`<p>Esse personagem ainda não tem casa. Escolha uma (não dá pra trocar depois):</p><div class="grade">${c.ramos.map(q=>`<div class="carta escolha" data-djramo="${q.id}" tabindex="0" role="button"><h3>${esc(q.n)}</h3><p class="frase">${esc(q.t)}</p></div>`).join('')}</div>`;
-    h+=`</div>`;
-  }
-  if(d){
-    const atual=n?d.est[n-1]:null;
-    h+=`<div class="bloco djCab" style="--dj:${esc(d.cor||'#d33')}"><h2>${esc(d.n)}</h2><p>${n?`Estágio atual: <b>${esc(atual.n)}</b>${atual.c?` · custo: <b>${esc(atual.c)}</b>`:''}`:'Adormecido. O mestre libera quando o olho despertar.'}</p>${d.obs&&n?`<p class="trv">${esc(d.obs)}</p>`:''}
-    <div class="lista">${d.est.map((e,i)=>{const lib=i<n;return `<div class="linha djEst${lib?' lib':' trav'}"><b>${lib?'':'🔒 '}${esc(mestre||lib?e.n:'Estágio '+(i+1))}${i===n-1?' <span class="tag r">atual</span>':''}</b><span>${mestre||lib?esc(e.ef||'')+(e.c?` <i>· ${esc(e.c)}</i>`:'')+(e.f?` <i class="djPreco">· preço: ${esc(e.f)}</i>`:''):'Ainda não despertou.'}</span></div>`}).join('')}</div></div>`;
-  }
-  if(mestre){
-    const op=(v,t,s)=>`<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;
-    h+=`<div class="bloco"><h2>Mestre</h2><div class="campos">
-      ${d?`<div class="campo"><label for="djEst">Estágio</label><select id="djEst">${op(0,'0 — Adormecido',n)}${d.est.map((e,i)=>op(i+1,e.n,n)).join('')}</select></div>`:''}
-      <div class="campo"><label for="djQual">Doujutsu</label><select id="djQual">${op('','Do clã'+(djItens().find(x=>x.cla===f.cla)?' ('+djItens().find(x=>x.cla===f.cla).n+')':' (nenhum)'),f.dj||'')}${djItens().map(x=>op(x.id,x.n,f.dj||'')).join('')}</select></div>
-      ${c&&c.ramos?`<div class="campo"><label for="djRamo">Casa</label><select id="djRamo">${op('','Sem casa',f.ramo||'')}${c.ramos.map(q=>op(q.id,q.n,f.ramo||'')).join('')}</select></div>`:''}
-      ${r&&r.selo?`<div class="campo"><label for="djSelo">Selo do Pássaro Engaiolado</label><select id="djSelo">${op('0','Ativo',f.seloOff?1:0)}${op('1','Removido',f.seloOff?1:0)}</select></div>`:''}
-    </div></div>`;
-  }
-  return h||'<div class="bloco"><p>Sem doujutsu.</p></div>';
- },
- bind(f,re){
-  $$('[data-djramo]').forEach(el=>{const go=()=>{if(f.ramo)return;f.ramo=el.dataset.djramo;salvar();sfx('ok');rFicha()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  const liga=(id,fn)=>{const el=$('#'+id);if(el)el.onchange=()=>{fn(el.value);salvar();sfx('ok');rFicha()}};
-  liga('djEst',v=>{f.djEst=+v||0});
-  liga('djQual',v=>{if(v)f.dj=v;else delete f.dj;f.djEst=0});
-  liga('djRamo',v=>{f.ramo=v;if(!v||!(ramoDe(f)||{}).selo)delete f.seloOff});
-  liga('djSelo',v=>{if(+v)f.seloOff=true;else delete f.seloOff});
- }};
+  return olhosDaFicha(f).map(({d,n})=>{
+    const preta=d.id==='rinnegan'&&chavesLinhagem(f).includes('preta');
+    return `<div class="bloco djCab" style="--dj:${esc(d.cor||'#d33')}"><h2>${esc(d.n)}</h2>
+      <div class="lista">${d.est.slice(0,n).map(e=>`<div class="linha djEst lib"><b>${esc(e.n)}</b><span>${esc(e.ef||'')}${e.c?` <i>· ${esc(e.c)}</i>`:''}${e.f?` <i class="djPreco">· ${esc(e.f)}</i>`:''}</span></div>`).join('')}
+      ${preta?'<div class="linha djEst lib"><b>Caminho Preta</b><span>Absorve ninjutsu que contém chakra.</span></div>':''}</div></div>`;
+  }).join('');
+},bind(){}};
+
+function editaHerancas(f){
+  if(!ehMestre())return;
+  const olhos=djItens(),c=CLA(f.cla);
+  const opt=(v,t,s)=>`<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;
+  const m=modal(`<h2>Gerenciar heranças</h2><p>Registre os poderes despertados e confirme os marcos desta ficha.</p>
+    <form class="campos">
+      <div class="campo"><label for="herOlho">Dōjutsu</label><select id="herOlho">${opt('','Herança do clã',f.dj||'')}${olhos.map(d=>opt(d.id,d.n,f.dj||'')).join('')}</select></div>
+      <div class="campo"><label for="herEst">Estágios concedidos</label><select id="herEst"></select></div>
+      ${c?.ramos?`<div class="campo"><label for="herCasa">Casa Hyūga</label><select id="herCasa">${opt('','Sem casa',f.ramo||'')}${c.ramos.map(q=>opt(q.id,q.n,f.ramo||'')).join('')}</select></div>
+      <label><input type="checkbox" id="herSelo"${f.seloOff?' checked':''}> Selo removido</label>`:''}
+      <details class="herMarcos"><summary>Marcos de linhagem e treino</summary>${trilhasLinhagem.filter(t=>t.nos.some(n=>n[5])).map(t=>`<fieldset><legend>${esc(t.nome)}</legend>
+        ${t.nos.filter(n=>n[5]).map(([id,,,,,marco])=>`<label><input type="checkbox" value="${id}" name="marco"${marcosLinhagemValidos(f).includes(id)?' checked':''}> ${esc(marco)}</label>`).join('')}</fieldset>`).join('')}</details>
+      <div class="acoes"><button class="bt pri" type="submit">Salvar</button><button class="bt" type="button" data-fecha>Cancelar</button></div>
+    </form>`);
+  const q=sel=>$(sel,m),olho=q('#herOlho'),estagio=q('#herEst');
+  const atualizaEstagio=n=>{
+    const d=olhoConcedido({...f,dj:olho.value});
+    estagio.disabled=!d;
+    estagio.innerHTML=opt(0,'Nenhum estágio concedido',n)+(d?.est||[]).map((e,i)=>opt(i+1,e.n,n)).join('');
+  };
+  atualizaEstagio(+f.djEst||0);
+  olho.onchange=()=>atualizaEstagio(0);
+  q('form').onsubmit=e=>{
+    e.preventDefault();
+    if(!ehMestre())return;
+    if(olho.value)f.dj=olho.value;else delete f.dj;
+    f.djEst=+estagio.value||0;
+    if(q('#herCasa')){
+      f.ramo=q('#herCasa').value;
+      f.seloOff=!!ramoDe(f)?.selo&&q('#herSelo').checked;
+    }
+    f.marcosLinhagem=$$('input[name=marco]:checked',m).map(x=>x.value);
+    salvar();m.remove();rFicha();
+  };
+}
 
 /* ---- montador (só mestre) ---- */
 function djCfg(){
   const B=$('#cfDj');if(!B||!ehMestre())return;
-  B.innerHTML=`<h2 style="margin-top:18px">Doujutsus</h2><p>Monte o Sharingan, o Byakugan e os seus: estágios, efeito, custo e preço. Vale pra todos os players.</p><button class="bt pri" id="djAbre">Montar doujutsus</button>`;
+  B.innerHTML=`<h2 style="margin-top:18px">Doujutsus</h2><p>Ajuste custos e efeitos dos dōjutsus do anime. Os desbloqueios de cada ficha ficam em Linhagem.</p><button class="bt pri" id="djAbre">Montar doujutsus</button>`;
   $('#djAbre').onclick=djEditor;
 }
 function djEditor(){
@@ -64,13 +78,13 @@ function djEditor(){
   const m=modal('<div id="djEd"></div>');m.classList.add('meModal');
   const T=m.querySelector('#djEd');
   const le=()=>{const d=L[sel];if(!d)return;
-    d.n=$('#dN',T).value.trim()||'Sem nome';d.cla=$('#dCla',T).value;d.cor=$('#dCor',T).value;d.obs=$('#dObs',T).value.trim();
+    d.cla=$('#dCla',T).value;d.cor=$('#dCor',T).value;d.obs=$('#dObs',T).value.trim();
     d.est=$$('.djE',T).map(r=>({n:$('[data-k=n]',r).value.trim()||'Estágio',ef:$('[data-k=ef]',r).value.trim(),c:$('[data-k=c]',r).value.trim(),f:$('[data-k=f]',r).value.trim()}))};
   const desenha=()=>{
     const d=L[sel];
     T.innerHTML=`<h2 style="font:400 26px var(--disp);margin:0 0 4px">MONTAR DOUJUTSUS</h2><p class="trv" style="margin:0 0 12px">Mexer aqui muda pra todo mundo. O estágio de cada ninja continua o que você deu na ficha dele.</p>
-    <div class="elChips">${L.map((x,i)=>`<button type="button" class="elChip${i===sel?' on':''}" data-dsel="${i}">${esc(x.n)}</button>`).join('')}<button type="button" class="elChip" id="dNovo">+ Novo</button></div>
-    ${d?`<div class="campos" style="margin-top:12px"><div class="campo"><label for="dN">Nome</label><input id="dN" value="${esc(d.n)}"></div>
+    <div class="elChips">${L.map((x,i)=>`<button type="button" class="elChip${i===sel?' on':''}" data-dsel="${i}">${esc(x.n)}</button>`).join('')}</div>
+    ${d?`<div class="campos" style="margin-top:12px"><div class="campo"><label for="dN">Nome</label><input id="dN" readonly value="${esc(d.n)}"></div>
     <div class="campo"><label for="dCla">Clã dono</label><select id="dCla"><option value="">Livre (só por ficha)</option>${CLAS.map(c=>`<option value="${c.id}"${d.cla===c.id?' selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
     <div class="campo"><label for="dCor">Cor</label><input id="dCor" type="color" value="${esc(d.cor||'#d63a3a')}"></div></div>
     <div class="campo"><label for="dObs">Observação</label><input id="dObs" value="${esc(d.obs||'')}"></div>
@@ -81,7 +95,6 @@ function djEditor(){
     <button type="button" class="bt" id="dAddE">+ Estágio</button>`:'<p>Nenhum doujutsu.</p>'}
     <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="bt pri" id="dSalva">Salvar</button>${d?'<button class="bt" id="dApaga">Apagar este</button>':''}<button class="bt" id="dPadrao">Voltar ao padrão</button><button class="bt" data-fecha>Cancelar</button></div>`;
     $$('[data-dsel]',T).forEach(b=>b.onclick=()=>{le();sel=+b.dataset.dsel;desenha()});
-    $('#dNovo',T).onclick=()=>{le();L.push({id:'dj'+Date.now().toString(36),n:'Novo doujutsu',cla:'',cor:'#8aa0ff',obs:'',est:[{n:'I',ef:'',c:'',f:''}]});sel=L.length-1;desenha()};
     if(d){
       $('#dAddE',T).onclick=()=>{le();d.est.push({n:'Estágio '+(d.est.length+1),ef:'',c:'',f:''});desenha()};
       $$('[data-dtira]',T).forEach(b=>b.onclick=()=>{le();if(d.est.length<2)return toast('Precisa de pelo menos 1 estágio');d.est.splice(+b.dataset.dtira,1);desenha()});

@@ -27,7 +27,10 @@ EXTRA_ABA.perks={html(f,k){
   const conta=c=>PK.filter(x=>x[0]===c).reduce((s,x)=>s+pl(f,x[1]),0);
   const P=k.pk,M=ehMestre(),cl=CLSF(f.cls);
   const nomes=P.alvo.map(c=>PKCAT[c]).join(', ');
-  return `<p class="trv">Cada nível de perk custa 1 de proficiência. A proficiência${cl?' da '+esc(cl.n):''} só compra perks de <b>${esc(nomes||'nenhum atributo')}</b>. A Mente dá 1 ponto a cada 25, que compra perks Gerais e de Mente em qualquer classe. Os pontos do mestre compram qualquer uma.</p>
+  const ativos=PK.filter((x)=>pl(f,x[1])>0);
+  return `${ativos.length ? `<div class="perksAtivos" aria-label="Perks da ficha">
+    ${ativos.map(([c,n])=>`<button class="bt" type="button" data-perk-ativo="${c}">${esc(n)} <span>· ${pl(f,n)}</span></button>`).join('')}</div>` : ''}
+  <details class="perksAjuda"><summary>Como funciona a proficiência</summary><p class="trv">Cada nível de perk custa 1 de proficiência. A proficiência${cl?' da '+esc(cl.n):''} só compra perks de <b>${esc(nomes||'nenhum atributo')}</b>. A Mente dá 1 ponto a cada 25, que compra perks Gerais e de Mente em qualquer classe. Os pontos do mestre compram qualquer uma.</p></details>
   <div class="bolsos"><div class="bolso"><b>${P.profTot-P.profUso}</b>proficiência sobrando de ${P.profTot}</div><div class="bolso cl"><b>${p.classe}</b>da classe</div><div class="bolso cl"><b>${p.status}</b>dos atributos · 1 a cada 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div><div class="bolso cl"><b>${P.menTot-P.menUso}<small>/${P.menTot}</small></b>de Mente · 1 a cada 25 (Gerais e Mente)</div>
   <div class="bolso ext">${M?`<input type="number" min="0" max="99" value="${p.extra}" id="pkExtra" aria-label="Pontos de perk do mestre">`:`<b>${P.extTot-P.extUso}<small>/${P.extTot}</small></b>`}do mestre (qualquer perk)</div></div>
   ${k.fora?`<div class="aviso">${k.fora} nível(is) de perk além do que dá pra pagar. Devolva ou peça ponto ao mestre.</div>`:''}
@@ -40,22 +43,28 @@ EXTRA_ABA.perks={html(f,k){
       <footer><button class="bt mini" data-pk="${esc(x[1])}" data-v="-1" ${l?'':'disabled'} aria-label="Menos ${esc(x[1])}">−</button>${(()=>{const mot=l<3?pkMotivo(f,k,x[0]):'';return `<button class="bt mini${mot&&mot!=='ok'?' trav':''}" data-pk="${esc(x[1])}" data-v="1" ${l<3?'':'disabled'} ${mot&&mot!=='ok'?`data-mot="${esc(mot)}"`:''} aria-label="Mais ${esc(x[1])}">+</button>`})()}</footer></div><i class="vara b"></i></article>`}).join('')||'<p class="trv">Nenhuma perk encontrada.</p>'}</div>
   </div>`},
  bind(f,re){
+  $$('[data-perk-ativo]').forEach(b=>b.onclick=()=>{
+    const tab=$$('[data-pkc]').find(x=>x.dataset.pkc===b.dataset.perkAtivo);
+    if(tab)tab.click();
+  });
   $$('[data-pkc]').forEach(b=>b.onclick=()=>{if(pkCat===b.dataset.pkc&&!pkBusca)return;pkCat=b.dataset.pkc;pkBusca='';pkInvoca=true;poofSom();rFicha();setTimeout(()=>{pkInvoca=false},1400)});
   const bu=$('#pkBusca');bu.oninput=()=>{pkBusca=bu.value.toLowerCase().trim();clearTimeout(bu._t);bu._t=setTimeout(()=>{const pos=bu.selectionStart;rFicha();const n=$('#pkBusca');if(n){n.focus();n.setSelectionRange(pos,pos)}},220)};
   const px=$('#pkExtra');if(px)px.onchange=()=>{f.pkExtra=Math.max(0,Math.min(99,Math.floor(+px.value||0)));salvar();rFicha()};
-  $$('[data-pk]').forEach(b=>b.onclick=()=>{if(b.dataset.mot){sfx('corte');return toast(b.dataset.mot)}const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,(f.perks[n]||0)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;salvar();rFicha();$('#ficha').scrollTop=y});
+  $$('[data-pk]').forEach(b=>b.onclick=()=>{if(b.dataset.mot){sfx('corte');return toast(b.dataset.mot)}const n=b.dataset.pk,v=+b.dataset.v;f.perks=f.perks||{};f.perks[n]=Math.max(0,Math.min(3,pl(f,n)+v));if(!f.perks[n])delete f.perks[n];sfx(v>0?'ok':'hover');const y=$('#ficha').scrollTop;salvar();rFicha();$('#ficha').scrollTop=y});
  }};
 
 /* ---------- ESCOLHA SEU NINJA: vitrine + elenco ---------- */
 let selFoco=null;
 function rFichas2(){
   const g=$('#selGrade'),V=$('#selVitrine');
-  if(!fichas.length){V.innerHTML='';g.innerHTML=`<button class="ninja novo" data-ir="novo">+ Novo ninja</button>`;$('#selVazio').hidden=false;return}
+  const lista=listaElenco();
+  if(!lista.length){V.innerHTML='';g.innerHTML=`<button class="ninja novo" data-ir="novo">+ Novo ninja</button>`;$('#selVazio').hidden=false;$('#selVazio').textContent=fichas.length?'Nenhuma ficha corresponde ao filtro.':'Nenhum ninja registrado. Crie uma ficha para começar.';return}
   $('#selVazio').hidden=true;
-  if(!selFoco||!fichas.some(f=>f.id===selFoco))selFoco=fichas[0].id;
-  g.innerHTML=fichas.map((f,i)=>{const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls);return `<button class="slot${f.id===selFoco?' on':''}${f.morto?' morto':''}" data-sf="${esc(f.id)}" style="--c:${esc(e.cor||'#ff6a13')};--i:${i}" aria-label="${esc(f.nome)}">
-    ${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="kj">${esc(e.kanji||'忍')}</span>`}<span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
+  if(!selFoco||!lista.some(f=>f.id===selFoco))selFoco=lista[0].id;
+  g.innerHTML=lista.map((f,i)=>{const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls);return `<button class="slot${f.id===selFoco?' on':''}${f.morto?' morto':''}" data-sf="${esc(f.id)}" data-elemento="${esc(elsDe(f)[0]||'')}" style="--c:${esc(e.cor||'#ff6a13')};--i:${i}" aria-label="${esc(f.nome)}">
+    ${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="kj">${esc(e.kanji||'忍')}</span>`}<span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}${iniPendente(f)&&podeIni(f)?'<span class="tAviso" title="Jutsus iniciais pendentes" aria-label="Jutsus iniciais pendentes">!</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
   vitrine();
+  {const pend=fichas.filter(f=>iniPendente(f)&&podeIni(f));if(pend.length&&!window.__avisoIni){window.__avisoIni=1;setTimeout(()=>toast(pend.length===1?pend[0].nome+' pode escolher os jutsus iniciais':pend.length+' fichas podem escolher os jutsus iniciais'),600)}}
   $$('[data-sf]',g).forEach(b=>{
     b.onmouseenter=()=>{if(matchMedia('(hover:hover)').matches&&selFoco!==b.dataset.sf){selFoco=b.dataset.sf;marca();vitrine();sfx('hover')}};
     b.onfocus=()=>{if(selFoco!==b.dataset.sf){selFoco=b.dataset.sf;marca();vitrine()}};
@@ -67,20 +76,23 @@ function abreNinja(id){fAtual=id;aba='status';desenrolar=true;abrindo=true;ir('f
 function vitrine(){
   const f=fichas.find(x=>x.id===selFoco),V=$('#selVitrine');if(!f){V.innerHTML='';return}
   const k=calc(f),e=est(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?'},cor=e.cor||'#ff6a13';
+  const vida=Math.max(0,Math.min(k.vida,f.vidaAt??k.vida)),chakra=Math.max(0,Math.min(k.ck,f.ckAt??k.ck));
   V.style.setProperty('--c',cor);
   V.innerHTML=`<div class="vtArte">${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="kj">${esc(e.kanji||'忍')}</span>`}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
   <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>
   <p>${esc(f.vila)} · ${esc(f.patente)} · Nível ${f.nivel} <span>${k.t[2]}</span></p>
   ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${esc(a)}</span>`).join('')}</div>`:''}
-  <div class="vtNum"><div><small>Vida</small><b>${fmt(k.vida)}</b></div><div><small>Chakra</small><b>${fmt(k.ck)}</b></div><div><small>Ações</small><b>${k.acoes}</b></div></div>
+  <div class="vtNum"><div><small>Vida</small><b>${fmt(vida)}</b><meter min="0" max="${k.vida}" value="${vida}" aria-label="Vida atual"></meter></div><div><small>Chakra</small><b>${fmt(chakra)}</b><meter min="0" max="${k.ck}" value="${chakra}" aria-label="Chakra atual"></meter></div><div><small>Ações</small><b>${k.acoes}</b></div></div>
   <div class="vtRadar">${radar(k.a)}</div>
+  ${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="vtIni">Jutsus iniciais pendentes</button>':''}
   <button class="bt pri" id="vtAbre">Abrir ficha</button></div>`;
+  const vi=$('#vtIni');if(vi)vi.onclick=()=>abreIniFicha(f);
   const a=V.querySelector('.vtArte');a.classList.remove('entra');void a.offsetWidth;a.classList.add('entra');
   $('#vtAbre').onclick=()=>abreNinja(f.id);
 }
-document.addEventListener('keydown',e=>{if(atual!=='fichas'||!fichas.length||e.target.matches('input,textarea,select'))return;const i=fichas.findIndex(f=>f.id===selFoco);
-  if(e.key==='ArrowRight'||e.key==='ArrowDown'){selFoco=fichas[Math.min(fichas.length-1,i+1)].id;marca();vitrine();sfx('hover');e.preventDefault()}
-  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){selFoco=fichas[Math.max(0,i-1)].id;marca();vitrine();sfx('hover');e.preventDefault()}
+document.addEventListener('keydown',e=>{if(atual!=='fichas'||$('.modal')||e.ctrlKey||e.metaKey||e.target.matches('input,textarea,select'))return;const lista=listaElenco();if(!lista.length)return;const i=lista.findIndex(f=>f.id===selFoco);
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){selFoco=lista[Math.min(lista.length-1,i+1)].id;marca();vitrine();sfx('hover');e.preventDefault()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){selFoco=lista[Math.max(0,i-1)].id;marca();vitrine();sfx('hover');e.preventDefault()}
   else if(e.key==='Enter'&&selFoco){abreNinja(selFoco)}});
 
 /* ---------- CRÔNICA: arcos, sessões e o log ---------- */
@@ -111,7 +123,7 @@ function rCronica(){
   cronSes=null;
   B.innerHTML=`<div class="crTrilha">${CRON.arcos.map((a,i)=>`<button class="crArco${a.id===cronArco?' on':''}" data-carco="${esc(a.id)}" style="--c:${esc(a.cor||'#ff6a13')}">${a.capa?`<img src="${esc(a.capa)}" alt="">`:''}<span class="crN">ARCO ${String(i).padStart(2,'0')}</span><b>${esc(a.titulo)}</b><small>${esc(a.sub||'')} · ${a.sessoes.length} sessão(ões)</small></button>`).join('')||'<p class="trv">Nenhum arco ainda.</p>'}</div>
   ${A?`<section class="crBanner" style="--c:${esc(A.cor||'#ff6a13')}">${A.capa?`<img src="${esc(A.capa)}" alt="">`:''}<div><small>${esc(A.sub||'')}</small><h2>${esc(A.titulo)}</h2>${M?`<div class="crEd"><button class="bt mini" data-eda>Editar arco</button><button class="bt mini" data-mva="-1" aria-label="Mover pra esquerda">◀</button><button class="bt mini" data-mva="1" aria-label="Mover pra direita">▶</button><button class="bt mini" data-nova>+ Sessão</button></div>`:''}</div></section>
-  <ol class="crSes">${A.sessoes.slice().sort((x,y)=>x.num-y.num).map(s=>`<li><button data-cs="${esc(s.id)}"><span class="num">${String(s.num).padStart(2,'0')}</span>${s.capa?`<img src="${esc(s.capa)}" alt="">`:'<i class="semCapa"></i>'}<div><b>${esc(s.titulo||'Sem título')}</b><small>${esc(s.data||'')}</small><p>${esc(s.resumo||'')}</p></div></button></li>`).join('')||'<li class="trv">Nenhuma sessão registrada neste arco.</li>'}</ol>`:''}`;
+  <ol class="crSes">${A.sessoes.slice().sort((x,y)=>x.num-y.num).map(s=>`<li><button data-cs="${esc(s.id)}"><span class="num">${String(s.num).padStart(2,'0')}</span>${s.capa?`<img src="${esc(s.capa)}" alt="">`:'<i class="semCapa"></i>'}<div><b>${esc(s.titulo||'Sem título')}</b><small>${s.data?`<time class="seloData">${esc(s.data)}</time>`:''}</small><p>${esc(s.resumo||'')}</p></div></button></li>`).join('')||'<li class="trv">Nenhuma sessão registrada neste arco.</li>'}</ol>`:''}`;
   bindCron(A);
 }
 function leitor(A,S){
@@ -150,7 +162,7 @@ function editaSessao(A,S){
   const n=S||{id:'s'+Date.now().toString(36),num:(A.sessoes.reduce((x,s)=>Math.max(x,s.num),0)+(A.sessoes.length?1:1)),titulo:'',data:new Date().toLocaleDateString('pt-BR'),capa:'',resumo:'',log:''};let capa=n.capa;
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${S?'EDITAR':'NOVA'} SESSÃO</h2><div class="campos"><div class="campo"><label for="sN">Número</label><input id="sN" type="number" min="0" value="${n.num}"></div><div class="campo"><label for="sT">Título</label><input id="sT" value="${esc(n.titulo)}"></div><div class="campo"><label for="sD">Data</label><input id="sD" value="${esc(n.data)}"></div></div>${campoImg('sI',capa)}
   <div class="campo"><label for="sR">Resumo</label><textarea id="sR" style="min-height:70px">${esc(n.resumo)}</textarea></div>
-  <div class="campo"><label for="sL">Log da sessão</label><textarea id="sL" style="min-height:220px;font-family:ui-monospace,Consolas,monospace">${esc(n.log)}</textarea><small class="trv"># título de cena · --- troca de cena · &gt; fala · Nome:: fala com nome · || narração · !! alerta · **negrito** · *itálico* · ==destaque== · [[tarja]]</small></div>
+  <div class="campo"><label for="sL">Log da sessão</label><textarea id="sL" style="min-height:220px;font-family:ui-monospace,Consolas,monospace">${esc(n.log)}</textarea><small class="trv"># título de cena · --- troca de cena · &gt; fala · Nome:: fala com nome · || narração · !! alerta · **negrito** · *itálico* · ==destaque== · [[nome]] para citar uma página no Lore</small></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt" id="sPrev">▶ Testar cena</button>${S?'<button class="bt red" id="sDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'sI',u=>capa=u);
   $('#sPrev',m).onclick=()=>cena($('#sL',m).value,capa||A.capa,$('#sT',m).value);

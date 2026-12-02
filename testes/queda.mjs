@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {rolaQueda} from '../netlify/lib/queda.mjs';
+
+const fonte=readFileSync(new URL('../fonte/motor.js',import.meta.url),'utf8');
+const motor=runInNewContext(fonte+'\nMOTOR');
+const A=motor.novaArena('Queda');
+const a=motor.lutador({id:'a',nome:'Aoi',st:{vidaMax:100,ckMax:50}});
+const b=motor.lutador({id:'b',nome:'Batedor',lado:'i',st:{vidaMax:100,ckMax:50}});
+A.comb.push(a,b);
+motor.iniciar(A);
+b.vida=0;
+motor.zerou(A,b,t=>motor.log(A,t));
+assert.equal(b.caido,true);
+assert.equal(b.queda.estado,'pendente');
+assert.equal(rolaQueda(A,b,20),null,'a DT é necessária');
+Object.assign(b.queda,{estado:'pronto',dt:12});
+assert.equal(rolaQueda(A,b,12).passou,true,'igualar a DT estabiliza');
+assert.equal(b.queda.estado,'estavel');
+assert.equal(b.vida,0);
+assert.equal(rolaQueda(A,b,20),null,'um teste só pode ser resolvido uma vez');
+assert(!motor.ordem(A).includes(b.id));
+b.caido=false;b.vida=0;
+motor.zerou(A,b,t=>motor.log(A,t));
+Object.assign(b.queda,{estado:'pronto',dt:15});
+assert.equal(rolaQueda(A,b,13).passou,false);
+assert.equal(b.queda.turnos,3);
+for(const prazo of [2,1,0]){motor.proximo(A);assert.equal(b.queda.turnos,prazo)}
+assert.equal(b.queda.estado,'retirado');
+assert.equal(A.rolagensQueda.length,2);

@@ -1,0 +1,98 @@
+{
+  "390": {
+    "retrato": {
+      "largura": 88,
+      "altura": 117.328125,
+      "fonte": 46
+    },
+    "placa": {
+      "largura": 262,
+      "altura": 70,
+      "fonte": 26
+    },
+    "barra": {
+      "largura": 362,
+      "altura": 12,
+      "fonte": 17
+    },
+    "numero": {
+      "largura": 76,
+      "altura": 35.5,
+      "fonte": 17
+    },
+    "aba": {
+      "largura": 101.640625,
+      "altura": 42,
+      "fonte": 17
+    },
+    "topo": {
+      "largura": 116.65625,
+      "altura": 59,
+      "fonte": 15
+    }
+  },
+  "768": {
+    "retrato": {
+      "largura": 150,
+      "altura": 200,
+      "fonte": 70
+    },
+    "placa": {
+      "largura": 401.203125,
+      "altura": 76.796875,
+      "fonte": 38.4
+    },
+    "barra": {
+      "largura": 338,
+      "altura": 14,
+      "fonte": 17
+    },
+    "numero": {
+      "largura": 84,
+      "altura": 35.5,
+      "fonte": 17
+    },
+    "aba": {
+      "largura": 109.75,
+      "altura": 44,
+      "fonte": 18
+    },
+    "topo": {
+      "largura": 152.15625,
+      "altura": 45.5,
+      "fonte": 17
+    }
+  },
+  "1440": {
+    "retrato": {
+      "largura": 150,
+      "altura": 200,
+      "fonte": 70
+    },
+    "placa": {
+      "largura": 511.078125,
+      "altura": 104,
+      "fonte": 46
+    },
+    "barra": {
+      "largura": 782,
+      "altura": 14,
+      "fonte": 17
+    },
+    "numero": {
+      "largura": 84,
+      "altura": 35.5,
+      "fonte": 17
+    },
+    "aba": {
+      "largura": 109.75,
+      "altura": 44,
+      "fonte": 18
+    },
+    "topo": {
+      "largura": 152.15625,
+      "altura": 45.5,
+      "fonte": 17
+    }
+  }
+}

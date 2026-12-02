@@ -1,31 +1,84 @@
-// Arena online do KON//FUSÃO no Netlify: guarda a luta aberta no Netlify Blobs.
-// GET  /api/arena          -> {s, rev}
-// GET  /api/arena?rev=N    -> {rev, igual:true} se nada mudou (consulta barata: não manda a luta de novo)
-// POST /api/arena          -> body {s, base}; recusa com 409 se alguém salvou antes.
+import { randomInt } from "node:crypto";
+import { rolaQueda } from "../lib/queda.mjs";
 import { getStore } from "@netlify/blobs";
 
+import { mestreDaMesa, perfilDaMesa, podeJogarMesa } from "../lib/mesa-permissoes.mjs";
+
+const CHAVE = "arena";
+const VAZIA = { s: "null", rev: 0 };
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
-export default async (req) => {
-  const store = getStore("konfusao");
-  if (req.method === "GET") {
-    const tem = new URL(req.url).searchParams.get("rev");
-    if (tem != null) {
-      const r = await store.get("arena:rev");
-      if (r != null && Number(r) === Number(tem)) return json({ rev: Number(r), igual: true });
+export function criar(abrir = () => getStore({ name: "konfusao", consistency: "strong" })) {
+  return async (req) => {
+    const store = abrir();
+    if (req.method === "GET") {
+      const tem = new URL(req.url).searchParams.get("rev");
+      if (tem !== null) {
+        const meta = await store.getMetadata(CHAVE);
+        const rev = meta?.metadata?.rev;
+        if (rev !== undefined && Number(tem) === rev) return json({ rev, igual: true });
+        if (!meta && Number(tem) === 0) return json({ rev: 0, igual: true });
+      }
+      const atual = (await store.get(CHAVE, { type: "json" })) ?? VAZIA;
+      return tem !== null && Number(tem) === atual.rev ? json({ rev: atual.rev, igual: true }) : json(atual);
     }
-    return json((await store.get("arena", { type: "json" })) || { s: "null", rev: 0 });
-  }
-  if (req.method !== "POST") return new Response("Método não aceito", { status: 405 });
-  const atual = (await store.get("arena", { type: "json" })) || { s: "null", rev: 0 };
-  let corpo;
-  try { corpo = await req.json(); } catch { return json({ erro: "JSON inválido" }, 400); }
-  if (typeof corpo.s !== "string" || corpo.s.length > 900_000) return json({ erro: "Arena inválida" }, 400);
-  if (!corpo.apaga && corpo.base != null && corpo.base !== atual.rev) return json({ conflito: true, atual }, 409);
-  const novo = { s: corpo.s, rev: corpo.apaga ? 0 : atual.rev + 1, em: Date.now() };
-  await store.setJSON("arena", novo);
-  await store.set("arena:rev", String(novo.rev));
-  return json({ ok: true, rev: novo.rev });
-};
+    if (req.method !== "POST") return json({ erro: "Método não aceito" }, 405);
+    let corpo;
+    try { corpo=await req.json(); } catch { return json({erro:"Arena inválida"},400); }
+    const mestre=await mestreDaMesa(store,req);
+    const perfil=await perfilDaMesa(store,corpo);
+    const mover=corpo?.acao==="mover";
+    const queda=corpo?.acao==="queda";
+    if (!mestre && (!(mover||queda)||!perfil)) return json({erro:"Só o mestre resolve e grava alterações da luta."},403);
+    if (!Number.isSafeInteger(corpo?.base)||corpo.base<0) return json({erro:"Arena inválida"},400);
+    for(let tentativa=0;tentativa<10;tentativa++){
+    const registro = await store.getWithMetadata(CHAVE, { type: "json" });
+    const atual = registro?.data ?? VAZIA;
+    if (!mover && !queda && corpo.base !== atual.rev) return json({ conflito: true, atual }, 409);
+    let serializada=corpo.s;
+    if (mover) {
+      const luta=JSON.parse(atual.s);
+      const itens=Object.entries(corpo.posicoes||{});
+      if(!luta?.mesa?.pos || corpo.luta!==luta.id || itens.length<1 || itens.length>8)
+        return json({erro:"Movimento inválido"},400);
+      const {w,h,cel}=luta.mesa;
+      for (const [id,pos] of itens) {
+        const c=luta.comb.find(x=>x.id===id);
+        if(!mestre&&c?.cond?.some(k=>k.n==="Preso"))return json({erro:"Combatente preso."},403);
+        if(!c||!mestre&&!podeJogarMesa(luta,c,perfil))return json({erro:"Aguarde a vez do combatente."},403);
+        if(!Number.isFinite(pos?.x)||!Number.isFinite(pos?.y)||pos.x<0||pos.y<0||pos.x>w*cel||pos.y>h*cel)
+          return json({erro:"Posição fora da mesa."},400);
+        luta.mesa.pos[id]={x:pos.x,y:pos.y};
+      }
+      serializada=JSON.stringify(luta);
+    } else if (queda) {
+      const luta=JSON.parse(atual.s);
+      const c=luta?.comb?.find(c=>c.id===corpo.combatente);
+      if(!luta||corpo.luta!==luta.id||!c||corpo.quedas!==c.quedas)
+        return json({erro:"O teste de queda mudou."},409);
+      if(!mestre&&c.dono!==perfil.id)
+        return json({erro:"Só o dono da peça ou o mestre pode rolar este teste."},403);
+      if(!rolaQueda(luta,c,randomInt(1,21)))
+        return json({erro:"Este teste de queda não está disponível."},409);
+      serializada=JSON.stringify(luta);
+    } else {
+      try {
+        if(typeof serializada!=="string"||serializada.length>900000)throw new Error();
+        const luta=JSON.parse(serializada);
+        if(corpo.apaga?luta!==null:!luta||typeof luta.id!=="string"||!Array.isArray(luta.comb))throw new Error();
+      } catch { return json({erro:"Arena inválida"},400); }
+    }
+    if (registro && !registro.etag) return json({ erro: "Não foi possível ler a versão da arena." }, 503);
+    const novo = { s: serializada, rev: atual.rev + 1, em: Date.now() };
+    const condicao = registro ? { onlyIfMatch: registro.etag } : { onlyIfNew: true };
+    const { modified } = await store.setJSON(CHAVE, novo, { ...condicao, metadata: { rev: novo.rev } });
+    if (!modified && (mover||queda))continue;
+    if (!modified) return json({ conflito: true, atual: (await store.get(CHAVE, { type: "json" })) ?? VAZIA }, 409);
+    return json({ ok:true,rev:novo.rev,...mover||queda?{s:novo.s}:{} });
+    }
+    return json({erro:"Servidor ocupado."},503);
+  };
+}
 
+export default criar();
 export const config = { path: "/api/arena" };
