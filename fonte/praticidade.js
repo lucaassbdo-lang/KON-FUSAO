@@ -1,23 +1,44 @@
 /* Atalhos da ficha, ajuste de tela e backup do Kon Fusão. */
-const temaMesa = (tema, grande) => {
-  document.documentElement.dataset.temaMesa = tema || 'original';
-  document.documentElement.classList.toggle('letraMaior', !!grande);
+const PALETAS = [['selo','Selo//Sinal',['#0d0c11','#d8232f','#37d6e6','#efe6d2']],['lua','Lua de Sangue',['#0a0809','#b3121f','#c9c9d6','#e9e2e4']],
+  ['folha','Folha',['#0c110d','#ff6a13','#8fd16a','#ecebd6']],['nevoa','Névoa',['#0b1014','#3aa6c9','#a8e6f0','#e6edf0']],
+  ['areia','Areia',['#15100b','#c4502a','#e0b35a','#f2e3c6']],['raio','Relâmpago',['#0d0b14','#f2c230','#a873ff','#ece8f6']],
+  ['contraste','Alto contraste',['#000','#ff3340','#4ff0ff','#fff']]];
+const FONTES_SITE = [['corte','Corte','Anton'],['pergaminho','Pergaminho','Kaisei Decol'],['terminal','Terminal','Chakra Petch'],
+  ['recorte','Recorte','Archivo Black'],['pincel','Pincel','Shojumaru'],['arcade','Arcade','Bebas Neue']];
+/* tema antigo -> paleta nova */
+if (cfg.temaMesa && !cfg.pal) cfg.pal = { noturno: 'nevoa', contraste: 'contraste' }[cfg.temaMesa] || 'selo';
+const temaMesa = () => {
+  const R = document.documentElement, pal = cfg.pal || 'selo', fo = cfg.fonte || 'corte';
+  delete R.dataset.temaMesa;
+  if (pal === 'selo') delete R.dataset.pal; else R.dataset.pal = pal;
+  if (fo === 'corte') delete R.dataset.fonte; else R.dataset.fonte = fo;
+  R.classList.toggle('letraMaior', !!cfg.letraMaior);
 };
-temaMesa(cfg.temaMesa, cfg.letraMaior);
+temaMesa();
 
 const telaMesa = document.createElement('div');
 telaMesa.className = 'bloco';
-telaMesa.innerHTML = `<h2>Aparência</h2><label class="campo">Tema<select data-tema-mesa>
-  <option value="original">Kon Fusão</option><option value="noturno">Azul noturno</option><option value="contraste">Alto contraste</option>
-  </select></label><label class="mesaCheck"><input type="checkbox" data-letra-mesa>Texto maior</label>
+const desenhaAparencia = () => {
+  telaMesa.innerHTML = `<h2>Aparência</h2>
+  <p class="trv">Fica salvo neste aparelho. Cada player pode usar a sua.</p>
+  <label>Paleta</label><div class="apGrade" role="group" aria-label="Paleta">${PALETAS.map(([id, n, c]) =>
+    `<button type="button" class="apOpc" data-ap-pal="${id}" aria-pressed="${(cfg.pal || 'selo') === id}"><span class="am">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>
+  <label>Fonte</label><div class="apGrade" role="group" aria-label="Fonte">${FONTES_SITE.map(([id, n, f]) =>
+    `<button type="button" class="apOpc" data-ap-fonte="${id}" aria-pressed="${(cfg.fonte || 'corte') === id}" style="font-family:'${f}'">${n}</button>`).join('')}</div>
+  <label class="mesaCheck"><input type="checkbox" data-letra-mesa${cfg.letraMaior ? ' checked' : ''}>Texto maior</label>
   <p class="trv">Ctrl+K ou ⌘K abre a busca global. D abre o dado rápido.</p>`;
-$('#cfEspaco').before(telaMesa);
-const selTema = $('[data-tema-mesa]', telaMesa), chkLetra = $('[data-letra-mesa]', telaMesa);
-selTema.value = cfg.temaMesa || 'original'; chkLetra.checked = !!cfg.letraMaior;
-selTema.onchange = chkLetra.onchange = () => {
-  cfg.temaMesa = selTema.value; cfg.letraMaior = chkLetra.checked ? 1 : 0;
-  temaMesa(cfg.temaMesa, cfg.letraMaior); salvaCfg();
 };
+desenhaAparencia();
+$('#cfEspaco').before(telaMesa);
+telaMesa.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ap-pal],[data-ap-fonte]'); if (!b) return;
+  if (b.dataset.apPal) cfg.pal = b.dataset.apPal; else cfg.fonte = b.dataset.apFonte;
+  temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok');
+});
+telaMesa.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-letra-mesa]')) return;
+  cfg.letraMaior = e.target.checked ? 1 : 0; temaMesa(); salvaCfg();
+});
 $$('input[type=number]').forEach((i) => { i.inputMode = 'decimal'; });
 document.addEventListener('focusin', (e) => {
   if (e.target.matches?.('input[type=number]')) e.target.inputMode = Number(e.target.step) % 1 ? 'decimal' : 'numeric';
