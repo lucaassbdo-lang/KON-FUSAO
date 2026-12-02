@@ -1698,3 +1698,22 @@ input[type=number],.v,.val{font-family:var(--mono)}
 .apOpc[aria-pressed=true]{border-color:var(--selo);box-shadow:inset 0 -3px 0 var(--selo)}
 .apOpc .am{display:flex}.apOpc .am i{width:12px;height:18px}
 .apOpc:focus-visible{outline:2px solid var(--sinal);outline-offset:2px}
+
+/* ---- SELO//SINAL na ficha: barras segmentadas, tags e atributos com número grande ---- */
+#ficha .fCab .tr,.barra .tr{height:14px;background:#000;border:0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.barra .tr i{background:repeating-linear-gradient(90deg,var(--vida) 0 20px,transparent 20px 22px)}
+.barra.ck .tr i{background:repeating-linear-gradient(90deg,var(--chakra) 0 20px,transparent 20px 22px)}
+.barra .tr i::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 8px #fff}
+.barra>span:first-child{font:700 13px var(--rot);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.barra .v{font-family:var(--mono);font-weight:700}
+.barra .v input{font-family:var(--mono);font-weight:700;background:var(--sumi);color:var(--txt);border-color:var(--risco)}
+.tag{font-family:var(--rot);letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.attrs .attr{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.attrs .attr small{font:700 12px var(--rot);letter-spacing:.16em;text-transform:uppercase}
+.attrs .attr b{font-family:var(--disp);font-size:clamp(36px,4vw,52px);line-height:1;text-shadow:3px 3px 0 #0000001f}
+.attrs .attr span{font-family:var(--mono);font-size:11px;color:var(--selo)}
+.aba{font-family:var(--disp)}
+#ficha .fCab{background:color-mix(in srgb,var(--sumi2) 90%,transparent);border:1px solid var(--risco);padding:16px;backdrop-filter:blur(6px);
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
+#ficha .fCab .barra>span:first-child{color:var(--txt)}
+@media (max-width:700px){#ficha .fCab{padding:12px}}
