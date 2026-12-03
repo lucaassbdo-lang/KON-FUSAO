@@ -529,6 +529,44 @@ function presetJutsu(j){
   const rank=j.r||d?.[2]||'C',maestria=j.m||'Intermediário';
   return {tipo,rank,elem,maestria,ignora,conds,deslocamento:!!fx?.deslocamento,livre:!!fx?.deslocamento,nomeTec:nome,txt:j.e||d?.[3]||''};
 }
+/* ---------- carta de jutsu: dano, custo e efeito num relance ---------- */
+const JT_KAN={katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',mokuton:'木',hyoton:'氷',jiton:'磁',neutro:'術',corpo:'体',gen:'幻',med:'医',fuu:'封',cla:'家',yy:'陰'};
+const JT_PAPEL={jutsu:'Ataque',genjutsu:'Ilusão',tecnica:'Golpe',cura:'Cura',escudo:'Defesa',apoio:'Apoio',controle:'Controle',habil:'Utilidade'};
+function dadosCartaJutsu(f,j){
+  const nome=nomeJutsu(j.n),d=infoJutsu(nome),p=presetJutsu(j);
+  const nat=naturezaJutsu(d)||(p.elem||'neutro');
+  let st=null;try{st=f?estadoDeFicha(f):null}catch{st=null}
+  const au=st?{st,usos:{},olho:null}:null;
+  const ta=Object.hasOwn(JT_TATICOS,nome)?JT_TATICOS[nome]:null,ef=ta?.efeito||{};
+  const tipoC=['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo;
+  const ck=MOTOR.custo(tipoC,p.rank,au,p.maestria);
+  const m=MOTOR.MAESTRIA[p.maestria]||[1,0];
+  let num='',numL='';
+  const ehApoio=papelKit(d)==='apoio'&&!['cura'].includes(p.tipo);
+  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{})));numL=p.tipo==='cura'?'cura':'dano'}
+  else if(ef.escudo){num=st?fmt(Math.round(st.vidaMax*ef.escudo/100)):ef.escudo+'%';numL='escudo'}
+  else if(ef.reducao){num='−'+ef.reducao+'%';numL='dano sofrido'}
+  else if(ef.danoFisico){num='+'+ef.danoFisico+'%';numL='dano físico'}
+  else if(ta?.controle){num=ta.controle[0];numL=ta.controle[1]+(ta.controle[1]>1?' turnos':' turno')}
+  const chips=[];
+  const condEl={katon:'Queimado',raiton:'Paralisado',suiton:'Encharcado'}[p.elem];
+  for(const c of new Set([...(p.conds||[]),...(ta?.conds||[]),...(condEl&&p.tipo==='jutsu'?[condEl]:[])]))chips.push(['cond',c]);
+  if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'%']);
+  if(/área/i.test(d?.[3]||p.txt||''))chips.push(['area','Área']);
+  if(ef.t)chips.push(['dur',ef.t+' turnos']);
+  if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
+  if(m[1])chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no dado']);
+  return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
+    papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,num,numL,chips,txt:j.e||d?.[3]||''};
+}
+function cartaJutsu(f,j,extra=''){
+  const c=dadosCartaJutsu(f,j);
+  return `<article class="jCarta" style="${c.cor?'--el:'+c.cor:''}">
+    <header><span class="jKan" aria-hidden="true">${c.kan}</span><div class="jTit"><b>${esc(c.nome)}</b><small>${esc(c.natN)} · ${esc(c.papel)} · ${esc(c.maestria)}</small></div><span class="jRank" aria-label="Rank ${c.rank}">${c.rank}</span></header>
+    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>
+    ${c.chips.length?`<div class="jChips">${c.chips.map(([k,t])=>`<span class="jc-${k}">${esc(t)}</span>`).join('')}</div>`:''}
+    <p>${esc(c.txt)}</p>${extra}</article>`;
+}
 function habsDe(c){
   arHabs={};const out={atq:[],jut:[],apo:[],alem:[],hab:[]};if(!c)return out;let n=0;
   const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId),G={soco:'atq',arma:'atq',tecnica:'atq',jutsu:'jut',genjutsu:'jut',controle:'jut',cura:'apo',escudo:'apo',apoio:'apo',habil:'hab'};

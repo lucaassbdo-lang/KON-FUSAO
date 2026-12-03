@@ -13,7 +13,7 @@ const AN=Object.fromEntries(ATR.map(a=>[a.k,a.n]));
 const CLAS=[
  {id:'uchiha',n:'Uchiha',u:1,fx:{gen:1,agi:1},t:'Os Uchiha descendem de Indra Ōtsutsuki. Fundaram Konohagakure ao lado dos Senju e ficaram conhecidos pelo Sharingan e pelas técnicas de Liberação de Fogo.',p:[['Sharingan','O mestre confirma o despertar. Os tomoe e o Mangekyō avançam na aba Linhagem. O custo depende da técnica e da situação.'],['Maldição do Ódio','Uma perda pode marcar a história e motivar um despertar que o mestre confirma.']],w:'O despertar e o uso do Mangekyō têm consequências definidas pelo mestre.'},
  {id:'uzumaki',n:'Uzumaki',u:1,fx:{cha:1,con:1},t:'Oriundos de Uzushiogakure, os Uzumaki eram conhecidos pela vitalidade e pelas técnicas de selamento. Após a destruição da vila, sobreviventes se dispersaram. O redemoinho nas vestes de Konoha remete aos laços entre as duas vilas.',p:[['Vitalidade Uzumaki','A ficha aplica +50% ao chakra máximo. A recuperação segue as regras de descanso da mesa.'],['Herança de Selos','Bônus em fuuinjutsu e selos exclusivos. As Correntes de Chakra ficam ocultas.']],w:'Kumo e a Akatsuki cobiçam o sangue. Técnicas finas custam mais.'},
- {id:'senju',n:'Senju',u:1,fx:{con:1,nin:1},t:'Os Senju descendem de Asura Ōtsutsuki e foram rivais dos Uchiha durante o Período dos Estados Combatentes. Hashirama Senju e Madara Uchiha fundaram Konohagakure depois de encerrar o conflito entre os clãs.',p:[['Corpo Senju','A Constituição fixa do clã já aumenta a vida e a resistência da ficha.'],['Vontade Senju','Proteção de aliados é um traço narrativo da linhagem. Mokuton depende da história de cada personagem.']],w:'O nome atrai política: Conselho, Danzo e a própria Tsunade.'},
+ {id:'senju',n:'Senju',u:1,fx:{con:1,nin:1},t:'Os Senju descendem de Asura Ōtsutsuki e foram rivais dos Uchiha durante o Período dos Estados Combatentes. Hashirama Senju e Madara Uchiha fundaram Konohagakure depois de encerrar o conflito entre os clãs.',p:[['Corpo Senju','A Constituição fixa do clã já aumenta a vida e a resistência da ficha.'],['Vontade Senju','Proteção de aliados é um traço narrativo da linhagem.'],['Sangue de Hashirama','Na criação, rola 1d100: 15% de chance de despertar o Mokuton. Não é garantido.']],w:'O nome atrai política: Conselho, Danzo e a própria Tsunade.'},
  {id:'kaguya',n:'Kaguya',u:1,fx:{tai:1,con:1},t:'O clã Kaguya ficou conhecido pelo gosto pela luta. Alguns integrantes, como Kimimaro, manifestavam o Shikotsumyaku, que permite manipular os próprios ossos. O clã foi derrotado após atacar Kirigakure.',p:[['Shikotsumyaku','Os ossos são as armas: dano corpo a corpo sem arma equipada. As Danças são estágios.'],['Sangue de Guerra','Bônus quanto mais tempo dura o combate.']],w:'A doença de Kimimaro pertence à história dele. O mestre pode trazer consequências próprias para a campanha.'},
  {id:'yuki',n:'Yuki',u:1,fx:{nin:1,agi:1},t:'Os Yuki viviam no País da Água e carregavam a Liberação de Gelo, combinação de Água e Vento. Haku herdou esse poder da mãe, em uma região onde portadores de kekkei genkai eram perseguidos.',p:[['Hyōton','Herança de gelo, formada por Suiton e Fūton. No RPG, as duas naturezas básicas e o Hyōton vêm de saída.'],['Frio Constante','Resistência ao frio em testes de cena, a critério do mestre.']],w:'A perseguição de portadores de linhagens no País da Água pode orientar a história.'},
  {id:'chinoike',n:'Chinoike',u:1,fx:{gen:1,cha:1},t:'Os Chinoike ficaram conhecidos pelo Ketsuryūgan, um dōjutsu que permite lançar genjutsu e manipular líquidos ricos em ferro. O clã foi exilado no Vale do Inferno.',p:[['Ketsuryūgan','Genjutsu pelo olhar e sensor de sangue. Escondido até despertar.'],['Ferro no Sangue','Manipula o ferro do sangue de quem está ferido.']],w:'Ninguém confia num Chinoike, e o olho drena vida.'},
@@ -145,7 +145,7 @@ const EL_KG=['Hyōton','Mokuton','Jiton','Yōton','Futton','Bakuton','Ranton','S
 const PKCAT={tai:'Taijutsu',con:'Constituição',agi:'Agilidade',nin:'Ninjutsu',cha:'Chakra',gen:'Genjutsu',men:'Mente',ger:'Gerais'};
 
 const RK={D:[.7,50,'Academia'],C:[1,150,'Genin'],B:[1.2,300,'Chunin'],A:[1.5,600,'Jounin'],S:[2,1000,'Elite/Kage']};
-const EL={cla:'Jutsus de clã',katon:'Katon',fuuton:'Fūton',raiton:'Raiton',doton:'Doton',suiton:'Suiton',neutro:'Sem elemento',corpo:'Taijutsu e Kenjutsu',gen:'Genjutsu',med:'Medicina',fuu:'Fuuinjutsu',yy:'Yin e Yang'};
+const EL={cla:'Jutsus de clã',mokuton:'Mokuton',katon:'Katon',fuuton:'Fūton',raiton:'Raiton',doton:'Doton',suiton:'Suiton',neutro:'Sem elemento',corpo:'Taijutsu e Kenjutsu',gen:'Genjutsu',med:'Medicina',fuu:'Fuuinjutsu',yy:'Yin e Yang'};
 const JT = [
   ["cla","Mushi Bunshin","C","1 clone de insetos. Quem o acerta corpo a corpo fica Marcado.","aburame"],
   ["cla","Kikaichū no Jutsu","C","Enxame em área pequena. Dano de ninjutsu e Marca todos os alvos.","aburame"],
@@ -229,6 +229,23 @@ const JT = [
   ["suiton","Daibakufu","A","Cachoeira em área grande. Encharcado e Derrubado."],
   ["suiton","Suiton Suishōha","B","Onda forte que arrasta quem está à frente. Derrubado."],
   ["suiton","Mizurappa","C","Onda de Água Selvagem. Na arena, deixa o alvo Encharcado."],
+  ["suiton","Suiton: Teppōdama","D","Bala de água cuspida em linha. Encharcado."],
+  ["suiton","Suiton: Mizu Shuriken","C","Shurikens de água pressurizada. Ignora 15% da resistência. Encharcado."],
+  ["katon","Katon: Endan","C","Bola de fogo compacta e rápida. +1 no dado. Queimado."],
+  ["katon","Katon: Haisekishō Bakuen","B","Nuvem de cinza que explode ao contato. Área, Queimado e Cego por 1 turno."],
+  ["raiton","Raiton: Jibashi","D","Descarga curta pelo toque. Paralisado."],
+  ["raiton","Raiton: Kangekiha","C","Clarão elétrico refletido. Cego por 1 turno."],
+  ["raiton","Raiton no Yoroi","B","Armadura de raio. Na arena, golpes físicos do usuário causam +20% por 2 turnos. Recarga de 2 turnos."],
+  ["doton","Doton: Iwa Tsubute","D","Pedras lançadas com chakra. Dano de rank D."],
+  ["doton","Doton: Retsudo Tenshō","C","Vira o chão sob o alvo. Derrubado."],
+  ["doton","Doton: Kengan no Jutsu","B","Endurece a pele como rocha. Na arena, o usuário recebe −20% de dano por 2 turnos. Recarga de 2 turnos."],
+  ["fuuton","Fūton: Kaze no Tate","C","Parede de vento que desvia projéteis. Na arena, escudo de 12% da vida máxima por 2 turnos. Recarga de 2 turnos."],
+  ["fuuton","Fūton: Kazekiri Senpū","B","Redemoinho cortante em volta do usuário. Área, Sangrando."],
+  ["mokuton","Moku Bunshin","C","Clone de madeira. Na arena, cria um clone que absorve 1 golpe."],
+  ["mokuton","Mokuton: Sashiki no Jutsu","C","Estacas de madeira brotam do braço. Sangrando."],
+  ["mokuton","Mokuton: Shichūrō no Jutsu","B","Prisão de quatro pilares. Preso por 2 turnos. Recarga de 3 turnos."],
+  ["mokuton","Jukai Kōtan","A","A floresta toma o campo. Área grande, Preso."],
+  ["mokuton","Mokuton: Mokuryū no Jutsu","A","Dragão de madeira que suga chakra. Drena 10% do chakra do alvo atingido."],
   ["neutro","Bunshin","D","Ilusão de clone: engana 1 ataque (não engana sensor)."],
   ["neutro","Kawarimi","D","A defesa Kawarimi."],
   ["neutro","Henge","D","Muda a aparência."],
@@ -415,6 +432,16 @@ const JT_FX = {
   'Hakke Rokujūyon Shō': { tipo: 'tecnica', conds: ['Chakra bloqueado'] },
   'Jūho Sōshiken': { tipo: 'tecnica' },
   'Reppūshō': { tipo: 'jutsu', conds: ['Derrubado'] },
+  'Suiton: Mizu Shuriken': { tipo: 'jutsu', elem: 'suiton', ignora: .15 },
+  'Katon: Endan': { tipo: 'jutsu', elem: 'katon' },
+  'Katon: Haisekishō Bakuen': { tipo: 'jutsu', elem: 'katon', conds: ['Cego'] },
+  'Raiton: Kangekiha': { tipo: 'jutsu', elem: 'raiton', conds: ['Cego'] },
+  'Doton: Retsudo Tenshō': { tipo: 'jutsu', elem: 'doton', conds: ['Derrubado'] },
+  'Fūton: Kazekiri Senpū': { tipo: 'jutsu', elem: 'fuuton', conds: ['Sangrando'] },
+  'Moku Bunshin': { tipo: 'habil' },
+  'Mokuton: Sashiki no Jutsu': { tipo: 'jutsu', conds: ['Sangrando'] },
+  'Jukai Kōtan': { tipo: 'jutsu', conds: ['Preso'] },
+  'Mokuton: Mokuryū no Jutsu': { tipo: 'jutsu' },
   'Shishi Rendan': { tipo: 'tecnica', conds: ['Derrubado'] },
   'Shintenshin no Jutsu': { tipo: 'habil' },
   'Suiton: Suidanha': { tipo: 'jutsu', elem: 'suiton', ignora: .25 },
@@ -454,6 +481,10 @@ const JT_TATICOS = {
   'Doryūheki': { recarga: 2, efeito: { reducao: 20, t: 2 } },
   'Saikan Chūshutsu': { recarga: 2, efeito: { limpa: ['Envenenado'] } },
   'Transferência de Chakra': { recarga: 2, efeito: { transfere: true } },
+  'Raiton no Yoroi': { recarga: 2, soProprio: true, efeito: { danoFisico: 20, t: 2 } },
+  'Doton: Kengan no Jutsu': { recarga: 2, soProprio: true, efeito: { reducao: 20, t: 2 } },
+  'Fūton: Kaze no Tate': { recarga: 2, efeito: { escudo: 12, t: 2 } },
+  'Mokuton: Shichūrō no Jutsu': { tipo: 'controle', recarga: 3, controle: ['Preso',2] },
 };
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
 
@@ -523,7 +554,8 @@ const ROLA={nvLados:20,nvTent:3,
  nat:['uchiha','senju','sarutobi','hoshigaki','yuki','kazekage'],
  fixas:{uchiha:['katon'],sarutobi:['katon'],hoshigaki:['suiton'],yuki:['suiton','fuuton']},
  alternativas:{senju:['suiton','doton']},
- garante:{sarutobi:1,cls_nin:1} /* +1 elemento garantido, sem rolar chance */
+ garante:{sarutobi:1,cls_nin:1}, /* +1 elemento garantido, sem rolar chance */
+ kg:{senju:{el:'mokuton',n:'Mokuton',chance:15}} /* kekkei genkai por sorte na criação */
 };
 
 /* resumo de classe pra tela limpa */

@@ -32,9 +32,9 @@ const cura = 'Saikan Chūshutsu';
 const golpe = (autor, alvo) => ({ autor: autor.id, alvos: [alvo.id], tipo: 'soco', dAtk: 10 });
 const resumo = o => JSON.parse(JSON.stringify(o));
 
-caso('Catálogo do anime tem 121 nomes únicos e todos os iniciais existem', () => {
+caso('Catálogo do anime tem 138 nomes únicos e todos os iniciais existem', () => {
   const nomes = new Set(JT.map(j => j[1]));
-  assert.equal(nomes.size, 121);
+  assert.equal(nomes.size, 138);
   assert.equal(JT.length, nomes.size);
   for (const n of Object.values(INI).flat()) assert(nomes.has(n), n);
   for (const n of ['Raijū Tsuiga','Reppūshō','Mizurappa','Jūho Sōshiken','Hakke Kūshō']) assert(nomes.has(n), n);

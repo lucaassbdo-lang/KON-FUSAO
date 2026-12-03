@@ -1,4 +1,4 @@
-import { fixosIniciais, nomeJutsu, opcoesJutsuInicial, vagasIniciais, jutsusKit, papelKit } from "./catalogo-inicial.mjs";
+import { fixosIniciais, nomeJutsu, opcoesJutsuInicial, vagasIniciais, jutsusKit, papelKit, cabeNoKit, KIT_PAPEIS } from "./catalogo-inicial.mjs";
 
 const arr = v => Array.isArray(v) ? v : [];
 const novo = (n, extra = false) => ({ n, m: "Iniciante", a: 0, ma: 0, ...(extra ? { ext: 1 } : { ini: 1 }) });
@@ -13,7 +13,8 @@ export function validaIniciais(f, anterior) {
     const disponiveis=new Map(jutsusKit(f).map(j=>[j[1],j]));
     const nomes=entradas.map(j=>j?.n);
     if(new Set(nomes).size!==nomes.length||nomes.some(n=>!disponiveis.has(n)))return antes;
-    if(new Set(nomes.map(n=>papelKit(disponiveis.get(n)))).size!==2)return antes;
+    /* ordem do kit: apoio, ofensivo do elemento do ninja, apoio opcional */
+    if(nomes.some((n,i)=>!cabeNoKit(disponiveis.get(n),KIT_PAPEIS[i],f)))return antes;
     return nomes.map(n=>novo(n));
   }
   const fixos = fixosIniciais(ficha);

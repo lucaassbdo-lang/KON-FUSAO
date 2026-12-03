@@ -11,6 +11,6 @@ const { ${chaves} } = catalogo;
 ${fonte("criacao-regras.js")}
 ${fonte("linhagem-regras.js")}
 export default catalogo;
-export { elsDe, fixosIniciais, vagasIniciais, opcoesJutsuInicial, nomeJutsu, validaCompras, chavesLinhagem, marcosLinhagemValidos, papelKit, jutsusKit, validaEquipamento, camposBingo, fichaPublica };
+export { elsDe, fixosIniciais, vagasIniciais, opcoesJutsuInicial, nomeJutsu, validaCompras, chavesLinhagem, marcosLinhagemValidos, papelKit, jutsusKit, cabeNoKit, KIT_PAPEIS, validaEquipamento, camposBingo, fichaPublica };
 `;
 writeFileSync(new URL("../netlify/lib/catalogo-inicial.mjs", import.meta.url), mod);

@@ -105,10 +105,15 @@ assert.deepEqual(validaCompras({nivel:1,cla:'yuki'},{linhagem:['agulhas']},['esp
 assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{},['tomoe1','mangekyo']),[]);
 assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{marcosLinhagem:['tomoe1']},['tomoe1','tomoe2','tomoe3','mangekyo']),
   ['tomoe1','tomoe2','tomoe3']);
-const ficha={cla:'yuki',afin:'',iniModelo:2,iniOk:1,jutsus:[{n:'Sensatsu Suishō'},{n:'Mizu Bunshin'},{n:'Reppūshō'}]};
+/* kit: apoio, ofensivo da natureza do ninja, apoio opcional */
+const ficha={cla:'yuki',afin:'',iniModelo:2,iniOk:1,jutsus:[{n:'Mizu Bunshin'},{n:'Sensatsu Suishō'},{n:'Kirigakure'}]};
 assert.equal(validaIniciais(ficha).length,3);
-assert.deepEqual(validaIniciais({...ficha,jutsus:[{n:'Sensatsu Suishō'},{n:'Reppūshō'}]}),[]);
-assert.deepEqual(validaIniciais({...ficha,jutsus:[{n:'Gōkakyū'},{n:'Mizu Bunshin'}]}),[]);
+assert.equal(validaIniciais({...ficha,jutsus:[{n:'Mizu Bunshin'},{n:'Reppūshō'}]}).length,2);
+assert.deepEqual(validaIniciais({...ficha,jutsus:[{n:'Mizu Bunshin'},{n:'Konoha Reppu'}]}),[],'ofensivo sem natureza não entra');
+assert.deepEqual(validaIniciais({...ficha,jutsus:[{n:'Sensatsu Suishō'},{n:'Mizu Bunshin'}]}),[],'ordem errada');
+assert.deepEqual(validaIniciais({...ficha,jutsus:[{n:'Mizu Bunshin'},{n:'Gōkakyū'}]}),[],'katon não é do yuki');
+assert.deepEqual(validaIniciais({cla:'senju',afin:'Doton',iniModelo:2,iniOk:1,jutsus:[{n:'Shōsen'},{n:'Mokuton: Sashiki no Jutsu'}]}),[],'mokuton sem despertar');
+assert.equal(validaIniciais({cla:'senju',afin:'Doton · Mokuton',iniModelo:2,iniOk:1,jutsus:[{n:'Moku Bunshin'},{n:'Mokuton: Sashiki no Jutsu'}]}).length,2);
 
 const js=nomes=>nomes.map(n=>readFileSync(new URL('../fonte/'+n+'.js',import.meta.url),'utf8')).join('\n');
 const motor=runInNewContext(js(['data','motor'])+'\n;MOTOR');

@@ -22,6 +22,7 @@ function jtLiberado(j, f) {
   const marco = Object.hasOwn(TECNICAS_COM_MARCO,j[1])&&nosLinhagem.get(TECNICAS_COM_MARCO[j[1]]);
   if (marco&&!etapasDaLinhagem(f,marco.t).has(marco.n[0]))return false;
   const natureza = naturezaJutsu(j);
+  if (Object.hasOwn(NATUREZAS_KG,natureza)) return afinidadesEscritas(f).some(e=>chaveElemento(e)===natureza);
   return !ELEM_JT.includes(natureza) || elsDe(f).includes(natureza);
 }
 
@@ -81,19 +82,25 @@ const kitApoio = new Set([
   'Kuchiyose','Shunshin','Kinobori','Suimen Hokō','Fūnyū no Jutsu','Shōsen','Saikan Chūshutsu',
   'Doryūheki','Suijinheki','Transferência de Chakra','Hakkeshō Kaiten',
   'Jūjin Bunshin','Bubun Baika no Jutsu','Mushi Yose no Jutsu','Shindenshin no Jutsu',
+  'Raiton no Yoroi','Doton: Kengan no Jutsu','Fūton: Kaze no Tate','Moku Bunshin',
 ]);
+const NATUREZAS_KG = {mokuton:1,yoton:1,futton:1,bakuton:1,ranton:1,shakuton:1};
+const elementoDoKit = (j,f) => { const n=naturezaJutsu(j); return elsDe(f).includes(n) || Object.hasOwn(NATUREZAS_KG,n) || (n==='hyoton'&&f?.cla==='yuki') || (n==='jiton'&&f?.cla==='kazekage') || (n==='suiton'&&j?.[1]==='Suiton: Suidanha'); };
 const papelKit = j => kitApoio.has(j?.[1]) ? 'apoio' : 'ofensivo';
 const jutsusKit = f => JT.filter(j=>['D','C'].includes(j[2])&&j[1]!=='Kawarimi'&&
   j[1]!=='Hakkeshō Kaiten'&&jtLiberado(j,f));
+/* Kit inicial: 1 apoio + 1 ofensivo do elemento do ninja (+1 apoio opcional).
+   Assim quem não é focado em ninjutsu ainda sai com a natureza que rolou. */
+const KIT_PAPEIS = ['apoio','elemental','apoio'];
+const cabeNoKit = (j,papel,f) => papel==='elemental' ? papelKit(j)==='ofensivo'&&elementoDoKit(j,f) : papelKit(j)==='apoio';
 function selecaoKit(f) {
-  const principal=f._papelKit==='apoio'||!f._papelKit&&['iya','chi','shi'].includes(f.cls)?'apoio':'ofensivo';
-  const outro=principal==='apoio'?'ofensivo':'apoio';
-  const papeis=[principal,outro,principal];
+  const principal='apoio';
+  const papeis=KIT_PAPEIS;
   const disponiveis=new Map(jutsusKit(f).map(j=>[j[1],j]));
   const usados=new Set();
   const nomes=papeis.map((papel,i)=>{
     const nome=f._kit?.[i];
-    if(!disponiveis.has(nome)||papelKit(disponiveis.get(nome))!==papel||usados.has(nome))return '';
+    if(!disponiveis.has(nome)||!cabeNoKit(disponiveis.get(nome),papel,f)||usados.has(nome))return '';
     usados.add(nome);
     return nome;
   });
