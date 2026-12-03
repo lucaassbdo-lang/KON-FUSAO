@@ -322,7 +322,7 @@ function montaCalc(m, orig, acoplada = false) {
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('#fCalc,#arCalc');if(!b)return;
-  if(b.id==='fCalc')return abreCalc(fAtual?'f:'+fAtual:'');
+  if(b.id==='fCalc'){const f=fichas.find(x=>x.id===fAtual);return f?abreBatalha(f):abreCalc('')}
   const v=AR?MOTOR.daVez(AR):null;
   const painel = $('#kcArena');
   if (!painel.hidden) { painel.hidden=true; $('#arena').classList.remove('kcAcoplada'); return; }

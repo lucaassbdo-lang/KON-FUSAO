@@ -196,11 +196,12 @@ function verArq(x){
   ${mis&&part.length?`<p><b>Quem foi:</b> ${esc(part.join(', '))}</p>`:''}${mis&&rec.length?`<p><b>Recompensa:</b> ${esc(rec.join(' · '))}${x.pago?' (já entregue)':''}</p>`:''}
   <p style="white-space:pre-wrap">${esc(x.texto||'')}</p>${mis&&x.relatorio?`<h3>Relatório</h3><p style="white-space:pre-wrap">${esc(x.relatorio)}</p>`:''}${M&&x.segredo?`<p class="axSeg"><b>Só o mestre vê:</b> ${esc(x.segredo)}</p>`:''}</div></div>
   ${M&&x.pasta!=='meu'?`<div class="axRevela" role="group" aria-label="Quem vê"><span>Os players veem:</span>${VER_ARQ.map(([k,n,d])=>`<button class="bt mini${verDe(x)===k?' on':''}" data-av="${k}" title="${d}">${n}</button>`).join('')}</div>`:''}
-  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${ini&&M?'<button class="bt pri" id="axAr">Mandar pra arena</button><button class="bt" id="axBB">Bingo Book</button>':''}${mis&&M&&!x.pago?'<button class="bt pri" id="axPaga">Dar recompensa</button>':''}${M?'<button class="bt" id="axEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${ini&&M?'<button class="bt pri" id="axAr">Mandar pra arena</button><button class="bt" id="axBB">Bingo Book</button>':''}${mis&&ehMestre()?'<button class="bt pri" id="axTime">Mandar pro time</button>':''}${mis&&M&&!x.pago?'<button class="bt pri" id="axPaga">Dar recompensa</button>':''}${M?'<button class="bt" id="axEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);
   m.classList.add('folha');
   $$('[data-av]',m).forEach(b=>b.onclick=()=>{x.ver=b.dataset.av;delete x.oculto;salvaArq();toast(x.ver==='oculto'?'Escondido dos players':x.ver==='nome'?'Players veem só o nome':'Players veem tudo (menos o segredo)');m.remove();rCronica();verArq(x)});
   const bb=$('#axBB',m);if(bb)bb.onclick=async()=>{if(!ehMestre())return;const cv=document.createElement('canvas');cv.width=1080;cv.height=1440;const f={nome:x.nome,ret:x.img,vila:(x.tags||'?').split('·')[0].trim(),nivel:x.nv||40,bbRec:x.rec,bbCond:'Vivo ou morto',bbTx:x.texto,est:{kanji:'敵'}};await Promise.all(['400 92px Anton','400 60px "Yuji Syuku"','700 40px Rajdhani'].map(q=>document.fonts.load(q).catch(()=>0)));await bingoBook(f,cv);const v=modal(`<canvas class="cdPrev"></canvas><div style="display:flex;gap:8px"><button class="bt pri" data-b>Baixar</button><button class="bt" data-fecha>Fechar</button></div>`);const c2=$('canvas',v);c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);$('[data-b]',v).onclick=()=>baixaCanvas(cv,`bingo-book-${slug(x.nome)}.png`)};
   const ar=$('#axAr',m);if(ar)ar.onclick=()=>{m.remove();mandaPraArena(x)};
+  const tm=$('#axTime',m);if(tm)tm.onclick=()=>{m.remove();redeMandaMissao(null,x)};
   const pg=$('#axPaga',m);if(pg)pg.onclick=()=>{m.remove();pagaMissao(x)};
   const ed=$('#axEd',m);if(ed)ed.onclick=()=>{m.remove();editaArq(x)};
 }
@@ -432,6 +433,7 @@ async function sobeFichas(manter){
     const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined,...perfilMesa()},manter);
     if(v.jutsusBarrados)nuvAviso(ehMestre()?'A nuvem barrou o jutsu: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.':'Só o mestre ensina jutsu. O que você mexeu nos jutsus voltou ao que o mestre deu.');
     if(v.djBarrados)nuvAviso(ehMestre()?'A nuvem barrou o doujutsu: entre pela porta do mestre de novo.':'Doujutsu, estágio e selo são do mestre. O que você mexeu voltou ao que ele deu.');
+    if(v.alheias)nuvAviso('Uma ficha que você mexeu não é sua ou ainda não tem dono, então a mudança não foi salva. Vincule em Conta → "É meu".');
     if(v.negado)nuvAviso('A nuvem não aceitou apagar: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.');
     for(const [id,sg] of sigs)NUV.fsig[id]=sg;
     for(const id of apagar){delete NUV.fsig[id];NUV.apaguei.add(id)}

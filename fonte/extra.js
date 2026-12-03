@@ -394,7 +394,7 @@ function lutadorDeFicha(f,lado){
   const st=estadoDeFicha(f),e=est(f);
   const assinatura=validaEquipamento(f,f.equipamento);
   if(assinatura?.tipo==='arma')st.equipamento=assinatura;
-  const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:''});
+  const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:f.ret||''});
   L0.baseFicha=numerosDeFicha(f);
   L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q}));return L0;
 }
@@ -779,7 +779,7 @@ function addLutador(){
   <div class="campo"><label>Das fichas</label><div class="aAlvos">${fichas.filter(f=>!f.morto).map(f=>`<button data-af="${esc(f.id)}">${esc(f.nome)}</button>`).join('')||'<span class="trv">Nenhuma ficha.</span>'}</div></div>
   ${(()=>{const L=AR.comb.filter(c=>c.fichaId&&!c.caido).flatMap(c=>{const f=fichas.find(x=>x.id===c.fichaId);return parceirosDaFicha(f).filter(p=>p.id!=='assinatura'||!AR.comb.some(x=>x.mestreDe===c.id&&x.st.equipamento?.tipo==='marionete')).map(p=>({c,p}))});return L.length?`<div class="campo"><label>Invocar parceiro <small>(age no turno do dono)</small></label><div class="aAlvos">${L.map(({c,p})=>`<button data-ip="${esc(c.id)}|${esc(p.id)}">${esc(p.nome)} · ${esc(c.nome)}</button>`).join('')}</div></div>`:''})()}
   <div class="campo"><label for="lLado">Lado</label><select id="lLado"><option value="a">Aliados</option><option value="i">Inimigos</option></select></div>
-  <h3 style="font:400 20px var(--disp);margin:14px 0 6px">NPC rápido</h3><div class="campos"><div class="campo"><label for="nN">Nome</label><input id="nN" value="Ninja da Névoa"></div><div class="campo"><label for="nV">Nível</label><input id="nV" type="number" min="1" max="100" value="20"></div>
+  <h3 style="font:400 20px var(--disp);margin:14px 0 6px">NPC rápido</h3><div class="nRapido"><div class="campo"><label for="nModelo">Modelo pronto</label><select id="nModelo"><option value="">Escolher do banco…</option>${bancoOpcoes()}</select><small>Escolha e toque em Criar. Ctrl+V cola a foto.</small></div><div class="nFotoBox"><span class="crPrev" id="nFP"></span><label class="bt mini">Foto<input type="file" accept="image/*" id="nF" hidden></label><button type="button" class="bt mini" id="nFX">Sem foto</button></div></div><div class="campos"><div class="campo"><label for="nN">Nome</label><input id="nN" value="Ninja da Névoa"></div><div class="campo"><label for="nV">Nível</label><input id="nV" type="number" min="1" max="100" value="20"></div>
   <div class="campo"><label for="nT">Estilo</label><select id="nT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
   <div class="campo"><label for="nQ">Quantos</label><input id="nQ" type="number" min="1" max="20" value="1"></div><div class="campo"><label for="nHP">Vida <small>(vazio = automática)</small></label><input id="nHP" type="number" min="1" placeholder="auto"></div></div>
   <div class="campos"><div class="campo"><label for="nC">Chefe</label><select id="nC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}">${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select><small>${CHEFE_NIVEIS.map(c=>`${c.n}: ${c.dica}`).join(' · ')}</small></div></div>
@@ -795,12 +795,21 @@ function addLutador(){
     for(let i=1;i<=q;i++){
       let L;
       if(d.full){L=JSON.parse(JSON.stringify(d.full));L.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+i;L.lado=lado;L.nome=q>1?`${d.full.nome} ${i}`:d.full.nome;L.vida=L.st.vidaMax;L.adapt={};delete L.vidaPerdidaInimigos;L.ck=L.st.ckMax;(L.itens||[]).forEach(it=>{it.id=it.id||'it'+Math.random().toString(36).slice(2,6)})}
-      else{L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe);L.meta={tipo:d.tipo};
+      else if(d.modelo&&d.modelo.startsWith('f:')){L=lutadorDoBanco(d.modelo.slice(2),lado);if(q>1)L.nome=`${L.nome} ${i}`;if(d.chefe){const cn=CHEFE_NIVEIS[d.chefe-1];L.chefe=true;L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}}
+      else{L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe);L.meta={tipo:d.tipo};const bx=d.modelo&&bancoTodos().find(y=>'b:'+y.id===d.modelo);if(bx)L.kanji=bx.kanji;
       if(vida>0){L.st.vidaMax=vida;L.vida=vida}}
+      if(d.img)L.ret=d.img;
       AR.comb.push(L);ult=L}
     MOTOR.log(AR,q>1?`＋ ${q}× ${d.nome} (NPC) entraram na luta.`:`＋ ${ult.nome} (NPC) entrou na luta.`);
     salvaAR();toast(q>1?`${q} NPCs criados`:ult.nome+' criado');rArena();return ult};
-  const lerForm=()=>({nome:$('#nN',m).value.trim()||'NPC',nv:Math.max(1,Math.min(100,+$('#nV',m).value||10)),tipo:$('#nT',m).value,chefe:+$('#nC',m).value||0,qtd:Math.max(1,Math.min(20,+$('#nQ',m).value||1)),vida:+$('#nHP',m).value||0});
+  let fotoNpc='',modelo='';
+  const poeFoto=u=>{fotoNpc=u;$('#nFP',m).style.backgroundImage=u?`url('${u}')`:'none';if(modelo&&u)bancoGuardaFoto(modelo,u)};
+  $('#nF',m).onchange=e=>{const f=e.target.files[0];if(f)miniImg(f,420,poeFoto)};$('#nFX',m).onclick=()=>{fotoNpc='';$('#nFP',m).style.backgroundImage='none';if(modelo)bancoGuardaFoto(modelo,'')};
+  $('#nModelo',m).onchange=e=>{modelo=e.target.value;if(!modelo)return;const [t,id]=modelo.split(':');
+    if(t==='f'){const f=BANCO_FICHAS[id];$('#nN',m).value=f.nome;$('#nV',m).value=f.nivel;$('#nQ',m).value=1;$('#nC',m).value=0}
+    else{const x=bancoTodos().find(y=>y.id===id);if(!x)return;$('#nN',m).value=x.nome;$('#nV',m).value=x.nv;$('#nT',m).value=x.tipo;$('#nQ',m).value=x.qtd||1;$('#nC',m).value=x.chefe||0;$('#lLado',m).value='i'}
+    fotoNpc=bancoFoto(modelo);$('#nFP',m).style.backgroundImage=fotoNpc?`url('${fotoNpc}')`:'none'};
+  const lerForm=()=>({modelo,img:fotoNpc,nome:$('#nN',m).value.trim()||'NPC',nv:Math.max(1,Math.min(100,+$('#nV',m).value||10)),tipo:$('#nT',m).value,chefe:+$('#nC',m).value||0,qtd:Math.max(1,Math.min(20,+$('#nQ',m).value||1)),vida:+$('#nHP',m).value||0});
   const pintaBest=()=>{const B=cfg.bestiario||[],el=$('#nBest',m);
     el.innerHTML=B.length?B.map(x=>`<span style="display:inline-flex;gap:2px"><button data-bs="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button><button data-bx="${esc(x.id)}" title="Apagar do bestiário" aria-label="Apagar ${esc(x.nome)} do bestiário">✕</button></span>`).join(''):'<span class="trv">Vazio. Monte um NPC acima e toque em “Salvar no bestiário”.</span>';
     $$('[data-bs]',el).forEach(b=>b.onclick=()=>{const x=(cfg.bestiario||[]).find(y=>y.id===b.dataset.bs);if(x)criaNpcs(x)});
@@ -813,7 +822,7 @@ function addLutador(){
   $('#nAddEd',m).onclick=()=>{const L=criaNpcs({...lerForm(),qtd:1});m.remove();if(L)editaLutador(L)};
   $('#nSalva',m).onclick=()=>{const d=lerForm();
     if(typeof editaCofre==='function'&&editaCofre()){const ja=ARQ.itens.find(y=>y.pasta==='ini'&&y.nome===d.nome);const x=ja||{id:'a'+Date.now().toString(36),pasta:'ini',nome:d.nome,img:'',tags:'',texto:'',segredo:'',ver:'oculto'};
-      Object.assign(x,{nv:d.nv,estilo:d.tipo,chefe:+d.chefe||0,qtd:d.qtd,vida:d.vida||0});if(!ja)ARQ.itens.push(x);const a=arqPasta;arqPasta='ini';salvaArq();arqPasta=a;pintaBest();toast(d.nome+' guardado no Cofre (Inimigos)');return}
+      Object.assign(x,{nv:d.nv,estilo:d.tipo,chefe:+d.chefe||0,qtd:d.qtd,vida:d.vida||0});if(d.img)x.img=d.img;if(!ja)ARQ.itens.push(x);const a=arqPasta;arqPasta='ini';salvaArq();arqPasta=a;pintaBest();toast(d.nome+' guardado no Cofre (Inimigos)');return}
     cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),...d});salvaCfg();pintaBest();toast(d.nome+' salvo no bestiário')};
   pintaBest();
 }
@@ -921,7 +930,7 @@ function rMestreCfg(){
   }
   B.innerHTML=`<h2>Mestre</h2><p>Modo mestre ligado. Libera nível, patente, Rompimento, ryō, inventário, a redistribuição de pontos, o editar e o apagar ficha (que vai pra lixeira e dá pra restaurar), e deixa controlar todo mundo na arena.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">${window.__porta?'<button class="bt" id="cfSaiM">Sair do modo mestre</button>':''}${t?'<button class="bt" id="cfEsqueceM">Esquecer este aparelho</button>':''}</div><div id="cfLixo"></div><div id="cfDj"></div><div id="cfAparelhos"></div>`;
-  const s=$('#cfSaiM');if(s)s.onclick=()=>{window.__porta=false;marcaMestre();toast('Modo mestre desligado');rMestreCfg()};
+  const s=$('#cfSaiM');if(s)s.onclick=()=>{window.__porta=false;try{localStorage.setItem('konfusao.mestreOff','1')}catch(e){}marcaMestre();toast('Modo mestre desligado');rMestreCfg()};
   const q=$('#cfEsqueceM');if(q)q.onclick=()=>esqueceMestre();
   const emitir=document.createElement('button');emitir.className='bt';emitir.textContent='Código de vínculo pra jogador';B.append(emitir);
   emitir.onclick=()=>abreVinculo();

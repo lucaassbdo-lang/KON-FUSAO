@@ -39,7 +39,7 @@ function toca(tipo){
   const ult=toca.ult||(toca.ult={});if(ult[tipo]){const o=ult[tipo];o.g.gain.setTargetAtTime(0,AC.currentTime,.02);try{o.s.stop(AC.currentTime+.1)}catch(e){}}
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=cfg.vol*k;s.connect(g);g.connect(AC.destination);s.start();ult[tipo]={s,g};
 }
-const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu',jornal:'menu',conta:'menu'};
+const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu',jornal:'menu',conta:'menu',rede:'menu'};
 const MUS={titulo:'assets/bgm-titulo.mp3',menu:'assets/bgm-menu.mp3',criacao:'assets/bgm-criacao.mp3'};
 let musG=null,tocando=null;const fx={};
 function volMus(){if(musG)musG.gain.setTargetAtTime(cfg.mus?cfg.vmus*.6:0,AC.currentTime,.15)}
@@ -70,7 +70,7 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?
 document.addEventListener('pointerover',e=>{if(e.target.closest('.mItem,.aba,.ninja,.escolha,.bt'))sfx('hover')});
 
 /* ---------- cenas ---------- */
-const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal','conta'];
+const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal','conta','rede'];
 let atual=null, trocaCena;
 function ir(nome,semCorte,somCorte){
   document.querySelectorAll('body>.modal').forEach(m=>m.remove());
@@ -85,7 +85,7 @@ function ir(nome,semCorte,somCorte){
     const el=$('#'+nome);el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra');el.scrollTop=0;
     atual=nome;marcaMestre();window.menuVid&&menuVid(nome==='titulo');
     if(nome!=='arena'&&location.hash.slice(1)!==nome)history.replaceState(null,'','#'+nome);
-    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';rTituloExtra()},jornal:rJornal,conta:rConta,fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
+    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';rTituloExtra()},jornal:rJornal,conta:rConta,rede:rRede,fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
   },semCorte||!comEfeitos()?0:120);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){e.preventDefault();ir(b.dataset.ir,false,b.classList.contains('mItem')?'menu':b.classList.contains('voltar')?'aba':null)}});
@@ -236,6 +236,8 @@ function abreIniFicha(f,auto){
   const pinta=()=>{const y=C.scrollTop;C.innerHTML=jutsusIniHTML(g);bindIni(C,g,pinta);C.scrollTop=y};pinta();C.style.cssText='max-height:68vh;overflow:auto';
   $('#iniDisp',m).onclick=()=>{f.iniOk=1;salvar();m.remove();rFichas();if($('#ficha')&&!$('#ficha').hidden)rFicha();toast('Aviso dispensado')};
   $('[data-ok]',m).onclick=()=>{const falta=iniFalta(g);if(falta)return toast(falta);
+    /* ficha sem dono na nuvem: quem escolhe os jutsus vira o dono (senão o servidor descarta a mudança) */
+    if(!ehMestre()&&!f.dono&&typeof nuvemOn!=='undefined'&&nuvemOn){const eu=typeof EU==='function'&&EU();if(!eu){m.remove();toast('Entre na sua conta pra guardar os jutsus.');return login(()=>abreIniFicha(f))}f.dono=eu.id;f.donoNome=eu.apelido}
     f.jutsus=f.jutsus||[];montaJutsus(g).forEach(j=>{if(!f.jutsus.some(x=>nomeJutsu(x.n)===j.n))f.jutsus.push(j)});f.iniOk=1;salvar();m.remove();sfx('gongo');toast('Jutsus iniciais guardados');rFichas();if($('#ficha')&&!$('#ficha').hidden)rFicha()};
 }
 document.addEventListener('keydown',e=>{

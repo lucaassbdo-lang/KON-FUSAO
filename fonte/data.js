@@ -8,6 +8,7 @@ const CHEFE_NIVEIS=[
  {n:'Normal',vida:2,acao:0,dica:'o grupo vence 6 a 9 em 10'},
  {n:'Difícil',vida:2.5,acao:0,dica:'cara ou coroa'},
  {n:'Brutal',vida:3,acao:1,dica:'o grupo perde quase sempre'},
+ {n:'Raid',vida:5,acao:1,dica:'evento pro time inteiro, luta longa'},
 ];
 /* dano por turno em % da vida (Sangrando, Queimado, Envenenado, Dor Fantasma): teto somado por turno e fator contra chefe */
 const DOT={teto:.10,chefe:.5};

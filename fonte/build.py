@@ -11,11 +11,12 @@ wr = lambda p, t: open(p, 'w', encoding='utf-8').write(t)
 app = rd('app.js').rstrip()
 assert app.endswith('}')
 js = (rd('data.js') + '\n' + rd('criacao-regras.js') + '\n' + rd('linhagem-regras.js') + '\n' + rd('conta-combate.js') + '\n' + rd('queda.js') + '\n' + rd('motor.js') + '\n' + rd('mesa.js') + '\n' + app[:-1] + '\n'
-      + ''.join(rd(f) + '\n' for f in ['arena-merge.js','extra.js', 'extra2.js', 'extra3.js', 'extra4.js', 'extra5.js', 'extra6.js', 'lore-texto.js', 'lore-offline.js', 'lore.js', 'lore-cofre.js', 'lore-campanha.js', 'lore-arquivos.js', 'painel-mestre.js', 'calc.js', 'praticidade.js', 'mesa-feed.js', 'painel-combate.js', 'linhagem-ui.js', 'ficha-pessoal.js', 'zine.js', 'queda-ui.js', 'mapa-regioes.js', 'vilas-dados.js', 'mapa-v2.js', 'jornal.js', 'menu-v4.js', 'conta.js']) + '\n}')
+      + ''.join(rd(f) + '\n' for f in ['arena-merge.js','extra.js', 'extra2.js', 'extra3.js', 'extra4.js', 'extra5.js', 'extra6.js', 'lore-texto.js', 'lore-offline.js', 'lore.js', 'lore-cofre.js', 'lore-campanha.js', 'lore-arquivos.js', 'painel-mestre.js', 'calc.js', 'praticidade.js', 'mesa-feed.js', 'painel-combate.js', 'linhagem-ui.js', 'ficha-pessoal.js', 'zine.js', 'queda-ui.js', 'mapa-regioes.js', 'vilas-dados.js', 'mapa-v2.js', 'jornal.js', 'menu-v4.js', 'conta.js', 'banco.js', 'batalha.js', 'rede-logica.js', 'rede.js']) + '\n}')
 wr(d + '_dev.html', rd('shell.html').replace('/*CSS*/', rd('style.css')).replace('/*JS*/', js))
 escala=rd('style.css').split('/* Escala compartilhada')[1].split('*/',1)[1].split('/* Fim da escala compartilhada')[0]
 wr(raiz + 'mesa-livre.html', rd('mesa-livre.src.html').replace('</style>', escala+'</style>',1).replace('/*MESA*/', rd('mesa.js')))
 wr(raiz + 'palco.html', rd('palco.src.html').replace('</style>', escala+'</style>',1).replace('/*MESA*/', rd('mesa.js')))
 wr(raiz + 'netlify/lib/queda.mjs', rd('queda.js') + '\nexport { rolaQueda };\n')
+wr(raiz + 'netlify/lib/rede-logica.mjs', '/* gerado pelo build a partir de fonte/rede-logica.js */\n' + rd('rede-logica.js') + '\nexport { aplicaRede, redePublica, redeVazia };\n')
 subprocess.run(['node', d + 'catalogo-inicial.mjs'], check=True)
 subprocess.run(['node', d + 'minificar.mjs'], check=True)

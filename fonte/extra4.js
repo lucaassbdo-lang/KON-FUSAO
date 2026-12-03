@@ -144,16 +144,16 @@ async function guardaMestre(senha){
     else setTimeout(()=>toast(v.erro||'Não consegui guardar este aparelho como do mestre.'),8000);
   }catch(e){setTimeout(()=>toast('Sem conexão: este aparelho não ficou guardado como do mestre.'),8000)}
 }
-async function entraMestre(){
+async function entraMestre(quieto){
   const t=chaveMestre();if(!t)return false;
-  const liga=()=>{window.__porta=true;marcaMestre();atualizaCofre().catch(()=>{});sfx('ok');toast('Modo mestre ligado');return true};
+  const liga=()=>{window.__porta=true;try{localStorage.removeItem('konfusao.mestreOff')}catch(e){}marcaMestre();atualizaCofre().catch(()=>{});if(!quieto){sfx('ok');toast('Modo mestre ligado')}else if(atual)ir(atual,true);return true};
   if(t==='local')return liga();
   try{
     const [r,v]=await mPost({acao:'confere',chave:t});
     if(r.ok)return liga();
-    if(r.status===403){try{localStorage.removeItem(MTK)}catch(e){}toast('Este aparelho saiu da lista do mestre. Entre pela porta de novo.');return false}
-    toast(v.erro||'O servidor não respondeu. Tente de novo.');
-  }catch(e){toast('Sem conexão com o servidor.')}
+    if(r.status===403){try{localStorage.removeItem(MTK)}catch(e){}if(quieto)return false;toast('Este aparelho saiu da lista do mestre. Entre pela porta de novo.');return false}
+    if(!quieto)toast(v.erro||'O servidor não respondeu. Tente de novo.');
+  }catch(e){if(!quieto)toast('Sem conexão com o servidor.')}
   return false;
 }
 async function esqueceMestre(){
@@ -266,3 +266,7 @@ $('#fEditaM').onclick=()=>{
     toast(avisos.length?'Ficha atualizada: '+avisos.join(', ')+'.':'Ficha atualizada');
   };
 };
+
+/* aparelho guardado do mestre: o modo mestre volta sozinho quando a página recarrega (a não ser que ele tenha desligado) */
+(()=>{let off=false;try{off=!!localStorage.getItem('konfusao.mestreOff')}catch(e){}
+  if(chaveMestre()&&!off&&!window.__porta)entraMestre(true);})();

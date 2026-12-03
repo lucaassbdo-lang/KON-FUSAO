@@ -257,5 +257,5 @@ function cenaMestre(){
   setTimeout(bate,400);setTimeout(bate,1600);setTimeout(()=>{C.classList.add('olhos');bate()},2600);
   setTimeout(()=>dec($('.l1',C),'eu te reconheço.',900),3300);
   setTimeout(()=>dec($('.l2',C),'o selo foi rompido.',900),4500);
-  setTimeout(()=>{window.__porta=true;document.documentElement.classList.add('mestre');toast('Modo mestre ligado');C.classList.add('sai');setTimeout(()=>{C.remove();trilha(atual==='titulo'&&window.faixaTitulo?faixaTitulo():FAIXA[atual]||null);if(atual==='creditos')rCreditos()},900)},6800);
+  setTimeout(()=>{window.__porta=true;try{localStorage.removeItem('konfusao.mestreOff')}catch(e){}document.documentElement.classList.add('mestre');toast('Modo mestre ligado');C.classList.add('sai');setTimeout(()=>{C.remove();trilha(atual==='titulo'&&window.faixaTitulo?faixaTitulo():FAIXA[atual]||null);if(atual==='creditos')rCreditos()},900)},6800);
 }
