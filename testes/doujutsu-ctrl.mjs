@@ -90,3 +90,9 @@ test('kit de clã na arena: Akimichi come, Nara adianta aliado, Uchiha com ódio
   assert(M.agir(H.A,{tipo:'soco',autor:'p',alvos:['i'],dAtk:20,def:{i:{tipo:'nenhuma'}}}).ok);
   assert(H.i.ck<c0);
 });
+
+test('Daikōdan drena 10% do chakra do alvo',()=>{
+  const {A,p,i}=luta();const c0=i.ck;
+  assert(M.agir(A,{tipo:'jutsu',autor:'p',alvos:['i'],rank:'S',elem:'suiton',nomeTec:'Suiton: Daikōdan no Jutsu',dAtk:20,def:{i:{tipo:'nenhuma'}}}).ok);
+  assert.equal(c0-i.ck,100);
+});

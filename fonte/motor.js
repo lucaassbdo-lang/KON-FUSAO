@@ -934,6 +934,7 @@ function agir(A,acao){
       if(resultado==='acerto'||resultado==='raspao'){
         if(autor.st.cla==='aburame'&&!autor.colmeiaOff){marca(A,autor,alvoDano,acao,L)}
         if(a.st.cla==='aburame'&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,a,L)}
+        {const dr=typeof JT_DRENA==='object'&&Object.hasOwn(JT_DRENA,acao.nomeTec||'')?JT_DRENA[acao.nomeTec]:0;if(dr&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*dr));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ ${acao.nomeTec}: drena ${v} de chakra.`)}}
         if(autor.st.cla==='hoshigaki'&&fis&&alvoDano.st.ckMax>0&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*.05));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ Fome de Chakra: ${autor.nome} drena ${v} de chakra.`)}
         if(autor.st.cls==='tai'&&fis)autor.impeto++;
         if(autor.st.cls==='kag'){autor.marcas[a.id]=(autor.marcas[a.id]||0)+1;if(autor.marcas[a.id]>=3){L(`   ↳ Ponto Vital: 3 marcas em ${a.nome}. O próximo golpe nele conta como Oculto.`)}}

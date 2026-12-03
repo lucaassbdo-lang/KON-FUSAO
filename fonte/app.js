@@ -531,10 +531,10 @@ function distHTML(f) {
           ${bot(-1,'−1')}<input id="pt-${tipo}-${k}" type="number" min="${minimo}" max="${maximo}" value="${anterior}" data-total-pts data-pool="${tipo}" data-atr="${k}" ${off?'disabled':''}>
           ${bot(1,'+1')}${bot(10,'+10')}</div></div>`;
       };
-      return `<section class="distAtributo"><div><h3>${x.n}</h3><small>${x.d}</small></div>
+      return `<section class="distAtributo" style="--p:${Math.min(100,a[x.k])}%"><div class="distNome"><i aria-hidden="true">${({tai:'体',agi:'速',con:'耐',cha:'気',nin:'忍',gen:'幻',men:'心'})[x.k]||'力'}</i><div><h3>${x.n}</h3><small>${x.d}</small></div></div>
         <div class="distFixo"><span>Clã</span><b>${(c?.fx?.[x.k]||0)*f.nivel}</b></div>
         ${grupo('clsp','Classe')}${grupo('livres','Livres')}
-        <div class="distFixo"><span>Total</span><b>${a[x.k]}</b></div></section>`;
+        <div class="distFixo total"><span>Total</span><b>${a[x.k]}</b></div><em class="attrBar" aria-hidden="true"></em></section>`;
     }).join('')}</div>`;
 }
 function bindDist(root,f,depois) {

@@ -2029,3 +2029,44 @@ input[type=number],.v,.val{font-family:var(--mono)}
 .pmRes{margin-top:10px}
 .linkBt{background:none;border:0;padding:0;color:var(--ouro);text-decoration:underline;cursor:pointer;font:inherit}
 @media (max-width:700px){.pmGrade{grid-template-columns:1fr}}
+/* ==== Perks v3: placas escuras com os 3 níveis visíveis ==== */
+#ficha .pkRolos{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+#ficha .pkRolo{display:block;filter:none}
+#ficha .pkRolo .vara{display:none}
+#ficha .pkPapel{position:relative;gap:8px;padding:12px 14px 12px 18px;background:var(--sumi);color:var(--washi);border:0;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+#ficha .pkPapel::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--pc)}
+#ficha .pkRolo.tem .pkPapel{background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 22%,var(--sumi)),var(--sumi) 60%)}
+#ficha .pkPapel header b{font:400 19px/1.1 var(--disp);color:var(--washi)}
+#ficha .pkPapel .pips i{width:12px;height:13px;border:0;transform:none;background:color-mix(in srgb,var(--washi) 18%,transparent);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#ficha .pkPapel .pips i.on{background:var(--ouro)}
+.pkNiveis{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pkNiveis li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;padding:5px 6px;border-left:2px solid transparent;color:color-mix(in srgb,var(--washi) 45%,transparent)}
+.pkNiveis li span{font:700 11px var(--mono,monospace);letter-spacing:.06em;padding-top:2px}
+.pkNiveis li p{margin:0;font-size:14px;line-height:1.35;color:inherit}
+.pkNiveis li.on{color:var(--washi);border-left-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.pkNiveis li.on span{color:var(--ouro)}
+.pkNiveis li.prox{color:color-mix(in srgb,var(--washi) 75%,transparent);border-left:2px dashed color-mix(in srgb,var(--ouro) 60%,transparent)}
+#ficha .pkPapel footer .bt{min-width:40px}
+#ficha .pkCats{gap:4px}
+#ficha .pkCat{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);border:0;background:color-mix(in srgb,var(--pc) 18%,var(--sumi));color:var(--washi)}
+#ficha .pkCat b{color:var(--washi)}
+#ficha .bolsos .bolso{background:var(--sumi);color:var(--washi);border:0;border-left:4px solid var(--selo)}
+#ficha .bolsos .bolso b{color:var(--ouro)}
+/* ==== Pontos v3 ==== */
+#ficha .distAtributo{position:relative;background:var(--sumi);color:var(--washi);border:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);padding:12px 14px 16px;overflow:hidden}
+#ficha .distAtributo .distNome{display:flex;gap:10px;align-items:center;min-width:0}
+#ficha .distAtributo .distNome>i{font:normal 400 30px/1 var(--kan,serif);color:var(--selo)}
+#ficha .distAtributo h3{color:var(--washi)}
+#ficha .distAtributo small,#ficha .distFixo span,#ficha .distPool label{color:color-mix(in srgb,var(--washi) 55%,transparent);font:700 10px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase}
+#ficha .distAtributo .distNome small{font:400 12px var(--body);letter-spacing:0;text-transform:none}
+#ficha .distFixo b{font:400 24px var(--disp);color:var(--washi)}
+#ficha .distFixo.total b{font-size:32px;color:var(--ouro)}
+#ficha .distPool input{background:#000;color:var(--washi);border:0;border-bottom:2px solid var(--selo);font:700 18px var(--mono,monospace)}
+#ficha .distAtributo .attrBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:color-mix(in srgb,var(--washi) 10%,transparent)}
+#ficha .distAtributo .attrBar::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--selo)}
+/* barra rápida de vida e chakra */
+#ficha .vrap{padding:8px;background:var(--sumi);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);gap:4px}
+#ficha .vrap input{background:#000;color:var(--washi);border:0;border-bottom:2px solid var(--ouro);font:700 18px var(--mono,monospace);width:90px}
+#ficha .vrap .bt{flex:1 1 auto}
+#ficha .vrap [data-vr="v-"]{background:var(--vida);color:#fff}
+#ficha .vrap [data-vr="c-"]{background:color-mix(in srgb,var(--chakra) 70%,#000);color:#fff}

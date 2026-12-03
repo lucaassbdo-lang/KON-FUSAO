@@ -1,6 +1,8 @@
 /* sequência de ações: Agilidade por ação extra e penalidade acumulada no dado por ação já feita no turno */
 /* teto da soma de bônus de dano (+%). 1 = no máximo +100%. Crítico, Jutsu Supremo e ajuste do mestre ficam fora. */
 const DANO_TETO=1;
+/* jutsus que drenam % do chakra máximo do alvo quando acertam */
+const JT_DRENA={'Mokuton: Mokuryū no Jutsu':.1,'Suiton: Daikōdan no Jutsu':.1};
 /* Chefe contra um grupo de 3 do mesmo nível (simulação: ferramentas/balanco.mjs chefe2) */
 const CHEFE_NIVEIS=[
  {n:'Normal',vida:2,acao:0,dica:'o grupo vence 6 a 9 em 10'},
@@ -32,7 +34,7 @@ const CLAS=[
   {id:'secundaria',selo:1,n:'Casa Secundária',t:'A casa secundária tem o dever de proteger a casa principal. Hizashi e Neji pertencem a esse ramo e receberam o selo do Pássaro Engaiolado.',p:[['Selo do Pássaro Engaiolado','1x por sessão o mestre pode ativar o selo: dor intensa e o alvo fica Atordoado por 1 turno. Se o portador morre, o Byakugan some.'],['Escudo da Casa','1x por luta toma o golpe no lugar de um aliado.'],['Preso ao Clã','Tirar o selo é evento de história. Sem ele o Byakugan II fica difícil de dominar, e o mestre decide o teste.']]}]},
  {id:'namikaze',n:'Namikaze',fx:{agi:2},t:'Namikaze é o sobrenome de Minato, o Quarto Hokage de Konohagakure. Conhecido como Relâmpago Amarelo, ele se destacou pela técnica do Deus Voador do Trovão e criou o Rasengan.',p:[['Pernas Namikaze','Deslocamento +50%. Na arena, pode usar Shunshin 2 vezes por turno.'],['Mente Blindada','+2 no seu dado de negar genjutsu e no teste de sair dele.']]},
  {id:'sarutobi',n:'Sarutobi',fx:{nin:1,men:1},t:'Os Sarutobi são uma família shinobi de Konohagakure. Entre seus integrantes estão Hiruzen, o Terceiro Hokage, Asuma e Konohamaru. Membros da família demonstram domínio da Liberação de Fogo.',p:[['Versatilidade Elemental','Começa com 2 afinidades, uma delas Katon.'],['Linhagem de Hokages','+2 nos seus testes de persuasão e política em Konoha (cena) e acesso fácil a pergaminhos.']]},
- {id:'haruno',n:'Haruno',fx:{tai:1,cha:1},t:'Haruno é o sobrenome de Sakura, uma kunoichi de Konohagakure do Time 7. Discípula de Tsunade, Sakura se especializou em ninjutsu médico e desenvolveu força e precisão por meio do controle de chakra.',p:[['Controle Perfeito','Cura e técnicas físicas custam 20% menos chakra.'],['Mãos que Curam','+2 no seu dado de cura.']],w:'O selo de força acumulada fica no Além do Limite.'},
+ {id:'haruno',n:'Haruno',fx:{tai:1,nin:1},t:'Haruno é o sobrenome de Sakura, uma kunoichi de Konohagakure do Time 7. Discípula de Tsunade, Sakura se especializou em ninjutsu médico e desenvolveu força e precisão por meio do controle de chakra.',p:[['Controle Perfeito','Cura e técnicas físicas custam 20% menos chakra.'],['Mãos que Curam','+2 no seu dado de cura.']],w:'O selo de força acumulada fica no Além do Limite.'},
  {id:'aburame',n:'Aburame',fx:{nin:1,cha:1},t:'O clã Aburame de Konohagakure vive em simbiose com insetos. Os kikaichū se alimentam do chakra de seus hospedeiros e os auxiliam em tarefas como reconhecimento, rastreamento e combate.',p:[['Colmeia Kikaichū','Todo golpe do Aburame que acerta (ou raspa) deixa o alvo Marcado. No começo do turno do alvo, os insetos drenam 100 de chakra dele e passam pro Aburame. Só 1 Marca por alvo, dura 3 turnos. Marcado não se esconde (anula Furtivo e Oculto) e o grupo não erra o rastreio dele.'],['Corpo-Ninho','+2 no seu teste de detectar e rastrear. Katon que acerta o Aburame queima a colmeia: todas as Marcas somem e a drenagem fica bloqueada por 1 turno.']],h:'Os jutsus do Aburame estão na lista de Jutsus de clã. Mushi Kame no Jutsu e Kidaichū: Mushikui entram por evolução (não são iniciais).'},
  {id:'inuzuka',n:'Inuzuka',fx:{tai:1,agi:1},t:'Os Inuzuka de Konohagakure treinam ao lado de cães ninja. Com olfato aguçado e movimentos combinados, duplas como Kiba e Akamaru trabalham juntas para perseguir alvos e lutar.',p:[['Ninken Parceiro','Companheiro permanente com ficha própria: 1 ponto por nível, vida 600 + 25 × nível. Age na sequência do dono.'],['Faro Inuzuka','+2 no seu teste de rastrear e perceber pelo cheiro.']],h:'Gatsūga: combo giratório em dupla com o cão.'},
  {id:'nara',n:'Nara',fx:{men:1,nin:1},t:'O clã Nara de Konohagakure desenvolveu técnicas que manipulam sombras. Tem uma longa aliança com os Akimichi e os Yamanaka, conhecida pelas formações Ino–Shika–Chō.',p:[['Gênio Tático','+2 nos seus testes de dedução (cena). Na arena, 1x por luta e sem gastar ação: um aliado que ainda não agiu age logo depois de você.'],['Preguiça Calculada','Recupera o dobro de chakra no descanso.']],h:'Imitação da Sombra: prende o alvo num teste resistido. Precisa de sombra e gasta chakra por turno.'},
@@ -251,6 +253,14 @@ const JT = [
   ["doton","Doton: Kengan no Jutsu","B","Endurece a pele como rocha. Na arena, o usuário recebe −20% de dano por 2 turnos. Recarga de 2 turnos."],
   ["fuuton","Fūton: Kaze no Tate","C","Parede de vento que desvia projéteis. Na arena, escudo de 12% da vida máxima por 2 turnos. Recarga de 2 turnos."],
   ["fuuton","Fūton: Kazekiri Senpū","B","Redemoinho cortante em volta do usuário. Área, Sangrando."],
+  ["katon","Katon: Gōka Mekkyaku","A","Mar de fogo que cobre o campo. Área grande, Queimado."],
+  ["katon","Katon: Gōka Messhitsu","S","Um muro de chamas do tamanho de uma colina. Área enorme, Queimado. Recarga de 3 turnos."],
+  ["fuuton","Fūton: Atsugai","A","Rajada concentrada que arrasa tudo na frente. Área, Derrubado."],
+  ["raiton","Raiton: Kuropansa","A","Pantera negra de raio que persegue o alvo. Paralisado; ignora 20% da resistência."],
+  ["doton","Doton: Ganchūrō no Jutsu","A","Prisão de pedra que se fecha sobre o alvo. Preso por 2 turnos. Recarga de 3 turnos."],
+  ["doton","Doton: Chōkajū Gan","S","Peso de montanha sobre o alvo. Derrubado; ignora 30% da resistência."],
+  ["suiton","Suiton: Bakusui Shōha","A","Explosão de água que vira um lago. Área grande, Encharcado."],
+  ["suiton","Suiton: Daikōdan no Jutsu","S","Tubarão gigante de água que devora chakra. Drena 10% do chakra máximo do alvo atingido. Encharcado."],
   ["mokuton","Moku Bunshin","C","Clone de madeira. Na arena, cria um clone que absorve 1 golpe."],
   ["mokuton","Mokuton: Sashiki no Jutsu","C","Estacas de madeira brotam do braço. Sangrando."],
   ["mokuton","Mokuton: Shichūrō no Jutsu","B","Prisão de quatro pilares. Preso por 2 turnos. Recarga de 3 turnos."],
@@ -452,6 +462,13 @@ const JT_FX = {
   'Mokuton: Sashiki no Jutsu': { tipo: 'jutsu', conds: ['Sangrando'] },
   'Jukai Kōtan': { tipo: 'jutsu', conds: ['Preso'] },
   'Mokuton: Mokuryū no Jutsu': { tipo: 'jutsu' },
+  'Katon: Gōka Mekkyaku': { tipo: 'jutsu', elem: 'katon' },
+  'Katon: Gōka Messhitsu': { tipo: 'jutsu', elem: 'katon' },
+  'Fūton: Atsugai': { tipo: 'jutsu', elem: 'fuuton', conds: ['Derrubado'] },
+  'Raiton: Kuropansa': { tipo: 'jutsu', elem: 'raiton', ignora: .2 },
+  'Doton: Chōkajū Gan': { tipo: 'jutsu', elem: 'doton', conds: ['Derrubado'], ignora: .3 },
+  'Suiton: Bakusui Shōha': { tipo: 'jutsu', elem: 'suiton' },
+  'Suiton: Daikōdan no Jutsu': { tipo: 'jutsu', elem: 'suiton' },
   'Shishi Rendan': { tipo: 'tecnica', conds: ['Derrubado'] },
   'Shintenshin no Jutsu': { tipo: 'habil' },
   'Suiton: Suidanha': { tipo: 'jutsu', elem: 'suiton', ignora: .25 },
@@ -495,6 +512,8 @@ const JT_TATICOS = {
   'Doton: Kengan no Jutsu': { recarga: 2, soProprio: true, efeito: { reducao: 20, t: 2 } },
   'Fūton: Kaze no Tate': { recarga: 2, efeito: { escudo: 12, t: 2 } },
   'Mokuton: Shichūrō no Jutsu': { tipo: 'controle', recarga: 3, controle: ['Preso',2] },
+  'Doton: Ganchūrō no Jutsu': { tipo: 'controle', recarga: 3, controle: ['Preso',2] },
+  'Katon: Gōka Messhitsu': { tipo: 'jutsu', elem: 'katon', recarga: 3 },
 };
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
 
