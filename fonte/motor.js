@@ -474,7 +474,7 @@ function armaInquebravel(alvo,limitado,L){
 }
 function defesaDireta(A, alvo, bruto, { defendendo = false, genjutsu = false, ignora = 0, autor, fisico = false, area = false } = {}) {
   const passos = [];
-  if (alvo.st.cls === 'shi') { bruto *= .75; passos.push(['Bastião', '×0,75']); }
+  if (alvo.st.cls === 'shi') { bruto *= .8; passos.push(['Bastião', '×0,8']); }
   const muralha = A.comb.find((c) => c.lado === alvo.lado && c.id !== alvo.id && c.st.cls === 'shi' && c.postura === 'muralha' && vivo(c));
   if (muralha) { bruto *= .8; passos.push(['Muralha de ' + muralha.nome, '×0,8']); }
   const reducao = Math.max(0, Math.min(80, bonusEfeito(alvo, 'reducao')));
@@ -821,7 +821,7 @@ function agir(A,acao){
   if(tipo==='cura'||tipo==='escudo'){
     let v=Math.round(danoBase(autor,tipo,rank));
     for(const a of alvos){
-      if(tipo==='cura'){let x=v;if(a.id===autor.id&&autor.st.cls==='iya'){x=Math.round(v/2);L(`   ↳ Juramento: curar a si mesmo rende metade.`)}
+      if(tipo==='cura'){let x=v;if(a.id===autor.id&&autor.st.cls==='iya'){x=Math.round(v*.75);L(`   ↳ Juramento: curar a si mesmo rende 75%.`)}
         const recuperado=recuperaVida(a,x);L(`   ✚ ${a.nome} recupera ${recuperado} de vida (${a.vida}/${a.st.vidaMax}).`);
         if(autor.st.cls==='iya'&&(autor.st.assin||0)>=1&&acao.limpa){const ruins=['Sangrando','Envenenado','Queimado (Katon)','Paralisado (Raiton)','Cego','Chakra bloqueado','Amedrontado','Em genjutsu','Bisturi'];const tirou=a.cond.filter(k=>ruins.includes(k.n)).map(k=>k.n);a.cond=a.cond.filter(k=>!ruins.includes(k.n));if(tirou.length)L(`   ↳ Palma Mística tira: ${tirou.join(', ')}.`)}}
       else{a.escudo={v:Math.max(a.escudo.v,v),t:3};L(`   ⛨ ${a.nome} ganha escudo de ${v} por 3 turnos.`)}
@@ -922,7 +922,7 @@ function agir(A,acao){
       const retal=perk(a,'Retaliação'),chaveR=A.rodada+':'+A.vez;
       if((resultado==='bloqueado'||resultado==='bloqueio-quebra')&&retal&&a.usos.retal!==chaveR&&vivo(a)&&vivo(autor)){a.usos.retal=chaveR;contraAtaque(A,a,autor,'Retaliação',[0,.5,1,1][retal],retal===3&&dadoDef>=18,L)}
       if(resultado==='bloqueio-quebra'){L(`   ↳ O bloqueio venceu: a sequência de ${autor.nome} quebra.`);res.quebra=true;
-        if(a.st.cls==='shi'&&a.postura==='contra'){const pc=[.15,.25,.35][a.st.assin||0],v=Math.round(bruto*pc);const perda=perdeVida(autor,v,hostil(a,autor));if(registraAdaptacao(autor,a,perda))L(autor.nome+' ativou Adaptação contra '+a.nome+'.');L(`   ↳ Contra-golpe de ${a.nome}: devolve ${v} (${pc*100}%) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);zerou(A,autor,L)}}
+        if(a.st.cls==='shi'&&a.postura==='contra'){const pc=[.15,.2,.25][a.st.assin||0],v=Math.round(bruto*pc);const perda=perdeVida(autor,v,hostil(a,autor));if(registraAdaptacao(autor,a,perda))L(autor.nome+' ativou Adaptação contra '+a.nome+'.');L(`   ↳ Contra-golpe de ${a.nome}: devolve ${v} (${pc*100}%) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);zerou(A,autor,L)}}
       if(acao.bisturi&&fis&&autor.st.cls==='iya'&&d+ab>0){poeCond(alvoDano,'Bisturi',3);L(`   ↳ Bisturi de Chakra: ${alvoDano.nome} leva −2 nas ações físicas por 3 turnos.`)}
       const turnoSelo=(tipo==='jutsu'&&perk(autor,'Selo de Domínio')?1:0)+(tipo==='jutsu'?[0,1,2,2][perk(autor,'Jutsu Prolongado')]:0);
       const ce=COND_EL[acao.elem];

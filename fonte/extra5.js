@@ -102,3 +102,24 @@ function montaMesaAR(){
     if(autor&&autor.ck<chakra)alvos.push({id:autor.id,txt:'−'+fmt(chakra-autor.ck)+' chakra',cor:'#6acaff'});
     A.mesa.fx={t:Date.now(),de:o.autor,alvos,cor}}}catch(e){}
   return r}}
+
+/* números de dano e cura flutuando sobre o lutador, sempre que a vida muda entre um desenho e outro */
+{const vidas=new Map();let arenaId=null;const _r=rArena;rArena=function(){
+  _r();
+  if(!AR){vidas.clear();return}
+  if(arenaId!==AR.id){vidas.clear();arenaId=AR.id}
+  const anima=!document.documentElement.classList.contains('calmo');
+  for(const c of AR.comb){
+    const antes=vidas.get(c.id);vidas.set(c.id,c.vida);
+    if(antes==null||antes===c.vida||!anima)continue;
+    const d=c.vida-antes,forte=d<0&&Math.abs(d)>=c.st.vidaMax*.25;
+    for(const el of $$(`[data-lc="${c.id}"],[data-turno-id="${c.id}"],[data-tk="${c.id}"]`)){
+      const r=el.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)continue;
+      const n=document.createElement('span');n.className='numFlut '+(d<0?'dano':'cura')+(forte?' forte':'');n.setAttribute('aria-hidden','true');
+      n.textContent=(d<0?'−':'+')+fmt(Math.abs(d));
+      n.style.left=(r.left+r.width/2)+'px';n.style.top=(r.top+Math.min(r.height/2,40))+'px';
+      document.body.append(n);n.addEventListener('animationend',()=>n.remove(),{once:true});
+      if(d<0&&el.tagName!=='g'){el.classList.remove('levaGolpe');void el.offsetWidth;el.classList.add('levaGolpe')}
+    }
+  }
+}}

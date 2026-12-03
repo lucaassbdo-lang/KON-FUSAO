@@ -387,7 +387,7 @@ const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachi
 function npc(nome,nv,tipo,lado,chefe){
   const [_,p]=NPC_TIPO[tipo]||NPC_TIPO.tai,tot=3*nv+30+2*nv,livres={};for(const k in p)livres[k]=Math.round(tot*p[k]);
   const f={id:'npc',nome,cla:'semcla',cls:tipo==='shi'?'shi':tipo,nivel:nv,livres,clsp:{},perks:{}};
-  const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(chefe){L.st.vidaMax*=2;L.vida=L.st.vidaMax}return L;
+  const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(chefe){const cn=CHEFE_NIVEIS[(chefe===true?1:chefe)-1]||CHEFE_NIVEIS[0];L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}return L;
 }
 function podeMexer(c){if(!c)return false;if(ehMestre())return true;const eu=EU();return !!(eu&&c.dono&&c.dono===eu.id)}
 /* controle do mestre: só age quem ele liberou (AR.lib). A liberação zera quando a vez passa, a menos que "liberar a vez sozinho" esteja ligado. */
@@ -763,7 +763,7 @@ function addLutador(){
   <h3 style="font:400 20px var(--disp);margin:14px 0 6px">NPC rápido</h3><div class="campos"><div class="campo"><label for="nN">Nome</label><input id="nN" value="Ninja da Névoa"></div><div class="campo"><label for="nV">Nível</label><input id="nV" type="number" min="1" max="100" value="20"></div>
   <div class="campo"><label for="nT">Estilo</label><select id="nT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
   <div class="campo"><label for="nQ">Quantos</label><input id="nQ" type="number" min="1" max="20" value="1"></div><div class="campo"><label for="nHP">Vida <small>(vazio = automática)</small></label><input id="nHP" type="number" min="1" placeholder="auto"></div></div>
-  <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="nC"> Chefe (vida dobrada, turnos intercalados)</label>
+  <div class="campos"><div class="campo"><label for="nC">Chefe</label><select id="nC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}">${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select><small>${CHEFE_NIVEIS.map(c=>`${c.n}: ${c.dica}`).join(' · ')}</small></div></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" id="nAdd">Criar NPC</button><button class="bt" id="nAddEd">Criar e editar ficha</button><button class="bt" id="nSalva">Salvar no bestiário</button><button class="bt" data-fecha>Fechar</button></div>
   <h3 style="font:400 20px var(--disp);margin:14px 0 6px">Bestiário <small style="font:12px var(--corpo,inherit);opacity:.7">(toque pra chamar pra luta)</small></h3><div class="aAlvos" id="nBest"></div>`);
   $$('[data-ip]',m).forEach(b=>b.onclick=()=>{const [cid,pid]=b.dataset.ip.split('|'),c=MOTOR.achar(AR,cid),f=fichas.find(x=>x.id===c.fichaId),p=parceirosDaFicha(f).find(x=>x.id===pid);
@@ -781,7 +781,7 @@ function addLutador(){
       AR.comb.push(L);ult=L}
     MOTOR.log(AR,q>1?`＋ ${q}× ${d.nome} (NPC) entraram na luta.`:`＋ ${ult.nome} (NPC) entrou na luta.`);
     salvaAR();toast(q>1?`${q} NPCs criados`:ult.nome+' criado');rArena();return ult};
-  const lerForm=()=>({nome:$('#nN',m).value.trim()||'NPC',nv:Math.max(1,Math.min(100,+$('#nV',m).value||10)),tipo:$('#nT',m).value,chefe:$('#nC',m).checked,qtd:Math.max(1,Math.min(20,+$('#nQ',m).value||1)),vida:+$('#nHP',m).value||0});
+  const lerForm=()=>({nome:$('#nN',m).value.trim()||'NPC',nv:Math.max(1,Math.min(100,+$('#nV',m).value||10)),tipo:$('#nT',m).value,chefe:+$('#nC',m).value||0,qtd:Math.max(1,Math.min(20,+$('#nQ',m).value||1)),vida:+$('#nHP',m).value||0});
   const pintaBest=()=>{const B=cfg.bestiario||[],el=$('#nBest',m);
     el.innerHTML=B.length?B.map(x=>`<span style="display:inline-flex;gap:2px"><button data-bs="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button><button data-bx="${esc(x.id)}" title="Apagar do bestiário" aria-label="Apagar ${esc(x.nome)} do bestiário">✕</button></span>`).join(''):'<span class="trv">Vazio. Monte um NPC acima e toque em “Salvar no bestiário”.</span>';
     $$('[data-bs]',el).forEach(b=>b.onclick=()=>{const x=(cfg.bestiario||[]).find(y=>y.id===b.dataset.bs);if(x)criaNpcs(x)});

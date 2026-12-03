@@ -112,6 +112,7 @@ function turno(A,c){
   const inimigos=A.comb.filter(x=>x.lado!==c.lado&&vivo(x)&&!x.mestreDe);
   if(!inimigos.length)return;
   if(c.st.cls==='kag'&&!c.oculto)M.entraOculto(A,c);
+  if(c.st.cls==='shi'&&c.postura!=='contra')c.postura='contra';
   if(c.st.cls==='chi'&&c._planos===undefined)c._planos=[1,2,3][c.st.assin||0];
   if(c.st.cls==='chi'&&c._planos>0){c._planos--;(c.buffs=c.buffs||[]).push({v:2,n:'plano'});}
   if(c.st.cls==='iya'&&c.vida<c.st.vidaMax*.35&&!c._curou){

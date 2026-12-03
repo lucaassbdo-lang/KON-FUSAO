@@ -159,12 +159,12 @@ function calc(f){
   const milFaces=(f.cls==='bar'&&Number(f.nivel)>=11)||(f.cls==='tai'&&Number(f.nivel)>=26); /* Mil Faces (Baransu, 11) e Ritmo do Corpo (Taijutsu, 26) */
   let ck=(500+100*a.cha)*(1+.1*pl(f,'Reserva Profunda'));
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
-  const res=a.con*(1+pl(f,'Pele de Ferro'));
-  const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'));
+  const res=a.con*[1,2,3,3.5][pl(f,'Pele de Ferro')];
+  const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'))+(f.cls==='shi'?2*a.con:0); /* Peso do Escudo */
   const mente=f.cls==='chi'?10*(a.men||0):0; /* Chisei: Mente Afiada */
   const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=12*a.gen+mente, cura=15*a.nin*(f.cls==='iya'?1.25:1);
   /* mínimo de ações: Baransu (Mil Faces) a partir do 26, todo mundo a partir do Jounin (46) */
-  const acoes=Math.min(4,Math.max(1+Math.floor(a.agi/SEQ.agi),milFaces||Number(f.nivel)>=SEQ.jounin?2:1));
+  const acoes=Math.min(4,Math.max(1+Math.floor(a.agi/SEQ.agi),milFaces||(Number(f.nivel)>=SEQ.jounin&&f.cls!=='shi')?2:1));
   // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
   // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
   const alvo=[...(cl.at||[]),...(PK_GER.includes(cl.id)?['ger']:[])];
