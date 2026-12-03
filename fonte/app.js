@@ -220,10 +220,18 @@ function rFichas(){
   const pend=fichas.filter(f=>iniPendente(f)&&podeIni(f));if(pend.length&&!window.__avisoIni){window.__avisoIni=1;setTimeout(()=>toast(pend.length===1?pend[0].nome+' pode escolher os jutsus iniciais':pend.length+' fichas podem escolher os jutsus iniciais'),600)}
 }
 const podeIni=f=>ehMestre()||!f.dono||(cfg.perfil&&f.dono===cfg.perfil.id);
+/* o jogador abre a própria ficha com jutsus iniciais pendentes: a janela de escolha abre sozinha (uma vez por visita) */
+const iniVisto=new Set();
+function iniAuto(f){
+  if(!f||!iniPendente(f)||iniVisto.has(f.id)||f.teste)return;
+  const meu=cfg.perfil&&f.dono===cfg.perfil.id, local=!f.dono&&typeof nuvemOn!=='undefined'&&!nuvemOn;
+  if(!meu&&!local)return;
+  iniVisto.add(f.id);setTimeout(()=>{if(atual==='ficha'&&fAtual===f.id&&!document.querySelector('body>.modal'))abreIniFicha(f,true)},450);
+}
 /* ficha criada antes da escolha de jutsus iniciais: aviso + janela de escolha */
-function abreIniFicha(f){
+function abreIniFicha(f,auto){
   const g={cla:f.cla,afin:f.afin,_ja:(f.jutsus||[]).map(j=>j.n),_jx:{esc:[],ext:''}};
-  const m=modal('<div id="iniC"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="bt pri" data-ok>Guardar jutsus</button><button class="bt" id="iniDisp">Dispensar aviso</button><button class="bt" data-fecha>Depois</button></div>');
+  const m=modal((auto?'<div class="iniTopo"><b>Falta escolher seus jutsus iniciais</b><span>'+esc(f.nome)+' ainda não tem os jutsus de começo. Escolha agora; leva um minuto.</span></div>':'')+'<div id="iniC"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="bt pri" data-ok>Guardar jutsus</button><button class="bt" id="iniDisp">Dispensar aviso</button><button class="bt" data-fecha>Depois</button></div>');
   const C=$('#iniC',m);
   const pinta=()=>{const y=C.scrollTop;C.innerHTML=jutsusIniHTML(g);bindIni(C,g,pinta);C.scrollTop=y};pinta();C.style.cssText='max-height:68vh;overflow:auto';
   $('#iniDisp',m).onclick=()=>{f.iniOk=1;salvar();m.remove();rFichas();if($('#ficha')&&!$('#ficha').hidden)rFicha();toast('Aviso dispensado')};
@@ -783,7 +791,7 @@ function rFicha(){
     const c=typeof AR!=='undefined'&&AR?.comb.find(c=>c.fichaId===f.id);
     if(c?.modo){const [d,escudo,acoes,dt]=MOTOR.ESTAGIOS[c.modo.est];h='<section class="bloco"><h2>Modo ativo · '+esc(c.modo.est)+'</h2><p>+'+Math.round(d*100)+'% dano · '+Math.round(escudo*100)+'% escudo · +'+acoes+' ações · DT '+dt+' · '+c.modo.t+' turnos</p></section>'+h;}
   }
-  B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);
+  B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);iniAuto(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
   if(aba==='status')EXTRA_ABA.bio.bind(f,reFicha);
