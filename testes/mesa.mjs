@@ -81,6 +81,18 @@ for(const k of ['tudo','fichas']){
   assert(privado.includes('Recado privado')&&privado.includes('25000'));
 }
 assert.equal((await dados(new Request(endereco('lixeira')))).status,403);
+/* Cofre: escondido some, "só o nome" mostra nome e rank sem texto, completo mostra tudo menos o segredo */
+await store.setJSON('dados:arquivos',{v:{itens:[
+  {id:'a1',pasta:'ini',nome:'Zabuza',ver:'oculto',texto:'Espadachim da névoa'},
+  {id:'a2',pasta:'ini',nome:'Haku',ver:'nome',rank:'B',texto:'Usa Hyōton',segredo:'É menino'},
+  {id:'a3',pasta:'mis',nome:'Ponte de Nami',ver:'tudo',texto:'Escoltar Tazuna',segredo:'Gatō paga os ninjas',rec:9},
+  {id:'a4',pasta:'ini',nome:'Gatō',oculto:true,texto:'Mafioso'}]},rev:1});
+const cofrePub=await (await dados(new Request(endereco('arquivos')))).json();
+const nomesCofre=cofrePub.v.itens.map(x=>x.nome);
+assert.deepEqual(nomesCofre,['Haku','Ponte de Nami']);
+assert.equal(cofrePub.v.itens[0].texto,'');assert.equal(cofrePub.v.itens[0].rank,'B');
+assert.equal(cofrePub.v.itens[1].texto,'Escoltar Tazuna');
+assert(!JSON.stringify(cofrePub).includes('Gatō paga')&&!JSON.stringify(cofrePub).includes('É menino'));
 const assinatura={tipo:'arma',nome:' Lâmina de treino ',propriedade:'precisa',alcance:' Curto '};
 const edicao={...fichaAssinatura,idade:'23',bio:{altura:177},bbTx:'Tentativa ignorada',equipamento:assinatura,em:2};
 assert.equal((await dados(req({k:'fichas',fichas:[edicao],...pessoa}))).status,200);

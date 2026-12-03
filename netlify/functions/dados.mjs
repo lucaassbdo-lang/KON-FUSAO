@@ -45,8 +45,12 @@ const lerFichas = async (store) => {
 
 function arquivosPublicos(v) {
   if (!v || !Array.isArray(v.itens)) return null;
-  return { itens: v.itens.filter((item) => item && !item.oculto && item.pasta !== "meu")
-    .map(({ segredo, oculto, rec, ...item }) => item) };
+  /* ver: "oculto" (players não veem), "nome" (só nome, imagem e rank) ou "tudo" (menos o segredo). Arquivos antigos usam oculto:true. */
+  const ver = (x) => x.ver || (x.oculto ? "oculto" : "tudo");
+  return { itens: v.itens.filter((item) => item && item.pasta !== "meu" && ver(item) !== "oculto")
+    .map(({ segredo, oculto, rec, ...item }) => ver(item) === "nome"
+      ? { id: item.id, pasta: item.pasta, nome: item.nome, img: item.img, rank: item.rank, tags: item.tags, texto: "", ver: "nome" }
+      : { ...item, ver: "tudo" }) };
 }
 
 export function criar(abrir = () => getStore({ name: "konfusao", consistency: "strong" })) {

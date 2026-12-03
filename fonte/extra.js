@@ -798,10 +798,17 @@ function addLutador(){
   const pintaBest=()=>{const B=cfg.bestiario||[],el=$('#nBest',m);
     el.innerHTML=B.length?B.map(x=>`<span style="display:inline-flex;gap:2px"><button data-bs="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button><button data-bx="${esc(x.id)}" title="Apagar do bestiário" aria-label="Apagar ${esc(x.nome)} do bestiário">✕</button></span>`).join(''):'<span class="trv">Vazio. Monte um NPC acima e toque em “Salvar no bestiário”.</span>';
     $$('[data-bs]',el).forEach(b=>b.onclick=()=>{const x=(cfg.bestiario||[]).find(y=>y.id===b.dataset.bs);if(x)criaNpcs(x)});
-    $$('[data-bx]',el).forEach(b=>b.onclick=()=>{cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.id!==b.dataset.bx);salvaCfg();pintaBest()})};
+    $$('[data-bx]',el).forEach(b=>b.onclick=()=>{cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.id!==b.dataset.bx);salvaCfg();pintaBest()});
+    /* inimigos do Cofre do mestre, prontos pra mandar */
+    const C=(typeof ARQ!=='undefined'?ARQ.itens:[]).filter(x=>x.pasta==='ini');
+    if(C.length&&ehMestre()){el.insertAdjacentHTML('beforeend',`<div class="nCofre"><small>Do Cofre</small>${C.map(x=>`<button data-bc="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv||30}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button>`).join('')}</div>`);
+      $$('[data-bc]',el).forEach(b=>b.onclick=()=>{const x=C.find(y=>y.id===b.dataset.bc);if(x){m.remove();mandaPraArena(x)}})}};
   $('#nAdd',m).onclick=()=>criaNpcs(lerForm());
   $('#nAddEd',m).onclick=()=>{const L=criaNpcs({...lerForm(),qtd:1});m.remove();if(L)editaLutador(L)};
-  $('#nSalva',m).onclick=()=>{const d=lerForm();cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),...d});salvaCfg();pintaBest();toast(d.nome+' salvo no bestiário')};
+  $('#nSalva',m).onclick=()=>{const d=lerForm();
+    if(typeof editaCofre==='function'&&editaCofre()){const ja=ARQ.itens.find(y=>y.pasta==='ini'&&y.nome===d.nome);const x=ja||{id:'a'+Date.now().toString(36),pasta:'ini',nome:d.nome,img:'',tags:'',texto:'',segredo:'',ver:'oculto'};
+      Object.assign(x,{nv:d.nv,estilo:d.tipo,chefe:+d.chefe||0,qtd:d.qtd,vida:d.vida||0});if(!ja)ARQ.itens.push(x);const a=arqPasta;arqPasta='ini';salvaArq();arqPasta=a;pintaBest();toast(d.nome+' guardado no Cofre (Inimigos)');return}
+    cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),...d});salvaCfg();pintaBest();toast(d.nome+' salvo no bestiário')};
   pintaBest();
 }
 /* ---------- etapa 4: login salvo no aparelho e "essas fichas são suas?" ---------- */

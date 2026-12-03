@@ -1997,3 +1997,15 @@ input[type=number],.v,.val{font-family:var(--mono)}
 #ficha[data-layout="pergaminho"] .fCab.v3 .fcChip.olho{background:var(--sumi);color:var(--ouro);border-color:var(--sumi)}
 #ficha[data-layout="pergaminho"] .fCab.v3 .fcChip.ck{background:var(--sumi);color:var(--chakra);border-color:var(--sumi)}
 @media (max-width:700px){#ficha[data-layout="compacto"] .fCab.v3 .fcNums{grid-template-columns:repeat(3,minmax(0,1fr))}#ficha[data-layout="compacto"] .fCab.v3 .barras{grid-template-columns:1fr 1fr;gap:10px}#ficha[data-layout="compacto"] .fCab.v3 .barra .v input{font-size:16px;width:64px}#ficha[data-layout="compacto"] .fCab.v3 .barra .v{font-size:11px}}
+/* Cofre do Mestre v3 */
+.axRevela{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:10px;border:1px dashed color-mix(in srgb,var(--c,var(--ouro)) 60%,transparent)}
+.axRevela span{font:700 11px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+.axRevela .bt.on{background:var(--c,var(--ouro));color:var(--sumi)}
+.axPart{display:flex;flex-wrap:wrap;gap:6px 14px}.axPart label{display:flex;gap:6px;align-items:center;min-height:32px}
+.axFicha2{font:700 12px var(--mono,monospace);letter-spacing:.06em}
+.axSt{position:absolute;left:6px;bottom:6px;padding:2px 6px;background:#000c;color:var(--washi);font:700 10px var(--mono,monospace);text-transform:uppercase}
+.axSt.st-concluida{background:#1f7a46}.axSt.st-falhou{background:var(--selo)}.axSt.st-andamento{background:#a86a00}
+.nCofre{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--washi) 20%,transparent)}
+.nCofre small{width:100%;font:700 11px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase}
+.axVer.semImg{grid-template-columns:1fr!important;display:block}
+.axSt{left:auto;right:6px;top:40px;bottom:auto}

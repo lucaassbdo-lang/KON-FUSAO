@@ -82,9 +82,14 @@ function editaPin(p,x,y){
 
 /* ---------- ARQUIVOS DA MESA (dentro da Crônica) ---------- */
 const ARQ_KEY='konfusao.arquivos';
-const PASTAS=[['ind','Indivíduos','quem a jornada conheceu','#4cc3ff','人'],['ini','Inimigos','quem é perigoso, e o quanto','#d7263d','敵'],['tec','Técnicas vistas','jutsus que a mesa já viu','#ffcf3a','術'],['not','Notas','anotações da mesa','#9ad06a','記'],['loc','Locais','lugares e cenários','#b58cff','場'],['ite','Itens','relíquias e recompensas','#ff9a3c','物'],['meu','Meu caderno','só neste aparelho, só seu','#e8e0cf','私']];
+const PASTAS=[['ind','Indivíduos','quem a jornada conheceu','#4cc3ff','人'],['ini','Inimigos','quem é perigoso, e o quanto','#d7263d','敵'],['tec','Técnicas vistas','jutsus que a mesa já viu','#ffcf3a','術'],['not','Notas','anotações da mesa','#9ad06a','記'],['loc','Locais','lugares e cenários','#b58cff','場'],['ite','Itens','relíquias e recompensas','#ff9a3c','物'],['mis','Missões','o que a mesa fez e vai fazer','#ffb02e','任'],['meu','Meu caderno','só neste aparelho, só seu','#e8e0cf','私']];
 const CAD_KEY='konfusao.caderno';let CAD=pega(CAD_KEY,null);if(!CAD||!Array.isArray(CAD.itens))CAD={itens:[]};
-const filtraArq=v=>({itens:v.itens.filter(x=>!x.oculto&&x.pasta!=='meu').map(({segredo,oculto,...x})=>x)});
+/* revelação: escondido (players não veem), só o nome (nome, imagem, rank) ou completo (tudo menos o segredo) */
+const VER_ARQ=[['oculto','Escondido','os players não veem'],['nome','Só o nome','nome, imagem e rank'],['tudo','Completo','tudo menos o segredo']];
+const verDe=x=>x.ver||(x.oculto?'oculto':'tudo');
+function publicoArq(x){if(!x||x.pasta==='meu')return null;const v=verDe(x);if(v==='oculto')return null;const {segredo,oculto,rec,ver,...r}=x;
+  return v==='nome'?{id:r.id,pasta:r.pasta,nome:r.nome,img:r.img,rank:r.rank,tags:r.tags,texto:'',ver:'nome'}:{...r,ver:'tudo'}}
+const filtraArq=v=>({itens:v.itens.map(publicoArq).filter(Boolean)});
 const arqFonte=()=>arqPasta==='meu'?CAD.itens:ehMestre()?ARQ.itens:filtraArq(ARQ).itens;
 function cacheArq(){try{localStorage.setItem(ARQ_KEY,JSON.stringify(filtraArq(ARQ)))}catch(e){toast('Sem espaço: use imagens menores.')}}
 const arqToken=()=>{try{return ehMestre()?(localStorage.getItem('konfusao.mestreTk')||''):''}catch(e){return ''}};
@@ -122,36 +127,147 @@ function rArquivos(B){
   const M=editaCofre()||arqPasta==='meu',P=PASTAS.find(p=>p[0]===arqPasta);
   const L=arqFonte().filter(x=>(arqPasta==='meu'||x.pasta===arqPasta)&&(!arqBusca||(x.nome+' '+x.tags+' '+x.texto).toLowerCase().includes(arqBusca)));
   B.innerHTML=`<div class="axPastas">${PASTAS.filter(p=>p[0]!=='meu'&&arqPasta!=='meu').map(p=>`<button class="axPasta${p[0]===arqPasta?' on':''}" data-ap="${p[0]}" style="--c:${p[3]}"><i>${p[4]}</i><b>${p[1]}</b><small>${p[2]} · ${p[0]==='meu'?CAD.itens.length:(ehMestre()?ARQ:filtraArq(ARQ)).itens.filter(x=>x.pasta===p[0]).length}</small></button>`).join('')}</div>
-  <div class="axBarra"><input class="busca" id="axBusca" placeholder="Buscar em ${esc(P[1])}" value="${esc(arqBusca)}">${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',meu:'Anotação'}[P[0]]||'Pessoa'}</button>`:''}</div>
-  <div class="axGrade">${L.map(x=>`<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${x.oculto?'<small>Privado</small>':''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small></button>`).join('')||'<p class="trv">Nada arquivado aqui ainda.</p>'}</div>`;
+  <div class="axBarra"><input class="busca" id="axBusca" placeholder="Buscar em ${esc(P[1])}" value="${esc(arqBusca)}">${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>`:''}</div>
+  <div class="axGrade">${L.map(x=>`<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${M&&verDe(x)!=='tudo'&&x.pasta!=='meu'?`<small>${verDe(x)==='oculto'?'Escondido':'Só o nome'}</small>`:''}${x.pasta==='mis'&&x.st?`<small class="axSt st-${esc(x.st)}">${esc((MIS_ST.find(z=>z[0]===x.st)||['',''])[1])}</small>`:''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small></button>`).join('')||'<p class="trv">Nada arquivado aqui ainda.</p>'}</div>`;
   $$('[data-ap]').forEach(b=>b.onclick=()=>{arqPasta=b.dataset.ap;arqBusca='';toca('aba');rCronica()});
   const bu=$('#axBusca');bu.oninput=()=>{arqBusca=bu.value.toLowerCase();clearTimeout(bu._t);bu._t=setTimeout(()=>{rCronica();const n=$('#axBusca');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
   const nv=$('#axNovo');if(nv)nv.onclick=()=>editaArq(null);
+  if(editaCofre()&&arqPasta!=='meu'){const br=$('.axBarra');if(br&&!$('#axExp',br)){br.insertAdjacentHTML('beforeend','<button class="bt" id="axExp">Exportar</button><button class="bt" id="axImp">Importar</button>');$('#axExp').onclick=exportaCofre;$('#axImp').onclick=importaCofre}}
   $$('[data-ax]').forEach(b=>b.onclick=()=>verArq(arqFonte().find(x=>x.id===b.dataset.ax)));
 }
+/* ---------- Cofre do Mestre: ver, editar, missões e inimigos prontos pra arena ---------- */
+const MIS_ST=[['aberta','Aberta'],['andamento','Em andamento'],['concluida','Concluída'],['falhou','Falhou']];
+const RANKS_ARQ=['D','C','B','A','S','S+'];
+function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30}={}){
+  if(!AR){toast('Abra uma luta na Arena primeiro.');return 0}
+  for(let i=1;i<=qtd;i++){
+    const L=npc(qtd>1?`${x.nome} ${i}`:x.nome,nv,x.estilo||'tai',lado,+chefe||0);
+    if(x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
+    if(x.img)L.ret=x.img;if(x.kanji)L.kanji=x.kanji;
+    L.cofreId=x.id;L.revelado=verDe(x)!=='oculto';
+    AR.comb.push(L);
+  }
+  MOTOR.log(AR,qtd>1?`＋ ${qtd}× ${x.nome} (do Cofre) entraram na luta.`:`＋ ${x.nome} (do Cofre) entrou na luta.`);
+  salvaAR();return qtd;
+}
+function mandaPraArena(x){
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">MANDAR PRA ARENA</h2><p class="trv">${esc(x.nome)} · nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}</p>
+  <div class="campos"><div class="campo"><label for="maQ">Quantos</label><input id="maQ" type="number" min="1" max="20" value="${x.qtd||1}"></div>
+  <div class="campo"><label for="maN">Nível</label><input id="maN" type="number" min="1" max="100" value="${x.nv||30}"></div>
+  <div class="campo"><label for="maC">Chefe</label><select id="maC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}"${+x.chefe===i+1?' selected':''}>${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select></div>
+  <div class="campo"><label for="maL">Lado</label><select id="maL"><option value="i">Inimigos</option><option value="a">Aliados</option></select></div></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Mandar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  $('[data-ok]',m).onclick=()=>{const q=inimigoPraArena(x,{qtd:Math.max(1,Math.min(20,+$('#maQ',m).value||1)),nv:Math.max(1,Math.min(100,+$('#maN',m).value||30)),chefe:+$('#maC',m).value||0,lado:$('#maL',m).value});
+    if(q){m.remove();toast(q>1?`${q} foram pra arena`:x.nome+' foi pra arena');if(typeof rArena==='function'&&atual==='arena')rArena()}};
+}
+function pagaMissao(x){
+  if(!ehMestre())return;
+  const quem=fichas.filter(f=>(x.part||[]).includes(f.id));
+  if(!quem.length){toast('Marque quem participou da missão primeiro.');return}
+  const ryo=Math.max(0,+x.ryo||0),niv=Math.max(0,+x.niveis||0),it=(x.itensRec||'').trim();
+  const resumo=[ryo?fmt(ryo)+' ryō':'',niv?'+'+niv+' nível'+(niv>1?'s':''):'',it?'itens: '+it:''].filter(Boolean).join(' · ')||'sem recompensa marcada';
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">DAR RECOMPENSA</h2><p>${esc(x.nome)}: ${esc(resumo)} pra cada um.</p><ul>${quem.map(f=>`<li>${esc(f.nome)}</li>`).join('')}</ul>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Aplicar nas fichas</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  $('[data-ok]',m).onclick=()=>{
+    for(const f of quem){
+      if(ryo){f.ryo=(f.ryo||0)+ryo;ganho(f,'ryo',ryo,'Missão: '+x.nome)}
+      if(niv){f.nivel=Math.min(100,(f.nivel||1)+niv);ganho(f,'nivel',niv,'Missão: '+x.nome)}
+      if(it){f.inv=((f.inv||'').trim()+'\n'+it).trim();ganho(f,'item',it,'Missão: '+x.nome)}
+    }
+    x.pago=Date.now();x.st='concluida';salvaArq();salvar();m.remove();toast('Recompensa aplicada em '+quem.length+' ficha'+(quem.length>1?'s':''));rCronica();
+  };
+}
 function verArq(x){
-  if(!x||x.oculto&&!ehMestre())return;
-  const P=PASTAS.find(p=>p[0]===x.pasta)||PASTAS[0],M=editaCofre()||x.pasta==='meu';
-  const m=modal(`<div class="axVer" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:''}<div><small>${esc(P[1])}${x.rank?' · rank '+esc(x.rank):''}</small><h2>${esc(x.nome)}</h2><p class="tags">${esc(x.tags||'')}</p><p style="white-space:pre-wrap">${esc(x.texto||'')}</p>${M&&x.segredo?`<p class="axSeg"><b>Só o mestre vê:</b> ${esc(x.segredo)}</p>`:''}</div></div>
-  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${x.pasta==='ini'&&M?'<button class="bt" id="axBB">Bingo Book</button>':''}${x.pasta==='ini'&&M?'<button class="bt" id="axAr">Mandar pra arena</button>':''}${M?'<button class="bt" id="axEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);
+  if(!x||(verDe(x)==='oculto'&&!ehMestre()))return;
+  const P=PASTAS.find(p=>p[0]===x.pasta)||PASTAS[0],M=editaCofre()||x.pasta==='meu',mis=x.pasta==='mis',ini=x.pasta==='ini';
+  const st=MIS_ST.find(z=>z[0]===x.st);
+  const part=fichas.filter(f=>(x.part||[]).includes(f.id)).map(f=>f.nome);
+  const rec=[x.ryo?fmt(x.ryo)+' ryō':'',x.niveis?'+'+x.niveis+' nível'+(x.niveis>1?'s':''):'',x.itensRec||''].filter(Boolean);
+  const m=modal(`<div class="axVer${x.img?"":" semImg"}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:''}<div><small>${esc(P[1])}${x.rank?' · rank '+esc(x.rank):''}${st?' · '+st[1]:''}${x.data?' · '+esc(x.data):''}</small><h2>${esc(x.nome)}</h2><p class="tags">${esc(x.tags||'')}</p>
+  ${ini&&M?`<p class="axFicha2">Nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}${x.vida?' · vida '+fmt(x.vida):''}${x.qtd>1?' · em grupo de '+x.qtd:''}</p>`:''}
+  ${ini&&x.tecs?`<p><b>Técnicas:</b> ${esc(x.tecs)}</p>`:''}
+  ${mis&&part.length?`<p><b>Quem foi:</b> ${esc(part.join(', '))}</p>`:''}${mis&&rec.length?`<p><b>Recompensa:</b> ${esc(rec.join(' · '))}${x.pago?' (já entregue)':''}</p>`:''}
+  <p style="white-space:pre-wrap">${esc(x.texto||'')}</p>${mis&&x.relatorio?`<h3>Relatório</h3><p style="white-space:pre-wrap">${esc(x.relatorio)}</p>`:''}${M&&x.segredo?`<p class="axSeg"><b>Só o mestre vê:</b> ${esc(x.segredo)}</p>`:''}</div></div>
+  ${M&&x.pasta!=='meu'?`<div class="axRevela" role="group" aria-label="Quem vê"><span>Os players veem:</span>${VER_ARQ.map(([k,n,d])=>`<button class="bt mini${verDe(x)===k?' on':''}" data-av="${k}" title="${d}">${n}</button>`).join('')}</div>`:''}
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${ini&&M?'<button class="bt pri" id="axAr">Mandar pra arena</button><button class="bt" id="axBB">Bingo Book</button>':''}${mis&&M&&!x.pago?'<button class="bt pri" id="axPaga">Dar recompensa</button>':''}${M?'<button class="bt" id="axEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);
   m.classList.add('folha');
+  $$('[data-av]',m).forEach(b=>b.onclick=()=>{x.ver=b.dataset.av;delete x.oculto;salvaArq();toast(x.ver==='oculto'?'Escondido dos players':x.ver==='nome'?'Players veem só o nome':'Players veem tudo (menos o segredo)');m.remove();rCronica();verArq(x)});
   const bb=$('#axBB',m);if(bb)bb.onclick=async()=>{if(!ehMestre())return;const cv=document.createElement('canvas');cv.width=1080;cv.height=1440;const f={nome:x.nome,ret:x.img,vila:(x.tags||'?').split('·')[0].trim(),nivel:x.nv||40,bbRec:x.rec,bbCond:'Vivo ou morto',bbTx:x.texto,est:{kanji:'敵'}};await Promise.all(['400 92px Anton','400 60px "Yuji Syuku"','700 40px Rajdhani'].map(q=>document.fonts.load(q).catch(()=>0)));await bingoBook(f,cv);const v=modal(`<canvas class="cdPrev"></canvas><div style="display:flex;gap:8px"><button class="bt pri" data-b>Baixar</button><button class="bt" data-fecha>Fechar</button></div>`);const c2=$('canvas',v);c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);$('[data-b]',v).onclick=()=>baixaCanvas(cv,`bingo-book-${slug(x.nome)}.png`)};
-  const ar=$('#axAr',m);if(ar)ar.onclick=()=>{if(!AR){toast('Abra uma luta na Arena primeiro.');return}const L=npc(x.nome,x.nv||30,x.estilo||'tai','i',x.rank==='S'||x.rank==='S+');AR.comb.push(L);MOTOR.log(AR,`＋ ${x.nome} (dos arquivos) entrou na luta.`);salvaAR();toast(x.nome+' foi pra arena')};
+  const ar=$('#axAr',m);if(ar)ar.onclick=()=>{m.remove();mandaPraArena(x)};
+  const pg=$('#axPaga',m);if(pg)pg.onclick=()=>{m.remove();pagaMissao(x)};
   const ed=$('#axEd',m);if(ed)ed.onclick=()=>{m.remove();editaArq(x)};
 }
 function editaArq(x){
   if(arqPasta!=='meu'&&!editaCofre())return;
-  const n=x||{id:'a'+Date.now().toString(36),pasta:arqPasta==='meu'?'meu':arqPasta,nome:'',img:'',tags:'',texto:'',segredo:''};let img=n.img;
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ARQUIVO</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags)}" placeholder="Vila · patente · clã"></div>
-  ${n.pasta==='ini'?`<div class="campo"><label for="xR">Rank</label><select id="xR">${['D','C','B','A','S','S+'].map(r=>`<option${r===(n.rank||'C')?' selected':''}>${r}</option>`).join('')}</select></div><div class="campo"><label for="xV">Nível (pra arena)</label><input id="xV" type="number" min="1" max="100" value="${n.nv||30}"></div><div class="campo"><label for="xE">Estilo</label><select id="xE">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}"${k===n.estilo?' selected':''}>${v[0]}</option>`).join('')}</select></div><div class="campo"><label for="xRc">Recompensa (ryō)</label><input id="xRc" type="number" min="0" value="${n.rec||0}"></div>`:''}</div>
-  ${n.pasta!=='meu'?`<label><input id="xOculto" type="checkbox"${n.oculto?' checked':''}> Oculto dos jogadores</label>`:''}
-  ${campoImg('xI',img)}<div class="campo"><label for="xTx">O que a mesa sabe</label><textarea id="xTx">${esc(n.texto)}</textarea></div><div class="campo"><label for="xS">Segredo (só o mestre vê)</label><textarea id="xS" style="min-height:70px">${esc(n.segredo)}</textarea></div>
+  const pasta=x?.pasta||(arqPasta==='meu'?'meu':arqPasta);
+  const n=x||{id:'a'+Date.now().toString(36),pasta,nome:'',img:'',tags:'',texto:'',segredo:'',ver:pasta==='meu'?'tudo':'oculto'};let img=n.img;
+  const ini=n.pasta==='ini',mis=n.pasta==='mis';
+  const sel=(id,ops,v)=>`<select id="${id}">${ops.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ${mis?'MISSÃO':ini?'INIMIGO':'ARQUIVO'}</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags||'')}" placeholder="Vila · grupo · onde"></div></div>
+  ${ini||mis?`<div class="campos"><div class="campo"><label for="xR">Rank</label>${sel('xR',RANKS_ARQ.map(r=>[r,r]),n.rank||'C')}</div>
+    ${ini?`<div class="campo"><label for="xV">Nível (pra arena)</label><input id="xV" type="number" min="1" max="100" value="${n.nv||30}"></div><div class="campo"><label for="xE">Estilo de luta</label>${sel('xE',Object.entries(NPC_TIPO).map(([k,v])=>[k,v[0]]),n.estilo||'tai')}</div>
+      <div class="campo"><label for="xC">Chefe</label>${sel('xC',[[0,'Não é chefe'],...CHEFE_NIVEIS.map((c,i)=>[i+1,c.n])],n.chefe||0)}</div><div class="campo"><label for="xQ">Vem em grupo de</label><input id="xQ" type="number" min="1" max="20" value="${n.qtd||1}"></div>
+      <div class="campo"><label for="xHP">Vida <small>(vazio = automática)</small></label><input id="xHP" type="number" min="1" value="${n.vida||''}" placeholder="auto"></div><div class="campo"><label for="xK">Kanji</label><input id="xK" maxlength="2" value="${esc(n.kanji||'')}" placeholder="敵"></div>
+      <div class="campo"><label for="xRc">Recompensa no Bingo Book (ryō)</label><input id="xRc" type="number" min="0" value="${n.rec||0}"></div>`:''}
+    ${mis?`<div class="campo"><label for="xSt">Situação</label>${sel('xSt',MIS_ST,n.st||'aberta')}</div><div class="campo"><label for="xD">Data</label><input id="xD" value="${esc(n.data||'')}" placeholder="Sessão 12 · 03/12"></div>`:''}</div>`:''}
+  ${ini?`<div class="campo"><label for="xTc">Técnicas que usa</label><input id="xTc" value="${esc(n.tecs||'')}" placeholder="Suiton: Mizurappa, Kirigakure, kunai envenenada"></div>`:''}
+  ${mis?`<div class="campo"><label>Quem foi</label><div class="axPart">${fichas.filter(f=>!f.morto).map(f=>`<label><input type="checkbox" data-xp="${esc(f.id)}"${(n.part||[]).includes(f.id)?' checked':''}> ${esc(f.nome)}</label>`).join('')||'<span class="trv">Nenhuma ficha ainda.</span>'}</div></div>
+    <div class="campos"><div class="campo"><label for="xRy">Recompensa: ryō pra cada</label><input id="xRy" type="number" min="0" value="${n.ryo||0}"></div><div class="campo"><label for="xNv">Recompensa: níveis</label><input id="xNv" type="number" min="0" max="10" value="${n.niveis||0}"></div><div class="campo"><label for="xIt">Recompensa: itens</label><input id="xIt" value="${esc(n.itensRec||'')}" placeholder="Pergaminho de Kuchiyose, 3 pílulas"></div></div>`:''}
+  ${n.pasta!=='meu'?`<div class="campo"><label for="xVer">Os players veem</label>${sel('xVer',VER_ARQ.map(([k,t,d])=>[k,t+' · '+d]),verDe(n))}</div>`:''}
+  ${campoImg('xI',img)}<div class="campo"><label for="xTx">${mis?'Briefing (o que foi pedido)':'O que a mesa sabe'}</label><textarea id="xTx">${esc(n.texto)}</textarea></div>
+  ${mis?`<div class="campo"><label for="xRel">Relatório (o que aconteceu)</label><textarea id="xRel" style="min-height:90px">${esc(n.relatorio||'')}</textarea></div>`:''}
+  <div class="campo"><label for="xS">Segredo (só o mestre vê)</label><textarea id="xS" style="min-height:70px">${esc(n.segredo||'')}</textarea></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${x?'<button class="bt red" id="xDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'xI',u=>img=u);
-  $('[data-ok]',m).onclick=()=>{n.nome=$('#xN',m).value.trim()||'Sem nome';n.tags=$('#xT',m).value.trim();n.texto=$('#xTx',m).value;n.segredo=$('#xS',m).value;n.img=img;n.oculto=!!$('#xOculto',m)?.checked;
-    if(n.pasta==='ini'){n.rank=$('#xR',m).value;n.nv=Math.max(1,Math.min(100,+$('#xV',m).value||30));n.estilo=$('#xE',m).value;n.rec=Math.max(0,+$('#xRc',m).value||0)}
+  const v=id=>$('#'+id,m)?.value;
+  $('[data-ok]',m).onclick=()=>{n.nome=v('xN').trim()||'Sem nome';n.tags=v('xT').trim();n.texto=v('xTx');n.segredo=v('xS');n.img=img;
+    if(n.pasta!=='meu'){n.ver=v('xVer')||'oculto';delete n.oculto}
+    if(ini||mis)n.rank=v('xR');
+    if(ini){n.nv=Math.max(1,Math.min(100,+v('xV')||30));n.estilo=v('xE');n.chefe=+v('xC')||0;n.qtd=Math.max(1,Math.min(20,+v('xQ')||1));n.vida=Math.max(0,+v('xHP')||0);n.kanji=(v('xK')||'').trim();n.rec=Math.max(0,+v('xRc')||0);n.tecs=v('xTc').trim()}
+    if(mis){n.st=v('xSt');n.data=v('xD').trim();n.part=$$('[data-xp]',m).filter(c=>c.checked).map(c=>c.dataset.xp);n.ryo=Math.max(0,+v('xRy')||0);n.niveis=Math.max(0,Math.min(10,+v('xNv')||0));n.itensRec=v('xIt').trim();n.relatorio=v('xRel')}
     if(!x)arqFonte().push(n);salvaArq();m.remove();rCronica()};
-  const d=$('#xDel',m);if(d)d.onclick=()=>{if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
+  const d=$('#xDel',m);if(d)d.onclick=()=>{if(!confirm('Apagar '+(n.nome||'este arquivo')+'?'))return;if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
+}
+/* importar e exportar o Cofre (tudo, uma pasta), com ou sem segredos */
+function exportaCofre(){
+  if(!editaCofre())return;
+  const P=PASTAS.find(p=>p[0]===arqPasta);
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR DO COFRE</h2>
+  <div class="campo"><label for="exQ">O que levar</label><select id="exQ"><option value="pasta">Só ${esc(P?.[1]||'esta pasta')}</option><option value="tudo">O Cofre inteiro</option></select></div>
+  <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="exS"> Levar os segredos do mestre</label>
+  <p class="trv">Sai um arquivo .json. Dá pra importar em outra mesa ou guardar de backup.</p>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Baixar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  $('[data-ok]',m).onclick=()=>{
+    const tudo=$('#exQ',m).value==='tudo',seg=$('#exS',m).checked;
+    const itens=ARQ.itens.filter(x=>tudo||x.pasta===arqPasta).map(x=>seg?x:(({segredo,...r})=>r)(x));
+    const blob=new Blob([JSON.stringify({formato:'konfusao-cofre',versao:1,em:new Date().toISOString(),itens},null,1)],{type:'application/json'});
+    baixaMesa(blob,`cofre-${tudo?'completo':slug(P?.[1]||arqPasta)}.json`);m.remove();toast(itens.length+' arquivo'+(itens.length>1?'s':'')+' exportado'+(itens.length>1?'s':''));
+  };
+}
+function importaCofre(){
+  if(!editaCofre())return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
+  inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{
+    let d;try{d=JSON.parse(r.result)}catch(e){toast('Esse arquivo não é um Cofre válido.');return}
+    const itens=Array.isArray(d?.itens)?d.itens.filter(x=>x&&typeof x.nome==='string'&&PASTAS.some(p=>p[0]===x.pasta&&p[0]!=='meu')):[];
+    if(d?.formato!=='konfusao-cofre'||!itens.length){toast('Nada pra importar nesse arquivo.');return}
+    const nomes=new Set(ARQ.itens.map(x=>x.pasta+'|'+x.nome.toLowerCase()));
+    const repetidos=itens.filter(x=>nomes.has(x.pasta+'|'+x.nome.toLowerCase())).length;
+    const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">IMPORTAR PRO COFRE</h2><p>${itens.length} arquivo${itens.length>1?'s':''} no arquivo.${repetidos?` ${repetidos} já existe${repetidos>1?'m':''} com o mesmo nome.`:''}</p>
+    ${repetidos?`<div class="campo"><label for="imR">Os repetidos</label><select id="imR"><option value="pula">Pular</option><option value="troca">Substituir</option><option value="dup">Importar como cópia</option></select></div>`:''}
+    <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="imE" checked> Chegar escondido dos players</label>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Importar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+    $('[data-ok]',m).onclick=()=>{
+      const modo=$('#imR',m)?.value||'pula',esconde=$('#imE',m).checked;let n=0;
+      for(const x of itens){
+        const k=x.pasta+'|'+x.nome.toLowerCase(),novo={...x,id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+        if(esconde){novo.ver='oculto';delete novo.oculto}
+        if(nomes.has(k)){if(modo==='pula')continue;if(modo==='troca'){const i=ARQ.itens.findIndex(y=>y.pasta+'|'+y.nome.toLowerCase()===k);novo.id=ARQ.itens[i].id;ARQ.itens[i]=novo;n++;continue}novo.nome+=' (cópia)'}
+        ARQ.itens.push(novo);n++;
+      }
+      const antes=arqPasta;arqPasta=itens[0].pasta;salvaArq();arqPasta=antes;m.remove();toast(n+' importado'+(n!==1?'s':''));rCronica();
+    };
+  };r.readAsText(fl)};inp.click();
 }
 
 /* ---------- PEDIDOS E GANHOS ---------- */
@@ -230,8 +346,7 @@ function desfazGanho(f,i){
 /* crônica ganha abas: linha do tempo, arquivos e pedidos */
 const rCronicaOrig=rCronica;
 rCronica=function(){
-  if(crAba==='arq'&&!ehMestre())crAba='linha';
-  const T=$('#crTabs');T.innerHTML=[['linha','Linha do tempo'],['arq','Cofre'],['ped','Pedidos']].filter(([k])=>k!=='arq'||ehMestre()).map(([k,n])=>`<button class="aba${k===crAba?' on':''}" data-cra="${k}">${n}${k==='ped'&&ehMestre()?(()=>{const q=fichas.reduce((s,f)=>s+(f.pedidos||[]).filter(p=>p.st==='pendente').length,0);return q?` <span class="pdQ">${q}</span>`:''})():''}</button>`).join('');
+  const T=$('#crTabs');T.innerHTML=[['linha','Linha do tempo'],['arq',ehMestre()?'Cofre':'Arquivos'],['ped','Pedidos']].map(([k,n])=>`<button class="aba${k===crAba?' on':''}" data-cra="${k}">${n}${k==='ped'&&ehMestre()?(()=>{const q=fichas.reduce((s,f)=>s+(f.pedidos||[]).filter(p=>p.st==='pendente').length,0);return q?` <span class="pdQ">${q}</span>`:''})():''}</button>`).join('');
   $$('[data-cra]').forEach(b=>b.onclick=()=>{crAba=b.dataset.cra;cronSes=null;toca('aba');rCronica()});
   if(crAba==='linha')return rCronicaOrig();
   $('#crAcoes').innerHTML='';

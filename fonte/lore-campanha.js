@@ -73,7 +73,7 @@ function buscaGlobalLore() {
       ...fichas.map((f) => ({ nome: f.nome, grupo: 'Ficha', termos: f.vila, abrir: fechaE(() => abreNinja(f.id)) })),
       ...JT.map((j) => ({ nome: j[1], grupo: 'Jutsu', termos: j[0] + ' ' + j[3], abrir: fechaE(() =>
         modal(`<h2>${esc(j[1])}</h2><p class="trv">Rank ${esc(j[2])} · ${esc(j[0])}</p><p>${esc(j[3])}</p><button class="bt" data-fecha>Fechar</button>`)) })),
-      ...(ARQ?.itens || []).filter((x) => x.pasta === 'ini' && (!x.oculto || arqMestre && ehMestre())).map((x) => ({
+      ...(ARQ?.itens || []).filter((x) => x.pasta === 'ini' && (verDe(x) !== 'oculto' || arqMestre && ehMestre())).map((x) => ({
         nome: x.nome, grupo: 'Inimigo', termos: x.tags || '', abrir: fechaE(() => verArq(x)),
       })),
       ...(AR?.comb || []).filter((x) => x.lado === 'i' && (!x.oculto || arqMestre && ehMestre())).map((x) => ({
