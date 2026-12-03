@@ -113,7 +113,7 @@ return async (req) => {
     let negado = false;
     /* só aparelho do mestre apaga ou restaura ficha */
     if ((apagar.length || desapagar.length || restaurar.length) && !eMestre) { apagar = []; desapagar = []; restaurar = []; negado = true; }
-    let jutsusBarrados = false, djBarrados = false;
+    let jutsusBarrados = false, djBarrados = false, alheias = false;
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
@@ -137,6 +137,13 @@ return async (req) => {
       if (!f || typeof f.id !== "string" || !f.id || f.id === TESTE_ID) continue;
       if (apagadas[f.id] && (f.em || 0) <= apagadas[f.id]) continue; /* ficha apagada pelo mestre não volta */
       const l = mapa.get(f.id);
+      /* só o dono grava a ficha. Ficha sem dono: quem vincular (mandar com o próprio perfil como dono) vira dono. */
+      if (!eMestre && l) {
+        const meu = perfil?.id;
+        const liberada = l.dono ? l.dono === meu : !!(meu && f.dono === meu);
+        if (!liberada) { if ((f.em || 0) > (l.em || 0)) alheias = true; continue; }
+      }
+      if (!eMestre && !l) { if (perfil) f = { ...f, dono: perfil.id }; else if (f.dono) { const { dono, donoNome, ...resto } = f; f = resto; } }
       if (!l || (f.em || 0) >= (l.em || 0)) {
         /* só o mestre ensina jutsu: quem não é mestre não acrescenta, não tira e não muda rank nem treino */
         if (!eMestre) {
@@ -188,7 +195,7 @@ return async (req) => {
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
-    return json({ ok: true, negado, jutsusBarrados, djBarrados, rev: await marcaRev(store, "fichas") });
+    return json({ ok: true, negado, jutsusBarrados, djBarrados, alheias, rev: await marcaRev(store, "fichas") });
   }
 
   if (SO_MESTRE.has(b.k) && !(b.mestre && (await aparelhoDoMestre(store, b.mestre)))) return json({ erro: "só o mestre grava isso", negado: true }, 403);

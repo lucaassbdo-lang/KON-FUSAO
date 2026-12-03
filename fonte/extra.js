@@ -822,28 +822,45 @@ const PERFIL_KEY='konfusao.perfil';
 (function restauraPerfil(){try{if(!cfg.perfil){const p=JSON.parse(localStorage.getItem(PERFIL_KEY)||'null');if(p&&p.id){cfg.perfil=p;salvaCfg()}}}catch(e){}})();
 function gravaPerfil(p){try{if(p)localStorage.setItem(PERFIL_KEY,JSON.stringify(p));else localStorage.removeItem(PERFIL_KEY)}catch(e){}}
 function mudouPerfil(){const e=$('#arQuem');if(e)e.textContent=EU()?.apelido||'Entrar';atualizaControlesChat();if(atual==='arena')puxaFeedMesa()}
-function login(depois){
+function login(depois,modo){
   const eu=EU()||{};
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${eu.apelido?'SEU LOGIN':'ENTRAR'}</h2><p style="color:var(--mut)">${NUVEM.modo==='artefato'?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':'Apelido e um PIN de 4 números. O PIN prova que o ninja é seu quando a mesa estiver online. O login fica salvo neste aparelho: você não precisa entrar de novo.'}</p>
-  <div class="campos"><div class="campo"><label for="lgA">Apelido</label><input id="lgA" value="${esc(eu.apelido||'')}" maxlength="20"></div>${NUVEM.modo==='artefato'?'':`<div class="campo"><label for="lgP">PIN</label><input id="lgP" inputmode="numeric" maxlength="4" type="password" value=""></div>`}</div>
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Entrar</button>${eu.apelido?'<button class="bt" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button>':''}<button class="bt" data-fecha>${eu.apelido?'Fechar':'Agora não'}</button></div>`);
+  const art=NUVEM.modo==='artefato';
+  let cria=modo==='cria';
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px" id="lgTit"></h2>
+  ${art?'':`<div class="lgAbas" role="tablist"><button class="aba" data-lgm="entra" role="tab">Entrar</button><button class="aba" data-lgm="cria" role="tab">Criar conta</button></div>`}
+  <p style="color:var(--mut)" id="lgDica"></p>
+  <div class="campos"><div class="campo"><label for="lgA">Apelido</label><input id="lgA" value="${esc(eu.apelido||'')}" maxlength="20" autocomplete="username"></div>${art?'':`<div class="campo"><label for="lgP">Senha</label><input id="lgP" maxlength="32" type="password" autocomplete="current-password"></div><div class="campo" id="lgCampoP2" hidden><label for="lgP2">Repita a senha</label><input id="lgP2" maxlength="32" type="password" autocomplete="new-password"></div>`}</div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok id="lgOk"></button>${eu.apelido?'<button class="bt" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button>':''}<button class="bt" data-fecha>${eu.apelido?'Fechar':'Agora não'}</button></div>`);
+  const modoUI=()=>{
+    $('#lgTit',m).textContent=art?(eu.apelido?'SUA CONTA':'ENTRAR'):cria?'CRIAR CONTA':(eu.apelido?'SUA CONTA':'ENTRAR');
+    $('#lgDica',m).textContent=art?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':cria?'Escolha um apelido que ninguém da mesa use e uma senha de 4 a 32 caracteres. Com a conta, só você edita os seus ninjas.':'Apelido e senha da sua conta. Fica salvo neste aparelho.';
+    $('#lgOk',m).textContent=cria?'Criar conta':'Entrar';
+    const c2=$('#lgCampoP2',m);if(c2)c2.hidden=!cria;
+    $$('[data-lgm]',m).forEach(b=>{b.classList.toggle('on',(b.dataset.lgm==='cria')===cria);b.setAttribute('aria-selected',(b.dataset.lgm==='cria')===cria)});
+  };
+  $$('[data-lgm]',m).forEach(b=>b.onclick=()=>{cria=b.dataset.lgm==='cria';modoUI()});
+  modoUI();
   const fecha=m.querySelector('[data-fecha]');if(fecha&&!eu.apelido)fecha.addEventListener('click',()=>{cfg.loginAdiado=1;salvaCfg()});
-  $('[data-ok]',m).onclick=async()=>{const a=$('#lgA',m).value.trim();if(!a)return toast('Escolha um apelido');let id=eu.id;
-    if(NUVEM.modo!=='artefato'){const p=$('#lgP',m).value;if(!/^\d{4}$/.test(p))return toast('O PIN tem 4 números');let h;
+  $('[data-ok]',m).onclick=async()=>{const a=$('#lgA',m).value.trim();if(!a)return toast('Escolha um apelido');let id=eu.id,nomeVisto=a;
+    if(!art){const p=$('#lgP',m).value;if(p.length<4)return toast('A senha tem pelo menos 4 caracteres');
+      if(cria&&p!==$('#lgP2',m).value)return toast('As duas senhas não batem');let h;
       if(location.protocol!=='file:'&&!window.__loreDemo){
-        try{const r=await fetch('/api/perfil',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({apelido:a,pin:p,perfilAnterior:eu.id,codigo:m.querySelector('[name=codigo]')?.value.trim()})});
+        try{const r=await fetch('/api/perfil',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({apelido:a,pin:p,acao:cria?'cadastra':'entra',perfilAnterior:eu.id,codigo:m.querySelector('[name=codigo]')?.value.trim()})});
           const v=await r.json();
           if(v.vinculo&&!m.querySelector('[name=codigo]'))m.querySelector('.campos').insertAdjacentHTML('beforeend','<label class="campo">Código entregue pelo mestre<input name="codigo" maxlength="32"></label>');
-          if(!r.ok)return toast(v.erro||'Falha ao entrar.');id=v.perfil;h=v.prova;
+          if(v.novo){cria=true;modoUI();return toast(v.erro)}
+          if(!r.ok)return toast(v.erro||'Falha ao entrar.');id=v.perfil;h=v.prova;nomeVisto=v.apelido||a;
         }catch{return toast('Servidor de login indisponível.')}
       }else{h=await hash(a.toLowerCase()+':'+p);id='u'+h.slice(0,16)}
       try{localStorage.setItem(PROVA_MESA,h)}catch{}}
-    cfg.perfil={id,apelido:a,online:NUVEM.modo==='artefato'};delete cfg.loginAdiado;salvaCfg();gravaPerfil(cfg.perfil);m.remove();mudouPerfil();toast('Bem-vindo, '+a);
-    if(atual==='arena')rArena();if(atual==='fichas')rFichas();
+    cfg.perfil={id,apelido:nomeVisto,online:art};delete cfg.loginAdiado;salvaCfg();gravaPerfil(cfg.perfil);m.remove();mudouPerfil();toast((cria?'Conta criada. ':'')+'Bem-vindo, '+nomeVisto);
+    if(atual==='arena')rArena();if(atual==='fichas')rFichas();if(atual==='conta')rConta();if(atual==='ficha')rFicha();
+    if(typeof depois==='function')depois();
     if(!ehMestre())setTimeout(()=>perguntaFichas(),250)};
-  const mi=$('#lgMinhas',m);if(mi)mi.onclick=()=>{m.remove();perguntaFichas(true)};
-  const s=$('#lgSai',m);if(s)s.onclick=()=>{delete cfg.perfil;cfg.loginAdiado=1;salvaCfg();gravaPerfil(null);try{localStorage.removeItem(PROVA_MESA)}catch{}m.remove();mudouPerfil();if(atual==='arena')rArena();if(atual==='fichas')rFichas()};
+  const mi=$('#lgMinhas',m);if(mi)mi.onclick=()=>{m.remove();ir('conta')};
+  const s=$('#lgSai',m);if(s)s.onclick=()=>{sairConta();m.remove()};
 }
+function sairConta(){delete cfg.perfil;cfg.loginAdiado=1;salvaCfg();gravaPerfil(null);try{localStorage.removeItem(PROVA_MESA)}catch{}mudouPerfil();if(atual==='arena')rArena();if(atual==='fichas')rFichas();if(atual==='conta')rConta();if(atual==='ficha')rFicha()}
 /* pergunta quais fichas são do player; só pergunta uma vez por ficha (a não ser que ele peça) */
 function perguntaFichas(forcar){
   const eu=EU();if(!eu)return;if(ehMestre()&&!forcar)return;

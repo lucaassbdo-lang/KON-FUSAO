@@ -39,7 +39,7 @@ function toca(tipo){
   const ult=toca.ult||(toca.ult={});if(ult[tipo]){const o=ult[tipo];o.g.gain.setTargetAtTime(0,AC.currentTime,.02);try{o.s.stop(AC.currentTime+.1)}catch(e){}}
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=cfg.vol*k;s.connect(g);g.connect(AC.destination);s.start();ult[tipo]={s,g};
 }
-const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu',jornal:'menu'};
+const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu',jornal:'menu',conta:'menu'};
 const MUS={titulo:'assets/bgm-titulo.mp3',menu:'assets/bgm-menu.mp3',criacao:'assets/bgm-criacao.mp3'};
 let musG=null,tocando=null;const fx={};
 function volMus(){if(musG)musG.gain.setTargetAtTime(cfg.mus?cfg.vmus*.6:0,AC.currentTime,.15)}
@@ -51,7 +51,10 @@ async function trilha(nome){
   let o=fx[nome];
   if(!o){
     const g=AC.createGain();g.connect(musG);
-    if(nome==='menu'){ /* faixa longa: tocada por streaming, guarda a posição */
+    if(nome==='titulo'&&window.windVid&&!window.__semWind){ /* Wind: o som vem do próprio clipe, em sincronia */
+      const V=window.windVid;if(!V._ac){V._ac=AC.createMediaElementSource(V);}V._ac.connect(g);
+      o={g,parar:()=>{V.muted=true},tocar:()=>{V.muted=false;if(V.paused&&!$('#titulo').hidden)V.play().catch(()=>{})}};
+    }else if(nome==='menu'){ /* faixa longa: tocada por streaming, guarda a posição */
       const a=new Audio(MUS[nome]);a.loop=true;a.preload='auto';AC.createMediaElementSource(a).connect(g);
       o={g,parar:()=>a.pause(),tocar:()=>a.play().catch(()=>{})};
     }else{
@@ -67,7 +70,7 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?
 document.addEventListener('pointerover',e=>{if(e.target.closest('.mItem,.aba,.ninja,.escolha,.bt'))sfx('hover')});
 
 /* ---------- cenas ---------- */
-const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal'];
+const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal','conta'];
 let atual=null, trocaCena;
 function ir(nome,semCorte,somCorte){
   document.querySelectorAll('body>.modal').forEach(m=>m.remove());
@@ -82,7 +85,7 @@ function ir(nome,semCorte,somCorte){
     const el=$('#'+nome);el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra');el.scrollTop=0;
     atual=nome;marcaMestre();window.menuVid&&menuVid(nome==='titulo');
     if(nome!=='arena'&&location.hash.slice(1)!==nome)history.replaceState(null,'','#'+nome);
-    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';rTituloExtra()},jornal:rJornal,fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
+    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';rTituloExtra()},jornal:rJornal,conta:rConta,fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
   },semCorte||!comEfeitos()?0:120);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){e.preventDefault();ir(b.dataset.ir,false,b.classList.contains('mItem')?'menu':b.classList.contains('voltar')?'aba':null)}});
@@ -95,14 +98,17 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&$
   const LEG=[];
   let vivo=false,atualL=-1;
 
-  function escolhe(){const v=innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';if(!V.src.endsWith(v))V.src=v}
+  /* abertura Wind: o clipe (com o som dele) toca em loop no título; sem o arquivo, volta a montagem da Kyuubi */
+  const temWind=()=>!window.__semWind;
+  function escolhe(){const v=temWind()?'assets/wind.mp4':innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';V.loop=temWind();T.classList.toggle('wind',temWind());if(!V.src.endsWith(v))V.src=v}
+  window.windVid=V;
   /* o filme passa uma vez; depois fica a arte da Kurama com efeitos e, um tempo depois, o filme volta */
   const ARTE_MS=40000;let fase='filme',tArte=0;
   V.addEventListener('playing',()=>{T.classList.remove('arte');T.classList.add('vid');fase='filme'});
-  V.addEventListener('error',()=>T.classList.remove('vid'));
+  V.addEventListener('error',()=>{if(temWind()){window.__semWind=true;T.classList.remove('wind');escolhe();if(!$('#titulo').hidden&&comEfeitos())V.play().catch(()=>{});return}T.classList.remove('vid')});
   const vaiArte=()=>{fase='arte';T.classList.remove('vid');T.classList.remove('arte');void T.offsetWidth;T.classList.add('arte');clearTimeout(tArte);tArte=setTimeout(volta,ARTE_MS)};
   const volta=()=>{if($('#titulo').hidden||!comEfeitos()){fase='filme';return}T.classList.remove('arte');setTimeout(()=>{if(comEfeitos()&&!$('#titulo').hidden){V.currentTime=0;V.play().catch(()=>{})}},900)};
-  V.addEventListener('ended',vaiArte);
+  V.addEventListener('ended',()=>{if(!temWind())vaiArte()});
   const passo=()=>{if(!vivo)return;const t=V.currentTime,k=LEG.findIndex(l=>t>=l[0]&&t<l[1]);
     if(k!==atualL){atualL=k;if(k<0)L.classList.remove('on');else{L.classList.remove('on');setTimeout(()=>{if(atualL===k){L.textContent=LEG[k][2];L.classList.add('on')}},k===atualL?0:60)}}
     requestAnimationFrame(passo)};
@@ -773,7 +779,7 @@ function rFicha(){
     const c=typeof AR!=='undefined'&&AR?.comb.find(c=>c.fichaId===f.id);
     if(c?.modo){const [d,escudo,acoes,dt]=MOTOR.ESTAGIOS[c.modo.est];h='<section class="bloco"><h2>Modo ativo · '+esc(c.modo.est)+'</h2><p>+'+Math.round(d*100)+'% dano · '+Math.round(escudo*100)+'% escudo · +'+acoes+' ações · DT '+dt+' · '+c.modo.t+' turnos</p></section>'+h;}
   }
-  B.innerHTML=h;bindFicha(f);
+  B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
   if(aba==='status')EXTRA_ABA.bio.bind(f,reFicha);

@@ -27,6 +27,7 @@
         <button class="mItem" data-ir="cronica"><i aria-hidden="true">録</i><span class="mTx">Crônica</span><small>sessões, arquivos e lore</small></button>
         <button class="mItem" data-cofre="lore" hidden><i aria-hidden="true">蔵</i><span class="mTx">Cofre</span><small>só o mestre vê</small></button></div>
       </details>
+      <button class="mItem" data-ir="conta"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">名</i><span class="mTx">Conta</span><small id="mConta"></small></button>
       <button class="mItem" data-ir="config"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">設</i><span class="mTx">Configurações</span></button>
     </nav>
     <p class="menuTeclas">↑ ↓ navegar · Enter entrar</p>
@@ -98,6 +99,10 @@
     <section id="mapa" class="cena" aria-label="Mapa da campanha" hidden>
       <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>Mapa da campanha</h1><button class="bt pri mesaAbrir" type="button" id="arNova" hidden>Abrir arena</button><button class="bt" id="entrarBatalha" data-ir="arena" hidden>Entrar na batalha</button></div><div class="wrap wide"><div class="abas" id="mpAbas"></div><div id="mpCorpo"></div></div>
     </section>
+<section id="conta" class="cena" hidden>
+  <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>Conta</h1></div>
+  <div class="wrap"><div id="ctCorpo"></div></div>
+</section>
 <section id="jornal" class="cena" hidden>
   <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>A <em>Folha</em></h1><div class="acoes" id="jrAcoes"></div></div>
   <div class="wrap wide"><div id="jrCorpo"></div></div>

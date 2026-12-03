@@ -203,7 +203,10 @@ try{
  const url='http://127.0.0.1:'+srv.address().port;
  const post=(p,b,m=false)=>fetch(url+'/'+p,{method:'POST',headers:{'content-type':'application/json',...(m?{authorization:'Bearer '+token}:{})},body:JSON.stringify(b)});
  const login={apelido:'Ninja teste',pin:'2649'};
- const sessao=await (await post('perfil',login)).json();
+ const sessao=await (await post('perfil',{...login,acao:'cadastra'})).json();
+ assert.equal((await post('perfil',{...login,acao:'cadastra'})).status,409);
+ assert.equal((await post('perfil',{...login,pin:'0000'})).status,403);
+ assert.equal((await post('perfil',{apelido:'Ninguem aqui',pin:'1234'})).status,404);
  assert.match(sessao.prova,/^[0-9a-f]{64}$/);
  assert.deepEqual(await (await post('perfil',login)).json(),sessao);
  const luta=structuredClone(guerra);luta.comb[0].dono=sessao.perfil;
@@ -245,6 +248,6 @@ try{
  assert.equal(mig.perfil,perfilAntigo);assert.notEqual(mig.prova,antigo);
  assert.equal((await dbHTTP.get(chave)).codigo,undefined);
  assert.deepEqual(await (await post('perfil',{apelido:'Legado',pin:'4567'})).json(),mig);
- for(let i=6;i<10;i++)assert.equal((await post('perfil',login)).status,200);
+ for(let i=9;i<10;i++)assert.equal((await post('perfil',login)).status,200);
  assert.equal((await post('perfil',login)).status,429);
 }finally{srv.closeAllConnections();await new Promise(r=>srv.close(r))}

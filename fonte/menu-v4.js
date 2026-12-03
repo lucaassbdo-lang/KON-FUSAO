@@ -4,6 +4,7 @@ function rTituloExtra(){
   const ed=eds[0],m=ed&&((ed.materias||[]).find(x=>x.dest)||ed.materias?.[0]);
   const tm=$('#tjManchete'),tl=$('#tjLinha'),te=$('#tjEd');
   if(tm){tm.textContent=m?m.tit:'A banca está vazia';tl.textContent=m?(m.sub||(m.txt||'').split('\n')[0]).slice(0,110):'O jornal sai quando o mestre publicar.';te.textContent=ed?'Nº '+ed.num+' · '+ed.data:''}
+  {const mc=$('#mConta');if(mc)mc.textContent=EU()?.apelido||'entrar'}
   const u=$('#tUltimo');if(!u)return;
   const f=[...fichas].filter(x=>!x.teste).sort((a,b)=>(b.em||0)-(a.em||0))[0];
   if(!f){u.hidden=true;return}
