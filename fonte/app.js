@@ -51,9 +51,9 @@ async function trilha(nome){
   let o=fx[nome];
   if(!o){
     const g=AC.createGain();g.connect(musG);
-    if(nome==='titulo'&&window.windVid&&!window.__semWind){ /* Wind: o som vem do próprio clipe, em sincronia */
+    if(nome==='wind'&&window.windVid){ /* Wind: o som vem do próprio clipe, em sincronia */
       const V=window.windVid;if(!V._ac){V._ac=AC.createMediaElementSource(V);}V._ac.connect(g);
-      o={g,parar:()=>{V.muted=true},tocar:()=>{V.muted=false;if(V.paused&&!$('#titulo').hidden)V.play().catch(()=>{})}};
+      o={g,parar:()=>{V.muted=true},tocar:()=>{V.muted=false}};
     }else if(nome==='menu'){ /* faixa longa: tocada por streaming, guarda a posição */
       const a=new Audio(MUS[nome]);a.loop=true;a.preload='auto';AC.createMediaElementSource(a).connect(g);
       o={g,parar:()=>a.pause(),tocar:()=>a.play().catch(()=>{})};
@@ -78,7 +78,7 @@ function ir(nome,semCorte,somCorte){
   if(!semCorte&&atual&&atual!==nome&&comEfeitos()){const c=$('#cortina');c.classList.remove('vai');void c.offsetWidth;c.classList.add('vai');somCorte?toca(somCorte):sfx('corte')}
   const destinoMesa=nome==='mapa'?'mapa':'arena';
   if(nome==='mesa')nome='mapa';
-  trilha(FAIXA[nome]);
+  trilha(nome==='titulo'&&window.faixaTitulo?faixaTitulo():FAIXA[nome]);
   clearTimeout(trocaCena);
   trocaCena=setTimeout(()=>{
     $$('.cena').forEach(c=>c.hidden=c.id!==nome);
@@ -92,28 +92,32 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&$('#portao').hidden&&(h!==atual||h==='arena'&&painelMesaAt!=='arena'))ir(h,true)});
 
 
-/* ---------- menu: a noite da Kyuubi (montagem com legenda) ---------- */
+/* ---------- menu: ciclo Wind → montagem da Kyuubi → arte da Kurama → Wind ---------- */
 {
-  const T=$('.tArte'),V=$('#tVid'),L=$('#tLeg');
-  const LEG=[];
-  let vivo=false,atualL=-1;
-
-  /* abertura Wind: o clipe (com o som dele) toca em loop no título; sem o arquivo, volta a montagem da Kyuubi */
+  const T=$('.tArte'),V=$('#tVid'),W=$('#tWind'),L=$('#tLeg'),AMB=$('.tAmb'),ax=AMB.getContext('2d');
+  let vivo=false;
   const temWind=()=>!window.__semWind;
-  function escolhe(){const v=temWind()?'assets/wind.mp4':innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';V.loop=temWind();T.classList.toggle('wind',temWind());if(!V.src.endsWith(v))V.src=v}
-  window.windVid=V;
-  /* o filme passa uma vez; depois fica a arte da Kurama com efeitos e, um tempo depois, o filme volta */
-  const ARTE_MS=40000;let fase='filme',tArte=0;
-  V.addEventListener('playing',()=>{T.classList.remove('arte');T.classList.add('vid');fase='filme'});
-  V.addEventListener('error',()=>{if(temWind()){window.__semWind=true;T.classList.remove('wind');escolhe();if(!$('#titulo').hidden&&comEfeitos())V.play().catch(()=>{});return}T.classList.remove('vid')});
-  const vaiArte=()=>{fase='arte';T.classList.remove('vid');T.classList.remove('arte');void T.offsetWidth;T.classList.add('arte');clearTimeout(tArte);tArte=setTimeout(volta,ARTE_MS)};
-  const volta=()=>{if($('#titulo').hidden||!comEfeitos()){fase='filme';return}T.classList.remove('arte');setTimeout(()=>{if(comEfeitos()&&!$('#titulo').hidden){V.currentTime=0;V.play().catch(()=>{})}},900)};
-  V.addEventListener('ended',()=>{if(!temWind())vaiArte()});
-  const passo=()=>{if(!vivo)return;const t=V.currentTime,k=LEG.findIndex(l=>t>=l[0]&&t<l[1]);
-    if(k!==atualL){atualL=k;if(k<0)L.classList.remove('on');else{L.classList.remove('on');setTimeout(()=>{if(atualL===k){L.textContent=LEG[k][2];L.classList.add('on')}},k===atualL?0:60)}}
-    requestAnimationFrame(passo)};
-  window.menuVid=on=>{if(on&&comEfeitos()){escolhe();if(fase==='arte'){if(!T.classList.contains('arte'))vaiArte();return}V.play().then(()=>{if(!vivo){vivo=true;requestAnimationFrame(passo)}}).catch(()=>{})}else{vivo=false;V.pause();clearTimeout(tArte);L.classList.remove('on');atualL=-1}};
-  addEventListener('resize',()=>{if(!$('#titulo').hidden&&comEfeitos()&&V.src){const p=!V.paused;escolhe();if(p)V.play().catch(()=>{})}});
+  window.windVid=W;
+  const ARTE_MS=26000;let fase=temWind()?'wind':'filme',tArte=0,tAmb=0;
+  /* qual faixa toca no título: no Wind, o som do próprio clipe; no resto, a trilha do título */
+  window.faixaTitulo=()=>fase==='wind'&&temWind()?'wind':'titulo';
+  const noTitulo=()=>!$('#titulo').hidden&&comEfeitos();
+  function hist(){const v=innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';if(!V.src.endsWith(v))V.src=v}
+  /* fundo ambiente: o próprio clipe, minúsculo e desfocado, preenchendo as laterais */
+  function amb(){if(!vivo||fase!=='wind')return;try{ax.drawImage(W,0,0,36,48)}catch(e){}tAmb=setTimeout(amb,90)}
+  function mostra(q){T.classList.toggle('wind',q==='wind');T.classList.toggle('vid',q==='wind'||q==='filme');T.classList.toggle('filmeK',q==='filme');if(q!=='arte')T.classList.remove('arte')}
+  function vaiWind(){if(!temWind())return vaiFilme();fase='wind';clearTimeout(tArte);V.pause();mostra('wind');trilha(faixaTitulo());if(!noTitulo())return;
+    if(W.ended)W.currentTime=0;if(!W.src)W.src='assets/wind.mp4';W.play().then(()=>{clearTimeout(tAmb);amb()}).catch(()=>{})}
+  function vaiFilme(){fase='filme';clearTimeout(tArte);W.pause();hist();mostra('filme');trilha(faixaTitulo());if(!noTitulo())return;V.currentTime=0;V.play().catch(()=>vaiArte())}
+  function vaiArte(){fase='arte';V.pause();mostra('arte');void T.offsetWidth;T.classList.add('arte');clearTimeout(tArte);tArte=setTimeout(()=>{if(noTitulo())vaiWind();else fase=temWind()?'wind':'filme'},ARTE_MS)}
+  W.addEventListener('ended',()=>{W.currentTime=0;vaiFilme()});
+  V.addEventListener('ended',vaiArte);
+  W.addEventListener('error',()=>{window.__semWind=true;if(fase==='wind'){fase='filme';if(noTitulo())vaiFilme()}});
+  V.addEventListener('error',()=>{if(fase==='filme')vaiArte()});
+  window.menuVid=on=>{
+    if(on&&comEfeitos()){vivo=true;({wind:vaiWind,filme:()=>{hist();mostra('filme');V.play().catch(vaiArte)},arte:()=>{if(!T.classList.contains('arte'))vaiArte()}})[fase]()}
+    else{vivo=false;W.pause();V.pause();clearTimeout(tArte);clearTimeout(tAmb);L.classList.remove('on')}};
+  addEventListener('resize',()=>{if(fase==='filme'&&noTitulo()){const p=!V.paused,t=V.currentTime;hist();V.currentTime=t;if(p)V.play().catch(()=>{})}});
 }
 /* dono do site entra como mestre */
 (async()=>{try{if(typeof window.claude?.use==='function'){const u=await claude.use('user');if(u&&await u.isOwner()){window.__dono=true}}}catch(e){}})();
@@ -902,7 +906,7 @@ $('#cfVol').oninput=e=>{cfg.vol=+e.target.value;salvaCfg()};
 $('#cfTeste').onclick=()=>toca('entra');
 $('#cfIntro').onchange=e=>{cfg.semIntro=e.target.checked?0:1;salvaCfg();toca('aba')};
 $('#cfCalmo').onchange=e=>{cfg.calmo=e.target.checked?0:1;salvaCfg();aplicaMovimento();toca('aba')};
-$('#cfMus').onchange=e=>{cfg.mus=e.target.checked?1:0;salvaCfg();volMus();if(cfg.mus)trilha(FAIXA[atual])};
+$('#cfMus').onchange=e=>{cfg.mus=e.target.checked?1:0;salvaCfg();volMus();if(cfg.mus)trilha(atual==='titulo'&&window.faixaTitulo?faixaTitulo():FAIXA[atual])};
 $('#cfVMus').oninput=e=>{cfg.vmus=+e.target.value;salvaCfg();volMus()};
 
 /* menu: contador */
