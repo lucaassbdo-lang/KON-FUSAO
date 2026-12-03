@@ -86,7 +86,7 @@ test('Shunshin cobra chakra uma vez no turno e deixa as ações disponíveis',()
   M.comecaTurno(A,p);assert(M.agir(A,habil).ok);
 });
 test('Baransu adapta por inimigo após dano à vida em ambas as contas',()=>{
-  for(const [assin,pct] of [[0,5],[1,10],[2,15]])for(const api of [false,true]){
+  for(const [assin,pct] of [[0,10],[1,15],[2,20]])for(const api of [false,true]){
     const {A,p,i,a,acao}=caso();Object.assign(p.st,{cls:'bar',assin});
     M.descontaDano(p,5,a);M.descontaDano(p,5,p);assert.equal(M.adaptacao(p,a),0);
     p.escudo={v:50,t:2};M.descontaDano(p,50,i);assert.equal(M.adaptacao(p,i),0);
@@ -205,4 +205,13 @@ test('Jūken fecha tenketsu: custo +10% por pilha, −1 no dado com 3 e Chakra b
   const {A:B,p:q,i:j,acao:ac}=caso();
   const res=M.agir(B,{...ac('tecnica','Jūken',j),confirmado:'acerto'});
   assert.ok(res.ok);assert.equal(M.tenketsuDe(j),1);
+});
+test('Técnica física de rank D nunca bate menos que o soco; Byakugan soma no Punho Suave até 75%',()=>{
+  const {p}=caso();
+  assert.equal(M.danoBase(p,'tecnica','D'),M.danoBase(p,'soco','C'));
+  assert.equal(M.danoBase(p,'tecnica','B'),Math.max(p.st.soco,p.st.arma)*1.2);
+  assert.equal(M.ignoraResistencia(p,{tipo:'tecnica',nomeTec:'Jūken',ignora:.5}),.5);
+  p.olho={id:'byakugan',ign:.35};
+  assert.equal(M.ignoraResistencia(p,{tipo:'tecnica',nomeTec:'Jūken',ignora:.5}),.75);
+  assert.equal(M.ignoraResistencia(p,{tipo:'soco'}),.35);
 });

@@ -348,7 +348,9 @@ function ignoraResistencia(autor,acao){
   const ruptura=acao.tipo==='jutsu'?.25*perk(autor,'Ruptura'):0;
   const arma=propriedadeAssinatura(autor,acao.tipo,acao.assinatura)==='perfurante'?.10:0;
   const olho=FISICO.includes(acao.tipo)?olhoV(autor,'ign'):0;
-  return Math.max(+acao.ignora||0,punho,ruptura,arma,olho);
+  /* Punho Suave: o que o olho ignora soma com o golpe (teto de 75%) */
+  const suave=typeof TENKETSU!=='undefined'&&TENKETSU.golpes[acao.nomeTec]?Math.min(.75,(+acao.ignora||0)+olho):0;
+  return Math.max(+acao.ignora||0,punho,ruptura,arma,olho,suave);
 }
 function bonusAtaque(A,autor,tipo,extra,alvo,o){
   o=o||{};let b=0;const nota=[];nota._fis=FISICO.includes(tipo);
@@ -424,7 +426,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
 function danoBase(autor,tipo,rank,{distancia=false}={}){
   const m=RKM[rank]?.[0]??1,s=autor.st;
   if(tipo==='soco')return s.soco;if(tipo==='arma')return s.arma+(distancia?[0,0,3,5][perk(autor,'Mira de Agulha')]*(s.agi||0):0);
-  if(tipo==='tecnica')return Math.max(s.soco,s.arma||0)*m; /* técnica física usa o maior entre soco e arma */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
+  if(tipo==='tecnica')return Math.max(s.soco,s.arma||0)*Math.max(1,m); /* técnica física usa o maior entre soco e arma, e nunca bate menos que ele (rank D = soco) */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
   if(tipo==='cura')return s.cura*m;if(tipo==='escudo')return 12*s.nin*m;return 0;
 }
 /* Controle de Chakra (Refino / Controle Total) e modo de olho ligado */
@@ -515,7 +517,7 @@ function defesaDireta(A, alvo, bruto, { defendendo = false, genjutsu = false, ig
 
 function adaptacao(bar,inimigo){
   if(bar?.st?.cls!=='bar'||!hostil(inimigo,bar)||!bar.adapt?.[inimigo.id])return 0;
-  return [5,10,15][Math.min(2,Math.max(0,Math.trunc(Number(bar.st.assin)||0)))];
+  return [10,15,20][Math.min(2,Math.max(0,Math.trunc(Number(bar.st.assin)||0)))];
 }
 function registraAdaptacao(alvo,origem,vida){
   if(vida<=0||alvo.st.cls!=='bar'||!hostil(origem,alvo)||adaptacao(alvo,origem))return false;
@@ -799,7 +801,7 @@ function agir(A,acao){
     return res;
   }
   const ap=apoio(A,autor,acao,L);
-  if(ap!==null){if(ap)return {ok:false,erro:ap};if(!acao.livre)autor.seq++;fecha(A,autor,res,L);return res}
+  if(ap!==null){if(ap)return {ok:false,erro:ap};if(!acao.livre&&!acao.olho)autor.seq++; /* ligar/desligar o olho não gasta ação */fecha(A,autor,res,L);return res}
   if(tipo==='apoio')return {ok:false,erro:'Técnica de apoio inválida.'};
   const alvos=[...new Set(acao.alvos||[])].map(id=>achar(A,id)).filter(vivo);
   if(!alvos.length)return {ok:false,erro:'Escolha pelo menos um alvo.'};
