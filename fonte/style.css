@@ -2556,3 +2556,5 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 .smRes{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line)}
 .smRes small{color:var(--paper2);font-size:12px}.smRes b{font:400 22px var(--disp);color:var(--paper)}.smRes b.g{color:#7fe08a}.smRes b.r{color:var(--red)}
 .smNota{margin:8px 0 0;font-size:12px;color:var(--mutd)}
+.vjCodigo{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.vjCodigo code{flex:1 1 220px;padding:10px 12px;background:var(--ink);border:1px solid var(--sinal,#ff7a1a);font:600 17px/1.2 ui-monospace,monospace;letter-spacing:.06em;word-break:break-all;color:var(--paper);user-select:all}

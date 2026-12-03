@@ -50,7 +50,7 @@ export function criar(abrir=()=>getStore({name:'konfusao',consistency:'strong'})
     if(!dono&&!cadastra&&!reg?.data&&!legado)return json({novo:true,erro:'Não achei conta com esse apelido. Crie em Cadastro.'},404);
     if(reg?.data?.hash!==hash){
       const hashAntigo=createHash('sha256').update(antiga).digest('hex');
-      if(legado&&(!reg?.data?.codigo||reg.data.expira<=Date.now()||reg.data.codigo!==createHash('sha256').update(String(b.codigo||'')).digest('hex')))return json({vinculo:true,erro:'Peça ao mestre o código de vínculo desta ficha.'},403);
+      if(legado&&(!reg?.data?.codigo||reg.data.expira<=Date.now()||reg.data.codigo!==createHash('sha256').update(String(b.codigo||'')).digest('hex')))return json({vinculo:true,erro:'Sua conta é do sistema antigo. Só nesta primeira entrada, peça ao mestre o código de vínculo e cole abaixo.'},403);
       if(reg?.data?.hash&&reg.data.hash!==hashAntigo)return json({erro:'Perfil não confirmado.'},403);
       await store.setJSON(key,{hash},reg?{onlyIfMatch:reg.etag}:{onlyIfNew:true});
       if((await ler(key))?.hash!==hash)return json({erro:'Tente entrar novamente.'},409);

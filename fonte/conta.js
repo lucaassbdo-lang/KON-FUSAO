@@ -22,7 +22,8 @@ function rConta(){
   const mn=$('#mConta');if(mn)mn.textContent=eu?eu.apelido:'';
   if(!eu){
     B.innerHTML=`<div class="ctCartao"><b class="ctKanji" aria-hidden="true">名</b><h2>Quem é você na mesa?</h2><p>Crie uma conta com apelido e senha. Ela grava quem você é e quais ninjas são seus. Só o dono edita a própria ficha.</p>
-    <div class="ctBts"><button class="bt pri" id="ctCria">Criar conta</button><button class="bt" id="ctEntra">Já tenho conta</button></div></div>`;
+    <div class="ctBts"><button class="bt pri" id="ctCria">Criar conta</button><button class="bt" id="ctEntra">Já tenho conta</button></div></div>${M?'<section class="bloco"><h2>Mestre</h2><p class="trv">Jogador da conta antiga travou pedindo código? Gere aqui.</p><button class="bt" id="ctCodM">Código de vínculo</button></section>':''}`;
+    if(M)$('#ctCodM').onclick=()=>abreVinculo();
     $('#ctCria').onclick=()=>login(null,'cria');$('#ctEntra').onclick=()=>login();
     return;
   }
@@ -31,7 +32,8 @@ function rConta(){
   B.innerHTML=`<div class="ctCartao eu"><b class="ctKanji" aria-hidden="true">${esc((eu.apelido||'?').slice(0,1).toUpperCase())}</b><div><small>CONECTADO COMO</small><h2>${esc(eu.apelido)}</h2><p>${M?'Este aparelho também é do mestre.':'Só você edita os ninjas da sua lista.'}</p></div><div class="ctBts"><button class="bt" id="ctTroca">Trocar de conta</button><button class="bt" id="ctSai">Sair</button></div></div>
   <section class="bloco"><h2>Meus ninjas</h2>${minhas.length?`<div class="ctLista">${minhas.map(f=>cartao(f,`<button class="bt" data-ctabre="${esc(f.id)}">Abrir</button>`)).join('')}</div>`:'<p class="trv">Nenhum ainda. Crie um ninja novo ou vincule um sem dono.</p>'}<p><button class="bt pri" data-ir="novo">+ Novo ninja</button></p></section>
   ${livres.length?`<section class="bloco"><h2>Sem dono</h2><p class="trv">Se um desses é seu, vincule. Quem vincular primeiro fica com a ficha; o mestre corrige se der errado.</p><div class="ctLista">${livres.map(f=>cartao(f,`<button class="bt pri" data-ctvinc="${esc(f.id)}">É meu</button>`)).join('')}</div></section>`:''}
-  ${M&&outras.length?`<section class="bloco"><h2>Ninjas da mesa (mestre)</h2><div class="ctLista">${outras.map(f=>cartao(f,`<button class="bt mini" data-ctlivra="${esc(f.id)}">Tirar dono</button>`)).join('')}</div></section>`:''}`;
+  ${M&&outras.length?`<section class="bloco"><h2>Ninjas da mesa (mestre)</h2><div class="ctLista">${outras.map(f=>cartao(f,`<button class="bt mini" data-ctcod="${esc(f.dono)}">Código de vínculo</button><button class="bt mini" data-ctlivra="${esc(f.id)}">Tirar dono</button>`)).join('')}</div></section>`:''}`;
+  $$('[data-ctcod]',B).forEach(b=>b.onclick=()=>abreVinculo(b.dataset.ctcod));
   $('#ctTroca').onclick=()=>{sairConta();login()};
   $('#ctSai').onclick=()=>sairConta();
   $$('[data-ctabre]',B).forEach(b=>b.onclick=()=>{fAtual=b.dataset.ctabre;aba='status';ir('ficha')});

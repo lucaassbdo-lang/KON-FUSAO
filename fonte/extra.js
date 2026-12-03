@@ -923,15 +923,26 @@ function rMestreCfg(){
   <div style="display:flex;gap:8px;flex-wrap:wrap">${window.__porta?'<button class="bt" id="cfSaiM">Sair do modo mestre</button>':''}${t?'<button class="bt" id="cfEsqueceM">Esquecer este aparelho</button>':''}</div><div id="cfLixo"></div><div id="cfDj"></div><div id="cfAparelhos"></div>`;
   const s=$('#cfSaiM');if(s)s.onclick=()=>{window.__porta=false;marcaMestre();toast('Modo mestre desligado');rMestreCfg()};
   const q=$('#cfEsqueceM');if(q)q.onclick=()=>esqueceMestre();
-  const emitir=document.createElement('button');emitir.className='bt';emitir.textContent='Liberar vínculo de jogador';B.append(emitir);
-  emitir.onclick=()=>{
-    const donos=new Map(fichas.filter(f=>f.dono).map(f=>[f.dono,(f.donoNome||f.nome)+' · '+f.nome]));
-    const m=modal('<h2>Primeiro vínculo</h2><label>Jogador<select>'+[...donos].map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+'</option>').join('')+'</select></label><button class="bt" data-emitir>Gerar código</button><p aria-live="polite"></p><button class="bt" data-fecha>Fechar</button>');
-    m.querySelector('[data-emitir]').onclick=async()=>{const aviso=m.querySelector('p');try{
-      const r=await fetch('/api/perfil',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+chaveMestre()},body:JSON.stringify({acao:'liberar',perfil:m.querySelector('select').value})});const v=await r.json();aviso.textContent=r.ok?'Entregue em particular. Válido por 24 horas: '+v.codigo:v.erro;
-    }catch{aviso.textContent='O servidor de perfis está indisponível.'}};
-  };
+  const emitir=document.createElement('button');emitir.className='bt';emitir.textContent='Código de vínculo pra jogador';B.append(emitir);
+  emitir.onclick=()=>abreVinculo();
   listaLixeira();djCfg();listaAparelhos();
+}
+
+/* ---------- código de vínculo: jogador da conta antiga (PIN) entra pela primeira vez com a senha nova ---------- */
+function abreVinculo(perfilId){
+  const donos=new Map();fichas.filter(f=>f.dono&&!f.teste).forEach(f=>{const n=donos.get(f.dono);donos.set(f.dono,(n?n+', ':(f.donoNome?f.donoNome+' · ':''))+f.nome)});
+  if(!donos.size)return toast('Nenhuma ficha tem dono ainda.');
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CÓDIGO DE VÍNCULO</h2>
+    <p class="trv">Serve pro jogador que tinha conta antiga (apelido + PIN) entrar pela primeira vez no cadastro novo. Ele digita o apelido, a senha de antes e este código. Depois disso não precisa mais.</p>
+    <label class="campo">Jogador (pelas fichas dele)<select id="vjQuem">${[...donos].map(([id,n])=>`<option value="${esc(id)}"${id===perfilId?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    <div class="loreAcoes"><button class="bt pri" id="vjGera">Gerar código</button><button class="bt" data-fecha>Fechar</button></div>
+    <div id="vjRes" aria-live="polite"></div>`);
+  $('#vjGera',m).onclick=async()=>{const R=$('#vjRes',m);R.innerHTML='<p class="trv">Gerando…</p>';try{
+    const r=await fetch('/api/perfil',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+chaveMestre()},body:JSON.stringify({acao:'liberar',perfil:$('#vjQuem',m).value})});const v=await r.json();
+    if(!r.ok){R.innerHTML=`<p class="trv">${esc(v.erro||'Não deu.')}</p>`;return}
+    R.innerHTML=`<div class="vjCodigo"><code>${esc(v.codigo)}</code><button class="bt" id="vjCopia">Copiar</button></div><p class="trv">Mande em particular. Vale por 24 horas e só uma pessoa usa.</p>`;
+    $('#vjCopia',m).onclick=()=>navigator.clipboard?.writeText(v.codigo).then(()=>toast('Código copiado'),()=>toast('Copie à mão'));
+  }catch{R.innerHTML='<p class="trv">O servidor de contas está fora do ar. Isso só funciona no site do Netlify.</p>'}};
 }
 
 /* ---------- arena: o que cada classe mostra e pode fazer ---------- */
