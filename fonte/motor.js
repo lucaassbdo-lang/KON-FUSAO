@@ -37,6 +37,15 @@ const daVez=A=>achar(A,A.ordem[A.vez]);
 const turnoDe=(A,c)=>{const v=daVez(A);return !!v&&(v.id===c.id||c.mestreDe===v.id)};
 function log(A,t){A.log.push({t,em:Date.now(),r:A.rodada});if(A.log.length>400)A.log.splice(0,A.log.length-400)}
 const temC=(c,n)=>c.cond.some(k=>k.n===n);
+/* Tenketsu: o Punho Suave fecha pontos de chakra do alvo. Pilhas (máx. 6) duram 3 turnos do alvo depois do último fechamento. */
+const tenketsuDe=c=>{const k=c?.cond?.find(x=>x.n==='Tenketsu fechados');return k?Math.max(0,Math.min(TENKETSU.max,+k.p||0)):0};
+function fechaTenketsu(alvo,n,inimigo,L){
+  const antes=tenketsuDe(alvo);let p=Math.min(TENKETSU.max,antes+n);
+  if(!poeCond(alvo,'Tenketsu fechados',TENKETSU.dura,{p,inimigo}))return;
+  const k=alvo.cond.find(x=>x.n==='Tenketsu fechados');k.t=TENKETSU.dura;k.p=p;
+  L(`   ↳ ${n} tenketsu de ${alvo.nome} fechado(s): ${p} no total (os jutsus dele custam +${Math.round(TENKETSU.custo*p*100)}% de chakra${p>=TENKETSU.penal?' e ele leva −1 no dado de ninjutsu e genjutsu':''}).`);
+  if(p>=TENKETSU.max){poeCond(alvo,'Chakra bloqueado',TENKETSU.bloqueio,{inimigo});k.p=TENKETSU.penal;L(`   ↳ ${alvo.nome} fica com o Chakra bloqueado por ${TENKETSU.bloqueio} turno: sem jutsu, genjutsu, cura ou escudo. Os tenketsu voltam pra ${TENKETSU.penal}.`)}
+}
 const perk=(c,n)=>Math.max(0,Math.min(3,Math.trunc(Number(c?.st?.perks?.[n])||0)));
 const hostil=(origem,alvo)=>!!origem&&!!alvo&&origem.id!==alvo.id&&origem.lado!==alvo.lado;
 function furia(c){
@@ -352,6 +361,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   else if((CLS_TIPO[cls]||[]).includes(tipo)&&!(cls==='ken'&&desarmado)){b+=2;nota.push('+2 classe')}
   if(adaptacao(autor,alvo)){b++;nota.push('+1 Adaptação')}
   if(alvo&&temC(alvo,'Lido')){b+=1;nota.push('+1 Leitura')}
+  if(['jutsu','genjutsu'].includes(tipo)&&tenketsuDe(autor)>=TENKETSU.penal){b-=1;nota.push('−1 tenketsu fechados')}
   const m=MAESTRIA[o.maestria];if(m&&m[1]){b+=m[1];nota.push(`${m[1]>0?'+':''}${m[1]} maestria`)}
   const saque=perk(autor,'Saque Relâmpago');
   if(saque&&!autor.seq&&turnoDe(A,autor)){const v=Math.min(2,saque);b+=v;nota.push(`+${v} Saque Relâmpago`)}
@@ -432,7 +442,8 @@ function custo(tipo,rank,autor,maestria){
     if(cls==='nin'&&tipo==='jutsu')v*=as>=2?.7:.9;
     const nivel=perk(autor,'Controle Refinado');
     if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))v=Math.max(c*.5,v*(1-.1*nivel));
-    const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])v*=1+ctrl.r.custo[ctrl.m];}
+    const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])v*=1+ctrl.r.custo[ctrl.m];
+    const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))v*=1+TENKETSU.custo*tk;}
   return Math.round(v);
 }
 const COND_EL={katon:['Queimado (Katon)',2],raiton:['Paralisado (Raiton)',1],suiton:['Encharcado (Suiton)',99]};
@@ -755,6 +766,7 @@ function agir(A,acao){
   const tatica=regraTatica(acao);
   const requisito=requisitoTecnica(A,autor,acao);
   if(requisito)return {ok:false,erro:requisito};
+  if(['jutsu','genjutsu','cura','escudo','controle'].includes(tipo)&&temC(autor,'Chakra bloqueado'))return {ok:false,erro:`${autor.nome} está com o Chakra bloqueado: sem jutsu, genjutsu, cura ou escudo até a condição passar.`};
   const recarga=recargaDe(autor,acao);
   if(recarga)return {ok:false,erro:`${acao.nomeTec} em recarga por ${recarga} turno(s).`};
   const n=acoesDe(autor);
@@ -851,7 +863,7 @@ function agir(A,acao){
     for(const a of alvos){
       if(tipo==='cura'){let x=v;if(a.id===autor.id&&autor.st.cls==='iya'){x=Math.round(v*.75);L(`   ↳ Juramento: curar a si mesmo rende 75%.`)}
         const recuperado=recuperaVida(a,x);L(`   ✚ ${a.nome} recupera ${recuperado} de vida (${a.vida}/${a.st.vidaMax}).`);
-        if(autor.st.cls==='iya'&&(autor.st.assin||0)>=1&&acao.limpa){const ruins=['Sangrando','Envenenado','Queimado (Katon)','Paralisado (Raiton)','Cego','Chakra bloqueado','Amedrontado','Em genjutsu','Bisturi'];const tirou=a.cond.filter(k=>ruins.includes(k.n)).map(k=>k.n);a.cond=a.cond.filter(k=>!ruins.includes(k.n));if(tirou.length)L(`   ↳ Palma Mística tira: ${tirou.join(', ')}.`)}}
+        if(autor.st.cls==='iya'&&(autor.st.assin||0)>=1&&acao.limpa){const ruins=['Sangrando','Envenenado','Queimado (Katon)','Paralisado (Raiton)','Cego','Chakra bloqueado','Tenketsu fechados','Amedrontado','Em genjutsu','Bisturi'];const tirou=a.cond.filter(k=>ruins.includes(k.n)).map(k=>k.n);a.cond=a.cond.filter(k=>!ruins.includes(k.n));if(tirou.length)L(`   ↳ Palma Mística tira: ${tirou.join(', ')}.`)}}
       else{a.escudo={v:Math.max(a.escudo.v,v),t:3};L(`   ⛨ ${a.nome} ganha escudo de ${v} por 3 turnos.`)}
     }
     autor.seq++;
@@ -961,6 +973,7 @@ function agir(A,acao){
         if(tatica?.aoAcertar&&(!['acerto','raspao'].includes(resultado)||d+ab<=0))continue;
         if(poeCond(alvoDano,cn,2+turnoSelo,{inimigo:hostil(autor,alvoDano)}))L(`   ↳ ${alvoDano.nome} fica ${cn}.`);
       }
+      if(TENKETSU.golpes[acao.nomeTec]&&['acerto','raspao'].includes(resultado)&&d+ab>0)fechaTenketsu(alvoDano,TENKETSU.golpes[acao.nomeTec],hostil(autor,alvoDano),L);
       zerou(A,alvoDano,L);
     }
     if(autor.buffs?.length)autor.buffs.shift();
@@ -983,6 +996,6 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
+return {tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;

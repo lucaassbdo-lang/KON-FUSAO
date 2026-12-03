@@ -162,7 +162,7 @@ const EL={cla:'Jutsus de clã',mokuton:'Mokuton',katon:'Katon',fuuton:'Fūton',r
 const JT = [
   ["cla","Mushi Bunshin","C","1 clone de insetos. Quem o acerta corpo a corpo fica Marcado.","aburame"],
   ["cla","Kikaichū no Jutsu","C","Enxame em área pequena. Dano de ninjutsu e Marca todos os alvos.","aburame"],
-  ["cla","Jūken","D","Punho Suave básico: golpe de chakra que ignora 50% da resistência.","hyuuga"],
+  ["cla","Jūken","D","Punho Suave básico: golpe de chakra que ignora 50% da resistência e fecha 1 tenketsu do alvo.","hyuuga"],
   ["cla","Tsubaki no Mai","C","Ossos no corpo a corpo, sem arma. Sangrando.","kaguya"],
   ["cla","Tsūga","C","Giro perfurante sem o cão. Dano corpo a corpo em linha.","inuzuka"],
   ["cla","Hakke Kūshō","B","Palma de vácuo dos Hyūga. Na arena, ignora 25% da resistência e derruba. Recarga de 1 turno.","hyuuga"],
@@ -174,8 +174,8 @@ const JT = [
   ["cla","Hakkeshō Kaiten","C","Giro de chakra defensivo dos Hyūga.","hyuuga"],
   ["cla","Satetsu Kaihō","B","Expansão ramificada da Areia de Ferro.","kazekage"],
   ["cla","Satetsu Shigure","C","Chuva de projéteis de areia de ferro do Terceiro Kazekage.","kazekage"],
-  ["cla","Hakke Rokujūyon Shō","B","Sessenta e Quatro Palmas dos Hyūga. Na arena, marca Chakra bloqueado.","hyuuga"],
-  ["cla","Jūho Sōshiken","A","Punhos dos Leões Gêmeos: o chakra toma forma de leão nas duas mãos.","hyuuga"],
+  ["cla","Hakke Rokujūyon Shō","B","Sessenta e Quatro Palmas dos Hyūga. Fecha 3 tenketsu do alvo e marca Chakra bloqueado.","hyuuga"],
+  ["cla","Jūho Sōshiken","A","Punhos dos Leões Gêmeos: o chakra toma forma de leão nas duas mãos. Fecha 2 tenketsu do alvo.","hyuuga"],
   ["cla","Kagemane no Jutsu","C","A sombra do Nara prende a do alvo e o obriga a imitar seus movimentos. Na arena, o alvo fica Preso por 1 turno e perde 1 ação no turno seguinte.","nara"],
   ["cla","Shintenshin no Jutsu","C","O Yamanaka projeta a consciência no corpo do alvo. Efeito resolvido na mesa.","yamanaka"],
   ["cla","Kongō Fūsa","B","Correntes de chakra dos Uzumaki usadas para prender e conter. Na arena, aplica Preso por 2 turnos após a confirmação do mestre.","uzumaki"],
@@ -187,7 +187,7 @@ const JT = [
   ["cla","Hyōton: Hyōgan Dōmu","B","O usuário ergue um domo de gelo. Na arena, dá a um aliado um escudo de 20% da vida máxima por 2 turnos.","yuki"],
   ["cla","Genjutsu do Ketsuryūgan","C","Chino usa o poder do olho para lançar genjutsu. Na arena, aplica as camadas normais de Genjutsu.","chinoike"],
   ["cla","Técnica de Transformação de Sangue","A","Chino manipula o sangue por meio do Ketsuryūgan. O efeito exige avaliação do mestre.","chinoike"],
-  ["cla","Hakke Hyaku Nijūhachi Shō","A","O Hyuuga atinge os pontos da rede de chakra numa sequência de 128 palmas. Na arena, bloqueia chakra ao acertar.","hyuuga"],
+  ["cla","Hakke Hyaku Nijūhachi Shō","A","O Hyuuga atinge os pontos da rede de chakra numa sequência de 128 palmas. Na arena, bloqueia chakra ao acertar. Fecha 4 tenketsu do alvo.","hyuuga"],
   ["cla","Hiraishin no Jutsu","A","O usuário se desloca para uma marca da técnica. O mestre confirma a marca e move a peça no mapa.","namikaze"],
   ["cla","Shuriken Kage Bunshin no Jutsu","A","O usuário multiplica uma shuriken arremessada em dezenas de projéteis.","sarutobi"],
   ["cla","Ōkashō","C","O usuário concentra chakra no punho e o libera no impacto. Na arena, derruba ao acertar.","haruno"],
@@ -517,8 +517,10 @@ const JT_TATICOS = {
   'Katon: Gōka Messhitsu': { tipo: 'jutsu', elem: 'katon', recarga: 3 },
 };
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
+/* Punho Suave: quantos tenketsu cada golpe fecha no alvo quando acerta (ou raspa) */
+const TENKETSU={max:6,penal:3,dura:3,custo:.1,bloqueio:1,golpes:{'Jūken':1,'Jūho Sōshiken':2,'Hakke Rokujūyon Shō':3,'Hakke Hyaku Nijūhachi Shō':4}};
 
-const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Não usa jutsu (ou naquela parte do corpo).','Tempo do efeito ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.']];
+const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.']];
 
 const DJ_BASE=[
  {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#d63a3a',obs:'Cada uso do Mangekyō dá 1 marca de cegueira.',est:[

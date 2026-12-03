@@ -191,3 +191,18 @@ test('Kagemane prende e tira 1 ação do próximo turno do alvo',()=>{
   assert.ok(i.cond.some(k=>k.n==='Preso'));
   assert.equal(i.perdeAcao,1);
 });
+test('Jūken fecha tenketsu: custo +10% por pilha, −1 no dado com 3 e Chakra bloqueado com 6',()=>{
+  const {A,p,i,acao}=caso();
+  const base=M.custo('jutsu','C',i,'Intermediário');
+  M.fechaTenketsu(i,2,true,()=>{});assert.equal(M.tenketsuDe(i),2);
+  assert.equal(M.custo('jutsu','C',i,'Intermediário'),Math.round(base*1.2));
+  M.fechaTenketsu(i,1,true,()=>{});
+  const sem=M.bonusAtaque(A,p,'jutsu',0,i,{}).b,com=M.bonusAtaque(A,i,'jutsu',0,p,{});assert.ok(com.nota.some(n=>n.includes('tenketsu')));
+  M.fechaTenketsu(i,3,true,()=>{});assert.ok(M.temC(i,'Chakra bloqueado'));assert.equal(M.tenketsuDe(i),3);
+  i.ck=1000;A.vez=A.ordem.indexOf(i.id);
+  const r=M.agir(A,{tipo:'jutsu',nomeTec:'',autor:i.id,alvos:[p.id],rank:'C',dAtk:10});
+  assert.equal(r.ok,false);assert.match(r.erro,/Chakra bloqueado/);
+  const {A:B,p:q,i:j,acao:ac}=caso();
+  const res=M.agir(B,{...ac('tecnica','Jūken',j),confirmado:'acerto'});
+  assert.ok(res.ok);assert.equal(M.tenketsuDe(j),1);
+});
