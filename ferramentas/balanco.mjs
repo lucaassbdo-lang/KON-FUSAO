@@ -1,0 +1,205 @@
+/* Simulação de balanceamento do KON//FUSÃO.
+   Monta fichas típicas de cada classe (e clã), põe pra lutar com o MOTOR da arena
+   e mede taxa de vitória, duração e dano. Uso:
+     node ferramentas/balanco.mjs [nivel] [lutas]            → matriz de classes 1x1
+     node ferramentas/balanco.mjs 40 200 cla                 → clãs (todos Ninjutsu... não: mesma classe base)
+     node ferramentas/balanco.mjs 40 200 chefe               → 3 jogadores contra um chefe */
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const ler=n=>readFileSync(new URL('../fonte/'+n+'.js',import.meta.url),'utf8');
+const app=ler('app');
+const calcSrc=app.slice(app.indexOf('/* ---------- cálculos ---------- */'),app.indexOf('/* ---------- títulos e fichas ---------- */'));
+const fonte=['data','criacao-regras','linhagem-regras','motor','conta-combate'].map(ler).join('\n')+
+  '\nconst CLA=id=>CLAS.find(c=>c.id===id), CLSF=id=>CLS.find(c=>c.id===id);\n'+calcSrc+
+  '\n;({M:MOTOR,calc,CLS,CLAS,PK,CONTROLE_CK})';
+const IMP=(process.env.PROP||'').match(/impeto=([\d.\/]+)/);
+const X=runInNewContext(IMP?fonte.replaceAll('[.5,.75,1]','['+IMP[1].split('/').join(',')+']'):fonte,{console,Math,Date,JSON});
+const {M,calc}=X;
+
+const nivel=+(process.argv[2]||40),LUTAS=+(process.argv[3]||200),modo=process.argv[4]||'classe';
+const RANK_MAX=nivel<11?'D':nivel<26?'C':nivel<46?'B':nivel<81?'A':'S';
+const RANKS=['D','C','B','A','S'].slice(0,['D','C','B','A','S'].indexOf(RANK_MAX)+1);
+
+/* distribuição típica: 45/25/15% nos atributos da classe e 15% em Constituição */
+const PERKS={
+  tai:(process.env.TAI||'Punho de Aço:3,Fúria da Juventude:2,Coração de Mamute:2,Golpe Executor:1').split(',').map(x=>{const [n,l]=x.split(':');return [n,+l]}),
+  ken:[['Dança das Lâminas',3],['Passo Fantasma',2],['Saque Relâmpago',2],['Reflexo de Gato',1]],
+  nin:[['Afinidade Primordial',3],['Ruptura',2],['Controle Refinado',2],['Reserva Profunda',2]],
+  gen:[['Dor Fantasma',3],['Medo Implantado',2],['Ferida na Mente',2],['Prisão Duradoura',1]],
+  shi:[['Pele de Ferro',3],['Coração de Mamute',3],['Retaliação',2],['Inquebrável',1]],
+  chi:[['Afinidade Primordial',2],['Anatomia Shinobi',2],['Reserva Profunda',2],['Controle Refinado',1]],
+  iya:[['Afinidade Primordial',2],['Controle Refinado',2],['Reserva Profunda',2],['Respiração de Chakra',1]],
+  bar:[['Punho de Aço',2],['Afinidade Primordial',2],['Pele de Ferro',2],['Passo Fantasma',1]],
+  kag:[['Passo Fantasma',2],['Saque Relâmpago',2],['Velocidade Cegante',2],['Fio da Navalha',1]],
+  kug:[['Reserva Profunda',2],['Respiração de Chakra',2],['Controle Refinado',2],['Olho Analítico',1]],
+};
+function ficha(cls,cla='semcla',{perks=true}={}){
+  const C=X.CLS.find(c=>c.id===cls),at=C.at;
+  const f={cls,cla,nivel,livres:{},clsp:{},perks:{},assin:nivel<25?0:nivel<50?1:2,romp:0};
+  const tot=(X.CLAS.find(c=>c.id===cla)?.livre?5:3)*nivel;
+  const pesos=cls==='bar'?{tai:.22,agi:.2,con:.2,nin:.18,cha:.12,gen:.04,men:.04}:
+    {[at[0]]:.45,[at[1]]:.25,[at[2]]:.15};
+  if(cls!=='bar')pesos.con=(pesos.con||0)+.15;
+  let resto=tot;for(const [k,p] of Object.entries(pesos)){const v=Math.floor(tot*p);f.livres[k]=(f.livres[k]||0)+v;resto-=v}
+  f.livres[at[0]]+=resto;
+  const cp=C.pts||30;
+  if(cls==='bar')for(const k of at)f.clsp[k]=Math.floor(cp/at.length);
+  else{f.clsp[at[0]]=15;f.clsp[at[1]]=10;f.clsp[at[2]]=cp-25}
+  if(perks){
+    const k0=calc(f);let livre=k0.prof;
+    const lista=process.env['P_'+cls]!==undefined?process.env['P_'+cls].split(',').filter(Boolean).map(x=>{const [n,l]=x.split(':');return [n,+l]}):PERKS[cls];
+    for(const [n,l] of lista){for(let i=0;i<l&&livre>0;i++){f.perks[n]=(f.perks[n]||0)+1;
+      const k=calc(f);if(k.fora){f.perks[n]--;if(!f.perks[n])delete f.perks[n];break}livre--}}
+  }
+  return f;
+}
+const PROP=(process.env.PROP||'').split(',').filter(Boolean);
+if(PROP.includes('chiTipo'))M.CLS_TIPO.chi.push('jutsu','genjutsu');
+function estado(f){
+  const k=calc(f),r=Math.round;
+  return ajusta({...k.a,genA:k.a.gen,acoes:k.acoes,soco:r(k.soco),arma:r(k.arma),jut:r(k.jut),gen:r(k.gen),cura:r(k.cura),res:r(k.res),
+    vidaMax:r(k.vida),ckMax:r(k.ck),cls:f.cls,cla:f.cla,assin:f.assin,passo:f.perks['Passo Fantasma']||0,perks:{...f.perks},ctrl:f.ctrl||null});
+}
+function ajusta(st){
+  for(const p of PROP){const [k,v]=p.split('=');
+    if(k==='acaoCaster'&&['nin','gen','chi','iya','kug'].includes(st.cls)&&nivel>=26)st.acoes=Math.min(4,st.acoes+1);
+    if(k==='acaoBar'&&st.cls==='bar'&&nivel>=26)st.acoes=Math.min(4,st.acoes+1);
+    if(k==='barVida'&&st.cls==='bar')st.vidaMax=Math.round(st.vidaMax*+v);
+    if(k==='chiMen'&&st.cls==='chi'){st.jut+=+v*st.men;st.gen+=+v*st.men}
+    if(k==='punho'&&st.cls==='tai')st.soco=Math.round(st.soco*+v);
+  }
+  return st;
+}
+
+/* ---------- IA simples: maior dano esperado que cabe no chakra ---------- */
+function esperado(A,autor,acao,alvo){
+  const p=M.previa(A,autor,acao,alvo);
+  return (p.pr.acerto*p.dano.acerto+p.pr.raspao*p.dano.raspao+p.pr.bloq*p.dano.bloq)/100;
+}
+const DEF_OPC=c=>['esquiva','bloqueio',...(c.st.cls==='ken'?['aparar']:[])];
+function melhorDefesa(A,autor,acao,alvo){
+  let best={tipo:'nenhuma'},v=Infinity;
+  const ops=DEF_OPC(alvo).map(t=>({tipo:t}));
+  if(['jutsu','genjutsu'].includes(acao.tipo))ops.push({tipo:'negar',rank:'C'});
+  for(const o of ops){const e=esperado(A,autor,{...acao,alvos:[alvo.id],def:{[alvo.id]:o}},alvo);if(e<v){v=e;best=o}}
+  return best;
+}
+function candidatos(c){
+  const o=[{tipo:'soco'},{tipo:'arma'}];
+  for(const r of RANKS.slice(-2)){
+    o.push({tipo:'tecnica',rank:r});
+    if(c.st.cls!=='tai'||r==='D')o.push({tipo:'jutsu',rank:r,elem:'katon'});
+    if(['gen','chi','bar','nin','iya'].includes(c.st.cls))o.push({tipo:'genjutsu',rank:r});
+  }
+  return o;
+}
+function escolhe(A,c,alvo){
+  let best=null,v=-1;
+  for(const a of candidatos(c)){
+    const ck=M.custo(a.tipo,a.rank||'C',c,'Intermediário');if(ck>c.ck)continue;
+    const acao={...a,autor:c.id,alvos:[alvo.id],maestria:'Intermediário'};
+    acao.def={[alvo.id]:{tipo:'esquiva'}};
+    const e=esperado(A,c,acao,alvo)-ck*.15; /* chakra vale um pouco */
+    if(e>v){v=e;best=acao}
+  }
+  if(best)best.def={[alvo.id]:melhorDefesa(A,c,best,alvo)};
+  return best;
+}
+const vivo=c=>c&&!c.caido&&c.vida>0;
+function turno(A,c){
+  const inimigos=A.comb.filter(x=>x.lado!==c.lado&&vivo(x)&&!x.mestreDe);
+  if(!inimigos.length)return;
+  if(c.st.cls==='kag'&&!c.oculto)M.entraOculto(A,c);
+  if(c.st.cls==='chi'&&c._planos===undefined)c._planos=[1,2,3][c.st.assin||0];
+  if(c.st.cls==='chi'&&c._planos>0){c._planos--;(c.buffs=c.buffs||[]).push({v:2,n:'plano'});}
+  if(c.st.cls==='iya'&&c.vida<c.st.vidaMax*.35&&!c._curou){
+    c._curou=3;const r=M.agir(A,{tipo:'cura',autor:c.id,alvos:[c.id],rank:RANK_MAX,maestria:'Intermediário'});if(!r.ok)c._curou=0;
+  }
+  if(c._curou)c._curou--;
+  for(let i=0;i<6;i++){
+    const alvo=inimigos.filter(vivo).sort((a,b)=>a.vida-b.vida)[0];if(!alvo)break;
+    const ac=escolhe(A,c,alvo);if(!ac)break;
+    const r=M.agir(A,ac);if(!r.ok)break;
+    if(!vivo(c))break;
+  }
+  for(const m of A.comb.filter(x=>x.mestreDe===c.id&&vivo(x))){
+    m.seq=0;
+    for(let k=0;k<(m.st.acoes||1);k++){const alvo=inimigos.filter(vivo)[0];if(!alvo)break;
+      if(!M.agir(A,{tipo:'arma',autor:m.id,alvos:[alvo.id],def:{[alvo.id]:melhorDefesa(A,m,{tipo:'arma'},alvo)}}).ok)break}
+  }
+}
+function lutador(id,lado,f,extra={}){
+  const st=estado(f);const c=M.lutador({id,nome:id,lado,st,...extra});
+  const out=[c];
+  if(f.cls==='kug')for(let n=0;n<(nivel>=26?2:1);n++){
+    const men=st.men||0;
+    out.push(M.lutador({id:id+'M'+n,nome:id+' marionete',lado,mestreDe:id,parceiro:'marionete',
+      st:{vidaMax:1200+60*men,ckMax:0,acoes:nivel>=46?2:1,soco:25*men,arma:25*men,jut:0,gen:0,cura:0,res:Math.round(men/2),cls:'',perks:{},agi:0,con:0,cha:0,men:0}}));
+  }
+  return out;
+}
+function luta(ladoA,ladoI){
+  const A=M.novaArena('sim');A.comb=[...ladoA,...ladoI];A.ini=Math.random()<.5?'a':'i';M.iniciar(A);
+  let passos=0;
+  while(passos++<400){
+    const vA=A.comb.some(x=>x.lado==='a'&&!x.mestreDe&&vivo(x)),vI=A.comb.some(x=>x.lado==='i'&&!x.mestreDe&&vivo(x));
+    if(!vA||!vI)return {v:vA?'a':'i',rodadas:A.rodada};
+    if(A.rodada>40)return {v:'empate',rodadas:A.rodada};
+    const c=M.daVez(A);if(c&&vivo(c))turno(A,c);
+    M.proximo(A);
+  }
+  return {v:'empate',rodadas:A.rodada};
+}
+
+const CLASSES=X.CLS.map(c=>c.id);
+const pct=x=>(x*100).toFixed(0).padStart(3)+'%';
+if(modo==='classe'){
+  console.log(`\nMatriz 1x1 · nível ${nivel} · rank até ${RANK_MAX} · ${LUTAS} lutas por par (linha = vitória da linha)\n`);
+  const tot={},rod={};
+  console.log('     '+CLASSES.map(c=>c.padStart(5)).join(''));
+  for(const a of CLASSES){let lin=a.padEnd(5);tot[a]=0;rod[a]=0;
+    for(const b of CLASSES){let w=0,r=0;
+      for(let i=0;i<LUTAS;i++){const res=luta(lutador('p','a',ficha(a)),lutador('i','i',ficha(b)));w+=res.v==='a'?1:res.v==='empate'?.5:0;r+=res.rodadas}
+      lin+=pct(w/LUTAS).padStart(5);if(a!==b){tot[a]+=w/LUTAS;rod[a]+=r/LUTAS}}
+    console.log(lin);
+  }
+  console.log('\nMédia de vitória contra as outras classes:');
+  for(const a of [...CLASSES].sort((x,y)=>tot[y]-tot[x]))console.log(' ',a.padEnd(4),pct(tot[a]/(CLASSES.length-1)),' · rodadas',(rod[a]/(CLASSES.length-1)).toFixed(1));
+  console.log('\nFichas:');
+  for(const a of CLASSES){const s=estado(ficha(a));console.log(' ',a.padEnd(4),`vida ${s.vidaMax} ck ${s.ckMax} res ${s.res} soco ${s.soco} arma ${s.arma} jut ${s.jut} gen ${s.gen} ações ${s.acoes} perks ${JSON.stringify(s.perks)}`)}
+}
+if(modo==='cla'){
+  const base=process.argv[5]||'nin';
+  console.log(`\nClãs com a classe ${base} · nível ${nivel} · contra a mesma classe sem clã\n`);
+  const res=[];
+  for(const cl of X.CLAS.map(c=>c.id)){let w=0;
+    for(let i=0;i<LUTAS;i++){const r=luta(lutador('p','a',ficha(base,cl)),lutador('i','i',ficha(base,'semcla')));w+=r.v==='a'?1:r.v==='empate'?.5:0}
+    const s=estado(ficha(base,cl));res.push([cl,w/LUTAS,s])}
+  for(const [cl,w,s] of res.sort((a,b)=>b[1]-a[1]))console.log(' ',cl.padEnd(10),pct(w),`vida ${s.vidaMax} ck ${s.ckMax} soco ${s.soco} jut ${s.jut} gen ${s.gen} res ${s.res}`);
+}
+if(modo==='chefe'){
+  console.log(`\nChefe contra 3 jogadores da mesma classe · nível ${nivel}\n`);
+  for(const a of CLASSES){let w=0,r=0;
+    for(let i=0;i<LUTAS;i++){
+      const boss=lutador('B','i',ficha('bar'),{chefe:true});boss[0].st={...boss[0].st,vidaMax:boss[0].st.vidaMax*4,acoes:boss[0].st.acoes+1};boss[0].vida=boss[0].st.vidaMax;
+      const time=[1,2,3].flatMap(n=>lutador('p'+n,'a',ficha(a)));
+      const res=luta(time,boss);w+=res.v==='a'?1:0;r+=res.rodadas}
+    console.log(' ',a.padEnd(4),'vitória',pct(w/LUTAS),'· rodadas',(r/LUTAS).toFixed(1));
+  }
+}
+if(modo==='dpt'){
+  console.log(`\nDano esperado por turno (contra um alvo padrão) e vida · nível ${nivel}\n`);
+  const alvoF=ficha('nin');
+  for(const a of CLASSES){
+    let soma=0;const N=60;
+    for(let i=0;i<N;i++){
+      const A=M.novaArena('d');const [c,...mar]=lutador('p','a',ficha(a));const [t]=lutador('i','i',alvoF);t.vida=1e7;
+      A.comb=[c,...mar,t];A.ini='a';M.iniciar(A);A.vez=A.ordem.indexOf('p');
+      turno(A,c);M.proximo(A);M.proximo(A);A.vez=A.ordem.indexOf('p');c.seq=0;turno(A,c);
+      soma+=(1e7-t.vida)/2;
+    }
+    const s=estado(ficha(a));
+    console.log(' ',a.padEnd(4),'dano/turno',String(Math.round(soma/N)).padStart(6),' vida',String(s.vidaMax).padStart(6),' res',s.res,' ações',s.acoes);
+  }
+}

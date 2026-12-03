@@ -20,9 +20,9 @@ test('Fúria exige vida perdida para o lado inimigo e acompanha cura e escudo',(
   const {p,a,i}=caso({'Fúria da Juventude':3});
   for(const origem of [p,a,undefined]){M.descontaDano(p,1200,origem);assert.equal(M.furia(p).dano,0);M.recuperaVida(p,2000)}
   p.escudo.v=900;M.descontaDano(p,900,i);assert.equal(p.vidaPerdidaInimigos||0,0);
-  M.descontaDano(p,1000,i);assert.equal(M.furia(p).dano,0);
-  M.descontaDano(p,1,i);assert.equal(M.furia(p).dano,.4);assert.equal(M.furia(p).dado,1);
-  M.descontaDano(p,500,i);assert.equal(M.furia(p).dano,.8);assert.equal(M.poeCond(p,'Atordoado',1),false);
+  M.descontaDano(p,1400,i);assert.equal(M.furia(p).dano,0);
+  M.descontaDano(p,1,i);assert.equal(M.furia(p).dano,.25);assert.equal(M.furia(p).dado,1);
+  M.descontaDano(p,300,i);assert.equal(M.furia(p).dano,.4);assert.equal(M.poeCond(p,'Atordoado',1),false);
   M.recuperaVida(p,600);assert.equal(M.furia(p).imune,false);assert.equal(M.furia(p).dano,0);
 });
 test('Chuva de Aço calcula a defesa em cada acerto e coincide com a vida após resolver',()=>{
@@ -70,10 +70,10 @@ test('Todos os guias apontam para técnicas cadastradas e respeitam clã, marco 
   assert(!libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Katon'}));assert(libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Suiton'}));
 });
 
-test('Punho de Aço soma três por Taijutsu em cada nível adquirido',()=>{
+test('Punho de Aço soma 1 / 1,5 / 2 por Taijutsu conforme o nível',()=>{
   for(const tai of [0,1,36,40]){
     assert.equal(M.bonusPunho(tai,0),0);
-    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),3*tai);
+    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),[0,1,1.5,2][nivel]*tai);
   }
 });
 test('Suirō imobiliza os dois combatentes no acerto e preserva a vida',()=>{
@@ -155,7 +155,7 @@ test('Dor Fantasma usa a origem hostil e Selo de Domínio aparece no teste de re
   assert.equal(M.previa(A,p,g,i).def.b,6);
   const j=acao('jutsu','',i,{def:{i:{tipo:'negar',d:1}}});assert.equal(M.previa(A,p,j,i).def.b,-3);
   assert(M.agir(A,acao('genjutsu','')).ok);const antes=i.vida;
-  M.comecaTurno(A,i);assert.equal(antes-i.vida,160);
+  M.comecaTurno(A,i);assert.equal(antes-i.vida,100);
 });
 test('Mente Fortaleza III barra genjutsu D/C inclusive na conta API e permite rank B',()=>{
   for(const modo of ['kon','api'])for(const rank of ['D','C','B']){

@@ -999,10 +999,10 @@ function editaLutador(c){
     cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),nome:d.nome,nv:d.nv,tipo:d.meta.tipo,chefe:d.chefe,qtd:1,vida:0,full:d});salvaCfg();toast(d.nome+' salvo no bestiário (com foto, status, habilidades e itens)')};
 }
 /* ---------- parceiros: ficha própria e invocação na arena ---------- */
-const PARC_T={invocacao:['Invocação','5 pontos por nível + 30, fórmulas normais'],companheiro:['Companheiro','5 pontos por nível + 30, fórmulas normais'],ninken:['Ninken','1 ponto por nível · vida 600 + 25 × nível'],marionete:['Marionete','vida 1.200 + 60 × Mente do dono · dano 15 × Mente do dono']};
+const PARC_T={invocacao:['Invocação','5 pontos por nível + 30, fórmulas normais'],companheiro:['Companheiro','5 pontos por nível + 30, fórmulas normais'],ninken:['Ninken','1 ponto por nível · vida 600 + 25 × nível'],marionete:['Marionete','vida 1.200 + 60 × Mente do dono · dano 25 × Mente do dono']};
 function parcStats(f,p){
   const a=Object.fromEntries(ATR.map(x=>[x.k,+(p.at?.[x.k]||0)])),nv=+p.nv||1,dono=attrs(f);
-  if(p.tipo==='marionete'){const m=dono.men;return {...a,equipamento:p.equipamento,genA:0,soco:15*m,arma:15*m,jut:0,gen:0,cura:0,res:Math.round(dono.con/2),acoes:1,cls:'kug',assin:0,passo:0,vidaMax:1200+60*m,ckMax:0}}
+  if(p.tipo==='marionete'){const m=dono.men;return {...a,equipamento:p.equipamento,genA:0,soco:25*m,arma:25*m,jut:0,gen:0,cura:0,res:Math.round(dono.con/2),acoes:+f.nivel>=SEQ.jounin?2:1,cls:'kug',assin:0,passo:0,vidaMax:1200+60*m,ckMax:0}}
   if(p.tipo==='ninken')return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:0,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:'tai',assin:0,passo:0,vidaMax:600+25*nv,ckMax:500+100*a.cha};
   return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:15*a.nin,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:p.cls||'tai',assin:0,passo:0,vidaMax:2000+50*(nv+a.con),ckMax:500+100*a.cha};
 }

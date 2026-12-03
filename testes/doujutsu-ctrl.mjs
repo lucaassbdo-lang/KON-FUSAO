@@ -60,3 +60,16 @@ test('Rasengan exige Refino quando a ficha tem controle definido',()=>{
   const r=luta({ctrl:{ramo:'refino',m:1}});
   assert.equal(M.requisitoTecnica(r.A,r.p,{tipo:'jutsu',nomeTec:'Rasengan',autor:'p'}),'');
 });
+
+test('passivas de clã na arena: Kaguya, Senju, Akimichi e Haruno',()=>{
+  const kg=luta({cla:'kaguya'});kg.A.rodada=4;
+  const base=luta();base.A.rodada=4;
+  const p=(L)=>M.previa(L.A,L.p,{tipo:'soco',autor:'p',alvos:['i'],def:{}},L.i).dano.acerto;
+  assert(p(kg)>p(base),'Sangue de Guerra soma dano com o tempo');
+  const sj=luta();sj.i.st.cla='senju';sj.i.vida=400;
+  const nor=luta();nor.i.vida=400;
+  assert(p(sj)<p(nor),'Vontade Senju reduz dano abaixo de 25%');
+  const ak=luta();ak.i.st.cla='akimichi';
+  assert.equal(M.bonusDefesa(ak.A,ak.i,'bloqueio',0,ak.p).b-M.bonusDefesa(base.A,base.i,'bloqueio',0,base.p).b,2);
+  assert(M.custo('cura','C',{st:{cla:'haruno',perks:{}}},'Intermediário')<M.custo('cura','C',{st:{perks:{}}},'Intermediário'));
+});

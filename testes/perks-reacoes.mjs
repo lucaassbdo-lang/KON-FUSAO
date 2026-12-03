@@ -172,3 +172,11 @@ test('Ajustes do mestre: dano, redução, dados, crítico e imunidade',()=>{
   const pv=M.previa(A,p,golpe('soco',null),i);
   assert.equal(pv.dano.acerto,Math.round((normal+100)*1.5*.5)-100);
 });
+
+test('Ferida na Mente II tira 1 ação, só uma vez por luta em cada alvo',()=>{
+  const {A,p,i}=luta({'Ferida na Mente':2});
+  const g={tipo:'genjutsu',autor:'p',alvos:['i'],rank:'C',dAtk:20,def:{i:{tipo:'nenhuma'}}};
+  assert(M.agir(A,g).ok);assert.equal(i.perdeAcao,1);
+  M.comecaTurno(A,i);assert.equal(i.seq,1);
+  i.cond=[];p._camT=[];M.agir(A,{...g,livre:true});assert.equal(i.perdeAcao,undefined);
+});

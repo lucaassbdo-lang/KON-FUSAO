@@ -153,14 +153,18 @@ function attrs(f){
 }
 function calc(f){
   const a=attrs(f),cl=CLSF(f.cls)||{},c=CLA(f.cla)||{};
-  let vida=2000+50*(Number(f.nivel)+a.con)+[0,10,20,30][pl(f,'Coração de Mamute')]*a.con;
-  if(pl(f,'Coração de Mamute')===3)vida*=1.1;
+  let vida=2000+50*(Number(f.nivel)+a.con)+[0,8,15,20][pl(f,'Coração de Mamute')]*a.con;
+  if(pl(f,'Coração de Mamute')===3)vida*=1.05;
+  if(f.cls==='bar')vida*=1.15; /* Mil Faces */
+  const milFaces=f.cls==='bar'&&Number(f.nivel)>=11;
   let ck=(500+100*a.cha)*(1+.1*pl(f,'Reserva Profunda'));
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
   const res=a.con*(1+pl(f,'Pele de Ferro'));
   const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'));
-  const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin, gen=12*a.gen, cura=15*a.nin*(f.cls==='iya'?1.25:1);
-  const acoes=Math.min(4,1+Math.floor(a.agi/SEQ.agi));
+  const mente=f.cls==='chi'?10*(a.men||0):0; /* Chisei: Mente Afiada */
+  const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=12*a.gen+mente, cura=15*a.nin*(f.cls==='iya'?1.25:1);
+  /* mínimo de ações: Baransu (Mil Faces) a partir do 26, todo mundo a partir do Jounin (46) */
+  const acoes=Math.min(4,Math.max(1+Math.floor(a.agi/SEQ.agi),milFaces||Number(f.nivel)>=SEQ.jounin?2:1));
   // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
   // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
   const alvo=[...(cl.at||[]),...(PK_GER.includes(cl.id)?['ger']:[])];
@@ -277,7 +281,7 @@ function rComp(){
     h=`<div class="bloco"><h2>O dado</h2><p>Tudo é <b>d20 + bônus fixos</b>: +1 pro dono do turno, +2 da classe no tipo de teste dela e os perks. <b>O atributo não soma no dado</b>, ele pesa no dano, na vida e no chakra. O teto de bônus é <b>+5</b>.</p></div>
     <div class="bloco"><h2>Pontos</h2><p><b>3 livres por nível</b> · <b>+2 fixos de clã por nível</b> · <b>30 pontos da classe</b> na criação (Baransu: 40 em qualquer atributo) · Sem clã: 5 livres por nível. Nenhum atributo fica negativo.</p></div>
     <div class="bloco"><h2>Fórmulas</h2><div class="scroll"><table><tr><th>O quê</th><th>Fórmula</th></tr>
-    <tr><td>Vida</td><td>2.000 + 50 × (nível + Constituição)</td></tr><tr><td>Chakra</td><td>500 + 100 × Chakra</td></tr><tr><td>Soco</td><td>10 × Taijutsu</td></tr><tr><td>Arma</td><td>10 × Agilidade</td></tr><tr><td>Jutsu</td><td>18 × Ninjutsu × rank</td></tr><tr><td>Genjutsu</td><td>12 × Genjutsu × rank (mental)</td></tr><tr><td>Cura</td><td>15 × Ninjutsu × rank</td></tr><tr><td>Resistência</td><td>Constituição, até metade do golpe</td></tr><tr><td>Ações</td><td>1 + 1 a cada 50 de Agilidade (máx. 4), −2 acumulado por ação extra</td></tr></table></div></div>
+    <tr><td>Vida</td><td>2.000 + 50 × (nível + Constituição)</td></tr><tr><td>Chakra</td><td>500 + 100 × Chakra</td></tr><tr><td>Soco</td><td>10 × Taijutsu</td></tr><tr><td>Arma</td><td>10 × Agilidade</td></tr><tr><td>Jutsu</td><td>18 × Ninjutsu × rank</td></tr><tr><td>Genjutsu</td><td>12 × Genjutsu × rank (mental)</td></tr><tr><td>Cura</td><td>15 × Ninjutsu × rank</td></tr><tr><td>Resistência</td><td>Constituição, até metade do golpe</td></tr><tr><td>Ações</td><td>1 + 1 a cada 50 de Agilidade (máx. 4), mínimo 2 a partir do nível 46, −2 acumulado por ação extra</td></tr></table></div></div>
     <div class="bloco"><h2>Ranks</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">×</th><th class="n">Chakra</th><th>Acesso</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${String(v[0]).replace('.',',')}</td><td class="n">${fmt(v[1])}</td><td>${v[2]}</td></tr>`).join('')}</table></div><p>A e S pedem 2 ações. Técnica física usa o mesmo multiplicador e custa metade do chakra.</p></div>
     <div class="bloco"><h2>Combate</h2><p><b>Ordem por lado:</b> quem puxou a briga age primeiro; o chefe tem turnos intercalados. <b>Sequência:</b> se uma ação falha, a sequência quebra e o turno passa. Fora do turno, só defesa ou contra-ataque.</p><p><b>Esquiva</b>: venceu, não toma nada. <b>Bloqueio</b>: sempre toma algo, resistência dobra, e se vencer quebra a sequência inimiga. <b>Kawarimi</b>: como esquiva, gasta chakra e reposiciona. <b>Contra-jutsu</b>: choque de técnicas. Empate é raspão (metade).</p><p><b>Queda:</b> ao zerar, d20 contra uma DT que sobe +1 a cada nova queda (teto 20).</p></div>
     <div class="bloco"><h2>Progressão</h2><div class="scroll"><table><tr><th>Tier</th><th>Níveis</th></tr>${TIERS.map(t=>`<tr><td>${t[2]}</td><td>${t[0]}–${t[1]}</td></tr>`).join('')}</table></div><p>Nível é recompensa do mestre. No teto do tier (25, 45, 65, 80) só sobe com <b>Rompimento</b>. Maestria: Iniciante → Intermediário (treino) → Avançado e ocultos (Rompimento). Sozinho ×1, pergaminho ×1,5, mestre ×2 de aprendizagem.</p></div>
@@ -734,7 +738,7 @@ function rFicha(){
     <input class="busca" id="pkBusca" placeholder="Buscar perk" style="margin-bottom:12px">
     ${Object.entries(PKCAT).map(([ct,n])=>`<div class="bloco" data-pkcat><h2>${n}</h2><div class="lista">${PK.filter(x=>x[0]===ct).map(x=>{const l=pl(f,x[1]);return `<div class="pk${l?' tem':''}" data-pkn="${esc(x[1].toLowerCase())}"><div><b>${esc(x[1])}</b><span>${esc(l?x[1+l]:x[2])}</span></div><div style="display:flex;gap:8px;align-items:center"><button class="bt mini" data-pk="${esc(x[1])}" data-v="-1" ${l?'':'disabled'} aria-label="Menos">−</button><span class="pips">${[1,2,3].map(i=>`<i class="${i<=l?'on':''}"></i>`).join('')}</span><button class="bt mini" data-pk="${esc(x[1])}" data-v="1" ${l<3?'':'disabled'} aria-label="Mais">+</button></div></div>`}).join('')}</div></div>`).join('')}`;
   }else if(aba==='parc'&&!EXTRA_ABA.parc){
-    h=`<div class="bloco"><h2>Parceiros</h2><p>Invocações e companheiros. Ficha própria com as mesmas fórmulas: vida 2.000 + 50 × (nível + Con). Ninken: 1 ponto por nível, vida 600 + 25 × nível. Marionete: vida 1.200 + 60 × Mente, dano 15 × Mente.</p><div class="campo"><label for="fParc">Fichas dos parceiros</label><textarea id="fParc" style="min-height:220px">${esc(f.parc)}</textarea></div></div>`;
+    h=`<div class="bloco"><h2>Parceiros</h2><p>Invocações e companheiros. Ficha própria com as mesmas fórmulas: vida 2.000 + 50 × (nível + Con). Ninken: 1 ponto por nível, vida 600 + 25 × nível. Marionete: vida 1.200 + 60 × Mente, dano 25 × Mente.</p><div class="campo"><label for="fParc">Fichas dos parceiros</label><textarea id="fParc" style="min-height:220px">${esc(f.parc)}</textarea></div></div>`;
   }else if(aba==='alem'){
     h=`<div class="bloco"><h2>Estágios</h2><div class="scroll"><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th class="n">Escudo aqui</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td class="n">${fmt(k.vida*parseInt(e[2])/100)}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="campo"><label for="fAlem">Poderes do personagem</label><textarea id="fAlem" placeholder="Ex.: Sharingan, Estágio II, Intermediário">${esc(f.alem)}</textarea></div>`;
   }else if(EXTRA_ABA[aba]){h=EXTRA_ABA[aba].html(f,k);
