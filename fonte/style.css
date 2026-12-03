@@ -2010,3 +2010,22 @@ input[type=number],.v,.val{font-family:var(--mono)}
 .axVer.semImg{grid-template-columns:1fr!important;display:block}
 .axSt{left:auto;right:6px;top:40px;bottom:auto}
 .tag.esc{background:#3b2a5a;color:#d9c8ff}
+/* Painel do Mestre */
+.pmModal .caixa{width:min(1100px,96vw);max-width:none}
+.pmTopo{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pmTopo .pmKan{display:grid;place-items:center;width:54px;height:60px;font:400 30px var(--kan,serif);background:var(--selo);color:var(--washi);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.pmTopo small{font:700 11px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--ouro)}
+.pmTopo h2{margin:0;font:400 30px var(--disp)}
+.pmGrade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pmBloco{padding:12px 14px;background:color-mix(in srgb,var(--washi) 5%,transparent);border-left:4px solid var(--selo)}
+.pmBloco.larga{grid-column:1/-1}
+.pmBloco h3{margin:0 0 8px;font:700 12px var(--mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--ouro)}
+.pmGrupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.pmNinja{display:grid;gap:4px;padding:10px;text-align:left;background:var(--sumi);color:var(--washi);border:1px solid color-mix(in srgb,var(--washi) 15%,transparent);cursor:pointer;font:inherit}
+.pmNinja:hover{border-color:var(--ouro)}.pmNinja small{color:color-mix(in srgb,var(--washi) 60%,transparent);font-size:11px}
+.pmBar{display:block;height:6px;background:#000}.pmBar i{display:block;height:100%;background:var(--vida)}.pmBar.c i{background:var(--chakra)}
+.pmLista{margin:0 0 8px;padding-left:18px;display:grid;gap:4px}.pmLista .pmBar{display:inline-block;width:80px;vertical-align:middle}
+.pmBloco textarea{width:100%;min-height:110px}
+.pmRes{margin-top:10px}
+.linkBt{background:none;border:0;padding:0;color:var(--ouro);text-decoration:underline;cursor:pointer;font:inherit}
+@media (max-width:700px){.pmGrade{grid-template-columns:1fr}}

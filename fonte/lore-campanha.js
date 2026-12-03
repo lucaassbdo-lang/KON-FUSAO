@@ -37,15 +37,15 @@ acoesMesa.hidden = true;
 acoesMesa.setAttribute('aria-label', 'Atalhos da mesa');
 acoesMesa.innerHTML = `<button class="bt" type="button" data-busca-global title="Ctrl+K">Buscar</button>
   <button class="bt" type="button" data-nota-rapida hidden>＋ Nota</button>
-  <button class="bt mesaMobile" type="button" data-cofre>Cofre</button>`;
+  <button class="bt mesaMobile" type="button" data-cofre>Cofre</button>
+  <button class="bt" type="button" data-painel-mestre hidden>Painel</button>`;
 document.body.append(acoesMesa);
 const marcaMesaOrig = marcaMestre;
 marcaMestre = function () {
   marcaMesaOrig();
   $('#zineGuia').hidden=!ehMestre();
   acoesMesa.hidden = !atual || ['titulo', 'arena'].includes(atual);
-  for(const b of $$('[data-cofre]'))b.hidden=!ehMestre();
-  if(!ehMestre()&&atual==='cronica'&&crAba==='arq'){crAba='linha';rCronica()}
+  for(const b of $$('[data-cofre],[data-painel-mestre]'))b.hidden=!ehMestre();
   $('[data-nota-rapida]', acoesMesa).hidden = !(ehMestre() && marcaLore());
 };
 $('[data-busca-global]', acoesMesa).onclick = buscaGlobalLore;
@@ -68,7 +68,7 @@ function buscaGlobalLore() {
   const telas = [['Fichas','fichas'],['Arena','arena'],['Mapa','mapa'],['Guia Shinobi','compendio'],['Crônica','cronica'],['Configurações','config']];
   const entradas = (q) => [
     ...telas.map(([nome, id]) => ({ nome, grupo: 'Tela', abrir: fechaE(() => ir(id)) })),
-    ...ehMestre() ? [{ nome: 'Cofre · Lore', grupo: 'Tela', abrir: fechaE(() => { crAba = 'arq'; arqPasta = 'lore'; ir('cronica'); }) }] : [],
+    ...ehMestre() ? [{ nome: 'Cofre · Lore', grupo: 'Tela', abrir: fechaE(() => { crAba = 'arq'; arqPasta = 'lore'; ir('cronica'); }) }, { nome: 'Painel do mestre', grupo: 'Tela', abrir: fechaE(() => abrePainelMestre()) }] : [],
     ...q ? [
       ...fichas.map((f) => ({ nome: f.nome, grupo: 'Ficha', termos: f.vila, abrir: fechaE(() => abreNinja(f.id)) })),
       ...JT.map((j) => ({ nome: j[1], grupo: 'Jutsu', termos: j[0] + ' ' + j[3], abrir: fechaE(() =>
