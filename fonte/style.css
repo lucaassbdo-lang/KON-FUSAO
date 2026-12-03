@@ -1921,3 +1921,79 @@ input[type=number],.v,.val{font-family:var(--mono)}
 .levaGolpe{animation:levaGolpe .32s ease-out}
 @keyframes levaGolpe{0%,100%{translate:0 0}20%{translate:-5px 0}45%{translate:4px 0}70%{translate:-2px 0}}
 @media (prefers-reduced-motion:reduce){#fichaCorpo>*,.jt .jCarta,.fCab.v3 .fcNivel,.fCab.v3 .fcHanko{animation:none}}
+
+/* ==== FICHA v3.1 · abas em blocos, barras lado a lado, montagem customizável ==== */
+#ficha .fCab.v3{--fc:var(--fcCor,var(--afinidade,var(--sinal)))}
+/* abas: blocos do mesmo tamanho, kanji em cima, nunca cortam */
+#ficha #fichaAbas{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:4px;flex-wrap:initial;overflow:visible;margin-bottom:var(--s3);mask-image:none;-webkit-mask-image:none}
+#ficha #fichaAbas .aba{flex:initial;white-space:normal;min-height:64px!important;padding:8px 6px;font-size:14px;min-width:0}
+#ficha .aba{flex-direction:column;justify-content:center;gap:4px;min-height:64px;padding:8px 6px;font:400 14px/1.1 var(--disp);letter-spacing:.03em;text-align:center;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+#ficha .aba span{overflow-wrap:anywhere}
+@media (max-width:700px){
+  #ficha #fichaAbas{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -14px var(--s3);padding:4px 14px}
+  #ficha #fichaAbas .aba{flex:0 0 76px;min-height:60px!important;font-size:12px;scroll-snap-align:start;padding:6px 4px}
+}
+/* barras: vida e chakra lado a lado, mais grossas, número em cima */
+#ficha .fCab.v3 .barras{grid-template-columns:1fr 1fr;gap:16px}
+#ficha .fCab.v3 .barra{grid-template-columns:auto 1fr;grid-template-areas:"n v" "t t";gap:4px 10px;align-items:end}
+#ficha .fCab.v3 .barra>span:first-child{grid-area:n}
+#ficha .fCab.v3 .barra .v{grid-area:v;justify-self:end}
+#ficha .fCab.v3 .barra .tr{grid-area:t;height:20px}
+#ficha .fCab.v3 .barra .v input{font-size:22px;width:100px;text-align:right}
+@media (max-width:700px){#ficha .fCab.v3 .barras{grid-template-columns:1fr;gap:10px}#ficha .fCab.v3 .barra .tr{height:16px}}
+/* estilos de barra */
+#ficha[data-barra="lisa"] .barra .tr i{background:linear-gradient(90deg,color-mix(in srgb,var(--vida) 60%,#000),var(--vida));box-shadow:0 0 14px color-mix(in srgb,var(--vida) 60%,transparent)}
+#ficha[data-barra="lisa"] .barra.ck .tr i{background:linear-gradient(90deg,color-mix(in srgb,var(--chakra) 60%,#000),var(--chakra));box-shadow:0 0 14px color-mix(in srgb,var(--chakra) 60%,transparent)}
+#ficha[data-barra="pincel"] .barra .tr{background:color-mix(in srgb,var(--washi) 8%,#000);clip-path:none;-webkit-mask:var(--pincel) center/100% 100%;mask:var(--pincel) center/100% 100%}
+#ficha[data-barra="pincel"] .barra .tr i{background:var(--vida)}
+#ficha[data-barra="pincel"] .barra.ck .tr i{background:var(--chakra)}
+:root{--pincel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 20' preserveAspectRatio='none'%3E%3Cpath d='M4 6 Q40 1 90 4 T190 3 T290 5 T396 3 L398 13 Q350 19 280 16 T170 18 T70 15 T2 17 Z'/%3E%3C/svg%3E")}
+/* retrato à direita */
+@media (min-width:701px){
+  #ficha[data-ret="dir"] .fCab.v3{grid-template-columns:auto minmax(0,1fr) 9.5rem;grid-template-areas:"faixa faixa faixa" "nivel info ret" "barras barras ret" "nums nums nums"}
+  #ficha[data-ret="dir"] .fCab.v3 .fcHanko{right:auto;left:-10px}
+}
+/* layout compacto */
+#ficha[data-layout="compacto"] .fCab.v3{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"ret info nivel" "barras barras barras" "nums nums nums";padding-top:14px}
+#ficha[data-layout="compacto"] .fCab.v3 .fcFaixa,#ficha[data-layout="compacto"] .fCab.v3 .fcHanko,#ficha[data-layout="compacto"] .fCab.v3 .ret label{display:none}
+#ficha[data-layout="compacto"] .fCab.v3 .retK{font-size:36px}
+#ficha[data-layout="compacto"] .fCab.v3 .placa{font-size:clamp(22px,3vw,30px)}
+#ficha[data-layout="compacto"] .fCab.v3 .fcNivel{width:60px;height:68px}#ficha[data-layout="compacto"] .fcNivel b{font-size:24px}#ficha[data-layout="compacto"] .fcNivel span{display:none}
+#ficha[data-layout="compacto"] .fCab.v3 .fcNums{grid-template-columns:repeat(6,minmax(0,1fr))}
+#ficha[data-layout="compacto"] .fcN{padding:6px 10px}#ficha[data-layout="compacto"] .fcN b{font-size:18px}
+@media (max-width:700px){#ficha[data-layout="compacto"] .fCab.v3{grid-template-columns:56px minmax(0,1fr) auto;gap:8px 10px}#ficha[data-layout="compacto"] .fcN small{font-size:9px}}
+/* layout pergaminho: papel claro */
+#ficha[data-layout="pergaminho"] .fCab.v3{background:linear-gradient(115deg,color-mix(in srgb,var(--fc) 10%,var(--washi)),var(--washi) 55%);color:var(--sumi)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .sub2,#ficha[data-layout="pergaminho"] .fCab.v3 .barra>span:first-child,#ficha[data-layout="pergaminho"] .fCab.v3 .barra .v{color:color-mix(in srgb,var(--sumi) 70%,transparent)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .barra .v input{color:var(--sumi);border-bottom-color:color-mix(in srgb,var(--sumi) 30%,transparent)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .ret{background:color-mix(in srgb,var(--sumi) 10%,var(--washi))}
+#ficha[data-layout="pergaminho"] .fCab.v3 .retK{color:color-mix(in srgb,var(--sumi) 18%,transparent)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .fcChip{color:var(--sumi);border-color:color-mix(in srgb,var(--sumi) 30%,transparent)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .fcNums{background:color-mix(in srgb,var(--sumi) 15%,transparent)}
+#ficha[data-layout="pergaminho"] .fcN{background:var(--washi)}#ficha[data-layout="pergaminho"] .fcN b{color:var(--sumi)}#ficha[data-layout="pergaminho"] .fcN small{color:color-mix(in srgb,var(--sumi) 60%,transparent)}
+#ficha[data-layout="pergaminho"] .fcN.o b{color:#a86a00}#ficha[data-layout="pergaminho"] .fcN.b b{color:#1b6fa8}
+#ficha[data-layout="pergaminho"] .fCab.v3 .barra .tr{background:color-mix(in srgb,var(--sumi) 25%,transparent)}
+/* blocos escondidos no Status */
+#ficha[data-esconde~="radar"] .blocoRadar{display:none}
+#ficha[data-esconde~="radar"] .radarBox{grid-template-columns:1fr}
+#ficha[data-esconde~="attrs"] .radarBox .attrs{display:none}
+#ficha[data-esconde~="radar"][data-esconde~="attrs"] .radarBox{display:none}
+#ficha[data-esconde~="nums"] .statsF{display:none}
+#ficha[data-esconde~="dados"] .blocoDados{display:none}
+/* painel de montagem na aba Estilo */
+.esFicha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.esFicha h3{margin:0 0 8px;font:700 12px var(--mono,monospace);letter-spacing:.12em;text-transform:uppercase}
+.esBarra{display:block;height:12px;margin-bottom:6px;background:#000}
+.esBarra i{display:block;height:100%;width:70%;background:var(--vida)}
+.esBarra.b-segmentada i{background:repeating-linear-gradient(90deg,var(--vida) 0 10px,transparent 10px 12px)}
+.esBarra.b-lisa i{background:linear-gradient(90deg,color-mix(in srgb,var(--vida) 55%,#000),var(--vida))}
+.esBarra.b-pincel{-webkit-mask:var(--pincel) center/100% 100%;mask:var(--pincel) center/100% 100%}
+.esChecks{display:grid;gap:6px}.esChecks label{display:flex;gap:8px;align-items:center;min-height:32px}
+@media (max-width:700px){.esFicha{grid-template-columns:1fr}}
+.esFicha .esLista button{display:grid;grid-template-columns:1fr;gap:2px;text-align:left;justify-items:start}
+.esFicha .esLista button b{white-space:nowrap}
+.esFicha .esLista button u{text-align:left}
+#ficha[data-layout="pergaminho"] .fCab.v3 .selosCab>*:not(.fcChip):not(.chipFicha){background:var(--sumi)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .fcChip.olho{background:var(--sumi);color:var(--ouro);border-color:var(--sumi)}
+#ficha[data-layout="pergaminho"] .fCab.v3 .fcChip.ck{background:var(--sumi);color:var(--chakra);border-color:var(--sumi)}
+@media (max-width:700px){#ficha[data-layout="compacto"] .fCab.v3 .fcNums{grid-template-columns:repeat(3,minmax(0,1fr))}#ficha[data-layout="compacto"] .fCab.v3 .barras{grid-template-columns:1fr 1fr;gap:10px}#ficha[data-layout="compacto"] .fCab.v3 .barra .v input{font-size:16px;width:64px}#ficha[data-layout="compacto"] .fCab.v3 .barra .v{font-size:11px}}

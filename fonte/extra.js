@@ -12,7 +12,11 @@ const CORES=['#ff6a13','#d7263d','#ffcf3a','#6fe0a0','#4cc3ff','#5b8cff','#b48cf
 const FONTES=[['anton','Anton','impacto','"Anton",Impact,sans-serif'],['pincel','Yuji Syuku','pincel','"Yuji Syuku","Shippori Mincho",serif'],['serif','Shippori Mincho','pergaminho','"Shippori Mincho",Georgia,serif'],['raj','Rajdhani','militar','"Rajdhani","Segoe UI",sans-serif']];
 const TRILHAS=[['menu','Staff Roll','a do menu'],['titulo','Abertura','a da tela-título'],['criacao','Final Showdown','a da criação'],['','Silêncio','sem música']];
 const KANJIS='忍炎水雷風土影光闇龍狼鬼月血夢心剣花雪桜蛇鷹狐獅火氷'.split('');
-const EST0={rolo:'sapo',kanji:'',cor:'',fundo:'padrao',img:'',luz:70,blur:0,vin:40,mus:'menu',fonte:'anton'};
+const EST0={rolo:'sapo',kanji:'',cor:'',fundo:'padrao',img:'',luz:70,blur:0,vin:40,mus:'menu',fonte:'anton',layout:'registro',barra:'segmentada',retLado:'esq',esconde:[]};
+/* opções de montagem da ficha (aba Estilo) */
+const FICHA_LAYOUT=[['registro','Registro','faixa, nível em selo e números de combate'],['pergaminho','Pergaminho','papel claro, cara de documento antigo'],['compacto','Compacto','cabeçalho baixo, bom pra jogar no celular']];
+const FICHA_BARRA=[['segmentada','Segmentada','blocos, cara de jogo de luta'],['lisa','Lisa','barra cheia com brilho'],['pincel','Pincel','borda de tinta']];
+const FICHA_BLOCOS=[['radar','Radar'],['attrs','Atributos'],['nums','Cura e jutsu por rank'],['dados','Dados pra rolar']];
 const est=f=>Object.assign({},EST0,f.est||{});
 const SELO_N={'子':'Rato','丑':'Boi','寅':'Tigre','卯':'Coelho','辰':'Dragão','巳':'Serpente','午':'Cavalo','未':'Carneiro','申':'Macaco','酉':'Galo','戌':'Cão','亥':'Javali'};
 const SELOS={'Gōkakyū':'巳未申亥午寅','Hōsenka':'子寅戌丑卯寅','Chidori':'丑卯申','Raikiri':'丑卯申','Kawarimi':'未亥丑戌巳','Bunshin':'未巳寅','Henge':'戌亥未','Kuchiyose':'亥戌酉申未','Kai':'未','Suiryūdan':'丑申卯子亥酉丑午酉子寅戌寅巳丑未巳亥未子','Doryūheki':'寅卯亥戌','Kirigakure':'未','Mizu Bunshin':'未巳寅','Kage Bunshin':'十','Tajū Kage Bunshin':'十','Narakumi':'巳未'};
@@ -114,6 +118,11 @@ EXTRA_ABA.estilo={html(f){
   <section class="bloco larga"><h2>Cenário</h2><div class="esOps">${FUNDOS.map(x=>`<button class="esOp${e.fundo===x[0]?' on':''}" data-ef="${x[0]}"><span class="esPrev" ${x[3]?`style="background-image:url(${x[3]})"`:''}></span><b>${x[1]}</b><u>${x[2]}</u></button>`).join('')}
     <label class="esOp${e.fundo==='img'?' on':''}"><span class="esPrev up" ${e.img?`style="background-image:url('${esc(e.img)}')"`:''}>${e.img?'':'+'}</span><b>Imagem minha</b><u>sobe do aparelho</u><input type="file" accept="image/*" id="eImg" hidden></label></div>
     <div class="esSl">${[['luz','Luz',20,120,'%'],['blur','Desfoque',0,14,'px'],['vin','Vinheta',0,90,'%']].map(([k,n,a,b,u])=>`<label><span>${n}</span><input type="range" min="${a}" max="${b}" value="${e[k]}" data-es="${k}"><output>${e[k]}${u}</output></label>`).join('')}</div></section>
+  <section class="bloco larga"><h2>Montagem da ficha</h2>
+    <div class="esFicha"><div><h3>Layout</h3><div class="esLista">${FICHA_LAYOUT.map(x=>`<button class="${e.layout===x[0]?'on':''}" data-el="${x[0]}"><b>${x[1]}</b><u>${x[2]}</u></button>`).join('')}</div></div>
+    <div><h3>Barras de vida e chakra</h3><div class="esLista">${FICHA_BARRA.map(x=>`<button class="${e.barra===x[0]?'on':''}" data-eb="${x[0]}"><span class="esBarra b-${x[0]}"><i></i></span><b>${x[1]}</b><u>${x[2]}</u></button>`).join('')}</div></div>
+    <div><h3>Retrato</h3><div class="esLista">${[['esq','À esquerda'],['dir','À direita']].map(x=>`<button class="${e.retLado===x[0]?'on':''}" data-ed="${x[0]}"><b>${x[1]}</b></button>`).join('')}</div>
+    <h3>No Status, mostrar</h3><div class="esChecks">${FICHA_BLOCOS.map(([k,n])=>`<label><input type="checkbox" data-eh="${k}"${(e.esconde||[]).includes(k)?'':' checked'}> ${n}</label>`).join('')}</div></div></div></section>
   <section class="bloco"><h2>Música da ficha</h2><div class="esLista">${TRILHAS.map(t=>`<button class="${e.mus===t[0]?'on':''}" data-em="${t[0]}"><b>${t[1]}</b><u>${t[2]}</u></button>`).join('')}</div></section>
   <section class="bloco"><h2>Fonte do nome</h2><div class="esLista">${FONTES.map(x=>`<button class="${e.fonte===x[0]?'on':''}" data-eo="${x[0]}" style="font-family:${x[3].replace(/"/g,"'")}"><b>${esc(f.nome)}</b><u>${x[2]}</u></button>`).join('')}</div></section>
   </div><p style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bt" id="eZera">Voltar ao padrão</button><span class="trv">As mudanças valem na hora e ficam salvas neste ninja.</span></p>`},
@@ -129,6 +138,10 @@ EXTRA_ABA.estilo={html(f){
   $$('[data-es]').forEach(s=>s.oninput=()=>{f.est=est(f);f.est[s.dataset.es]=+s.value;s.nextElementSibling.textContent=s.value+(s.dataset.es==='blur'?'px':'%');aplicaEstilo(f);clearTimeout(s._t);s._t=setTimeout(salvar,300)});
   $$('[data-em]').forEach(b=>b.onclick=()=>{muda(e=>e.mus=b.dataset.em);trilha(b.dataset.em||null)});
   $$('[data-eo]').forEach(b=>b.onclick=()=>{muda(e=>e.fonte=b.dataset.eo);sfx('ok')});
+  $$('[data-el]').forEach(b=>b.onclick=()=>{muda(e=>e.layout=b.dataset.el);toca('aba')});
+  $$('[data-eb]').forEach(b=>b.onclick=()=>{muda(e=>e.barra=b.dataset.eb);sfx('hover')});
+  $$('[data-ed]').forEach(b=>b.onclick=()=>{muda(e=>e.retLado=b.dataset.ed);sfx('hover')});
+  $$('[data-eh]').forEach(c=>c.onchange=()=>muda(e=>{const s=new Set(e.esconde||[]);c.checked?s.delete(c.dataset.eh):s.add(c.dataset.eh);e.esconde=[...s]}));
   $('#eZera').onclick=()=>{f.est={...EST0};salvar();aplicaEstilo(f);trilha('menu');rFicha()};
  }};
 EXTRA_ABA.cartao={html(f){
