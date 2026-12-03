@@ -699,9 +699,9 @@ function bindArena(){
   on('#arCopia','onclick',async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
   $$('[data-lx]').forEach(b=>b.onclick=()=>{snapshot();AR.comb=AR.comb.filter(c=>c.id!==b.dataset.lx);AR.ordem=AR.ordem.filter(x=>x!==b.dataset.lx);if(AR.vez>=AR.ordem.length)AR.vez=0;A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
   $$('[data-lm]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lm),eu=EU();if(!eu)return login();if(c.dono&&!ehMestre())return;c.dono=eu.id;salvaAR();toast(`${c.nome} agora é seu.`);re()});
-  $$('[data-lv]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lv);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${esc(c.nome)}</h2><div class="campos"><div class="campo"><label for="mV">Vida</label><input id="mV" type="number" value="${c.vida}"></div><div class="campo"><label for="mC">Chakra</label><input id="mC" type="number" value="${c.ck}"></div><div class="campo"><label for="mE">Escudo</label><input id="mE" type="number" value="${c.escudo.v}"></div></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCh"${c.chefe?' checked':''}> Chefe (turnos intercalados)</label><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCa"${c.caido?' checked':''}> Caído</label><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  $$('[data-lv]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lv);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${esc(c.nome)}</h2><div class="campos"><div class="campo"><label for="mV">Vida</label><input id="mV" type="number" value="${c.vida}"></div><div class="campo"><label for="mC">Chakra</label><input id="mC" type="number" value="${c.ck}"></div><div class="campo"><label for="mE">Escudo</label><input id="mE" type="number" value="${c.escudo.v}"></div><div class="campo"><label for="mS">Ações usadas neste turno</label><input id="mS" type="number" min="0" max="9" value="${c.seq||0}"></div></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCh"${c.chefe?' checked':''}> Chefe (turnos intercalados)</label><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCa"${c.caido?' checked':''}> Caído</label><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
     $('[data-ok]',m).onclick=()=>{snapshot();const vida=Math.max(0,Math.min(c.st.vidaMax,+$('#mV',m).value));
-      if(vida>c.vida)MOTOR.recuperaVida(c,vida-c.vida);else c.vida=vida;c.ck=Math.max(0,+$('#mC',m).value);c.escudo={v:Math.max(0,+$('#mE',m).value),t:c.escudo.t||3};c.chefe=$('#mCh',m).checked;if(c.vida===0){
+      if(vida>c.vida)MOTOR.recuperaVida(c,vida-c.vida);else c.vida=vida;c.ck=Math.max(0,+$('#mC',m).value);c.escudo={v:Math.max(0,+$('#mE',m).value),t:c.escudo.t||3};c.chefe=$('#mCh',m).checked;c.seq=Math.max(0,Math.round(+$('#mS',m).value||0));if(c.vida===0){
       if(!c.caido)MOTOR.zerou(AR,c,t=>MOTOR.log(AR,t));
     }else{
       c.caido=$('#mCa',m).checked;
@@ -892,6 +892,7 @@ function sugereHabs(tipo,nv){
   const pick=[];for(let i=0;i<3&&pool.length;i++){pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
   return pick.map(j=>({n:j[1],...presetJutsu({n:j[1]}),e:j[3]||''}));
 }
+const pkRow=(n,v)=>`<div class="eRow" data-pk><select class="pn" aria-label="Perk">${PK.map(e=>`<option${e[1]===n?' selected':''}>${esc(e[1])}</option>`).join('')}</select><select class="pv" aria-label="Nível">${[1,2,3].map(x=>`<option${x===+v?' selected':''}>${x}</option>`).join('')}</select><button type="button" class="bt mini" data-rm aria-label="Tirar">×</button></div>`;
 function editaLutador(c){
   if(!c)return;
   let ret=c.ret||'';const nv0=c.nv||1,tipo0=c.meta?.tipo||(['tai','ken','nin','gen','shi'].includes(c.st.cls)?c.st.cls:'tai');
@@ -906,6 +907,16 @@ function editaLutador(c){
   <div class="eBts"><button type="button" class="bt" id="eRec">↻ Recalcular status pelos atributos</button></div>
   <h3 class="eH">Status finais <small>(edite à vontade)</small></h3><div class="eAtr">${ST_FINAL.map(([k,n])=>`<label><span>${n}</span><input type="number" min="0" data-ef="${k}" value="${Math.round(+c.st[k]||0)}"></label>`).join('')}</div>
   <label class="aChk"><input type="checkbox" id="eC"${c.chefe?' checked':''}> Chefe (turnos intercalados)</label>
+  <h3 class="eH">Ajustes do mestre <small>(valem só nesta luta, passam por cima das regras)</small></h3>
+  <div class="eAtr">
+    <label><span>Dano causado (%)</span><input type="number" step="5" id="ajDano" value="${+c.aj?.dano||0}" title="+50 = causa 50% a mais"></label>
+    <label><span>Dano recebido a menos (%)</span><input type="number" step="5" min="0" max="100" id="ajReduz" value="${+c.aj?.reduz||0}"></label>
+    <label><span>Bônus no dado de ataque</span><input type="number" min="-20" max="20" id="ajAtk" value="${+c.aj?.atk||0}"></label>
+    <label><span>Bônus no dado de defesa</span><input type="number" min="-20" max="20" id="ajDef" value="${+c.aj?.def||0}"></label>
+    <label><span>Crítico a partir de</span><input type="number" min="2" max="20" id="ajCrit" value="${+c.aj?.crit||20}"></label>
+  </div>
+  <div class="campo"><label>Imune a</label><div class="aAlvos" id="ajImune">${[...new Set([...COND.map(k=>k[0]),'Em genjutsu','Marcado','Agarrado','Provocado','Lido'])].map(n=>`<button type="button" class="${c.aj?.imune?.includes(n)?'on':''}" data-im="${esc(n)}" aria-pressed="${!!c.aj?.imune?.includes(n)}">${esc(n)}</button>`).join('')}</div></div>
+  <div class="campo"><label>Perks deste lutador</label><div id="ePk">${Object.entries(c.st.perks||{}).filter(([,v])=>+v>0).map(([n,v])=>pkRow(n,v)).join('')}</div><button type="button" class="bt" id="ePkA">+ Perk</button></div>
   <h3 class="eH">Habilidades e jutsus</h3><div id="eHs">${(c.habs||[]).map(hRow).join('')}</div><button type="button" class="bt" id="eHA">+ Habilidade</button>
   <h3 class="eH">Itens</h3><div id="eIs">${(c.itens||[]).map(iRow).join('')}</div><button type="button" class="bt" id="eIA">+ Item</button>
   <div class="campo"><label for="eNo">Notas do mestre</label><textarea id="eNo" style="min-height:70px">${esc(c.notas||'')}</textarea></div>
@@ -919,6 +930,8 @@ function editaLutador(c){
   q('#eGA').onclick=()=>{const L=npc(c.nome,Math.max(1,+q('#eNv').value||1),q('#eT').value,c.lado,q('#eC').checked);qa('[data-ea]').forEach(i=>{i.value=Math.round(+L.st[i.dataset.ea]||0)});poeFinal(L.st);toast('Gerado. Pode editar.')};
   q('#eRec').onclick=()=>{poeFinal(derivaAtr(pAtr(),Math.max(1,+q('#eNv').value||1),c.st.cls));toast('Status recalculados')};
   const add=(box,fn,o)=>{const d=document.createElement('div');d.innerHTML=fn(o);box.append(d.firstElementChild)};
+  q('#ePkA').onclick=()=>add(q('#ePk'),()=>pkRow(PK[0][1],1),{});
+  qa('[data-im]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   q('#eHA').onclick=()=>add(q('#eHs'),hRow,{tipo:'jutsu'});q('#eIA').onclick=()=>add(q('#eIs'),iRow,{});
   q('#eGH').onclick=()=>{const hs=sugereHabs(q('#eT').value,Math.max(1,+q('#eNv').value||1));if(!hs.length)return toast('Nada sugerido para esse nível.');hs.forEach(h=>add(q('#eHs'),hRow,{n:h.n,tipo:h.tipo,r:h.rank,elem:h.elem,ign:h.ignora,e:h.txt}));toast(hs.length+' habilidade(s) sugerida(s)')};
   q('#eGI').onclick=()=>{const L=NPC_ITENS.slice(0,3);L.forEach(([n,nota,u])=>add(q('#eIs'),iRow,{n,nota,usos:u}))};
@@ -932,6 +945,10 @@ function editaLutador(c){
     alvo.meta={tipo:q('#eT').value};alvo.habs=habs;alvo.itens=itens;alvo.notas=q('#eNo').value;
     const a=pAtr();for(const k in a)alvo.st[k]=a[k];
     qa('[data-ef]').forEach(i=>{alvo.st[i.dataset.ef]=Math.max(i.dataset.ef==='acoes'?1:0,Math.round(+i.value||0))});
+    const num=(id,min,max,pad=0)=>{const v=Math.round(+q(id).value);return Number.isFinite(v)?Math.max(min,Math.min(max,v)):pad};
+    alvo.aj={dano:num('#ajDano',-90,500),reduz:num('#ajReduz',0,100),atk:num('#ajAtk',-20,20),def:num('#ajDef',-20,20),crit:num('#ajCrit',2,20,20),imune:qa('[data-im].on').map(b=>b.dataset.im)};
+    if(alvo.aj.crit===20)delete alvo.aj.crit;
+    alvo.st.perks={};qa('[data-pk]').forEach(r=>{alvo.st.perks[$('.pn',r).value]=+$('.pv',r).value});
     alvo.vida=alvo.vida>=antV?alvo.st.vidaMax:Math.min(alvo.vida,alvo.st.vidaMax);alvo.ck=alvo.ck>=antC?alvo.st.ckMax:Math.min(alvo.ck,alvo.st.ckMax);
   };
   q('[data-ok]').onclick=()=>{snapshot();aplica(c);MOTOR.log(AR,`✎ Mestre editou a ficha de ${c.nome}.`);salvaAR();m.remove();rArena()};

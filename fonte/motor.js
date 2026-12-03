@@ -61,6 +61,10 @@ function recuperaVida(c,valor){
   return recuperado;
 }
 function criticoMinimo(c,oculto=false){
+  if(c?.aj?.crit>=2&&c.aj.crit<=20)return Math.min(c.aj.crit,criticoBase(c,oculto));
+  return criticoBase(c,oculto);
+}
+function criticoBase(c,oculto=false){
   const limiar=20-perk(c,'Fio da Navalha');
   return oculto&&c?.st.cls==='kag'?Math.min(limiar,18):limiar;
 }
@@ -70,6 +74,7 @@ function bonusExecutor(c,alvo,tipo){
   return alvo.vida/alvo.st.vidaMax<(nivel===1?.20:.25)?.3:0;
 }
 function poeCond(c,n,t,extra){
+  if(c.aj?.imune?.includes(n))return false;
   const sangue=perk(c,'Sangue Grosso');
   if(sangue>=3&&['Envenenado','Sangrando'].includes(n))return false;
   if(sangue>=2&&t<90&&['Envenenado','Sangrando','Queimado (Katon)','Paralisado (Raiton)','Atordoado','Cego','Preso','Amedrontado','Derrubado','Exposto','Chakra bloqueado'].includes(n)){
@@ -297,6 +302,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   b=cap(b);
   b+=penal(autor,nota);
   b+=rixa(autor,alvo,nota);
+  if(autor.aj?.atk){b+=autor.aj.atk;nota.push((autor.aj.atk>0?'+':'')+autor.aj.atk+' ajuste do mestre')}
   b+=dadoEfeito(autor,nota)+usaBuff(autor,nota,o.previa)
   const pen=SEQ.pen*(saque===3&&autor.seq===1?0:autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
   if(temC(autor,'Cego'))nota.push('cego');
@@ -333,6 +339,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   if(tipo==='esquiva'&&temC(alvo,'Agarrado')){b-=2;nota.push('−2 Agarrado')}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
   b+=rixa(alvo,atk,nota);
+  if(alvo.aj?.def){b+=alvo.aj.def;nota.push((alvo.aj.def>0?'+':'')+alvo.aj.def+' ajuste do mestre')}
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
 }
@@ -534,6 +541,11 @@ function previa(A,autor,acao,alvo){
     if(autor.modo)m(1+ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
     const bonus = bonusEfeito(autor, 'dano')+(fis?bonusEfeito(autor,'danoFisico'):0);
     if (bonus) m(1 + bonus / 100, 'apoio ofensivo');
+    if(tipo==='jutsu'&&autor.supremo)m(autor.supremo,'Jutsu Supremo');
+    const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)m(danca===3?1.4:1.2,'Dança das Lâminas');
+    const prov=alvo.cond.find(k=>k.n==='Provocado'&&k.mult);if(prov&&achar(A,prov.por)?.lado===autor.lado)m(1+prov.mult,'Provocado');
+    if(autor.aj?.dano)m(1+autor.aj.dano/100,'ajuste do mestre');
+    if(alvoDano.aj?.reduz)m(1-Math.min(100,alvoDano.aj.reduz)/100,'ajuste do mestre (alvo)');
     if(crit)m(1.5,'crítico');if(res==='raspao')m(.5,'raspão');
     const ignora=fis&&autor.st.cls==='iya'?1:ignoraResistencia(autor,acao);
     const defesa=defesaDosAcertos(A,alvoDano,d,{ defendendo:res==='bloq', genjutsu:tipo==='genjutsu', ignora,autor,fisico:fis,area:acao.alvos?.length>1 },extrasArremesso(autor,acao));
@@ -837,6 +849,8 @@ function agir(A,acao){
       if(tipo==='arma'&&danca>=2){const x=danca===3?.4:.2;d*=1+x;passo.push('+'+x.toString().replace('.',',')+'x Dança das Lâminas')}
       const prov=a.cond.find(k=>k.n==='Provocado'&&k.mult);
       if(prov){const quem=achar(A,prov.por);if(quem&&quem.lado===autor.lado){d*=1+prov.mult;passo.push('+20% Provocado')}}
+      if(autor.aj?.dano){d*=1+autor.aj.dano/100;passo.push((autor.aj.dano>0?'+':'')+autor.aj.dano+'% ajuste do mestre')}
+      if(alvoDano.aj?.reduz){d*=1-Math.min(100,alvoDano.aj.reduz)/100;passo.push('−'+alvoDano.aj.reduz+'% ajuste do mestre (alvo)')}
       if(crit){d*=1.5;passo.push('×1,5 crítico')}
       if(resultado==='raspao'){d*=.5;passo.push('½ raspão')}
       if(reducaoMuralha){d*=1-reducaoMuralha;passo.push('−30% Muralha Viva')}

@@ -1772,3 +1772,4 @@ input[type=number],.v,.val{font-family:var(--mono)}
 [data-turno=soco]{background:var(--selo)!important;color:var(--sobreSelo)!important}
 [data-turno=soco]::before{color:var(--sobreSelo)}
 #guiaTurno output{background:var(--sumi)!important;color:var(--txt)!important;padding:10px 12px 8px!important;border:1px solid var(--risco)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.eRow[data-pk]{display:grid!important;grid-template-columns:minmax(0,1fr) 72px 44px;gap:6px;align-items:center}

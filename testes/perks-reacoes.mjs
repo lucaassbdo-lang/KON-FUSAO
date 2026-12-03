@@ -159,3 +159,16 @@ test('Olhar Atento: o Genjutsu tira o genjutsu de um aliado com um toque',()=>{
   assert(M.agir(A,{tipo:'habil',autor:'g',alvos:['p'],nomeTec:'Olhar Atento'}).ok);
   assert.equal(M.camadas(p),0);
 });
+
+test('Ajustes do mestre: dano, redução, dados, crítico e imunidade',()=>{
+  const ref=luta();assert(M.agir(ref.A,ref.golpe('soco',null)).ok);const normal=2000-ref.i.vida;
+  const {A,p,i,golpe}=luta();
+  p.aj={dano:50,atk:3};i.aj={reduz:50,def:2,imune:['Atordoado']};
+  assert(M.agir(A,golpe('soco',null)).ok);
+  assert.equal(2000-i.vida,Math.round((normal+100)*1.5*.5)-100);
+  assert.equal(M.bonusAtaque(A,p,'soco',0,i).b-M.bonusAtaque(ref.A,ref.p,'soco',0,ref.i).b,3);
+  assert.equal(M.poeCond(i,'Atordoado',1),false);
+  p.aj.crit=15;assert.equal(M.criticoMinimo(p),15);
+  const pv=M.previa(A,p,golpe('soco',null),i);
+  assert.equal(pv.dano.acerto,Math.round((normal+100)*1.5*.5)-100);
+});
