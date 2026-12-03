@@ -270,6 +270,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   if(cap(b)!==b)nota.push('teto dos bônus: '+b+' → '+cap(b));
   b=cap(b);
   b+=penal(autor,nota);
+  b+=rixa(autor,alvo,nota);
   b+=dadoEfeito(autor,nota)+usaBuff(autor,nota,o.previa)
   const pen=SEQ.pen*(saque===3&&autor.seq===1?0:autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
   if(temC(autor,'Cego'))nota.push('cego');
@@ -301,6 +302,8 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   const velocidade=perk(atk,'Velocidade Cegante');
   if(tipo==='esquiva'&&velocidade&&atk.st.agi>0&&2*alvo.st.agi<=atk.st.agi){b-=velocidade;nota.push('−'+velocidade+' Velocidade Cegante')}
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
+  if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
+  b+=rixa(alvo,atk,nota);
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
 }
@@ -408,10 +411,33 @@ function descontaDano(alvo, dano, origem) {
   return { escudo, vida, adaptou:registraAdaptacao(alvo,origem,vida) };
 }
 
+/* Medo Implantado e Reflexo da Ilusão: ajustes de dado de um lutador contra outro, até o fim da luta */
+function rixa(c,outro,nota){
+  if(!c||!outro)return 0;let v=0;
+  const m=c.medo?.[outro.id];if(m){v-=m;nota.push('−'+m+' Medo Implantado')}
+  const r=c.vant?.[outro.id];if(r){v+=r;nota.push('+'+r+' Reflexo da Ilusão')}
+  return v;
+}
+/* contra-ataque de reação (Retaliação, Reflexo de Gato): dano direto, passa pelo escudo */
+function contraAtaque(A,de,em,nome,frac,crit,L,tipo='soco'){
+  let v=Math.round(Math.max(danoBase(de,'soco','C'),danoBase(de,tipo,'C'))*frac*(crit?1.5:1));
+  v=Math.max(0,v-Math.round((em.st.res||0)*.5));
+  const {escudo,vida}=descontaDano(em,v,de);
+  L(`   ↳ ${nome}: ${de.nome} contra-ataca ${em.nome} com ${vida} de dano${escudo?` (+${escudo} no escudo)`:''}${crit?' · CRÍTICO':''} → ${em.vida}/${em.st.vidaMax}`);
+  zerou(A,em,L);
+}
 function aplicaGenjutsu(autor,alvo,L){
   const max=[2,3,4][autor.st.assin||0]||2, c=Math.min(max,camadas(alvo)+1);
   poeCond(alvo,'Em genjutsu',99,{c,dor:[0,.05,.08,.12][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id});
   L(alvo.nome+' está em genjutsu: '+c+' camada(s), −'+2*c+' nos dados.');
+  const medo=perk(autor,'Medo Implantado');
+  if(medo&&hostil(autor,alvo)){const v=Math.min(2,medo);(alvo.medo||={})[autor.id]=Math.max(alvo.medo[autor.id]||0,v);
+    L('   ↳ Medo Implantado: '+alvo.nome+' leva −'+v+' contra '+autor.nome+' até o fim da luta.'+(medo===3?' Se o mestre quiser, ele foge ou se rende.':''))}
+  const ferida=perk(autor,'Ferida na Mente');
+  if(ferida&&hostil(autor,alvo)&&c>=(ferida>=2?1:2)){poeCond(alvo,'Atordoado',1,{inimigo:true});
+    let txt='   ↳ Ferida na Mente: '+alvo.nome+' fica Atordoado por 1 turno.';
+    if(ferida===3){const g=Math.min(alvo.ck,Math.round(alvo.st.ckMax*.1));alvo.ck-=g;txt+=' Perde '+g+' de chakra.'}
+    L(txt)}
 }
 function imuneAoGolpe(alvo,tipo,rank){
   return tipo==='genjutsu' && ['C','D'].includes(rank) && perk(alvo,'Mente Fortaleza')===3;
@@ -599,8 +625,13 @@ function agir(A,acao){
     else for(const a of alvos){marca(A,autor,a,acao,L);const g=Math.min(a.ck,ABURAME.dreno);a.ck-=g;autor.ck=Math.min(autor.st.ckMax,autor.ck+g);L(`   ↳ Drena ${g} de chakra de ${a.nome} na hora.`)}
     autor.seq++;fecha(A,autor,res,L);return res}
   const gasto=custo(tipo,rank,autor,acao.maestria);
-  if(gasto>autor.ck)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${gasto}).`};
-  autor.ck-=gasto;
+  const reserva=perk(autor,'Além da Reserva');
+  if(gasto>autor.ck){
+    const vidaCusto=Math.ceil((gasto-autor.ck)*[0,2,1.5,1][reserva]);
+    if(!reserva||!['jutsu','genjutsu'].includes(tipo)||vidaCusto>=autor.vida)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${gasto}).`};
+    perdeVida(autor,vidaCusto);autor.ck=0;
+    L(`🩸 Além da Reserva: ${autor.nome} paga ${vidaCusto} de vida pelo chakra que faltava.`);
+  }else autor.ck-=gasto;
   const carga=tipo==='jutsu'?(autor.sobrecarga||0):0;
   if(carga){delete autor.sobrecarga;L('Sobrecarga consumida: +'+carga+'% neste jutsu.')}
   if(tatica?.tipo===tipo&&tatica.recarga)(autor.recargas ||= {})[acao.nomeTec]=tatica.recarga+1;
@@ -666,12 +697,12 @@ function agir(A,acao){
         const c=dt==='kawarimi'?50:(RKM[df.rank||'C']?.[1]??150);
         if(a.ck<c){L(`   ↳ ${a.nome} não tem chakra pra ${DEFS[dt]} (${c}).`);dt='nenhuma'}else a.ck-=c;
       }
-      let resultado='acerto';
+      let resultado='acerto',dadoDef=0;
       if(acao.confirmado==='erro')resultado='erro';
       else if(acao.confirmado==='acerto')resultado=dt==='bloqueio'?'bloqueado':'acerto';
       else if(atk===1)resultado='erro';
       else if(dt!=='nenhuma'){
-        const dd=validaD20(df.d)||d20(),bd=bonusDefesa(A,a,dt,df.extra||0,autor,{tipoAtaque:tipo}),totD=Math.max(0,dd+bd.b);
+        const dd=validaD20(df.d)||d20();dadoDef=dd;const bd=bonusDefesa(A,a,dt,df.extra||0,autor,{tipoAtaque:tipo}),totD=Math.max(0,dd+bd.b);
         if(dt==='esquiva'&&dd===20&&a.st.passo>=3){
           a.passoProx=true;
           L('   ↳ Passo Fantasma: '+a.nome+' ganha uma ação no próximo turno.');
@@ -683,7 +714,18 @@ function agir(A,acao){
         else resultado=dt==='bloqueio'?'bloqueado':'acerto';
       }
       if(resultado==='erro'){L(`   ✗ Errou ${a.nome}.`);res.quebra=true;autor.impeto=0;continue}
-      if(resultado==='evitou'){L(`   ✗ ${a.nome} ${dt==='negar'?'negou o jutsu':dt==='kawarimi'?'trocou de lugar (Kawarimi) e pode reaparecer onde quiser':dt==='aparar'?'aparou o golpe':'desviou'}. A sequência quebra.`);res.quebra=true;autor.impeto=0;continue}
+      if(resultado==='evitou'){L(`   ✗ ${a.nome} ${dt==='negar'?'negou o jutsu':dt==='kawarimi'?'trocou de lugar (Kawarimi) e pode reaparecer onde quiser':dt==='aparar'?'aparou o golpe':'desviou'}. A sequência quebra.`);res.quebra=true;autor.impeto=0;
+        const gato=perk(a,'Reflexo de Gato'),chave=A.rodada+':'+A.vez;
+        if(dt==='esquiva'&&gato&&a.usos.gato!==chave&&vivo(a)){a.usos.gato=chave;contraAtaque(A,a,autor,'Reflexo de Gato',[0,.5,1,1][gato],false,L,gato===3?'tecnica':'soco')}
+        const espelho=perk(a,'Reflexo da Ilusão');
+        if(dt==='negar'&&tipo==='genjutsu'&&espelho&&vivo(a)){
+          const v=Math.round(danoBase(a,'genjutsu',rank)*(espelho>=2?1:.5));const {vida}=descontaDano(autor,v,a);
+          L(`   ↳ Reflexo da Ilusão: ${a.nome} devolve o genjutsu com ${espelho>=2?'a força inteira':'metade da força'} (${vida} de dano) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);
+          aplicaGenjutsu(a,autor,L);
+          if(espelho===3){(a.vant||={})[autor.id]=2;L(`   ↳ ${a.nome} ganha +2 nos dados contra ${autor.nome} até o fim da luta.`)}
+          zerou(A,autor,L);
+        }
+        continue}
       if(imuneAoGolpe(a,tipo,rank)){L(a.nome+' resistiu ao genjutsu com Mente Fortaleza III.');continue}
       /* dano */
       let d=base0;const passo=[`base ${Math.round(base0)}`];
@@ -732,6 +774,8 @@ function agir(A,acao){
         (a.buffs||=[]).push({v:-2,de:autor.id});
         L('   ↳ Quebra-Guarda: −2 no próximo dado de '+a.nome+'.');
       }
+      const retal=perk(a,'Retaliação'),chaveR=A.rodada+':'+A.vez;
+      if((resultado==='bloqueado'||resultado==='bloqueio-quebra')&&retal&&a.usos.retal!==chaveR&&vivo(a)&&vivo(autor)){a.usos.retal=chaveR;contraAtaque(A,a,autor,'Retaliação',[0,.5,1,1][retal],retal===3&&dadoDef>=18,L)}
       if(resultado==='bloqueio-quebra'){L(`   ↳ O bloqueio venceu: a sequência de ${autor.nome} quebra.`);res.quebra=true;
         if(a.st.cls==='shi'&&a.postura==='contra'){const pc=[.15,.25,.35][a.st.assin||0],v=Math.round(bruto*pc);const perda=perdeVida(autor,v,hostil(a,autor));if(registraAdaptacao(autor,a,perda))L(autor.nome+' ativou Adaptação contra '+a.nome+'.');L(`   ↳ Contra-golpe de ${a.nome}: devolve ${v} (${pc*100}%) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);zerou(A,autor,L)}}
       if(acao.bisturi&&fis&&autor.st.cls==='iya'&&d+ab>0){poeCond(alvoDano,'Bisturi',3);L(`   ↳ Bisturi de Chakra: ${alvoDano.nome} leva −2 nas ações físicas por 3 turnos.`)}

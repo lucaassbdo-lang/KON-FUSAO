@@ -578,7 +578,7 @@ function selecionaGuia(id){
   if(g.tipo==='defesa'&&a.id!==b.id){toast('Selecione sua própria peça para defender.');return true}
   if(g.tipo==='cura'?MOTOR.hostil(a,b):g.tipo!=='defesa'&&!MOTOR.hostil(a,b)){toast(g.tipo==='cura'?'Escolha um aliado.':'Escolha um adversário.');return true}
   const cmd=g.cmd,acao={...cmd,autor:a.id,alvos:[id],rank:cmd.rank||'C',maestria:cmd.maestria||'Intermediário'};
-  if(g.tipo!=='defesa'&&MOTOR.custo(cmd.tipo,acao.rank,a,acao.maestria)>a.ck){toast('Sem chakra para essa técnica.');return true}
+  if(g.tipo!=='defesa'&&MOTOR.custo(cmd.tipo,acao.rank,a,acao.maestria)>a.ck&&!(Number(a.st.perks?.['Além da Reserva'])>0&&['jutsu','genjutsu'].includes(cmd.tipo))){toast('Sem chakra para essa técnica.');return true}
   g.alvo=id;bandeja.innerHTML=`<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Qual o d20?</h3><small>${esc(b.nome)} · Vida ${fmt(b.vida)} · Chakra ${fmt(b.ck)} · ${esc(b.cond.map(c=>c.n).join(', ')||'Sem condições')}</small><form><label>Dado do Discord<input name="d" inputmode="numeric" type="number" min="1" max="20" required></label>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<label>Defesa (opcional)<input name="def" type="number" min="1" max="20"></label>':''}<button class="bt mini" type="button" name="rolar">Rolar d20</button><output aria-live="polite"></output><button class="bt pri">${ehMestre()?'Aplicar':'Confirmar'}</button>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<button class="bt" name="errou">Errou</button>':''}</form>`;
   cabeGuia();
   const form=$('form',bandeja),campo=form.elements.d;

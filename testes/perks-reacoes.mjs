@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+/* Perks que só existiam no texto e agora a arena aplica sozinha. */
+const fonte=['data','criacao-regras','linhagem-regras','motor','conta-combate']
+  .map(n=>readFileSync(new URL('../fonte/'+n+'.js',import.meta.url),'utf8')).join('\n');
+const M=runInNewContext(fonte+'\n;MOTOR');
+
+function luta(perksP={},perksI={}){
+  const st={vidaMax:2000,ckMax:1000,acoes:3,soco:400,arma:400,jut:600,gen:500,res:100,cha:20,agi:40,con:30};
+  const A=M.novaArena('Teste');
+  const p=M.lutador({id:'p',nome:'Ninja',lado:'a',st:{...st,perks:perksP}});
+  const i=M.lutador({id:'i',nome:'Rival',lado:'i',st:{...st,perks:perksI}});
+  A.comb=[p,i];M.iniciar(A);A.vez=A.ordem.indexOf('p');
+  const golpe=(tipo,def,extra={})=>({tipo,autor:'p',alvos:['i'],rank:'C',dAtk:10,def:def?{i:def}:{},...extra});
+  return {A,p,i,golpe};
+}
+
+test('Retaliação: depois de bloquear, o defensor devolve parte do próprio soco',()=>{
+  const {A,p,golpe}=luta({},{'Retaliação':2});
+  assert(M.agir(A,golpe('soco',{tipo:'bloqueio',d:20})).ok);
+  assert.equal(p.vida,2000-(400-50));
+  const outro=luta({},{'Retaliação':1});
+  assert(M.agir(outro.A,outro.golpe('soco',{tipo:'bloqueio',d:20})).ok);
+  assert.equal(outro.p.vida,2000-(200-50));
+});
+
+test('Retaliação III: dado de defesa 18+ vira crítico',()=>{
+  const {A,p,golpe}=luta({},{'Retaliação':3});
+  assert(M.agir(A,golpe('soco',{tipo:'bloqueio',d:19})).ok);
+  assert.equal(p.vida,2000-(600-50));
+});
+
+test('Reflexo de Gato: depois de esquivar, ataca com 50% e só 1x por turno',()=>{
+  const {A,p,golpe}=luta({},{'Reflexo de Gato':1});
+  assert(M.agir(A,golpe('soco',{tipo:'esquiva',d:20})).ok);
+  assert.equal(p.vida,2000-(200-50));
+  p.seq=0;
+  M.agir(A,golpe('soco',{tipo:'esquiva',d:20}));
+  assert.equal(p.vida,2000-(200-50));
+});
+
+test('Reflexo da Ilusão: negar um genjutsu devolve o genjutsu ao autor',()=>{
+  const {A,p,i,golpe}=luta({},{'Reflexo da Ilusão':3});
+  assert(M.agir(A,golpe('genjutsu',{tipo:'negar',d:20})).ok);
+  const dano=Math.round(M.danoBase(i,'genjutsu','C'));
+  assert.equal(p.vida,2000-dano);
+  assert.equal(M.camadas(p),1);
+  assert.equal(M.bonusAtaque(A,i,'soco',0,p).b-M.bonusAtaque(A,i,'soco',0,{...p,id:'x'}).b,2);
+});
+
+test('Ilusão Sutil tira pontos de quem tenta negar o genjutsu',()=>{
+  const {A,p,i}=luta({'Ilusão Sutil':3});
+  const com=M.bonusDefesa(A,i,'negar',0,p,{tipoAtaque:'genjutsu'}).b;
+  const sem=M.bonusDefesa(A,i,'negar',0,{...p,st:{...p.st,perks:{}}},{tipoAtaque:'genjutsu'}).b;
+  assert.equal(sem-com,3);
+  assert.equal(M.bonusDefesa(A,i,'negar',0,p,{tipoAtaque:'jutsu'}).b,M.bonusDefesa(A,i,'negar',0,{...p,st:{...p.st,perks:{}}},{tipoAtaque:'jutsu'}).b);
+});
+
+test('Medo Implantado e Ferida na Mente pesam em quem caiu no genjutsu',()=>{
+  const {A,p,i,golpe}=luta({'Medo Implantado':2,'Ferida na Mente':3});
+  const ck=i.ck;
+  assert(M.agir(A,golpe('genjutsu',null)).ok);
+  assert.equal(i.medo.p,2);
+  assert(M.temC(i,'Atordoado'));
+  assert.equal(i.ck,ck-100);
+  const contraP=M.bonusAtaque(A,i,'soco',0,p).b, contraOutro=M.bonusAtaque(A,i,'soco',0,{...p,id:'x'}).b;
+  assert.equal(contraOutro-contraP,2);
+});
+
+test('Além da Reserva paga com vida o chakra que falta, só em jutsu',()=>{
+  const {A,p,golpe}=luta({'Além da Reserva':2});
+  const custo=M.custo('jutsu','C',p,'Intermediário');
+  p.ck=custo-100;
+  assert(M.agir(A,golpe('jutsu',null)).ok);
+  assert.equal(p.ck,0);
+  assert.equal(p.vida,2000-150);
+  p.seq=0;p.ck=0;
+  assert.equal(M.agir(A,golpe('soco',null)).ok,true);
+  const semPerk=luta();semPerk.p.ck=0;
+  assert.equal(M.agir(semPerk.A,semPerk.golpe('jutsu',null)).ok,false);
+});
