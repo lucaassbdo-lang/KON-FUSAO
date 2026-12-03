@@ -41,7 +41,7 @@ function atualizaOrdemAtaque(host, anterior, foco){
     host.prepend(tira);
   }
   const ativo=MOTOR.daVez(AR),ids=AR.ordem||[];
-  const fila=[...ids.slice(AR.vez),...ids.slice(0,AR.vez)].map(id=>MOTOR.achar(AR,id)).filter(c=>c&&(!c.oculto||ehMestre()||podeMexer(c)));
+  const fila=[...ids.slice(AR.vez),...ids.slice(0,AR.vez)].map(id=>MOTOR.achar(AR,id)).filter(c=>c&&vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c)));
   const lista=$('ol',tira), virada=tira.dataset.luta===AR.id&&tira.dataset.rodada!==String(AR.rodada);
   const mudou=tira.dataset.luta===AR.id&&tira.dataset.ativo!==(ativo?.id||'');
   tira.firstElementChild.innerHTML='<small>Rodada</small><b>'+AR.rodada+'</b>'+(virada?'<span aria-hidden="true"> ↶</span>':'');

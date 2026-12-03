@@ -138,16 +138,16 @@ function rArquivos(B){
 /* ---------- Cofre do Mestre: ver, editar, missões e inimigos prontos pra arena ---------- */
 const MIS_ST=[['aberta','Aberta'],['andamento','Em andamento'],['concluida','Concluída'],['falhou','Falhou']];
 const RANKS_ARQ=['D','C','B','A','S','S+'];
-function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30}={}){
+function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30,escondido=false}={}){
   if(!AR){toast('Abra uma luta na Arena primeiro.');return 0}
   for(let i=1;i<=qtd;i++){
     const L=npc(qtd>1?`${x.nome} ${i}`:x.nome,nv,x.estilo||'tai',lado,+chefe||0);
     if(x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
     if(x.img)L.ret=x.img;if(x.kanji)L.kanji=x.kanji;
-    L.cofreId=x.id;L.revelado=verDe(x)!=='oculto';
+    L.cofreId=x.id;if(escondido)L.escondido=true;
     AR.comb.push(L);
   }
-  MOTOR.log(AR,qtd>1?`＋ ${qtd}× ${x.nome} (do Cofre) entraram na luta.`:`＋ ${x.nome} (do Cofre) entrou na luta.`);
+  if(!escondido)MOTOR.log(AR,(qtd>1?`＋ ${qtd}× ${x.nome} (do Cofre) entraram na luta`:`＋ ${x.nome} (do Cofre) entrou na luta`)+' e entra na ordem na próxima rodada.');
   salvaAR();return qtd;
 }
 function mandaPraArena(x){
@@ -156,8 +156,9 @@ function mandaPraArena(x){
   <div class="campo"><label for="maN">Nível</label><input id="maN" type="number" min="1" max="100" value="${x.nv||30}"></div>
   <div class="campo"><label for="maC">Chefe</label><select id="maC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}"${+x.chefe===i+1?' selected':''}>${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select></div>
   <div class="campo"><label for="maL">Lado</label><select id="maL"><option value="i">Inimigos</option><option value="a">Aliados</option></select></div></div>
+  <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="maE"${verDe(x)==='oculto'?' checked':''}> Chega escondido (os players só veem quando você revelar ou quando ele agir)</label>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Mandar</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  $('[data-ok]',m).onclick=()=>{const q=inimigoPraArena(x,{qtd:Math.max(1,Math.min(20,+$('#maQ',m).value||1)),nv:Math.max(1,Math.min(100,+$('#maN',m).value||30)),chefe:+$('#maC',m).value||0,lado:$('#maL',m).value});
+  $('[data-ok]',m).onclick=()=>{const q=inimigoPraArena(x,{qtd:Math.max(1,Math.min(20,+$('#maQ',m).value||1)),nv:Math.max(1,Math.min(100,+$('#maN',m).value||30)),chefe:+$('#maC',m).value||0,lado:$('#maL',m).value,escondido:$('#maE',m).checked});
     if(q){m.remove();toast(q>1?`${q} foram pra arena`:x.nome+' foi pra arena');if(typeof rArena==='function'&&atual==='arena')rArena()}};
 }
 function pagaMissao(x){

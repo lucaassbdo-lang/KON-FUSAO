@@ -451,7 +451,7 @@ function rArena0(){
   const meus=eu?AR.comb.filter(c=>!c.caido&&c.dono&&c.dono===eu.id):[],travado=!ehMestre()&&meus.length&&!meus.some(podeAgir);
   const card=c=>{const v=Math.max(0,c.vida/c.st.vidaMax*100),k=c.st.ckMax?Math.max(0,c.ck/c.st.ckMax*100):0,eu2=EU();
     return `<div class="luta${c.caido?' caido':''}${vez&&vez.id===c.id?' vez':''}${arAcao.alvos.includes(c.id)?' alvo':''}" data-lc="${c.id}" style="--c:${esc(c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'))}">
-      <div class="lTopo">${c.ret?`<img class="lFoto" src="${esc(c.ret)}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b>${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">🔒</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
+      <div class="lTopo">${c.ret?`<img class="lFoto" src="${esc(c.ret)}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b>${c.escondido?'<span class="tag esc" title="Os players não veem">ESCONDIDO</span>':''}${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">🔒</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
       <div class="lBar"><span class="v" style="width:${v}%"></span>${c.escudo.v?`<span class="e" style="width:${Math.min(100,c.escudo.v/c.st.vidaMax*100)}%"></span>`:''}</div><small>${fmt(c.vida)} / ${fmt(c.st.vidaMax)}${c.escudo.v?` · ⛨ ${fmt(c.escudo.v)}`:''}</small>
       <div class="lBar ck"><span class="v" style="width:${k}%"></span></div><small>${fmt(c.ck)} / ${fmt(c.st.ckMax)} chakra · ${MOTOR.acoesDe(c)-(vez&&vez.id===c.id?c.seq:0)} ação(ões)</small>
       ${c.cond.length?`<div class="lCond">${c.cond.map(k=>`<span>${esc(k.n)}${k.c?' ×'+k.c:''}${k.t<90?' '+k.t:''}</span>`).join('')}</div>`:''}
@@ -468,7 +468,7 @@ function rArena0(){
   ferramentasArena=$('#arFerramentas')?.open??false;
   const meuNaArena=!ehMestre()&&(vez&&podeMexer(vez)?vez:visiveis.find(podeMexer));
   B.innerHTML=`<div class="arTopoInfo" data-perfil="${ehMestre()?'mestre':'jogador'}">
-    <button type="button" class="bt mini" data-ir="titulo" aria-label="Voltar ao menu">←</button><div class="arIdentidade"><b>${esc(AR.nome)}</b><span>${vez?'Vez de '+esc(vez.nome)+' · '+Math.max(0,MOTOR.acoesDe(vez)-vez.seq)+' ações':'Luta não iniciada'}</span>${meuNaArena?`<small class="arMinhaFicha">Vida ${fmt(meuNaArena.vida)} · Chakra ${fmt(meuNaArena.ck)}${meuNaArena!==vez?' · 0 ações':''}</small>`:''}</div>
+    <button type="button" class="bt mini" data-ir="titulo" aria-label="Voltar ao menu">←</button><div class="arIdentidade"><b>${esc(AR.nome)}</b><span>${vez?'Vez de '+esc(vePlayer(vez)?vez.nome:'???')+' · '+Math.max(0,MOTOR.acoesDe(vez)-vez.seq)+' ações':'Luta não iniciada'}</span>${meuNaArena?`<small class="arMinhaFicha">Vida ${fmt(meuNaArena.vida)} · Chakra ${fmt(meuNaArena.ck)}${meuNaArena!==vez?' · 0 ações':''}</small>`:''}</div>
     ${!vez&&ehMestre()?'<button class="bt pri" id="arIniciarAgora">Iniciar</button>':''}<div class="arAcoesLuta">
 
       
@@ -634,7 +634,9 @@ const rotuloRecarga=(c,p)=>{
   const restante=MOTOR.recargaDe(c,p);
   return restante ? 'Recarga · '+Math.min(restante,JT_TATICOS[p.nomeTec].recarga)+' turno(s)' : '';
 };
-const visivelArena=c=>c&&!c.caido&&(!c.oculto||ehMestre()||podeMexer(c));
+/* escondido: o mestre colocou na luta mas os players ainda não sabem (aparece quando o mestre revela ou quando ele age) */
+const vePlayer=c=>!!c&&(!c.escondido||ehMestre());
+const visivelArena=c=>c&&!c.caido&&vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c));
 const podeMirar=(autor,alvo)=>visivelArena(alvo)&&(arAcao.tipo!=='apoio'||autor?.lado===alvo.lado)&&(!JT_TATICOS[arAcao.nomeTec]?.soProprio||autor?.id===alvo.id)&&(arAcao.tipo!=='controle'||MOTOR.hostil(autor,alvo));
 function marcaAlvoArena(id) {
   const A=arAcao, alvo=MOTOR.achar(AR,id);
@@ -969,6 +971,7 @@ function editaLutador(c){
   <div class="eBts"><button type="button" class="bt" id="eRec">↻ Recalcular status pelos atributos</button></div>
   <h3 class="eH">Status finais <small>(edite à vontade)</small></h3><div class="eAtr">${ST_FINAL.map(([k,n])=>`<label><span>${n}</span><input type="number" min="0" data-ef="${k}" value="${Math.round(+c.st[k]||0)}"></label>`).join('')}</div>
   <label class="aChk"><input type="checkbox" id="eC"${c.chefe?' checked':''}> Chefe (turnos intercalados)</label>
+  <label class="aChk"><input type="checkbox" id="eEsc"${c.escondido?' checked':''}> Escondido dos players (aparece quando agir ou quando você desmarcar)</label>
   <h3 class="eH">Ajustes do mestre <small>(valem só nesta luta, passam por cima das regras)</small></h3>
   <div class="eAtr">
     <label><span>Dano causado (%)</span><input type="number" step="5" id="ajDano" value="${+c.aj?.dano||0}" title="+50 = causa 50% a mais"></label>
@@ -1003,7 +1006,7 @@ function editaLutador(c){
     itens:qa('[data-i]').map(r=>{const u=$('.u',r).value;return {id:r.dataset.id||'it'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:$('.n',r).value.trim(),nota:$('.e',r).value.trim(),usos:u===''?'':Math.max(0,+u)}}).filter(i=>i.n)});
   const aplica=(alvo)=>{
     const {habs,itens}=ler(),antV=alvo.st.vidaMax,antC=alvo.st.ckMax;
-    alvo.nome=q('#eN').value.trim()||alvo.nome;alvo.kanji=q('#eK').value.trim();alvo.cor=q('#eCor').value;alvo.lado=q('#eL').value;alvo.ret=ret;alvo.chefe=q('#eC').checked;alvo.nv=Math.max(1,+q('#eNv').value||1);
+    alvo.nome=q('#eN').value.trim()||alvo.nome;alvo.kanji=q('#eK').value.trim();alvo.cor=q('#eCor').value;alvo.lado=q('#eL').value;alvo.ret=ret;alvo.chefe=q('#eC').checked;{const e=q('#eEsc');if(e){if(e.checked)alvo.escondido=true;else if(alvo.escondido){delete alvo.escondido;MOTOR.log(AR,`👁 ${alvo.nome} aparece!`)}}}alvo.nv=Math.max(1,+q('#eNv').value||1);
     alvo.meta={tipo:q('#eT').value};alvo.habs=habs;alvo.itens=itens;alvo.notas=q('#eNo').value;
     const a=pAtr();for(const k in a)alvo.st[k]=a[k];
     qa('[data-ef]').forEach(i=>{alvo.st[i.dataset.ef]=Math.max(i.dataset.ef==='acoes'?1:0,Math.round(+i.value||0))});

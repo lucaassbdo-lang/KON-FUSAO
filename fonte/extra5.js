@@ -35,7 +35,7 @@ function montaMesaAR(){
       clearTimeout(tMesa);tMesa=setTimeout(()=>{if(AR)salvaAR()},250)
     },
     podeUsar:ferr=>ehMestre()||['mover','mira','regua'].includes(ferr),
-    tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>!c.oculto||ehMestre()||podeMexer(c)).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
+    tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c))).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
       return {id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:c.ret||f?.ret||'',lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
     podeMover:id=>podeAgir(MOTOR.achar(AR,id))&&(ehMestre()||!MOTOR.temC(MOTOR.achar(AR,id),'Preso')),
     mestre:()=>ehMestre(),
@@ -123,3 +123,6 @@ function montaMesaAR(){
     }
   }
 }}
+
+/* quem estava escondido aparece quando age */
+{const _ag=MOTOR.agir;MOTOR.agir=function(A,acao){const au=acao&&MOTOR.achar(A,acao.autor);const r=_ag.apply(this,arguments);if(r?.ok&&au?.escondido){delete au.escondido;MOTOR.log(A,`👁 ${au.nome} aparece!`)}return r}}

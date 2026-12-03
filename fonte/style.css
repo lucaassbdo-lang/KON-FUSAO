@@ -2009,3 +2009,4 @@ input[type=number],.v,.val{font-family:var(--mono)}
 .nCofre small{width:100%;font:700 11px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase}
 .axVer.semImg{grid-template-columns:1fr!important;display:block}
 .axSt{left:auto;right:6px;top:40px;bottom:auto}
+.tag.esc{background:#3b2a5a;color:#d9c8ff}
