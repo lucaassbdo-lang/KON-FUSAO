@@ -311,7 +311,10 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   {const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)b(danca===3?.4:.2,'Dança das Lâminas')}
   {const prov=alvo.cond.find(k=>k.n==='Provocado'&&k.mult);if(prov&&achar(A,prov.por)?.lado===autor.lado)b(prov.mult,'Provocado')}
   b(sangueDeGuerra(A,autor,fis),'Sangue de Guerra');
-  if(autor.st.cla==='chinoike'&&['jutsu','genjutsu'].includes(tipo)&&temC(alvo,'Sangrando'))b(.15,'Ferro no Sangue');
+  if(autor.st.cla==='chinoike'&&['jutsu','genjutsu'].includes(tipo))b(temC(alvo,'Sangrando')?.2:.1,'Ferro no Sangue');
+  if(autor.st.cla==='hoshigaki'&&fis)b(.1,'Dentes de Tubarão');
+  if(autor.st.cla==='yamanaka'&&tipo==='genjutsu')b(.1,'Mente Invasora');
+  if(autor.st.cla==='sarutobi'&&tipo==='jutsu'&&acao.elem&&!['neutro','med','cla'].includes(acao.elem))b(.1,'Versatilidade Elemental');
   {const dono=autor.mestreDe?achar(A,autor.mestreDe):autor;if(dono?.st?.cla==='kazekage'&&(tipo==='arma'||autor.mestreDe))b(.1,'Herança Magnética')}
   const soma=B.reduce((t,[,x])=>t+x,0),teto=typeof DANO_TETO==='number'?DANO_TETO:1,usado=Math.min(soma,teto);
   for(const [t,x] of B)L.push([t,pctTxt(x)]);
@@ -328,7 +331,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
 }
 /* passivas de clã com número na arena */
 const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
-const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.25,.05*Math.max(0,(A?.rodada||1)-1)):0;
+const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
 const bonusPunho=(tai,nivel)=>[0,1,1.5,2][Math.min(3,nivel)]*tai||0;
 function ignoraResistencia(autor,acao){
@@ -774,9 +777,10 @@ function agir(A,acao){
     autor.ck-=gasto;
     if(acertou){
       poeCond(alvo,tatica.controle[0],tatica.controle[1],{inimigo:true});
+      if(tatica.tiraAcao)alvo.perdeAcao=(alvo.perdeAcao||0)+tatica.tiraAcao;
       if(tatica.prendeUsuario)poeCond(autor,tatica.controle[0],tatica.controle[1]);
     }
-    L(autor.nome+' usa '+acao.nomeTec+' em '+alvo.nome+' (−'+gasto+' chakra, d20 '+dado+'). '+(acertou?'Preso por '+tatica.controle[1]+' turno(s).':'Errou.'));
+    L(autor.nome+' usa '+acao.nomeTec+' em '+alvo.nome+' (−'+gasto+' chakra, d20 '+dado+'). '+(acertou?'Preso por '+tatica.controle[1]+' turno(s)'+(tatica.tiraAcao?' e perde '+tatica.tiraAcao+' ação no próximo turno.':'.'):'Errou.'));
     autor.seq++;
     if(tatica.recarga)(autor.recargas||={})[acao.nomeTec]=tatica.recarga+1;
     fecha(A,autor,res,L);
@@ -935,7 +939,7 @@ function agir(A,acao){
         if(autor.st.cla==='aburame'&&!autor.colmeiaOff){marca(A,autor,alvoDano,acao,L)}
         if(a.st.cla==='aburame'&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,a,L)}
         {const dr=typeof JT_DRENA==='object'&&Object.hasOwn(JT_DRENA,acao.nomeTec||'')?JT_DRENA[acao.nomeTec]:0;if(dr&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*dr));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ ${acao.nomeTec}: drena ${v} de chakra.`)}}
-        if(autor.st.cla==='hoshigaki'&&fis&&alvoDano.st.ckMax>0&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*.05));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ Fome de Chakra: ${autor.nome} drena ${v} de chakra.`)}
+        if(autor.st.cla==='hoshigaki'&&fis&&alvoDano.st.ckMax>0&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*.08));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ Fome de Chakra: ${autor.nome} drena ${v} de chakra.`)}
         if(autor.st.cls==='tai'&&fis)autor.impeto++;
         if(autor.st.cls==='kag'){autor.marcas[a.id]=(autor.marcas[a.id]||0)+1;if(autor.marcas[a.id]>=3){L(`   ↳ Ponto Vital: 3 marcas em ${a.nome}. O próximo golpe nele conta como Oculto.`)}}
         if(tipo==='genjutsu')aplicaGenjutsu(autor,alvoDano,L);

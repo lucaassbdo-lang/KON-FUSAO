@@ -257,7 +257,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         try{const u=await claude.use('user');if(u)mestreOnline=!!(await u.isOwner())}catch(e){}
       }
     }catch(e){}
-    if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json'}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const v=await r.json();
+    if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json',...arqHeaders(arqToken())}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const v=await r.json();this.mascarada=!!v.mascarada;
       this.modo='netlify';this.esperando=false;
       if(v&&v.s){AR=JSON.parse(v.s);this.rev=v.rev;this.baseS=v.s}
       try{localStorage.setItem(ARENA_ONLINE,'1');localStorage.setItem(ARENA_KEY,this.baseS||'null')}catch(e){}
@@ -287,7 +287,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
   pollar(){let espera=1500,quietos=0,buscando=false;const vai=async()=>{
       if(buscando)return;buscando=true;
       /* não busca enquanto há jogada nossa por salvar: senão a versão velha do servidor atropela a jogada */
-      if(!document.hidden&&atual==='arena'&&!this.sujo&&!this.salvando&&!this.encerrando){try{const base=this.rev;const r=await fetch('/api/arena?rev='+encodeURIComponent(base));if(!r.ok)throw new Error();const v=await r.json();
+      if(!document.hidden&&atual==='arena'&&!this.sujo&&!this.salvando&&!this.encerrando){try{const base=this.rev;const r=await fetch('/api/arena?rev='+encodeURIComponent(base),{headers:arqHeaders(arqToken())});if(!r.ok)throw new Error();const v=await r.json();if(!v.igual)this.mascarada=!!v.mascarada;
         if(!this.sujo&&!this.salvando&&!this.encerrando&&base===this.rev&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';AR=JSON.parse(v.s||'null');rArenaSuave();quietos=0}else quietos++}catch(e){quietos++}}
       buscando=false;espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
     this.acorda=()=>{quietos=0;clearTimeout(this.timer);this.timer=setTimeout(vai,400)};
@@ -314,6 +314,8 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
     else localStorage.removeItem(ARENA_KEY);
   },
   async post(s,apaga=false){
+    /* mestre sem a chave deste aparelho recebe a arena sem os escondidos: gravar isso apagaria quem está escondido */
+    if(this.mascarada&&ehMestre())throw new Error('Este aparelho não está guardado como do mestre na nuvem. Entre de novo com a senha (Configurações) antes de mexer na luta.');
     const r=await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json',...arqHeaders(arqToken())},body:JSON.stringify({s,base:this.rev,apaga})});
     return [r,await r.json()];
   },
@@ -328,7 +330,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
       while(this.sujo&&AR&&tent++<4){
         this.sujo=false;const s=JSON.stringify(AR);
         let r,v;
-        try{[r,v]=await this.post(s)}catch(e){this.sujo=true;break}
+        try{[r,v]=await this.post(s)}catch(e){this.sujo=true;if(/guardado como do mestre/.test(e.message))toast(e.message);break}
         if(r.status===409&&v.atual){
           const base=JSON.parse(this.baseS||'null'),rem=JSON.parse(v.atual.s||'null');
           this.rev=v.atual.rev;this.baseS=v.atual.s;

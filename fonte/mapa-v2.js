@@ -16,8 +16,12 @@ const PAIS_INFO={
  ondas:{n:'País das Ondas',kj:'波',vk:'波',v:'sem vila ninja',l:'Gatō controla o porto',t:'Ilha pobre, presa pelo bloqueio do mar. Uma ponte em construção pode mudar tudo.',c:'—',cor:'#9cc6d8'},
 };
 let paisSel=null,mapaCamadas={nomes:true,vilas:true};
-function mapaExtra({B,V,P,foca}){
-  if(mapaAt!=='mundo'||typeof MUNDO_REG==='undefined'){B.classList.remove('mpMundo');return}
+let mpCtl=null;
+function mapaExtra(ctl){
+  const {B,V,P,foca}=ctl;mpCtl=ctl;
+  B.classList.remove('mpMundo','mpVilaModo');
+  if(typeof VILA_MAPA!=='undefined'&&VILA_MAPA[mapaAt])return vilaExtra(ctl);
+  if(mapaAt!=='mundo'||typeof MUNDO_REG==='undefined')return;
   B.classList.add('mpMundo');
   const M=ehMestre();
   MAPA.notas||={};
@@ -45,7 +49,9 @@ function mapaExtra({B,V,P,foca}){
     painel.innerHTML=`<button class="mpPaisFecha" aria-label="Fechar">✕</button><header><i>${i.kj}</i><div><small>PAÍS</small><h2>${esc(i.n)}</h2></div></header>
     <dl><div><dt>Vila</dt><dd><b class="vk">${i.vk}</b>${esc(i.v)}</dd></div><div><dt>Quem manda</dt><dd>${esc(i.l)}</dd></div><div><dt>Terreno</dt><dd>${esc(i.t)}</dd></div>${i.c!=='—'?`<div><dt>Clãs</dt><dd>${esc(i.c)}</dd></div>`:''}</dl>
     <section class="mpNota"><h3>Notas da mesa</h3>${nota?`<p>${esc(nota)}</p>`:`<p class="trv">${M?'Nada anotado ainda.':'O mestre ainda não escreveu nada aqui.'}</p>`}${M?`<button class="bt" id="mpNotaEd">${nota?'Editar nota':'Escrever nota'}</button>`:''}</section>
+    ${VILA_DO_PAIS[paisSel]?`<button class="bt pri mpDesce" id="mpDesce">Descer até ${esc(i.v)} ↓</button>`:''}
     ${pins.length?`<section class="mpNota"><h3>Pontos marcados</h3><div class="mpPinLista">${pins.map((p,k)=>`<button class="bt" data-pfoco="${k}" style="--c:${PIN_T[p.t]?.[1]||'#fff'}"><i>${PIN_T[p.t]?.[2]||'•'}</i>${esc(p.n)}</button>`).join('')}</div></section>`:''}`;
+    const dsc=$('#mpDesce',painel);if(dsc)dsc.onclick=()=>{const r=MUNDO_REG.find(x=>x.id===paisSel);mergulha(VILA_DO_PAIS[paisSel],r.v[0],r.v[1])};
     $('.mpPaisFecha',painel).onclick=()=>{paisSel=null;$$('.mpReg',P).forEach(g=>g.classList.remove('on'));desenha()};
     $$('[data-pfoco]',painel).forEach(b=>b.onclick=()=>{const p=pins[+b.dataset.pfoco];foca(p.x,p.y,2.6);verPin(p)});
     const ed=$('#mpNotaEd',painel);if(ed)ed.onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">NOTA · ${esc(i.n.toUpperCase())}</h2><div class="campo"><label for="mnT">O que a mesa sabe deste país</label><textarea id="mnT" style="min-height:160px">${esc(nota)}</textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
@@ -60,6 +66,7 @@ function mapaExtra({B,V,P,foca}){
     if(!ini||Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>6||e.target.closest('.pin'))return;
     const v=e.target.closest('[data-vila]');if(v){escolhe(v.dataset.vila);return}
     const r=P.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    if(mapaCamadas.vilas){const raio=2.6/Math.max(1,mapaZ.s)*1.6;const vg=MUNDO_REG.find(g=>VILA_DO_PAIS[g.id]&&Math.hypot((g.v[0]-x)*1.5,g.v[1]-y)<raio*1.5);if(vg){paisSel=vg.id;mergulha(VILA_DO_PAIS[vg.id],vg.v[0],vg.v[1]);return}}
     const achou=MUNDO_REG.find(g=>g.p.some(poly=>dentro(x,y,poly)));
     if(achou)escolhe(achou.id);
   });
@@ -72,3 +79,97 @@ function mapaExtra({B,V,P,foca}){
   V.addEventListener('pointerleave',()=>{ultHover=null;$$('.mpReg.hover',P).forEach(g=>g.classList.remove('hover'))});
 }
 function dentro(x,y,poly){let d=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))d=!d}return d}
+
+/* ---------- plantas das vilas ---------- */
+const VILA_DO_PAIS={fogo:'konoha',vento:'suna',agua:'kiri',raio:'kumo',terra:'iwa'};
+const VILA_NOME={konoha:['Konohagakure','木ノ葉隠れの里','fogo'],suna:['Sunagakure','砂隠れの里','vento'],kiri:['Kirigakure','霧隠れの里','agua'],kumo:['Kumogakure','雲隠れの里','raio'],iwa:['Iwagakure','岩隠れの里','terra']};
+let localSel=null,localBusca='';
+function vilaExtra({B,V,P,foca}){
+  const vila=VILA_MAPA[mapaAt],nm=VILA_NOME[mapaAt],M=ehMestre(),cor=PAIS_INFO[vila.pais]?.cor||'#ff7a3d';
+  B.classList.add('mpVilaModo');B.style.setProperty('--c',cor);
+  MAPA.notasLoc||={};
+  const kN=id=>mapaAt+':'+id;
+  P.insertAdjacentHTML('beforeend',`<div class="mpLocais">${vila.l.map(l=>`<button class="mpLocal${localSel===l[0]?' on':''}${MAPA.notasLoc[kN(l[0])]?' nota':''}" data-local="${esc(l[0])}" style="left:${l[1]}%;top:${l[2]}%" aria-label="${esc(l[3])}"><span>${esc(l[3])}</span></button>`).join('')}</div>`);
+  /* barra: voltar ao mundo */
+  const barra=$('.mpBarra',B);
+  barra.insertAdjacentHTML('afterbegin',`<button class="bt pri mpSobe" id="mpSobe">↑ Voltar ao mundo</button>`);
+  $('#mpSobe',barra).onclick=()=>sobe();
+  const painel=document.createElement('aside');painel.className='mpPais mpLocalInfo aberto';painel.style.setProperty('--c',cor);
+  const lista=()=>vila.l.filter(l=>!localBusca||nomeLore(l[3]+' '+l[4]).includes(nomeLore(localBusca)));
+  const desenha=()=>{
+    const l=vila.l.find(x=>x[0]===localSel);
+    const cab=`<header><i>${esc(nm[1].slice(0,1))}</i><div><small>VILA</small><h2>${esc(nm[0])}</h2></div></header>`;
+    if(!l){painel.innerHTML=`${cab}<p class="mpPaisVazio">Toque num número da planta pra ver o lugar.</p><input class="busca" id="mlBusca" placeholder="Procurar lugar" value="${esc(localBusca)}"><div class="mlLista">${lista().map(x=>`<button class="mlItem" data-ml="${esc(x[0])}"><b>${esc(x[0].replace(/[ab]\d*$/,'').replace(/^a\d+$/,'◎')||'◎')}</b>${esc(x[3])}</button>`).join('')}</div>`;
+      const bu=$('#mlBusca',painel);bu.oninput=()=>{localBusca=bu.value;const c=bu.selectionStart;desenha();const b2=$('#mlBusca',painel);b2.focus();b2.setSelectionRange(c,c)};
+      $$('[data-ml]',painel).forEach(b=>b.onclick=()=>escolhe(b.dataset.ml,true));return}
+    const nota=MAPA.notasLoc[kN(l[0])]||'',pins=(MAPA.pins[pinK()]||[]).filter(p=>Math.hypot(p.x-l[1],p.y-l[2])<6);
+    painel.innerHTML=`<button class="mpPaisFecha" aria-label="Fechar">✕</button>${cab}
+    <div class="mlTit"><b>${esc(/^\d/.test(l[0])?l[0].replace(/b$/,''):'◎')}</b><h3>${esc(l[3])}</h3></div><p class="mlDesc">${esc(l[4])}</p>
+    <section class="mpNota"><h3>Notas da mesa</h3>${nota?`<p>${esc(nota)}</p>`:`<p class="trv">${M?'Nada anotado ainda.':'O mestre ainda não escreveu nada aqui.'}</p>`}${M?`<button class="bt" id="mlNotaEd">${nota?'Editar nota':'Escrever nota'}</button>`:''}</section>
+    ${pins.length?`<section class="mpNota"><h3>Pontos marcados aqui</h3><div class="mpPinLista">${pins.map((p,k)=>`<button class="bt" data-pfoco="${k}" style="--c:${PIN_T[p.t]?.[1]||'#fff'}"><i>${PIN_T[p.t]?.[2]||'•'}</i>${esc(p.n)}</button>`).join('')}</div></section>`:''}
+    <button class="bt" id="mlVolta">← Todos os lugares</button>`;
+    $('.mpPaisFecha',painel).onclick=$('#mlVolta',painel).onclick=()=>{localSel=null;$$('.mpLocal',P).forEach(b=>b.classList.remove('on'));desenha()};
+    $$('[data-pfoco]',painel).forEach(b=>b.onclick=()=>verPin(pins[+b.dataset.pfoco]));
+    const ed=$('#mlNotaEd',painel);if(ed)ed.onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">NOTA · ${esc(l[3].toUpperCase())}</h2><div class="campo"><label for="mlT">O que a mesa sabe deste lugar</label><textarea id="mlT" style="min-height:160px">${esc(nota)}</textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+      $('[data-ok]',m).onclick=()=>{const t=$('#mlT',m).value.trim();if(t)MAPA.notasLoc[kN(l[0])]=t;else delete MAPA.notasLoc[kN(l[0])];guarda(MAPA_KEY,MAPA);m.remove();sfx('ok');$$('.mpLocal',P).forEach(b=>b.classList.toggle('nota',!!MAPA.notasLoc[kN(b.dataset.local)]));desenha()}};
+  };
+  const escolhe=(id,voa)=>{localSel=id;$$('.mpLocal',P).forEach(b=>b.classList.toggle('on',b.dataset.local===id));toca('aba');desenha();
+    const l=vila.l.find(x=>x[0]===id);if(voa&&l){P.classList.add('voa');foca(l[1],l[2],Math.max(mapaZ.s,2.2));setTimeout(()=>P.classList.remove('voa'),700)}
+    if(matchMedia('(max-width:900px)').matches)painel.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  $('#mpVista').after(painel);desenha();
+  /* o toque no número: o mapa captura o ponteiro, então acha o lugar pela distância */
+  let ini=null;
+  V.addEventListener('pointerdown',e=>{ini={x:e.clientX,y:e.clientY}},true);
+  V.addEventListener('click',e=>{
+    if(pinModo||!ini||Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>6||e.target.closest('.pin'))return;
+    const r=P.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    let melhor=null,dm=1e9;for(const l of vila.l){const d=Math.hypot((l[1]-x)*r.width/100,(l[2]-y)*r.height/100);if(d<dm){dm=d;melhor=l}}
+    if(melhor&&dm<Math.max(18,22*mapaZ.s))escolhe(melhor[0]);
+  });
+}
+/* ---------- mergulho pelas nuvens ---------- */
+let mergulhando=false;
+function nuvens(V,modo){
+  const N=document.createElement('div');N.className='mpNuvens '+modo;N.setAttribute('aria-hidden','true');
+  let h='';for(let i=0;i<18;i++){const a=i/18*Math.PI*2+Math.random()*.4,r=10+Math.random()*34;
+    h+=`<i style="--x:${50+Math.cos(a)*r}%;--y:${50+Math.sin(a)*r*.8}%;--w:${30+Math.random()*40}%;--d:${(Math.random()*.25).toFixed(2)}s;--dx:${Math.round(Math.cos(a)*60)}vw;--dy:${Math.round(Math.sin(a)*50)}vh"></i>`}
+  N.innerHTML=h+'<b></b>';V.append(N);return N;
+}
+function cartaoVila(V,k){
+  const nm=VILA_NOME[k];if(!nm)return;
+  const c=document.createElement('div');c.className='mpCartao';c.innerHTML=`<small>${esc(nm[1])}</small><b>${esc(nm[0])}</b>`;V.append(c);setTimeout(()=>c.remove(),2600);
+}
+function mergulha(alvo,x,y){
+  if(mergulhando||!mpCtl)return;
+  const curto=!comEfeitos()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(curto){mapaAt=alvo;mapaZ={s:1,x:0,y:0};localSel=null;rMapa();return}
+  mergulhando=true;sfx('gongo');
+  const {V,P,foca}=mpCtl;
+  P.classList.add('voa','mergulho');foca(x,y,4.5);
+  nuvens(V,'entra');
+  setTimeout(()=>{
+    mapaAt=alvo;localSel=null;paisSel=VILA_NOME[alvo]?.[2]||paisSel;mapaZ={s:1,x:0,y:0};rMapa();
+    const c=mpCtl;c.P.classList.remove('voa');c.foca(50,50,1.6);void c.P.offsetWidth;
+    const n=nuvens(c.V,'sai');c.P.classList.add('voa','chega');
+    requestAnimationFrame(()=>{c.foca(50,50,1);mapaZ={s:1,x:0,y:0}});
+    cartaoVila(c.V,alvo);
+    setTimeout(()=>{n.remove();c.P.classList.remove('voa','chega');mergulhando=false},1300);
+  },1050);
+}
+function sobe(){
+  if(mergulhando||!mpCtl)return;
+  const vila=mapaAt,pais=VILA_NOME[vila]?.[2],reg=MUNDO_REG.find(r=>r.id===pais);
+  const curto=!comEfeitos()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(curto||!reg){mapaAt='mundo';mapaZ={s:1,x:0,y:0};rMapa();return}
+  mergulhando=true;
+  const {V,P,foca}=mpCtl;
+  P.classList.add('voa');foca(50,50,1.5);P.style.opacity='0';
+  nuvens(V,'entra');
+  setTimeout(()=>{
+    mapaAt='mundo';paisSel=pais;rMapa();
+    const c=mpCtl;c.P.classList.remove('voa');c.foca(reg.v[0],reg.v[1],4.5);void c.P.offsetWidth;
+    const n=nuvens(c.V,'sai');c.P.classList.add('voa');
+    requestAnimationFrame(()=>c.foca(reg.v[0],reg.v[1],1));
+    setTimeout(()=>{n.remove();c.P.classList.remove('voa');mergulhando=false},1300);
+  },900);
+}

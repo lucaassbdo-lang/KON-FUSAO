@@ -1,6 +1,6 @@
 /* ---------- MENU v4: tela de abertura (boot) e destaques do título ---------- */
 function rTituloExtra(){
-  const eds=(typeof JORNAL!=='undefined'&&JORNAL?.edicoes||[]).filter(e=>e.pub).sort((a,b)=>b.num-a.num);
+  const eds=(typeof JORNAL!=='undefined'&&JORNAL?.edicoes||[]).filter(e=>e.pub&&!(Number(e.sai)>Date.now())).sort((a,b)=>b.num-a.num);
   const ed=eds[0],m=ed&&((ed.materias||[]).find(x=>x.dest)||ed.materias?.[0]);
   const tm=$('#tjManchete'),tl=$('#tjLinha'),te=$('#tjEd');
   if(tm){tm.textContent=m?m.tit:'A banca está vazia';tl.textContent=m?(m.sub||(m.txt||'').split('\n')[0]).slice(0,110):'O jornal sai quando o mestre publicar.';te.textContent=ed?'Nº '+ed.num+' · '+ed.data:''}

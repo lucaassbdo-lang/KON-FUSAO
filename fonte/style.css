@@ -2395,3 +2395,90 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 #portao .ptArte{animation:ptBrilho 3.2s ease-in-out infinite}
 @keyframes ptBrilho{50%{box-shadow:0 0 0 3px var(--sumi),0 0 0 5px var(--ouro),0 0 60px 4px color-mix(in srgb,var(--selo) 55%,transparent)}}
 @media(max-width:820px){#titulo .logoTexto{font-size:clamp(2.4rem,11.5vw,3.4rem)}}
+
+/* ---------- plantas das vilas e mergulho ---------- */
+.mpPlano.voa{transition:transform 1.05s cubic-bezier(.65,0,.35,1),opacity .6s}
+.mpPlano.mergulho{transition-timing-function:cubic-bezier(.7,0,.9,.6)}
+.mpPlano.chega{transition-duration:1.25s;transition-timing-function:cubic-bezier(.15,.6,.3,1)}
+.mpVilaModo{display:grid;grid-template-columns:minmax(0,1fr) 21rem;grid-template-areas:"barra barra" "vista pais";gap:12px}
+.mpVilaModo>.mpBarra{grid-area:barra}
+.mpVilaModo>.mpVista{grid-area:vista;background:#e9dcc0;border:2px solid var(--risco);box-shadow:var(--z-sombra)}
+.mpVilaModo .mpPlano>img{display:block;width:100%;height:auto}
+.mpSobe{background:var(--c,var(--selo))!important;color:var(--sumi)!important}
+.mpLocais{position:absolute;inset:0;pointer-events:none}
+.mpLocal{position:absolute;translate:-50% -50%;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;pointer-events:none;scale:calc(1 / var(--z,1))}
+.mpLocal::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;transition:border-color var(--rapido),scale var(--rapido)}
+.mpLocal span{position:absolute;left:50%;bottom:calc(100% + 6px);translate:-50% 0;padding:3px 8px;background:var(--sumi);color:var(--washi);font:700 .72rem/1.2 var(--body);white-space:nowrap;border-radius:4px;opacity:0;transition:opacity var(--rapido);box-shadow:0 4px 12px #0008}
+.mpLocal.nota::after{content:'';position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--ouro);box-shadow:0 0 0 2px var(--sumi)}
+.mpLocal.on::before{border-color:var(--c,var(--selo));animation:mlPulsa 1.2s ease-in-out infinite}
+.mpLocal.on span{opacity:1}
+@media(hover:hover){.mpVista:hover .mpLocal::before{border-color:color-mix(in srgb,var(--c,var(--selo)) 35%,transparent)}}
+@keyframes mlPulsa{50%{scale:1.25}}
+.mpLocalInfo .mlTit{display:flex;align-items:center;gap:10px}
+.mpLocalInfo .mlTit b{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:50%;background:var(--washi);color:var(--tintaPapel);font:700 1rem var(--mono);border:2px solid var(--sumi);box-shadow:0 0 0 2px var(--c)}
+.mpLocalInfo .mlTit h3{margin:0;font:400 1.35rem/1.1 var(--disp);letter-spacing:.03em}
+.mpLocalInfo .mlDesc{margin:0;color:var(--txt);line-height:1.5}
+.mpLocalInfo .busca{width:100%}
+.mlLista{display:grid;gap:4px;max-height:52vh;overflow:auto;padding-right:4px}
+.mlItem{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;text-align:left;background:var(--sumi3);color:var(--txt);border:0;border-left:3px solid transparent;font:600 .9rem var(--body);cursor:pointer}
+.mlItem b{display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--washi);color:var(--tintaPapel);font:700 .72rem var(--mono)}
+.mlItem:is(:hover,:focus-visible){border-left-color:var(--c);background:var(--sumi2)}
+.mpNuvens{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.mpNuvens i{position:absolute;left:var(--x);top:var(--y);width:var(--w);aspect-ratio:1.7;border-radius:50%;background:radial-gradient(closest-side,#fff 0,#f4f1ea 45%,#fff0 100%);filter:blur(4px);opacity:0;transform:translate(-50%,-50%) scale(.25)}
+.mpNuvens b{position:absolute;inset:0;background:#fff;opacity:0}
+.mpNuvens.entra i{animation:nvEntra 1.05s var(--d) cubic-bezier(.5,0,.8,.5) forwards}
+.mpNuvens.entra b{animation:nvFlash 1.05s ease-in forwards}
+.mpNuvens.sai i{opacity:1;transform:translate(-50%,-50%) scale(2.4);animation:nvSai 1.2s var(--d) cubic-bezier(.2,.6,.3,1) forwards}
+.mpNuvens.sai b{opacity:.9;animation:nvClareia .7s ease-out forwards}
+@keyframes nvEntra{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}45%{opacity:.95}100%{opacity:1;transform:translate(-50%,-50%) scale(2.4)}}
+@keyframes nvFlash{0%,55%{opacity:0}100%{opacity:.92}}
+@keyframes nvSai{to{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(3.4)}}
+@keyframes nvClareia{to{opacity:0}}
+.mpCartao{position:absolute;left:50%;top:44%;z-index:31;translate:-50% -50%;display:grid;justify-items:center;gap:2px;padding:14px 28px;pointer-events:none;animation:mcCartao 2.6s ease forwards}
+.mpCartao small{font:400 clamp(1rem,2.4vw,1.5rem)/1 var(--kan);color:var(--sumi);letter-spacing:.2em}
+.mpCartao b{font:400 clamp(2.2rem,6vw,4.4rem)/1 var(--disp);letter-spacing:.04em;color:var(--sumi);text-shadow:0 0 18px #fff,0 0 4px #fff}
+@keyframes mcCartao{0%{opacity:0;scale:.92}18%,70%{opacity:1;scale:1}100%{opacity:0;scale:1.04}}
+.mpDesce{width:100%}
+@media(max-width:900px){
+  .mpVilaModo{grid-template-columns:minmax(0,1fr);grid-template-areas:"barra" "vista" "pais"}
+  .mpVilaModo .mpLocalInfo{position:static;translate:none;visibility:visible;max-height:none}
+  .mlLista{max-height:40vh}
+}
+
+/* ---------- menu com cara de Naruto (fonte Luckiest Guy, laranja e amarelo) ---------- */
+@font-face{font-family:"Luckiest Guy";src:url("assets/fonts/luckiest-guy-latin-400-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Bangers";src:url("assets/fonts/bangers-latin-400-normal.woff2") format("woff2");font-display:swap}
+:root{--nzLaranja:#ff7a1a;--nzAmarelo:#ffd23f;--nzRosa:#ff4fae;--nzFonte:"Luckiest Guy","Bangers",var(--disp)}
+#titulo .logoTexto.nzLogo{position:relative;display:grid;justify-items:start;width:min(100%,30rem);margin:.2rem 0 .6rem;padding:.25em .1em .1em;font:400 clamp(2.6rem,5.4vw,4.6rem)/.95 var(--nzFonte);letter-spacing:.01em;transform:rotate(-2deg);isolation:isolate}
+.nzLogo .nzRisco{position:absolute;left:-6%;top:-4%;width:112%;height:118%;z-index:-3;fill:var(--nzRosa);filter:drop-shadow(0 2px 0 #0006);opacity:.95}
+.nzLogo .nzTit,.nzLogo .nzSub{position:relative;display:inline-block}
+.nzLogo .nzTit{background:linear-gradient(180deg,#ffe86a 0%,var(--nzAmarelo) 30%,var(--nzLaranja) 75%,#ff4d00 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nzLogo .nzTit::before,.nzLogo .nzTit::after,.nzLogo .nzSub::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:#fff;-webkit-text-stroke:.09em #fff;paint-order:stroke fill}
+.nzLogo .nzTit::before{z-index:-2;color:#101018;-webkit-text-stroke:.2em #101018;text-shadow:.05em .07em 0 #101018}
+.nzLogo .nzSub{justify-self:end;margin-top:-.12em;margin-right:.2em;font-size:.42em;color:#ff2a1a;-webkit-text-stroke:.03em #ff2a1a}
+.nzLogo .nzSub::before{color:#101018;-webkit-text-stroke:.22em #101018}
+#titulo .tPalco .slogan{font-family:var(--body);font-style:normal;color:var(--washi2)}
+#titulo .menu>.mItem,#titulo .menu>.menuExtra>summary{background:transparent;border-left:0;clip-path:none;font:400 clamp(1.25rem,1rem + .9vw,1.75rem)/1 var(--nzFonte);letter-spacing:.03em;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #000,0 0 1px #000;isolation:isolate}
+#titulo .menu>.mItem::after,#titulo .menu>.menuExtra>summary .nzBarra{content:none}
+#titulo .menu>.mItem,#titulo .menu>.menuExtra>summary{position:relative}
+#titulo .menu>.mItem>.mTx,#titulo .menu>.menuExtra>summary>.mTx{position:relative;padding:.18em .35em .08em}
+#titulo .menu>.mItem>.mTx::before,#titulo .menu>.menuExtra>summary>.mTx::before{content:'';position:absolute;inset:-.06em -.5em -.02em -.4em;z-index:-1;background:linear-gradient(90deg,var(--nzLaranja),var(--nzAmarelo));clip-path:polygon(3% 8%,100% 0,96% 92%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#titulo .menu>.mItem:is(:hover,:focus-visible),#titulo .menu>.menuExtra>summary:is(:hover,:focus-visible),#titulo .menu>.menuExtra[open]>summary{background:transparent;color:#1a0f08;text-shadow:none;translate:8px 0}
+#titulo .menu>.mItem:is(:hover,:focus-visible)>.mTx::before,#titulo .menu>.menuExtra>summary:is(:hover,:focus-visible)>.mTx::before,#titulo .menu>.menuExtra[open]>summary>.mTx::before{transform:scaleX(1)}
+#titulo .menu>.mItem::before,#titulo .menu>.menuExtra>summary::before{color:var(--nzAmarelo);font-family:var(--mono)}
+#titulo .menu>.mItem>i,#titulo .menu>.menuExtra>summary>i{color:var(--nzLaranja)}
+#titulo .menu>.mItem:is(:hover,:focus-visible)>i,#titulo .menu>.menuExtra[open]>summary>i{color:var(--nzAmarelo)}
+#titulo .menu>.mItem small{text-shadow:none;color:var(--nzAmarelo)}
+#titulo .tPalco{border-left-color:var(--nzLaranja);background:linear-gradient(160deg,color-mix(in srgb,#14121c 92%,transparent),color-mix(in srgb,#0c0a12 78%,transparent))}
+#titulo .menu .mSub .mItem{border-left-color:var(--nzLaranja);font-family:var(--nzFonte);font-size:1.05rem;letter-spacing:.03em}
+#titulo .menu .mSub .mItem>i{color:var(--nzAmarelo)}
+#titulo .menu .mSub .mItem small{font-family:var(--body);letter-spacing:0}
+#titulo .tSeloMini{background:var(--nzLaranja)}
+#titulo .tHora{color:var(--nzAmarelo)}
+#portao .ptToque{font-family:var(--nzFonte);font-size:1.1rem;letter-spacing:.12em;color:var(--nzAmarelo);text-shadow:0 2px 0 #000}
+#boot .btSelo b{background:var(--nzLaranja)}
+#boot .btBarra i{background:linear-gradient(90deg,var(--nzLaranja),var(--nzAmarelo))}
+@media(max-width:820px){#titulo .logoTexto.nzLogo{font-size:clamp(2.5rem,12vw,3.6rem);margin-inline:auto}}
+.nzLogo .nzRisco{fill:none;stroke:var(--nzRosa);stroke-width:13;stroke-linecap:round;left:-8%;top:-10%;width:116%;height:130%}
+.nzLogo .nzRisco .f{stroke-width:6;opacity:.8}
+#titulo .logoTexto>svg.nzRisco{position:absolute;display:block;left:-7%;top:-6%;width:114%;height:118%;margin:0;color:inherit;vertical-align:baseline}

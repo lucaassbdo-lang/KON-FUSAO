@@ -86,8 +86,12 @@ function melhorDefesa(A,autor,acao,alvo){
   for(const o of ops){const e=esperado(A,autor,{...acao,alvos:[alvo.id],def:{[alvo.id]:o}},alvo);if(e<v){v=e;best=o}}
   return best;
 }
+/* kits que mudam a luta: Mokuton (Senju com a sorte), areia de ferro do Kazekage, sombra Nara */
+const KIT_JT={moku:[{tipo:'jutsu',rank:'A',elem:'mokuton',nomeTec:'Mokuton: Mokuryū no Jutsu'},{tipo:'jutsu',rank:'A',elem:'mokuton',nomeTec:'Jukai Kōtan',conds:['Preso']}],
+  kazekage:[{tipo:'jutsu',rank:'B',elem:'jiton',nomeTec:'Satetsu Shigure'}],nara:[{tipo:'jutsu',rank:'B',nomeTec:'Kage Nui no Jutsu',conds:['Preso']}]};
+const kitDe=c=>process.env.SEM_KIT?null:c.st.moku?'moku':c.st.cla;
 function candidatos(c){
-  const o=[{tipo:'soco'},{tipo:'arma'}];
+  const ORD='DCBAS',o=[{tipo:'soco'},{tipo:'arma'},...(KIT_JT[kitDe(c)]||[]).filter(a=>ORD.indexOf(a.rank)<=ORD.indexOf(RANK_MAX))];
   for(const r of RANKS.slice(-2)){
     o.push({tipo:'tecnica',rank:r});
     if(c.st.cls!=='tai'||r==='D')o.push({tipo:'jutsu',rank:r,elem:'katon'});
@@ -98,6 +102,7 @@ function candidatos(c){
 function escolhe(A,c,alvo){
   let best=null,v=-1;
   for(const a of candidatos(c)){
+    if(a.nomeTec&&(c.recargas||{})[a.nomeTec])continue;
     const ck=M.custo(a.tipo,a.rank||'C',c,'Intermediário');if(ck>c.ck)continue;
     const acao={...a,autor:c.id,alvos:[alvo.id],maestria:'Intermediário'};
     acao.def={[alvo.id]:{tipo:'esquiva'}};
@@ -115,6 +120,10 @@ function olhoPayload(cla){const id=OLHO_CLA[cla],tab=X.OLHO_MODOS[id];if(!tab)re
   return {id,nome:id,est:'E'+(i+1),maestria:'Intermediário',custo:v('custo'),custoVida:v('custoVida'),def:v('def'),atk:v('atk'),gen:v('gen'),ign:v('ign'),antiOculto:!!e.antiOculto}}
 function usaKit(A,c){
   if(!c._kit){c._kit=1;const o=olhoPayload(c.st.cla);if(o&&!process.env.SEM_KIT)M.agir(A,{tipo:'habil',autor:c.id,nomeTec:o.nome,olho:o,livre:true})}
+  /* controle: Shichūrō (Mokuton, prende 2) e Kagemane (Nara, prende 1) quando a recarga deixa */
+  const ctl=kitDe(c)==='moku'?'Mokuton: Shichūrō no Jutsu':kitDe(c)==='nara'?'Kagemane no Jutsu':null;
+  if(ctl){const alvo=A.comb.find(x=>x.lado!==c.lado&&vivo(x)&&!x.mestreDe&&!(x.cond||[]).some(k=>k.n==='Preso'));
+    if(alvo&&!(c.recargas||{})[ctl])M.agir(A,{tipo:'controle',rank:ctl.includes('Shichūrō')?'B':'C',autor:c.id,alvos:[alvo.id],nomeTec:ctl,maestria:'Intermediário'})}
   if(c.st.cla==='akimichi'&&c.ck<c.st.ckMax*.25&&(c.calorias||0)<2&&!process.env.SEM_KIT)M.agir(A,{tipo:'habil',autor:c.id,nomeTec:'Reserva Calórica',clanHab:'calorias'});
 }
 function turno(A,c){
@@ -158,7 +167,7 @@ function luta(ladoA,ladoI){
   let passos=0;
   while(passos++<400){
     const vA=A.comb.some(x=>x.lado==='a'&&!x.mestreDe&&vivo(x)),vI=A.comb.some(x=>x.lado==='i'&&!x.mestreDe&&vivo(x));
-    if(!vA||!vI)return {v:vA?'a':'i',rodadas:A.rodada};
+    if(!vA||!vI){if(process.env.LOG)console.log(A.log.slice(-40).map(l=>typeof l==='string'?l:JSON.stringify(l)).join('\n'));return {v:vA?'a':'i',rodadas:A.rodada}}
     if(A.rodada>40)return {v:'empate',rodadas:A.rodada};
     const c=M.daVez(A);if(c&&vivo(c))turno(A,c);
     M.proximo(A);
@@ -189,14 +198,14 @@ if(modo==='classe'){
 }
 if(modo==='cla'){
   /* cada clã com as classes que combinam com ele, contra a mesma classe sem clã */
-  const PAR={uchiha:['nin','gen','ken'],uzumaki:['nin','shi'],senju:['nin','shi'],kaguya:['tai','shi'],yuki:['nin','ken'],chinoike:['gen','nin'],hyuuga:['tai','kag'],namikaze:['nin','ken'],sarutobi:['nin','ken'],haruno:['iya','tai'],aburame:['nin','chi'],inuzuka:['tai','kag'],nara:['chi','nin'],akimichi:['shi','tai'],yamanaka:['gen','chi'],kazekage:['nin','kug'],hoshigaki:['ken','shi']};
+  const PAR={uchiha:['nin','gen','ken'],uzumaki:['nin','shi'],senju:['nin','shi'],kaguya:['tai','shi'],yuki:['nin','ken'],chinoike:['gen','nin'],hyuuga:['tai','kag'],namikaze:['nin','ken'],sarutobi:['nin','ken'],haruno:['iya','tai'],aburame:['nin','chi'],inuzuka:['tai','kag'],nara:['chi','nin'],akimichi:['shi','tai'],yamanaka:['gen','chi'],kazekage:['nin','kug'],hoshigaki:['ken','shi'],'senju+mokuton':['nin','shi']};
   const filtro=process.argv[5];
   console.log(`\nClãs com as classes que combinam · nível ${nivel} · ${LUTAS} lutas contra a mesma classe sem clã${process.env.SEM_KIT?' · SEM kit':''}\n`);
   const res=[];
   for(const [cl,classes] of Object.entries(PAR)){if(filtro&&cl!==filtro)continue;
     let tot=0;const por=[];
     for(const k of classes){let w=0;
-      for(let i=0;i<LUTAS;i++){const fa=ficha(k,cl);if(cl==='hyuuga')fa.ramo='principal';const r=luta(lutador('p','a',fa),lutador('i','i',ficha(k,'semcla')));w+=r.v==='a'?1:r.v==='empate'?.5:0}
+      for(let i=0;i<LUTAS;i++){const moku=cl==='senju+mokuton',fa=ficha(k,moku?'senju':cl);if(cl==='hyuuga')fa.ramo='principal';const pa=lutador('p','a',fa);if(moku)pa[0].st={...pa[0].st,moku:true};const r=luta(pa,lutador('i','i',ficha(k,'semcla')));w+=r.v==='a'?1:r.v==='empate'?.5:0}
       por.push(k+' '+pct(w/LUTAS));tot+=w/LUTAS}
     res.push([cl,tot/classes.length,por.join(' · ')])}
   for(const [cl,w,t] of res.sort((a,b)=>b[1]-a[1]))console.log(' ',cl.padEnd(10),pct(w),' ',t);

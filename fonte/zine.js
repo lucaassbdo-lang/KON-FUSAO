@@ -68,7 +68,8 @@ function atualizaOrdemAtaque(host, anterior, foco){
 }
 
 function preparaZine(){
-  $('.logoTexto').innerHTML=recorta('KON//FUSÃO')+seloShuriken;
+  $('.logoTexto').classList.add('nzLogo');
+  $('.logoTexto').innerHTML=`<svg class="nzRisco" viewBox="0 0 640 220" aria-hidden="true" preserveAspectRatio="none"><ellipse cx="320" cy="112" rx="300" ry="78" transform="rotate(-7 320 112)" stroke-dasharray="1500 200" stroke-dashoffset="120"/><ellipse cx="330" cy="118" rx="288" ry="66" transform="rotate(-7 320 112)" class="f" stroke-dasharray="900 900" stroke-dashoffset="-500"/></svg><span class="nzTit" data-t="KON//FUSÃO">KON//FUSÃO</span><span class="nzSub" data-t="O início de tudo">O início de tudo</span>`;
   for(const h of $$('.cena:not(#ficha) > .topo h1')){
     if(h.id!=='nomeCampo')h.innerHTML=recorta(h.textContent);
   }

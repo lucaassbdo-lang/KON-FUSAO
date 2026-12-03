@@ -10,7 +10,9 @@ if(!JORNAL)JORNAL={edicoes:[{id:'ed1',num:1,data:new Date().toLocaleDateString('
   {id:'m4',sec:'classificado',tit:'Procura-se: gato Tora',sub:'',txt:'A esposa do senhor feudal oferece recompensa pela volta do gato Tora. Missão rank D na mesa de missões.',img:''}]}]};
 const JOR_SEC={vila:['Vila','木'],fronteira:['Fronteiras','境'],missao:['Missões','任'],guerra:['Conflitos','戦'],boato:['Rumores','噂'],procurado:['Procurados','賞'],classificado:['Classificados','告']};
 let jorEd=null;
-function jorPublicas(){return JORNAL.edicoes.filter(e=>e.pub||ehMestre()).sort((a,b)=>b.num-a.num)}
+const jorSaiu=e=>e.pub&&!(Number(e.sai)>Date.now());
+const jorAgenda=e=>Number(e.sai)>Date.now()?new Date(Number(e.sai)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+function jorPublicas(){return JORNAL.edicoes.filter(e=>ehMestre()||jorSaiu(e)).sort((a,b)=>b.num-a.num)}
 function salvaJornal(){guarda(JOR_KEY,JORNAL)}
 function rJornal(){
   const B=$('#jrCorpo'),M=ehMestre(),eds=jorPublicas();
@@ -21,7 +23,7 @@ function rJornal(){
   const mats=ed.materias||[],dest=mats.find(m=>m.dest)||mats[0],resto=mats.filter(m=>m!==dest);
   const porSec={};for(const m of resto)(porSec[m.sec]||=[]).push(m);
   const mat=(m,grande)=>`<article class="jrMat${grande?' dest':''}" data-mat="${esc(m.id)}">${m.img?`<figure><img src="${esc(m.img)}" alt=""></figure>`:''}<h3>${esc(m.tit)}</h3>${m.sub?`<p class="jrSub">${esc(m.sub)}</p>`:''}<div class="jrTx">${esc(m.txt||'').split(/\n\n+/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('')}</div>${M?`<button class="bt mini" data-edmat="${esc(m.id)}">Editar</button>`:''}</article>`;
-  B.innerHTML=`<div class="jrBanca" role="tablist" aria-label="Edições">${eds.map(e=>`<button class="jrCapa${e.id===ed.id?' on':''}${e.pub?'':' rasc'}" data-ed="${esc(e.id)}" role="tab" aria-selected="${e.id===ed.id}"><b>Nº ${e.num}</b><small>${esc(e.data)}</small>${e.pub?'':'<em>rascunho</em>'}</button>`).join('')}</div>
+  B.innerHTML=`<div class="jrBanca" role="tablist" aria-label="Edições">${eds.map(e=>`<button class="jrCapa${e.id===ed.id?' on':''}${jorSaiu(e)?'':' rasc'}" data-ed="${esc(e.id)}" role="tab" aria-selected="${e.id===ed.id}"><b>Nº ${e.num}</b><small>${esc(e.data)}</small>${!e.pub?'<em>rascunho</em>':jorAgenda(e)?`<em>sai ${esc(jorAgenda(e))}</em>`:''}</button>`).join('')}</div>
   <div class="jrPapel">
     <header class="jrCab"><div class="jrFaixa"><span>Edição nº ${ed.num}</span><span>${esc(ed.data)}</span><span>${Number(ed.preco)||5} ryō</span></div>
       <h2 class="jrNome"><i aria-hidden="true">報</i>A FOLHA<small>o jornal da Vila Oculta da Folha</small></h2>
@@ -34,7 +36,7 @@ function rJornal(){
   if(M){
     $('#jrAdd').onclick=()=>editaMateria(ed);
     $('#jrEdEd').onclick=()=>editaEdicao(ed);
-    $('#jrPub').onclick=()=>{ed.pub=!ed.pub;salvaJornal();toast(ed.pub?'Edição publicada: os players já leem.':'Voltou a rascunho.');rJornal();rTituloExtra()};
+    $('#jrPub').onclick=()=>{ed.pub=!ed.pub;salvaJornal();toast(ed.pub?(jorAgenda(ed)?'Edição agendada: sai '+jorAgenda(ed)+'.':'Edição publicada: os players já leem.'):'Voltou a rascunho.');rJornal();rTituloExtra()};
     $$('[data-edmat]',B).forEach(b=>b.onclick=e=>{e.stopPropagation();editaMateria(ed,mats.find(m=>m.id===b.dataset.edmat))});
   }
 }
@@ -44,9 +46,9 @@ function novaEdicao(){
   JORNAL.edicoes.push(e);jorEd=e.id;salvaJornal();rJornal();editaMateria(e);
 }
 function editaEdicao(e){
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EDIÇÃO Nº ${e.num}</h2><div class="campos"><div class="campo"><label for="jeN">Número</label><input id="jeN" type="number" min="1" value="${e.num}"></div><div class="campo"><label for="jeD">Data no mundo</label><input id="jeD" value="${esc(e.data)}"></div><div class="campo"><label for="jeP">Preço (ryō)</label><input id="jeP" type="number" min="0" value="${Number(e.preco)||5}"></div></div>
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EDIÇÃO Nº ${e.num}</h2><div class="campos"><div class="campo"><label for="jeN">Número</label><input id="jeN" type="number" min="1" value="${e.num}"></div><div class="campo"><label for="jeD">Data no mundo</label><input id="jeD" value="${esc(e.data)}"></div><div class="campo"><label for="jeP">Preço (ryō)</label><input id="jeP" type="number" min="0" value="${Number(e.preco)||5}"></div><div class="campo"><label for="jeS">Sai em (opcional)</label><input id="jeS" type="datetime-local" value="${e.sai?new Date(Number(e.sai)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}"><small class="trv">Publicada com data: os players só leem quando chegar a hora.</small></div></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt red" id="jeDel">Apagar edição</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  $('[data-ok]',m).onclick=()=>{e.num=Math.max(1,+$('#jeN',m).value||e.num);e.data=$('#jeD',m).value.trim()||e.data;e.preco=Math.max(0,+$('#jeP',m).value||0);salvaJornal();m.remove();rJornal()};
+  $('[data-ok]',m).onclick=()=>{e.num=Math.max(1,+$('#jeN',m).value||e.num);e.data=$('#jeD',m).value.trim()||e.data;e.preco=Math.max(0,+$('#jeP',m).value||0);{const v=$('#jeS',m).value;if(v)e.sai=new Date(v).getTime();else delete e.sai}salvaJornal();m.remove();rJornal()};
   $('#jeDel',m).onclick=()=>{if(!confirm('Apagar a edição inteira?'))return;JORNAL.edicoes=JORNAL.edicoes.filter(x=>x!==e);jorEd=null;salvaJornal();m.remove();rJornal();rTituloExtra()};
 }
 function editaMateria(e,M0){

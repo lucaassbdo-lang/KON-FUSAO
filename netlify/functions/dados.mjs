@@ -43,6 +43,12 @@ const lerFichas = async (store) => {
   return { v: (Array.isArray(d.v) ? d.v : []).filter((f) => f && f.id && f.id !== TESTE_ID), apagadas: d.apagadas || {} };
 };
 
+/* jornal: o player só recebe edição publicada e cuja data de saída já chegou */
+export function jornalPublico(v, agora = Date.now()) {
+  if (!v || !Array.isArray(v.edicoes)) return null;
+  return { ...v, edicoes: v.edicoes.filter((e) => e && e.pub && !(Number(e.sai) > agora)) };
+}
+
 function arquivosPublicos(v) {
   if (!v || !Array.isArray(v.itens)) return null;
   /* ver: "oculto" (players não veem), "nome" (só nome, imagem e rank) ou "tudo" (menos o segredo). Arquivos antigos usam oculto:true. */
@@ -64,7 +70,7 @@ return async (req) => {
       return json(Object.fromEntries(CHAVES.map((c, i) => [c, r[i]])));
     }
     const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    const mestre = !!(["tudo", "arquivos", "fichas", "lixeira"].includes(k) && token && await aparelhoDoMestre(store, token));
+    const mestre = !!(["tudo", "arquivos", "fichas", "lixeira", "jornal"].includes(k) && token && await aparelhoDoMestre(store, token));
     if (k === "tudo") { /* uma chamada só pra carregar a mesa inteira */
       const out = { revs: {}, arquivosMestre: mestre };
       await Promise.all(CHAVES.map(async (c) => {
@@ -76,7 +82,7 @@ return async (req) => {
           if (c === "arquivos" && d?.rev !== undefined) out.revs[c] = d.rev;
         }
       }));
-      if (!mestre) out.arquivos = arquivosPublicos(out.arquivos);
+      if (!mestre) { out.arquivos = arquivosPublicos(out.arquivos); out.jornal = jornalPublico(out.jornal); }
       return json(out);
     }
     if (k === "lixeira") return mestre ? json({ v: await lerLixo(store) }) : json({ erro: "Só o mestre vê a lixeira." }, 403);
@@ -85,6 +91,7 @@ return async (req) => {
     const d = (await store.get("dados:" + k, { type: "json" })) || { v: null, em: 0 };
     const rev = d.rev ?? await lerRev(store, k);
     if (k === "arquivos") return json({ ...d, v: mestre ? d.v : arquivosPublicos(d.v), rev, mestre });
+    if (k === "jornal") return json({ ...d, v: mestre ? d.v : jornalPublico(d.v), rev });
     return json({ ...d, rev });
   }
 

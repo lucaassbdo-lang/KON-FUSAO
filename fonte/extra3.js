@@ -9,13 +9,15 @@ const guarda=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));nuvemSobe(k,v
 const pega=(k,pad)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??pad}catch(e){return pad}};
 
 /* ---------- MAPA ---------- */
-const MAPAS=[['mundo','Mundo ninja','assets/mapa-mundo2.webp'],['konoha','Konoha','assets/mapa-konoha.webp'],['suna','Sunagakure','assets/mapa-suna.webp']];
+const MAPAS=[['mundo','Mundo ninja','assets/mapa-mundo2.webp'],['konoha','Konoha','assets/vila-konoha.webp'],['suna','Suna','assets/vila-suna.webp'],['kiri','Kiri','assets/vila-kiri.webp'],['kumo','Kumo','assets/vila-kumo.webp'],['iwa','Iwa','assets/vila-iwa.webp']];
 const PIN_T={mesa:['A mesa está aqui','#ff6a13','忍'],missao:['Missão','#4cc3ff','任'],perigo:['Perigo','#d7263d','危'],nota:['Nota','#efe5cf','記'],npc:['Pessoa','#6fe0a0','人']};
 const MAPA_KEY='konfusao.mapa';
 let MAPA=pega(MAPA_KEY,null);
 if(!MAPA)MAPA={pins:{mundo2:[{id:'p1',x:47.9,y:53.8,t:'mesa',n:'Konoha',d:'A história começa aqui.'}],konoha:[{id:'p2',x:17.6,y:51.7,t:'missao',n:'Academia Ninja',d:'Onde os genin recebem as missões.'}],suna:[]}};
 /* o mundo ganhou mapa novo em dez/2026: os pontos dele ficam em 'mundo2' (os antigos seguem guardados em 'mundo') */
-const pinK=()=>mapaAt==='mundo'?'mundo2':mapaAt;
+/* as plantas de Konoha e Suna também são novas: os pontos delas ficam em 'konoha2' e 'suna2' */
+const pinK=()=>mapaAt==='mundo'?'mundo2':(mapaAt==='konoha'||mapaAt==='suna')?mapaAt+'2':mapaAt;
+if(MAPA&&MAPA.pins&&!MAPA.pins.konoha2)MAPA.pins.konoha2=[{id:'p2',x:46.35,y:61.5,t:'missao',n:'Academia Ninja',d:'Onde os genin recebem as missões.'}];
 if(MAPA&&MAPA.pins&&!MAPA.pins.mundo2)MAPA.pins.mundo2=[{id:'p1',x:47.9,y:53.8,t:'mesa',n:'Konoha',d:'A história começa aqui.'}];
 let mapaAt='mundo',mapaZ={s:1,x:0,y:0},pinModo=false;
 function rMapa(){
@@ -530,7 +532,7 @@ async function nuvemPuxa(agora){
     const quais={};let aberta=false;
     for(const k of mudou){
       if(k==='arquivos'){await atualizaCofre();continue}
-      const d=await (await fetch('/api/dados?k='+k,{headers:k==='fichas'?arqHeaders(token):{}})).json();
+      const d=await (await fetch('/api/dados?k='+k,{headers:k==='fichas'||k==='jornal'?arqHeaders(token):{}})).json();
       if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v,d.apagadas);quais.fichas=1;fichasSessao=token}}
       else if(aplicaOutra(k,d.v))quais[k]=1;
       NUV.revs[k]=rv[k];

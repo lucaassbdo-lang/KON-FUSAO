@@ -183,3 +183,11 @@ test('Inquebrável limita a vida por acerto depois do escudo e concede bônus s�
   assert(M.agir(A,hit).ok);assert.equal(i.vida,800);assert(i.inquebravelProx);assert.equal(M.bonusEfeito(i,'dado'),0);
   M.comecaTurno(A,i);assert.equal(M.bonusEfeito(i,'dado'),1);M.fimTurno(A,i);assert.equal(M.bonusEfeito(i,'dado'),0);
 });
+
+test('Kagemane prende e tira 1 ação do próximo turno do alvo',()=>{
+  const {A,p,i,acao}=caso();
+  const r=M.agir(A,acao('controle','Kagemane no Jutsu',i,{dAtk:15}));
+  assert.equal(r.ok,true);
+  assert.ok(i.cond.some(k=>k.n==='Preso'));
+  assert.equal(i.perdeAcao,1);
+});

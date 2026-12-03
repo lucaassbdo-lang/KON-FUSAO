@@ -3,6 +3,7 @@ import { rolaQueda } from "../lib/queda.mjs";
 import { getStore } from "@netlify/blobs";
 
 import { mestreDaMesa, perfilDaMesa, podeJogarMesa } from "../lib/mesa-permissoes.mjs";
+import { mascaraArena } from "../lib/arena-mascara.mjs";
 
 const CHAVE = "arena";
 const VAZIA = { s: "null", rev: 0 };
@@ -20,7 +21,10 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
         if (!meta && Number(tem) === 0) return json({ rev: 0, igual: true });
       }
       const atual = (await store.get(CHAVE, { type: "json" })) ?? VAZIA;
-      return tem !== null && Number(tem) === atual.rev ? json({ rev: atual.rev, igual: true }) : json(atual);
+      if (tem !== null && Number(tem) === atual.rev) return json({ rev: atual.rev, igual: true });
+      if (await mestreDaMesa(store, req)) return json(atual);
+      const s = mascaraArena(atual.s);
+      return json({ ...atual, s, ...(s !== atual.s ? { mascarada: true } : {}) });
     }
     if (req.method !== "POST") return json({ erro: "Método não aceito" }, 405);
     let corpo;
@@ -74,7 +78,7 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
     const { modified } = await store.setJSON(CHAVE, novo, { ...condicao, metadata: { rev: novo.rev } });
     if (!modified && (mover||queda))continue;
     if (!modified) return json({ conflito: true, atual: (await store.get(CHAVE, { type: "json" })) ?? VAZIA }, 409);
-    return json({ ok:true,rev:novo.rev,...mover||queda?{s:novo.s}:{} });
+    return json({ ok:true,rev:novo.rev,...mover||queda?{s:mestre?novo.s:mascaraArena(novo.s)}:{} });
     }
     return json({erro:"Servidor ocupado."},503);
   };

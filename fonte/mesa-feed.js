@@ -283,7 +283,7 @@ async function sincronizaEntradaArena(){
   if(window.__loreDemo||location.protocol==='file:'){entrada.hidden=!(AR||pega(ARENA_KEY,null));return}
   consultaMenuArena=true;
   try{
-    const resposta=await fetch('/api/arena?rev='+revisaoMenuArena,{cache:'no-store'});
+    const resposta=await fetch('/api/arena?rev='+revisaoMenuArena,{cache:'no-store',headers:arqHeaders(arqToken())});
     if(!resposta.ok)return;
     const v=await resposta.json();
     if(!v.igual){
