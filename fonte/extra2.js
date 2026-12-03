@@ -175,27 +175,42 @@ function cenaRapida(){const m=modal(`<h2 style="font:400 26px var(--disp);margin
 function cena(texto,fundo,titulo){
   const linhas=String(texto||'').split(/\n/).map(l=>l.trimEnd()).filter(l=>l.trim());
   if(!linhas.length)return toast('A cena está vazia.');
-  const C=document.createElement('div');C.className='cena-play';C.setAttribute('role','dialog');C.setAttribute('aria-label','Cena: '+(titulo||''));
-  C.innerHTML=`<div class="cpFundo" ${fundo?`style="background-image:url('${esc(fundo)}')"`:''}></div><i class="cpBarra c"></i><i class="cpBarra b"></i><div class="cpPalco"></div><div class="cpPe"><span class="cpDica">toque ou espaço pra seguir</span><button class="cpPula">Pular ⏭</button></div>`;
-  document.body.append(C);const P=$('.cpPalco',C);let i=0,digit=null,fim=false;
+  const C=document.createElement('div');C.className='cena-play v2';C.setAttribute('role','dialog');C.setAttribute('aria-label','Cena: '+(titulo||''));
+  C.innerHTML=`<div class="cpFundo" ${fundo?`style="background-image:url('${esc(fundo)}')"`:''}></div><i class="cpBarra c"></i><i class="cpBarra b"></i>
+  <div class="cpTopo"><span class="cpLocal">${esc(titulo||'')}</span><span class="cpProg"><i></i></span></div>
+  <div class="cpPalco" aria-live="polite"></div>
+  <div class="cpLog" hidden><div class="cpLogIn"><h3>Histórico</h3><ol></ol><button class="bt" data-cplog>Voltar pra cena</button></div></div>
+  <div class="cpPe"><span class="cpDica">toque ou espaço pra seguir</span><span class="cpBts"><button class="cpBt" data-cpauto aria-pressed="false">Auto</button><button class="cpBt" data-cplog>Histórico</button><button class="cpBt cpPula">Pular ⏭</button></span></div>`;
+  document.body.append(C);const P=$('.cpPalco',C),hist=[];let i=0,digit=null,fim=false,auto=false,tAuto=0;
   sfx('gongo');
-  const tipo=l=>/^#/.test(l)?'tit':/^---/.test(l)?'troca':/^>/.test(l)?'fala':/^\|\|/.test(l)?'narra':/^!!/.test(l)?'alerta':/^[^:]{1,30}::/.test(l)?'nome':'narra';
+  const tipo=l=>/^#/.test(l)?'tit':/^---/.test(l)?'troca':/^>/.test(l)?'fala':/^\|\|/.test(l)?'narra':/^!!/.test(l)?'alerta':/^[^:]{1,40}::/.test(l)?'nome':'narra';
   const limpa=l=>l.replace(/^(#|>|\|\||!!)\s?/,'');
-  const escreve=(el,txt,cb)=>{let k=0;el.textContent='';clearInterval(digit);digit=setInterval(()=>{k+=2;el.textContent=txt.slice(0,k);if(k>=txt.length){clearInterval(digit);digit=null;cb&&cb()}},22)};
+  const quem=l=>{const m=l.match(/^([^:]{1,40})::\s?(.*)$/);if(!m)return null;const k=m[1].match(/^(.*?)\s*\((.{1,2})\)\s*$/);return {n:(k?k[1]:m[1]).trim(),kj:k?k[2]:'',tx:m[2]}};
+  const kjDe=n=>({'Examinador da Academia':'師','Iruka':'師','Hokage':'火','Hiruzen':'火','Kakashi':'案','Reina':'蟲','Reina Aburame':'蟲','Arthur':'剣','Arthur Leywin':'剣'})[n]||'人';
+  const prog=()=>{const b=$('.cpProg i',C);if(b)b.style.width=Math.min(100,i/linhas.length*100)+'%'};
+  const pronto=()=>{C.classList.add('pronto');if(auto){clearTimeout(tAuto);tAuto=setTimeout(()=>{if(auto&&!digit)mostra()},1400)}};
+  const escreve=(el,txt,cb)=>{let k=0;el.textContent='';C.classList.remove('pronto');clearInterval(digit);digit=setInterval(()=>{k+=2;el.textContent=txt.slice(0,k);if(k>=txt.length){clearInterval(digit);digit=null;pronto();cb&&cb()}},22)};
   const mostra=()=>{
+    clearTimeout(tAuto);
     if(i>=linhas.length){return fecha()}
-    const l=linhas[i],t=tipo(l);
+    const l=linhas[i],t=tipo(l);prog();
     if(t==='troca'){C.classList.remove('troca');void C.offsetWidth;C.classList.add('troca');P.innerHTML='';i++;setTimeout(mostra,700);return}
-    if(t==='tit'){P.innerHTML=`<h2 class="cpTit">${esc(limpa(l))}</h2>`;toca('menu');i++;return}
-    if(t==='alerta'){P.innerHTML=`<p class="cpAlerta">${esc(limpa(l))}</p>`;C.classList.remove('treme');void C.offsetWidth;C.classList.add('treme');sfx('gongo');i++;return}
-    if(t==='nome'){const m=l.match(/^([^:]{1,30})::\s?(.*)$/);P.innerHTML=`<div class="cpCaixa"><b>${esc(m[1])}</b><p></p></div>`;escreve($('p',P),m[2]);toca('aba');i++;return}
-    if(t==='fala'){P.innerHTML=`<div class="cpCaixa"><p></p></div>`;escreve($('p',P),limpa(l));i++;return}
-    P.innerHTML=`<p class="cpNarra"></p>`;escreve($('p',P),limpa(l));i++;
+    if(t==='tit'){P.innerHTML=`<h2 class="cpTit">${esc(limpa(l))}</h2>`;hist.push(['tit',limpa(l)]);toca('menu');i++;pronto();return}
+    if(t==='alerta'){P.innerHTML=`<p class="cpAlerta">${esc(limpa(l))}</p>`;hist.push(['alerta',limpa(l)]);C.classList.remove('treme');void C.offsetWidth;C.classList.add('treme');sfx('gongo');i++;pronto();return}
+    if(t==='nome'){const q=quem(l);P.innerHTML=`<div class="cpCaixa com"><span class="cpRet" aria-hidden="true">${esc(q.kj||kjDe(q.n))}</span><b class="cpNome">${esc(q.n)}</b><p></p><i class="cpSeta" aria-hidden="true">▼</i></div>`;hist.push([q.n,q.tx]);escreve($('p',P),q.tx);toca('aba');i++;return}
+    if(t==='fala'){P.innerHTML=`<div class="cpCaixa"><p></p><i class="cpSeta" aria-hidden="true">▼</i></div>`;hist.push(['',limpa(l)]);escreve($('p',P),limpa(l));i++;return}
+    P.innerHTML=`<div class="cpFaixa"><p class="cpNarra"></p><i class="cpSeta" aria-hidden="true">▼</i></div>`;hist.push(['narra',limpa(l)]);escreve($('.cpNarra',P),limpa(l));i++;
   };
-  const avanca=()=>{if(digit){clearInterval(digit);digit=null;const p=$('p',P)||$('.cpNarra',P);if(p){const l=linhas[i-1];const m=l.match(/^([^:]{1,30})::\s?(.*)$/);p.textContent=tipo(l)==='nome'&&m?m[2]:l.replace(/^(#|>|\|\||!!)\s?/,'')}return}mostra()};
-  const fecha=()=>{if(fim)return;fim=true;clearInterval(digit);C.classList.add('sai');document.removeEventListener('keydown',tecla,true);setTimeout(()=>C.remove(),600)};
-  const tecla=e=>{if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();avanca()}else if(e.key==='Escape'){e.stopPropagation();fecha()}};
-  C.addEventListener('click',e=>{if(e.target.closest('.cpPula'))return fecha();avanca()});
+  const avanca=()=>{if(!$('.cpLog',C).hidden)return;if(digit){clearInterval(digit);digit=null;const p=$('.cpCaixa p',P)||$('.cpNarra',P);if(p){const l=linhas[i-1];const q=quem(l);p.textContent=tipo(l)==='nome'&&q?q.tx:limpa(l)}pronto();return}mostra()};
+  const fecha=()=>{if(fim)return;fim=true;clearInterval(digit);clearTimeout(tAuto);C.classList.add('sai');document.removeEventListener('keydown',tecla,true);setTimeout(()=>C.remove(),600)};
+  const log=on=>{const L=$('.cpLog',C);if(on){$('ol',L).innerHTML=hist.map(([q,t])=>q==='tit'?`<li class="t">${esc(t)}</li>`:q==='narra'?`<li class="n">${esc(t)}</li>`:q==='alerta'?`<li class="a">${esc(t)}</li>`:`<li>${q?`<b>${esc(q)}</b>`:''}${esc(t)}</li>`).join('');L.hidden=false;L.scrollTop=L.scrollHeight}else L.hidden=true};
+  const tecla=e=>{if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();avanca()}else if(e.key==='Escape'){e.stopPropagation();if(!$('.cpLog',C).hidden)log(false);else fecha()}else if(e.key==='l'||e.key==='L'){log($('.cpLog',C).hidden)}};
+  C.addEventListener('click',e=>{
+    if(e.target.closest('.cpPula'))return fecha();
+    if(e.target.closest('[data-cplog]')){e.stopPropagation();log($('.cpLog',C).hidden);return}
+    if(e.target.closest('[data-cpauto]')){const b=e.target.closest('[data-cpauto]');auto=!auto;b.setAttribute('aria-pressed',auto);b.classList.toggle('on',auto);if(auto&&!digit)pronto();return}
+    if(e.target.closest('.cpLog'))return;
+    avanca()});
   document.addEventListener('keydown',tecla,true);
   setTimeout(mostra,900);
 }

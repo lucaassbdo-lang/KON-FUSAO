@@ -5,31 +5,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Shojumaru&family=Bebas+Neue&family=Barlow+Condensed:wght@600;700&family=Archivo+Narrow:wght@600;700&family=Anton&family=Archivo+Black&family=Bricolage+Grotesque:wght@800&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@500;700&family=Yuji+Syuku&display=swap">
 <style>/*CSS*/</style></head><body>
-<div id="portao" class="cena" role="button" tabindex="0" aria-label="Entrar"><div><b>混</b><span>CLIQUE PRA ENTRAR</span></div></div>
+<div id="portao" class="cena" role="button" tabindex="0" aria-label="Entrar"><div class="ptMolde"><span class="ptAnel" aria-hidden="true"><i></i><i></i></span><b>混</b><strong class="ptNome">KON<em>//</em>FUSÃO</strong><span class="ptToque">TOQUE PRA ENTRAR</span><small class="ptRod">SELO//SINAL · mesa ninja</small></div></div>
+<div id="boot" hidden aria-hidden="true"><div class="btTinta"></div><div class="btCentro"><div class="btSelo"><svg viewBox="0 0 120 120"><circle class="btAro" cx="60" cy="60" r="54"/><circle class="btAro b" cx="60" cy="60" r="46"/></svg><b>混</b></div><ol class="btLog" id="btLog"></ol><div class="btBarra"><i id="btBarra"></i></div></div><div class="btCortina"><i></i><i></i></div></div>
 
 <section id="titulo" class="cena" hidden>
   <div class="tArte" aria-hidden="true"><img class="tPoster" src="assets/titulo.webp" alt=""><video id="tVid" muted playsinline preload="none"></video>
     <div class="tFx"><i class="aura"></i><i class="raio"></i><i class="wash"></i><i class="grao"></i><i class="barra cima"></i><i class="barra baixo"></i></div></div>
   <p class="tLegenda" id="tLeg" aria-hidden="true" hidden></p>
   <canvas id="ceu" aria-hidden="true"></canvas>
+  <div class="tMolde">
+  <header class="tTopo"><span class="tSeloMini" aria-hidden="true">混</span><span class="tCod">SELO//SINAL · <b id="tVila">KONOHA</b></span><span class="tHora" id="tHora"></span></header>
   <div class="tPalco">
     <h1 class="logo logoTexto">KON//FUSÃO</h1>
     <p class="slogan">Entre a sombra e o fogo, cada escolha deixa uma marca.</p>
     <nav class="menu" aria-label="Menu principal">
-      <button class="mItem" data-ir="fichas"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">続</i>Continuar<small id="mCont"></small></button>
-      <button class="mItem" data-ir="novo"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">新</i>Novo ninja</button>
-      <button class="mItem" data-ir="arena" hidden><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">闘</i>Arena</button>
-      <details class="menuExtra"><summary class="mItem"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">巻</i>Campanha</summary>
-        <div><button class="mItem" data-ir="mapa">Mapa</button><button class="mItem" data-ir="compendio">Guia Shinobi</button>
-        <button class="mItem" data-ir="cronica">Crônica</button>
-        <button class="mItem" data-cofre="lore" hidden>Cofre</button></div>
+      <button class="mItem" data-ir="fichas"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">続</i><span class="mTx">Continuar</span><small id="mCont"></small></button>
+      <button class="mItem" data-ir="novo"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">新</i><span class="mTx">Novo ninja</span></button>
+      <button class="mItem" data-ir="arena" hidden><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">闘</i><span class="mTx">Arena</span></button>
+      <details class="menuExtra"><summary class="mItem"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">巻</i><span class="mTx">Campanha</span></summary>
+        <div class="mSub"><button class="mItem" data-ir="mapa"><i aria-hidden="true">図</i><span class="mTx">Mapa</span><small>o mundo e onde a mesa está</small></button><button class="mItem" data-ir="jornal"><i aria-hidden="true">報</i><span class="mTx">Jornal</span><small>notícias do mundo ninja</small></button><button class="mItem" data-ir="compendio"><i aria-hidden="true">書</i><span class="mTx">Guia Shinobi</span><small>clãs, classes, jutsus e regras</small></button>
+        <button class="mItem" data-ir="cronica"><i aria-hidden="true">録</i><span class="mTx">Crônica</span><small>sessões, arquivos e lore</small></button>
+        <button class="mItem" data-cofre="lore" hidden><i aria-hidden="true">蔵</i><span class="mTx">Cofre</span><small>só o mestre vê</small></button></div>
       </details>
-      <button class="mItem" data-ir="config"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">設</i>Configurações</button>
+      <button class="mItem" data-ir="config"><img class="kn" src="assets/kunai.png" alt=""><i aria-hidden="true">設</i><span class="mTx">Configurações</span></button>
     </nav>
     <p class="menuTeclas">↑ ↓ navegar · Enter entrar</p>
     <button type="button" class="menuBusca" data-menu-busca title="Ctrl+K">Buscar na mesa</button>
   </div>
-  
+  <aside class="tLado" aria-label="Destaques">
+    <button type="button" class="tJornal" data-ir="jornal"><span class="tjCab"><i aria-hidden="true">報</i>A FOLHA<small id="tjEd"></small></span><b id="tjManchete">Sem edição ainda</b><span id="tjLinha" class="tjLinha"></span><span class="tjLer">Ler o jornal →</span></button>
+    <button type="button" class="tUltimo" id="tUltimo" data-ir="fichas" hidden></button>
+  </aside>
+  </div>
 </section>
 
 <section id="fichas" class="cena" hidden>
@@ -91,6 +98,10 @@
     <section id="mapa" class="cena" aria-label="Mapa da campanha" hidden>
       <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>Mapa da campanha</h1><button class="bt pri mesaAbrir" type="button" id="arNova" hidden>Abrir arena</button><button class="bt" id="entrarBatalha" data-ir="arena" hidden>Entrar na batalha</button></div><div class="wrap wide"><div class="abas" id="mpAbas"></div><div id="mpCorpo"></div></div>
     </section>
+<section id="jornal" class="cena" hidden>
+  <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>A <em>Folha</em></h1><div class="acoes" id="jrAcoes"></div></div>
+  <div class="wrap wide"><div id="jrCorpo"></div></div>
+</section>
 <section id="cronica" class="cena" hidden>
   <div class="topo"><button class="voltar" data-ir="titulo">← Menu</button><h1>Crô<em>nica</em></h1><div class="acoes" id="crAcoes"></div></div>
   <div class="wrap wide"><div class="abas" id="crTabs"></div><div id="crCorpo"></div></div>

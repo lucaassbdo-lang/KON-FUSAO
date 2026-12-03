@@ -39,7 +39,7 @@ function toca(tipo){
   const ult=toca.ult||(toca.ult={});if(ult[tipo]){const o=ult[tipo];o.g.gain.setTargetAtTime(0,AC.currentTime,.02);try{o.s.stop(AC.currentTime+.1)}catch(e){}}
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=cfg.vol*k;s.connect(g);g.connect(AC.destination);s.start();ult[tipo]={s,g};
 }
-const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu'};
+const FAIXA={titulo:'titulo',fichas:'menu',ficha:'menu',compendio:'menu',config:'menu',novo:'criacao',arena:'criacao',cronica:'menu',creditos:'menu',mapa:'menu',jornal:'menu'};
 const MUS={titulo:'assets/bgm-titulo.mp3',menu:'assets/bgm-menu.mp3',criacao:'assets/bgm-criacao.mp3'};
 let musG=null,tocando=null;const fx={};
 function volMus(){if(musG)musG.gain.setTargetAtTime(cfg.mus?cfg.vmus*.6:0,AC.currentTime,.15)}
@@ -67,7 +67,7 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?
 document.addEventListener('pointerover',e=>{if(e.target.closest('.mItem,.aba,.ninja,.escolha,.bt'))sfx('hover')});
 
 /* ---------- cenas ---------- */
-const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa'];
+const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal'];
 let atual=null, trocaCena;
 function ir(nome,semCorte,somCorte){
   if(!CENAS.includes(nome))nome='titulo';
@@ -81,7 +81,7 @@ function ir(nome,semCorte,somCorte){
     const el=$('#'+nome);el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra');el.scrollTop=0;
     atual=nome;marcaMestre();window.menuVid&&menuVid(nome==='titulo');
     if(nome!=='arena'&&location.hash.slice(1)!==nome)history.replaceState(null,'','#'+nome);
-    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':''},fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
+    ({titulo:()=>{$('#mCont').textContent=fichas.length?fichas.length+' ninja(s)':'';rTituloExtra()},jornal:rJornal,fichas:rFichas2,compendio:rComp,novo:()=>{rNovo();introNovo()},ficha:rFicha,config:()=>{rConfig();rMestreCfg();rEspaco()},arena:()=>abreArena(destinoMesa),mapa:()=>{rMapa();abreMapaCampanha()},cronica:rCronica,creditos:rCreditos})[nome]();
   },semCorte||!comEfeitos()?0:120);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){e.preventDefault();ir(b.dataset.ir,false,b.classList.contains('mItem')?'menu':b.classList.contains('voltar')?'aba':null)}});
@@ -119,7 +119,7 @@ $('#portao').addEventListener('keydown', e => {
 $('#portao').addEventListener('click',()=>{
   try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   sfx('gongo');$('#portao').hidden=true;if(cfg.som)Object.values(SFX_ARQ).forEach(([u])=>carrega(u));
-  const h=location.hash.slice(1);ir(CENAS.includes(h)&&h!=='ficha'?h:'titulo',true);
+  const h=location.hash.slice(1);bootAbre(()=>ir(CENAS.includes(h)&&h!=='ficha'?h:'titulo',true));
 });
 {
   const cv=$('#ceu'),cx=cv.getContext('2d');let W,H,P=[];
@@ -280,15 +280,18 @@ function rComp(){
   $$('[data-ca]').forEach(b=>b.onclick=()=>{compAba=b.dataset.ca;toca('aba');rComp()});
   const q=nomeLore(compQ),has=(...t)=>!q||nomeLore(t.join(' ')).includes(q);
   const B=$('#compCorpo');let h='';
+  const CAP={sistema:['則','As regras da mesa: dado, pontos, fórmulas e combate.'],clas:['族','Cada clã dá pontos fixos por nível e duas passivas.'],classes:['道','O jeito de lutar: atributos, dado e técnica-assinatura.'],perks:['技','Três níveis por perk. Quem compra e com quais pontos.'],jutsus:['術','Todos os jutsus por natureza, com rank e efeito.'],cond:['状','O que cada condição faz e como sair dela.'],alem:['極','Kekkei genkai, estágios e o que fica fora da progressão.']};
+  const capN=ABAS.findIndex(a=>a[0]===compAba),cap=CAP[compAba]||['書',''];
+  const capa=`<header class="gCap"><i aria-hidden="true">${cap[0]}</i><div><small>CAPÍTULO ${String(capN+1).padStart(2,'0')} / ${String(ABAS.length).padStart(2,'0')}</small><h2>${esc(ABAS[capN]?.[1]||'')}</h2><p>${esc(cap[1])}</p></div></header>`;
   if(compAba==='sistema'){
-    h=`<div class="bloco"><h2>O dado</h2><p>Tudo é <b>d20 + bônus fixos</b>: +1 pro dono do turno, +2 da classe no tipo de teste dela e os perks. <b>O atributo não soma no dado</b>, ele pesa no dano, na vida e no chakra. O teto de bônus é <b>+5</b>.</p></div>
+    h=`<div class="gSis"><div class="bloco"><h2>O dado</h2><p>Tudo é <b>d20 + bônus fixos</b>: +1 pro dono do turno, +2 da classe no tipo de teste dela e os perks. <b>O atributo não soma no dado</b>, ele pesa no dano, na vida e no chakra. O teto de bônus é <b>+5</b>.</p></div>
     <div class="bloco"><h2>Pontos</h2><p><b>3 livres por nível</b> · <b>+2 fixos de clã por nível</b> · <b>30 pontos da classe</b> na criação (Baransu: 40 em qualquer atributo) · Sem clã: 5 livres por nível. Nenhum atributo fica negativo.</p></div>
     <div class="bloco"><h2>Fórmulas</h2><div class="scroll"><table><tr><th>O quê</th><th>Fórmula</th></tr>
     <tr><td>Vida</td><td>2.000 + 50 × (nível + Constituição)</td></tr><tr><td>Chakra</td><td>500 + 100 × Chakra</td></tr><tr><td>Soco</td><td>10 × Taijutsu</td></tr><tr><td>Arma</td><td>10 × Agilidade</td></tr><tr><td>Jutsu</td><td>18 × Ninjutsu × rank</td></tr><tr><td>Genjutsu</td><td>12 × Genjutsu × rank (mental)</td></tr><tr><td>Cura</td><td>15 × Ninjutsu × rank</td></tr><tr><td>Resistência</td><td>Constituição, até metade do golpe</td></tr><tr><td>Ações</td><td>1 + 1 a cada 50 de Agilidade (máx. 4), mínimo 2 a partir do nível 46, −2 acumulado por ação extra</td></tr></table></div></div>
     <div class="bloco"><h2>Ranks</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">×</th><th class="n">Chakra</th><th>Acesso</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${String(v[0]).replace('.',',')}</td><td class="n">${fmt(v[1])}</td><td>${v[2]}</td></tr>`).join('')}</table></div><p>A e S pedem 2 ações. Técnica física usa o mesmo multiplicador e custa metade do chakra.</p></div>
     <div class="bloco"><h2>Combate</h2><p><b>Ordem por lado:</b> quem puxou a briga age primeiro; o chefe tem turnos intercalados. <b>Sequência:</b> se uma ação falha, a sequência quebra e o turno passa. Fora do turno, só defesa ou contra-ataque.</p><p><b>Esquiva</b>: venceu, não toma nada. <b>Bloqueio</b>: sempre toma algo, resistência dobra, e se vencer quebra a sequência inimiga. <b>Kawarimi</b>: como esquiva, gasta chakra e reposiciona. <b>Contra-jutsu</b>: choque de técnicas. Empate é raspão (metade).</p><p><b>Queda:</b> ao zerar, d20 contra uma DT que sobe +1 a cada nova queda (teto 20).</p></div>
     <div class="bloco"><h2>Progressão</h2><div class="scroll"><table><tr><th>Tier</th><th>Níveis</th></tr>${TIERS.map(t=>`<tr><td>${t[2]}</td><td>${t[0]}–${t[1]}</td></tr>`).join('')}</table></div><p>Nível é recompensa do mestre. No teto do tier (25, 45, 65, 80) só sobe com <b>Rompimento</b>. Maestria: Iniciante → Intermediário (treino) → Avançado e ocultos (Rompimento). Sozinho ×1, pergaminho ×1,5, mestre ×2 de aprendizagem.</p></div>
-    <div class="bloco"><h2>Atributos</h2><div class="lista">${ATR.map(x=>`<div class="linha"><b>${x.n}</b><span>${x.d}</span></div>`).join('')}</div></div>`;
+    <div class="bloco"><h2>Atributos</h2><div class="lista">${ATR.map(x=>`<div class="linha"><b>${x.n}</b><span>${x.d}</span></div>`).join('')}</div></div></div>`;
   }else if(compAba==='clas'){
     h=`<div class="gCls">${CLAS.filter(c=>has(c.n,c.t,c.p.flat().join(' '),c.h||'')).map(cartaCla2).join('')}</div>`;
   }else if(compAba==='classes'){
@@ -302,7 +305,7 @@ function rComp(){
   }else{
     h=`<div class="bloco"><h2>Estágios</h2><p>Todo poder é um modo que se liga: custa 1 ação, dura 3 a 5 turnos, rola Controle a cada turno e deixa Exausto no fim.</p><div class="scroll"><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="lista">${alemLinhas().filter(a=>has(...a)).map(a=>`<div class="linha"><b>${a[0]}<br><span class="tag r">${a[1]}</span></b><span>${a[2]}</span></div>`).join('')}</div>`;
   }
-  B.innerHTML=h||'<p style="color:var(--mut)">Nada encontrado.</p>';
+  B.innerHTML=capa+(h||'<p style="color:var(--mut)">Nada encontrado.</p>');
   $$('[data-vcla]',B).forEach(el=>{const v=()=>{sfx('ok');detalheCla(el.dataset.vcla)};el.onclick=v;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();v()}}});
   $$('[data-vcls]',B).forEach(el=>{const v=()=>{sfx('ok');detalheCls(el.dataset.vcls)};el.onclick=v;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();v()}}});
 }

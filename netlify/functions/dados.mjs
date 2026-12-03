@@ -1,6 +1,6 @@
 // Nuvem da mesa do KON//FUSÃO: fichas, crônica, mapa e arquivos no Netlify Blobs.
 //
-// GET  /api/dados?k=revs     -> {fichas, cronica, mapa, arquivos}   (só as versões: é a consulta barata)
+// GET  /api/dados?k=revs     -> {fichas, cronica, mapa, arquivos, doujutsus, jornal}   (só as versões: é a consulta barata)
 // GET  /api/dados?k=tudo     -> {fichas, apagadas, cronica, mapa, arquivos, revs}
 // GET  /api/dados?k=fichas   -> {v, apagadas, rev}
 // GET  /api/dados?k=<outra>  -> {v, em, rev}
@@ -17,8 +17,8 @@ import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
 import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica } from "../lib/catalogo-inicial.mjs";
 import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
 
-const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus"];
-const SO_MESTRE = new Set(["doujutsus", "arquivos"]); /* só aparelho do mestre grava */
+const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus", "jornal"];
+const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal"]); /* só aparelho do mestre grava */
 const AVULSAS = new Set(["mesa"]);
 const TESTE_ID = "ficha-teste"; /* a ficha de teste (Ryuu) não vai mais pra nuvem */
 const ok = (k) => CHAVES.includes(k) || AVULSAS.has(k);

@@ -9,14 +9,17 @@ const guarda=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));nuvemSobe(k,v
 const pega=(k,pad)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??pad}catch(e){return pad}};
 
 /* ---------- MAPA ---------- */
-const MAPAS=[['mundo','Mundo ninja','assets/mapa-mundo.webp'],['konoha','Konoha','assets/mapa-konoha.webp'],['suna','Sunagakure','assets/mapa-suna.webp']];
+const MAPAS=[['mundo','Mundo ninja','assets/mapa-mundo2.webp'],['konoha','Konoha','assets/mapa-konoha.webp'],['suna','Sunagakure','assets/mapa-suna.webp']];
 const PIN_T={mesa:['A mesa está aqui','#ff6a13','忍'],missao:['Missão','#4cc3ff','任'],perigo:['Perigo','#d7263d','危'],nota:['Nota','#efe5cf','記'],npc:['Pessoa','#6fe0a0','人']};
 const MAPA_KEY='konfusao.mapa';
 let MAPA=pega(MAPA_KEY,null);
-if(!MAPA)MAPA={pins:{mundo:[{id:'p1',x:41.3,y:30.6,t:'mesa',n:'Konoha',d:'A história começa aqui.'}],konoha:[{id:'p2',x:17.6,y:51.7,t:'missao',n:'Academia Ninja',d:'Onde os genin recebem as missões.'}],suna:[]}};
+if(!MAPA)MAPA={pins:{mundo2:[{id:'p1',x:47.9,y:53.8,t:'mesa',n:'Konoha',d:'A história começa aqui.'}],konoha:[{id:'p2',x:17.6,y:51.7,t:'missao',n:'Academia Ninja',d:'Onde os genin recebem as missões.'}],suna:[]}};
+/* o mundo ganhou mapa novo em dez/2026: os pontos dele ficam em 'mundo2' (os antigos seguem guardados em 'mundo') */
+const pinK=()=>mapaAt==='mundo'?'mundo2':mapaAt;
+if(MAPA&&MAPA.pins&&!MAPA.pins.mundo2)MAPA.pins.mundo2=[{id:'p1',x:47.9,y:53.8,t:'mesa',n:'Konoha',d:'A história começa aqui.'}];
 let mapaAt='mundo',mapaZ={s:1,x:0,y:0},pinModo=false;
 function rMapa(){
-  const B=$('#mpCorpo'),M=ehMestre(),m=MAPAS.find(x=>x[0]===mapaAt),pins=MAPA.pins[mapaAt]||[];
+  const B=$('#mpCorpo'),M=ehMestre(),m=MAPAS.find(x=>x[0]===mapaAt),pins=MAPA.pins[pinK()]||[];
   $('#mpAbas').innerHTML=MAPAS.map(x=>`<button class="aba${x[0]===mapaAt?' on':''}" data-mp="${x[0]}">${x[1]}</button>`).join('');
   B.innerHTML=`<div class="mpBarra">${M?`<button class="bt${pinModo?' pri':''}" id="mpPin">${pinModo?'Toque no mapa pra marcar':'+ Marcar ponto'}</button>`:''}<button class="bt" id="mpMais" aria-label="Aproximar">＋</button><button class="bt" id="mpMenos" aria-label="Afastar">－</button><button class="bt" id="mpCentro">Centralizar</button>
   <span class="mpLeg">${Object.entries(PIN_T).map(([k,v])=>`<span><i style="--c:${v[1]}">${v[2]}</i>${v[0]}</span>`).join('')}</span></div>
@@ -50,7 +53,7 @@ function rMapa(){
   };
   const aplica=()=>{
     P.style.transform=`translate(${mapaZ.x}px,${mapaZ.y}px) scale(${mapaZ.s})`;
-    P.style.setProperty('--z',mapaZ.s);
+    P.style.setProperty('--z',mapaZ.s);P.classList.toggle('perto',mapaZ.s>1.6);
     pintaPinos();
   };
   $('#mpImg').addEventListener('load',()=>{ultimoZoom=-1;pintaPinos()});
@@ -67,6 +70,7 @@ function rMapa(){
     if(e.type!=='pointercancel'&&!moveu&&ehMestre()&&pinModo&&!e.target.closest('.pin')){const r=$('#mpImg').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x>=0&&x<=100&&y>=0&&y<=100)editaPin(null,x,y)}}};
   aplica();
   const bp=$('#mpPin');if(bp)bp.onclick=()=>{pinModo=!pinModo;rMapa()};
+  if(typeof mapaExtra==='function')mapaExtra({B,V,P,zoom,aplica,foca:(x,y,s)=>{const r=V.getBoundingClientRect();mapaZ.s=s;mapaZ.x=r.width/2-x/100*P.clientWidth*s;mapaZ.y=r.height/2-y/100*P.offsetHeight*s;limita();aplica()}});
 }
 function verPin(p){const t=PIN_T[p.t]||['Ponto','#fff','•'];const m=modal(`<h2 style="font:400 28px var(--disp);margin:0 0 4px">${esc(p.n)}</h2><p class="tag" style="--c:${t[1]}">${t[0]}</p><p style="white-space:pre-wrap">${esc(p.d||'')}</p><div style="display:flex;gap:8px;margin-top:10px">${ehMestre()?'<button class="bt" id="pEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);const e=$('#pEd',m);if(e)e.onclick=()=>{m.remove();editaPin(p)}}
 function editaPin(p,x,y){
@@ -75,9 +79,9 @@ function editaPin(p,x,y){
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${p?'EDITAR':'NOVO'} PONTO</h2><div class="campos"><div class="campo"><label for="pN">Nome</label><input id="pN" value="${esc(n.n)}"></div><div class="campo"><label for="pT">Tipo</label><select id="pT">${Object.entries(PIN_T).map(([k,v])=>`<option value="${k}"${k===n.t?' selected':''}>${v[0]}</option>`).join('')}</select></div></div><div class="campo"><label for="pD">Descrição</label><textarea id="pD">${esc(n.d)}</textarea></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${p?'<button class="bt red" id="pDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   $('#pN',m).focus();
-  $('[data-ok]',m).onclick=()=>{n.n=$('#pN',m).value.trim()||'Ponto';n.t=$('#pT',m).value;n.d=$('#pD',m).value;MAPA.pins[mapaAt]||=[];
-    if(n.t==='mesa')for(const k in MAPA.pins)MAPA.pins[k]=MAPA.pins[k].filter(q=>q.t!=='mesa'||q===n);if(!p)MAPA.pins[mapaAt].push(n);guarda(MAPA_KEY,MAPA);m.remove();pinModo=false;sfx('ok');rMapa()};
-  const d=$('#pDel',m);if(d)d.onclick=()=>{MAPA.pins[mapaAt]=MAPA.pins[mapaAt].filter(q=>q!==p);guarda(MAPA_KEY,MAPA);m.remove();rMapa()};
+  $('[data-ok]',m).onclick=()=>{n.n=$('#pN',m).value.trim()||'Ponto';n.t=$('#pT',m).value;n.d=$('#pD',m).value;MAPA.pins[pinK()]||=[];
+    if(n.t==='mesa')for(const k in MAPA.pins)MAPA.pins[k]=MAPA.pins[k].filter(q=>q.t!=='mesa'||q===n);if(!p)MAPA.pins[pinK()].push(n);guarda(MAPA_KEY,MAPA);m.remove();pinModo=false;sfx('ok');rMapa()};
+  const d=$('#pDel',m);if(d)d.onclick=()=>{MAPA.pins[pinK()]=MAPA.pins[pinK()].filter(q=>q!==p);guarda(MAPA_KEY,MAPA);m.remove();rMapa()};
 }
 
 /* ---------- ARQUIVOS DA MESA (dentro da Crônica) ---------- */
@@ -373,13 +377,14 @@ window.narraNovo=(passo,f)=>{
   else if(passo===4)t='Distribui os pontos. Não adianta pôr tudo num lugar só... ou adianta.';
   else t=f.nome?`Bem-vindo, ${f.nome}. A bandana é sua.`:'Bem-vindo.';
   const C=$('#passo');if(!C)return;
-  let N=$('#narrador');if(!N){N=document.createElement('div');N.id='narrador';N.className='narrador';N.innerHTML=`<i>師</i><div><b></b><p></p></div>`;C.parentNode.insertBefore(N,C)}
+  let N=$('#narrador');if(!N){N=document.createElement('div');N.id='narrador';N.className='narrador';N.innerHTML=`<i aria-hidden="true">師</i><div><b></b><p></p></div><span class="nrPasso" aria-hidden="true"></span><i class="nrSeta" aria-hidden="true">▼</i>`;C.parentNode.insertBefore(N,C);N.addEventListener('click',()=>{if(N._t){clearInterval(N._t);N._t=0;$('p',N).textContent=N._tx;N.classList.remove('fala')}})}
+  $('.nrPasso',N).textContent=`${String(passo+1).padStart(2,'0')} / ${String(PASSOS.length).padStart(2,'0')} · ${PASSOS[passo]||''}`;
   $('b',N).textContent=quem;const p=$('p',N);if(narraUlt===t)return;narraUlt=t;
-  clearInterval(N._t);let k=0;p.textContent='';N._t=setInterval(()=>{k+=2;p.textContent=t.slice(0,k);if(k>=t.length)clearInterval(N._t)},20);
+  clearInterval(N._t);let k=0;p.textContent='';N._tx=t;N.classList.add('fala');N._t=setInterval(()=>{k+=2;p.textContent=t.slice(0,k);if(k>=t.length){clearInterval(N._t);N._t=0;N.classList.remove('fala')}},20);
 };
 let introVista=false;
 window.introNovo=()=>{if(introVista||cfg.semIntro)return;introVista=true;
-  cena('# Academia Ninja de Konoha\n|| Sala 3. O giz ainda está no quadro, e alguém esqueceu uma kunai na carteira.\nExaminador da Academia:: Mais um? Senta aí. Vamos fazer a sua ficha.','assets/academia.webp','Academia')};
+  cena('# Academia Ninja de Konoha\n|| Sala 3. O giz ainda está no quadro, e alguém esqueceu uma kunai na carteira.\nExaminador da Academia:: Mais um? Senta aí.\nExaminador da Academia:: Nome, clã, o que você sabe fazer. Eu anoto, o dado decide o resto.\n|| Ele puxa um pergaminho em branco e molha o pincel.\nExaminador da Academia:: Vamos fazer a sua ficha.','assets/academia.webp','Academia')};
 
 /* ---------- COMPÊNDIO EM CARTAS ---------- */
 const CLA_KJ={uchiha:'扇',uzumaki:'渦',senju:'千',kaguya:'骨',yuki:'氷',chinoike:'血',hyuuga:'眼',namikaze:'閃',sarutobi:'猿',haruno:'春',aburame:'蟲',inuzuka:'牙',nara:'影',akimichi:'蝶',yamanaka:'心',kazekage:'砂',hoshigaki:'鮫',semcla:'人'};
@@ -394,8 +399,8 @@ function jutsusHTML(has){return Object.entries(EL).map(([e,n])=>{const L=JT.filt
    Pra ver o que os outros mudaram, o site pergunta só as versões (consulta pequena)
    e baixa o conteúdo apenas quando alguma versão mudou. */
 const DJ_KEY='konfusao.doujutsus';let DJS=null;try{DJS=JSON.parse(localStorage.getItem(DJ_KEY)||'null')}catch(e){}
-var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos','konfusao.doujutsus':'doujutsus'};
-var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY,doujutsus:DJ_KEY};
+var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.mapa':'mapa','konfusao.arquivos':'arquivos','konfusao.doujutsus':'doujutsus','konfusao.jornal':'jornal'};
+var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY,doujutsus:DJ_KEY,jornal:'konfusao.jornal'};
 var nuvemOn=false,nuvT={},nuvUlt={};
 var NUV={revs:{},fsig:{},falhas:0,avisou:0,pend:{},puxando:false,ultPuxa:0,apaguei:new Set()};
 var nuvSig=s=>{let h=0;for(let i=0;i<s.length;i+=3)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h};
@@ -456,7 +461,7 @@ async function sobeCofre(manter){
 async function sobeOutra(k,v,manter){
   const nome=NUV_K[k];
   if(nome==='arquivos')return sobeCofre(manter);const body=JSON.stringify(v);const sg=nuvSig(body);if(nuvUlt[k]===sg){delete NUV.pend[nome];return}
-  try{const r=await nuvPost({k:nome,v,mestre:nome==='doujutsus'&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
+  try{const r=await nuvPost({k:nome,v,mestre:(nome==='doujutsus'||nome==='jornal')&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
   catch(e){NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
 }
 function nuvemSobe(k,v){
@@ -494,9 +499,9 @@ function mesclaFichas(srv,apagadas){
 }
 function aplicaOutra(nome,v){
   if(NUV.pend[nome])return false; /* tem mudança daqui esperando pra subir: não atropela */
-  const ok={cronica:x=>x&&Array.isArray(x.arcos),mapa:x=>x&&x.pins,arquivos:x=>x&&Array.isArray(x.itens),doujutsus:x=>x&&Array.isArray(x.itens)}[nome];
+  const ok={cronica:x=>x&&Array.isArray(x.arcos),mapa:x=>x&&x.pins,arquivos:x=>x&&Array.isArray(x.itens),doujutsus:x=>x&&Array.isArray(x.itens),jornal:x=>x&&Array.isArray(x.edicoes)}[nome];
   if(!ok||!ok(v))return false;
-  if(nome==='cronica')CRON=v;else if(nome==='mapa')MAPA=v;else if(nome==='doujutsus')DJS=v;else ARQ=v;
+  if(nome==='cronica')CRON=v;else if(nome==='jornal')JORNAL=v;else if(nome==='mapa')MAPA=v;else if(nome==='doujutsus')DJS=v;else ARQ=v;
   const k=NUV_LOCAL[nome];if(nome==='arquivos')cacheArq();else try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}nuvUlt[k]=nuvSig(JSON.stringify(v));return true;
 }
 const digitando=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!$('#portao')?.contains(a)};
@@ -506,6 +511,7 @@ function nuvRedesenha(quais,aberta){
     else if(atual==='ficha'&&aberta){if(fichas.some(f=>f.id===fAtual))rFicha();else{toast('Essa ficha foi apagada pelo mestre.');ir('fichas')}}}
   if((quais.cronica||quais.arquivos)&&atual==='cronica')rCronica();
   if(quais.mapa&&atual==='arena'&&painelMesaAt==='mapa')rMapa();
+  if(quais.jornal){if(atual==='jornal')rJornal();else if(atual==='titulo')rTituloExtra()}
   if(quais.doujutsus&&atual==='ficha'&&typeof aba!=='undefined'&&aba==='dj')rFicha();
 }
 /* pergunta só as versões; baixa o que mudou */
@@ -543,17 +549,17 @@ async function nuvemLiga(){
   try{
     const T=await r.json();nuvemOn=true;arqSessao=t;arqMestre=T.arquivosMestre;cacheArq();NUV.revs=Object.assign({},T.revs||{});
     if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);fichasSessao=t}
-    for(const n of ['cronica','mapa','arquivos','doujutsus']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
+    for(const n of ['cronica','mapa','arquivos','doujutsus','jornal']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
     sobeFichas();
     toast('Mesa sincronizada com a nuvem');if(t!==arqToken())atualizaCofre().catch(()=>{});
-    nuvRedesenha({fichas:1,cronica:1,mapa:1},true);
+    nuvRedesenha({fichas:1,cronica:1,mapa:1,jornal:1},true);
   }catch(e){}
 }
 nuvemLiga();
 setInterval(()=>nuvemPuxa(false),10000);
 
 /* ---------- backup completo ---------- */
-const BK_K=['konfusao.fichas','konfusao.cronica','konfusao.mapa','konfusao.arquivos','konfusao.caderno','konfusao.arena','konfusao.cfg'];
+const BK_K=['konfusao.fichas','konfusao.cronica','konfusao.mapa','konfusao.jornal','konfusao.arquivos','konfusao.caderno','konfusao.arena','konfusao.cfg'];
 $('#bkExp').onclick=async()=>{const o={kf:1,em:new Date().toISOString()};for(const k of BK_K){try{o[k]=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}}if(o['konfusao.cfg']){delete o['konfusao.cfg'].pinM;delete o['konfusao.cfg'].perfil}
   if(!ehMestre()&&Array.isArray(o[KEY]))o[KEY]=o[KEY].map(fichaPublica);
   const t=JSON.stringify(o),nome=`konfusao-backup-${new Date().toISOString().slice(0,10)}.json`;
