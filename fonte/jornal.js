@@ -6,7 +6,7 @@ var JORNAL=(()=>{try{const v=JSON.parse(localStorage.getItem(JOR_KEY)||'null');i
 if(!JORNAL)JORNAL={edicoes:[{id:'ed1',num:1,data:new Date().toLocaleDateString('pt-BR'),pub:true,preco:5,materias:[
   {id:'m1',sec:'vila',dest:true,tit:'Nova turma de genin recebe as bandanas',sub:'Academia forma mais uma geração; times serão anunciados nesta semana.',txt:'A Academia Ninja de Konoha entregou as bandanas à turma deste ano. Os times de três, ou de dois em casos especiais, serão lidos na sala 3 pelo instrutor responsável.\n\nSegundo fontes da torre, alguns jounin ainda não confirmaram se aceitam alunos.',img:''},
   {id:'m2',sec:'fronteira',tit:'Caravana de Suna chega com atraso',sub:'',txt:'A caravana de mercadores do País do Vento chegou dois dias depois do previsto. Os guias falam em tempestades de areia fora de época.',img:''},
-  {id:'m3',sec:'boato',tit:'Grama seca em círculo intriga lavradores',sub:'',txt:'Camponeses da estrada leste relatam círculos de grama morta, perfeitos, que aparecem de uma noite pra outra.',img:''},
+  {id:'m3',sec:'boato',tit:'Ichiraku promete ramen novo',sub:'',txt:'O dono do Ichiraku jura que o caldo novo sai antes do festival. Os clientes de sempre já reservaram lugar.',img:''},
   {id:'m4',sec:'classificado',tit:'Procura-se: gato Tora',sub:'',txt:'A esposa do senhor feudal oferece recompensa pela volta do gato Tora. Missão rank D na mesa de missões.',img:''}]}]};
 const JOR_SEC={vila:['Vila','木'],fronteira:['Fronteiras','境'],missao:['Missões','任'],guerra:['Conflitos','戦'],boato:['Rumores','噂'],procurado:['Procurados','賞'],classificado:['Classificados','告']};
 let jorEd=null;
