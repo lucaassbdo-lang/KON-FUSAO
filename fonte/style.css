@@ -1840,3 +1840,61 @@ input[type=number],.v,.val{font-family:var(--mono)}
   .lhCol{flex-direction:row;justify-content:center;gap:14px;flex-wrap:wrap}
   .lhNo{width:96px}.lhProg{width:70px}
 }
+
+/* ==== FICHA v3 · REGISTRO NINJA ==== */
+#ficha .fCab.v3{--fc:var(--afinidade,var(--sinal));position:relative;display:grid;grid-template-columns:9.5rem minmax(0,1fr) auto;grid-template-areas:"faixa faixa faixa" "ret info nivel" "ret barras barras" "nums nums nums";gap:14px 22px;align-items:start;padding:0 22px 20px;margin:0 0 var(--s3);background:linear-gradient(115deg,color-mix(in srgb,var(--fc) 12%,var(--sumi)) 0%,var(--sumi) 46%),var(--sumi);color:var(--washi);border:0;box-shadow:0 18px 40px -24px #000;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));overflow:hidden}
+#ficha .fCab.v3::after{content:'';position:absolute;right:-60px;top:40px;width:340px;height:340px;background:radial-gradient(circle,color-mix(in srgb,var(--fc) 22%,transparent),transparent 65%);pointer-events:none}
+.fCab.v3 .fcFaixa{grid-area:faixa;display:flex;gap:18px;align-items:center;margin:0 -22px;padding:7px 22px;background:var(--fc);color:var(--sumi);font:700 11px var(--mono,monospace);letter-spacing:.16em;text-transform:uppercase}
+.fCab.v3 .fcFaixa .fcId{margin-left:auto;opacity:.75}
+#ficha .fCab.v3 .ret{grid-area:ret;position:relative;aspect-ratio:3/4;width:100%;border:0;background:color-mix(in srgb,var(--washi) 8%,var(--sumi));clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));overflow:visible;display:grid;place-items:center}
+.fCab.v3 .ret img{width:100%;height:100%;object-fit:cover;clip-path:inherit}
+.fCab.v3 .retK{font:400 72px var(--kan,serif);color:color-mix(in srgb,var(--washi) 16%,transparent)}
+.fCab.v3 .fcHanko{position:absolute;right:-10px;bottom:30px;display:grid;place-items:center;width:44px;height:44px;font:400 24px var(--kan,serif);color:var(--washi);background:var(--selo);border-radius:6px;transform:rotate(-8deg);box-shadow:0 2px 0 #0006;mix-blend-mode:normal}
+#ficha .fCab.v3 .ret label{position:absolute;inset:auto 0 0;min-height:28px;background:#000c;color:var(--washi);font:700 11px var(--mono,monospace);letter-spacing:.1em;text-transform:uppercase}
+.fCab.v3 .fInfo{grid-area:info;min-width:0;padding-top:6px}
+.fCab.v3 .sub2{color:color-mix(in srgb,var(--fc) 70%,var(--washi));font:700 12px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase}
+.fCab.v3 .selosCab{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fcChip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;font:700 11px var(--body);border:1px solid color-mix(in srgb,var(--washi) 30%,transparent);color:var(--washi)}
+.fcChip.olho{border-color:var(--ouro);color:var(--ouro)}.fcChip.ck{border-color:var(--chakra);color:var(--chakra)}
+.fCab.v3 .fcNivel{grid-area:nivel;display:grid;place-items:center;align-content:center;width:96px;height:108px;margin-top:6px;background:var(--fc);color:var(--sumi);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);text-align:center}
+.fcNivel small{font:700 10px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase}
+.fcNivel b{font:400 40px/1 var(--disp)}.fcNivel span{font:700 11px var(--body)}
+#ficha .fCab.v3 .barras{grid-area:barras;margin:0;gap:10px}
+#ficha .fCab.v3 .barra{grid-template-columns:64px minmax(0,1fr) auto}
+#ficha .fCab.v3 .barra>span:first-child{font:700 11px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--washi) 70%,transparent)}
+#ficha .fCab.v3 .barra .v input{background:transparent;color:var(--washi);border:0;border-bottom:2px solid color-mix(in srgb,var(--washi) 30%,transparent);font:700 18px var(--mono,monospace);width:90px;min-height:30px}
+#ficha .fCab.v3 .barra .v{color:color-mix(in srgb,var(--washi) 70%,transparent);font:700 14px var(--mono,monospace)}
+.fCab.v3 .fcNums{grid-area:nums;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:2px -22px -20px;background:color-mix(in srgb,var(--washi) 10%,transparent)}
+.fcN{padding:10px 14px 12px;background:var(--sumi)}
+.fcN small{display:block;font:700 10px var(--mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--washi) 55%,transparent)}
+.fcN b{font:400 26px/1.1 var(--disp);color:var(--washi);font-variant-numeric:tabular-nums}
+.fcN.o b{color:var(--ouro)}.fcN.b b{color:var(--chakra)}
+/* abas com kanji */
+#ficha .abas{gap:4px}
+#ficha .aba{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px}
+#ficha .aba i{display:grid;place-items:center;width:26px;height:28px;font:normal 400 15px var(--kan,serif);background:color-mix(in srgb,var(--washi) 12%,transparent);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .15s ease,color .15s ease}
+#ficha .aba.on i{background:var(--selo);color:var(--washi)}
+@media (max-width:700px){
+  #ficha .fCab.v3{grid-template-columns:88px minmax(0,1fr);grid-template-areas:"faixa faixa" "ret info" "nivel info" "barras barras" "nums nums";gap:10px 14px;padding:0 14px 14px}
+  .fCab.v3 .fcFaixa{margin:0 -14px;padding:6px 14px;gap:10px;font-size:10px}
+  .fCab.v3 .fcNivel{width:72px;height:80px;margin:0 auto}.fcNivel b{font-size:28px}
+  .fCab.v3 .fcHanko{width:32px;height:32px;font-size:18px;right:-8px;bottom:24px}
+  .fCab.v3 .fcNums{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -14px -14px}
+  .fcN{padding:8px 10px}.fcN b{font-size:20px}
+  #ficha .fCab.v3 .barra{grid-template-columns:auto minmax(0,1fr)}
+  #ficha .aba{flex-direction:column;gap:3px;padding:6px 10px;font-size:13px;min-width:64px}
+}
+/* atributos: kanji, número e medidor */
+#ficha .rPapel .attr{position:relative;transform:none;padding:12px 14px 16px 52px;background:var(--sumi);color:var(--washi);border:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);overflow:hidden}
+#ficha .rPapel .attr>*{transform:none}
+#ficha .attr .attrK{position:absolute;left:10px;top:12px;font:normal 400 28px/1 var(--kan,serif);color:var(--selo)}
+#ficha .rPapel .attr small{color:color-mix(in srgb,var(--washi) 60%,transparent);font:700 10px var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase}
+#ficha .rPapel .attr b{color:var(--washi);font:400 34px/1.05 var(--disp)}
+#ficha .rPapel .attr span{color:var(--ouro);font:700 11px var(--mono,monospace)}
+#ficha .attr .attrBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:color-mix(in srgb,var(--washi) 10%,transparent)}
+#ficha .attr .attrBar::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--selo)}
+@media (max-width:700px){#ficha .rPapel .attr{padding:10px 10px 14px 40px}#ficha .attr .attrK{font-size:22px;left:8px}#ficha .rPapel .attr b{font-size:28px}}
+#ficha .rPapel .statsF{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.2fr)}
+#ficha .rPapel .statsF .stat{background:transparent;border:0;border-top:3px solid var(--sumi);padding:10px 4px}
+#ficha .rPapel .statsF .stat b{font-size:26px;color:var(--sumi)}
+@media (max-width:700px){#ficha .rPapel .statsF{grid-template-columns:1fr 1fr}#ficha .rPapel .statsF .stat:last-child{grid-column:1/-1}#ficha .rPapel .statsF .stat b{font-size:20px}}

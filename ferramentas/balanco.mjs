@@ -208,3 +208,20 @@ if(modo==='dpt'){
     console.log(' ',a.padEnd(4),'dano/turno',String(Math.round(soma/N)).padStart(6),' vida',String(s.vidaMax).padStart(6),' res',s.res,' ações',s.acoes);
   }
 }
+if(modo==='chefe2'){
+  const grupos=[['ken','nin','iya'],['tai','gen','chi'],['shi','nin','kug'],['bar','kag','gen'],['ken','shi','chi']];
+  const base=process.argv[5]||'nin';
+  console.log(`\nChefe (${base}, mesmo nível ${nivel}) contra grupos mistos de 3 · ${LUTAS} lutas · vitória do grupo\n`);
+  console.log('  vida×  +ação  '+grupos.map(g=>g.join('/').padEnd(13)).join(''));
+  for(const [k,extra] of [[2,0],[2.5,0],[3,0],[3,1],[4,0],[4,1]]){
+    let lin=`  ${String(k).padEnd(5)}  ${extra?'sim ':'não '}  `;
+    for(const g of grupos){let w=0;
+      for(let i=0;i<LUTAS;i++){
+        const boss=lutador('B','i',ficha(base),{chefe:true});const b=boss[0];
+        b.st={...b.st,vidaMax:Math.round(b.st.vidaMax*k),acoes:Math.min(4,b.st.acoes+extra)};b.vida=b.st.vidaMax;
+        const time=g.flatMap((c,n)=>lutador('p'+n,'a',ficha(c)));
+        if(luta(time,boss).v==='a')w++}
+      lin+=pct(w/LUTAS).padEnd(13)}
+    console.log(lin);
+  }
+}
