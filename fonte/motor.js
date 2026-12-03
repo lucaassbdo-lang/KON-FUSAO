@@ -557,6 +557,15 @@ function apoio(A,autor,acao,L){
       L(autor.nome+' prepara Sobrecarga: −'+perda+' de vida, +'+autor.sobrecarga+'% no próximo jutsu ofensivo.');
       return '';
     }
+    if(acao.nomeTec==='Olhar Atento'&&!acao.perkNome){
+      const alvo=achar(A,acao.alvos?.[0]);
+      if(autor.st.cls!=='gen')return 'Olhar Atento é da classe Genjutsu.';
+      if(!vivo(alvo)||hostil(autor,alvo))return 'Escolha um aliado.';
+      if(!camadas(alvo))return alvo.nome+' não está em genjutsu.';
+      alvo.cond=alvo.cond.filter(k=>k.n!=='Em genjutsu');
+      L(`👁 Olhar Atento: ${autor.nome} toca ${alvo.nome} e quebra o genjutsu.`);
+      return '';
+    }
     if(acao.perkNome && acao.arbitragem){
       const e=acao.arbitragem,alvo=achar(A,acao.alvos?.[0])||autor;
       const limites={dado:20,dano:1000,t:99};

@@ -542,6 +542,7 @@ function habsDe(c){
   }
   add('jut',gen('jutsu','Jutsu livre','🔥','você escolhe rank e elemento'));add('jut',gen('genjutsu','Genjutsu livre','👁','ilusão'));
   add('apo',gen('cura','Cura','✚','recupera vida'));add('apo',gen('escudo','Escudo','⛨','absorve dano'));
+  if(c.st.cls==='gen')add('apo',{tipo:'habil',nomeTec:'Olhar Atento',n:'Olhar Atento',ic:'👁',sub:'tira o genjutsu de um aliado (1 ação)',txt:''});
   if(c.st.cls==='chi'){add('apo',gen('plano','Preparar plano','📜','+2 / −2 no próximo dado'));add('apo',gen('leitura','Leitura de combate','🔎','vida, chakra e condições'))}
   const lista=f?[...(f.jutsus||[]),...jutsusLinhagem(f)]:(c.habs||[]).filter(h=>h.tipo!=='habil');
   const nomes = new Set();

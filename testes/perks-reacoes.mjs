@@ -148,3 +148,14 @@ test('Muralha Viva: o protetor toma o golpe destinado ao aliado com 30% menos',(
   assert.equal(a.vida,2000);
   assert(p.vida<2000);
 });
+
+test('Olhar Atento: o Genjutsu tira o genjutsu de um aliado com um toque',()=>{
+  const {A,p,i,golpe}=luta();
+  A.vez=A.ordem.indexOf('i');
+  assert(M.agir(A,{tipo:'genjutsu',autor:'i',alvos:['p'],rank:'C',dAtk:10,def:{}}).ok);
+  assert.equal(M.camadas(p),1);
+  const st={vidaMax:2000,ckMax:1000,acoes:3,soco:400,gen:500,res:100,cha:20,agi:40,con:30,cls:'gen'};
+  const g=M.lutador({id:'g',nome:'Ilusionista',lado:'a',st});A.comb.push(g);A.ordem.push('g');A.vez=A.ordem.indexOf('g');
+  assert(M.agir(A,{tipo:'habil',autor:'g',alvos:['p'],nomeTec:'Olhar Atento'}).ok);
+  assert.equal(M.camadas(p),0);
+});
