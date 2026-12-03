@@ -36,3 +36,16 @@ function bootAbre(depois){
   const tecla=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();document.removeEventListener('keydown',tecla,true);fim()}};
   document.addEventListener('keydown',tecla,true);
 }
+/* esconde os atalhos flutuantes enquanto rola pra baixo */
+{
+  let ult=0,quem=null;
+  document.addEventListener('scroll',e=>{
+    const c=e.target;if(!(c instanceof Element)||!c.classList.contains('cena'))return;
+    if(quem!==c){quem=c;ult=c.scrollTop}
+    const y=c.scrollTop,d=y-ult;
+    if(Math.abs(d)<8)return;
+    document.documentElement.classList.toggle('rolaBaixo',d>0&&y>120&&c.scrollHeight-c.clientHeight-y>40);
+    ult=y;
+  },true);
+  addEventListener('hashchange',()=>document.documentElement.classList.remove('rolaBaixo'));
+}

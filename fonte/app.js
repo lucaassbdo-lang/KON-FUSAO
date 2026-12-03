@@ -70,6 +70,7 @@ document.addEventListener('pointerover',e=>{if(e.target.closest('.mItem,.aba,.ni
 const CENAS=['titulo','fichas','compendio','novo','ficha','config','arena','cronica','creditos','mapa','mesa','jornal'];
 let atual=null, trocaCena;
 function ir(nome,semCorte,somCorte){
+  document.querySelectorAll('body>.modal').forEach(m=>m.remove());
   if(!CENAS.includes(nome))nome='titulo';
   if(!semCorte&&atual&&atual!==nome&&comEfeitos()){const c=$('#cortina');c.classList.remove('vai');void c.offsetWidth;c.classList.add('vai');somCorte?toca(somCorte):sfx('corte')}
   const destinoMesa=nome==='mapa'?'mapa':'arena';
