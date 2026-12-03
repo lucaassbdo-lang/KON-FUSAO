@@ -392,7 +392,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   }
   const velocidade=perk(atk,'Velocidade Cegante');
   if(tipo==='esquiva'&&velocidade&&atk.st.agi>0&&2*alvo.st.agi<=atk.st.agi){b-=velocidade;nota.push('−'+velocidade+' Velocidade Cegante')}
-  if(alvo.st.cls==='tai'&&['jutsu','genjutsu'].includes(o?.tipoAtaque)){b-=2;nota.push('−2 Corpo sem Chakra')}
+  if(alvo.st.cls==='tai'&&['jutsu','genjutsu'].includes(o?.tipoAtaque)){b-=1;nota.push('−1 Corpo sem Chakra')}
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
   if(tipo==='esquiva'&&temC(alvo,'Agarrado')){b-=2;nota.push('−2 Agarrado')}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
@@ -404,7 +404,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
 function danoBase(autor,tipo,rank,{distancia=false}={}){
   const m=RKM[rank]?.[0]??1,s=autor.st;
   if(tipo==='soco')return s.soco;if(tipo==='arma')return s.arma+(distancia?[0,0,3,5][perk(autor,'Mira de Agulha')]*(s.agi||0):0);
-  if(tipo==='tecnica')return s.soco*m;if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
+  if(tipo==='tecnica')return Math.max(s.soco,s.arma||0)*m; /* técnica física usa o maior entre soco e arma */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
   if(tipo==='cura')return s.cura*m;if(tipo==='escudo')return 12*s.nin*m;return 0;
 }
 /* Controle de Chakra (Refino / Controle Total) e modo de olho ligado */
@@ -418,6 +418,7 @@ function custo(tipo,rank,autor,maestria){
   if(autor){const cls=autor.st.cls,as=autor.st.assin||0;
     if(autor.st.cla==='haruno'&&(tipo==='cura'||tipo==='tecnica'))v*=.8;
     if(cls==='tai'&&(tipo==='jutsu'||tipo==='genjutsu'))v*=2;
+    if(cls==='tai'&&tipo==='tecnica')v*=.5; /* Corpo Treinado: técnica corporal custa metade */
     if(cls==='nin'&&tipo==='jutsu')v*=as>=2?.7:.9;
     const nivel=perk(autor,'Controle Refinado');
     if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))v=Math.max(c*.5,v*(1-.1*nivel));
