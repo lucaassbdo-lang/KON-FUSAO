@@ -219,6 +219,7 @@ $('#fEditaM').onclick=()=>{
     <div class="campo"><label for="meCls">Classe</label><select id="meCls">${CLS.map(c=>opt(c.id,c.n+' · '+c.f,f.cls)).join('')}</select></div>
     <div class="campo"><label for="mePat">Patente</label><select id="mePat">${['Estudante','Genin','Chunin','Jounin','ANBU','Kage','Nukenin'].map(p=>opt(p,p,f.patente)).join('')}</select></div>
     <div class="campo"><label for="meRomp">Rompimentos</label><input id="meRomp" type="number" min="0" max="20" value="${f.romp||0}"></div>
+    ${f.cls==='tai'?`<div class="campo"><label for="meEt">Estilo de luta (Taijutsu)</label><select id="meEt"><option value="">Pela vila (${esc(estiloTaiDe(f).n)})</option>${Object.entries(ESTILO_TAI).map(([k,e])=>opt(k,e.vila+' · '+e.n,f.estiloTai||'')).join('')}</select></div>`:''}
     <div class="campo"><label for="meAs">Maestria da assinatura</label><select id="meAs">${['Iniciante','Intermediário','Avançado'].map((r,i)=>opt(String(i),r,String(f.assin||0))).join('')}</select></div>
     <div class="campo"><label for="mePk">Pontos de perk do mestre</label><input id="mePk" type="number" min="0" max="99" value="${+f.pkExtra||0}"></div>
   </div>
@@ -254,7 +255,7 @@ $('#fEditaM').onclick=()=>{
     f.nome=v('meNome').trim()||f.nome;f.idade=v('meIdade').trim();f.vila=v('meVila').trim();
     f.nivel=Math.max(1,Math.min(100,Math.floor(+v('meNv')||1)));
     f.cla=v('meCla');f.cls=v('meCls');f.patente=v('mePat');
-    f.romp=Math.max(0,Math.floor(+v('meRomp')||0));f.assin=+v('meAs')||0;f.pkExtra=Math.max(0,Math.min(99,Math.floor(+v('mePk')||0)));
+    f.romp=Math.max(0,Math.floor(+v('meRomp')||0));f.assin=+v('meAs')||0;if(f.cls==='tai'){const et=v('meEt');if(et)f.estiloTai=et;else delete f.estiloTai}f.pkExtra=Math.max(0,Math.min(99,Math.floor(+v('mePk')||0)));
     const els=[...tem,...v('meElOutro').split(/\s*[·,;]\s*/).map(x=>x.trim()).filter(Boolean)];
     f.afin=[...new Set(els)].join(' · ');
     const avisos=[];

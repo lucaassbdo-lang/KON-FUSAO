@@ -128,3 +128,20 @@ function fichaPublica(f){
   for(const k of camposBingo)delete publica[k];
   return publica;
 }
+
+/* ===== Estilo de luta da vila (classe Taijutsu): o soco escala em Taijutsu (base, 10 por ponto)
+   e ganha uma segunda escala num atributo típico da vila. A letra da segunda escala sobe com o nível. ===== */
+const ESTILO_TAI={
+  konoha:{n:'Gōken · Punho Forte da Folha',vila:'Konoha',at:'agi',tx:'Golpes diretos e velocidade de treino com peso. Soma a Agilidade no soco.'},
+  suna:{n:'Golpe do Vento Seco',vila:'Suna',at:'nin',tx:'Chakra de vento colado nos punhos, aprendido no deserto. Soma o Ninjutsu no soco.'},
+  kiri:{n:'Dança da Névoa',vila:'Kiri',at:'men',tx:'Golpes no ponto cego, lendo o oponente pela névoa. Soma a Mente no soco.'},
+  kumo:{n:'Nintaijutsu do Raio',vila:'Kumo',at:'cha',tx:'Chakra correndo pelo corpo a cada golpe, no estilo dos ninjas da Nuvem. Soma o Chakra no soco.'},
+  iwa:{n:'Punho da Montanha',vila:'Iwa',at:'con',tx:'Corpo duro como pedra, que bate e aguenta. Soma a Constituição no soco.'},
+};
+const SCALE_TAI=[['D',10,1.5],['C',25,1.5],['B',45,.5],['A',65,.5],['S',999,.5]]; /* a letra é rótulo do nível; o peso fica baixo no alto nível porque o Taijutsu já cresce com Ritmo do Corpo */
+function estiloTaiDe(f){
+  if(f?.cls!=='tai')return null;
+  const k=Object.hasOwn(ESTILO_TAI,f.estiloTai)?f.estiloTai:(Object.keys(ESTILO_TAI).find(v=>String(f.vila||'Konoha').toLowerCase().includes(v))||'konoha');
+  const nv=Number(f.nivel)||1,[letra,,por]=SCALE_TAI.find(x=>nv<=x[1]);
+  return {id:k,...ESTILO_TAI[k],letra,por};
+}

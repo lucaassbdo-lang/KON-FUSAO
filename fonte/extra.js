@@ -568,6 +568,7 @@ function dadosCartaJutsu(f,j){
   for(const c of new Set([...(p.conds||[]),...(ta?.conds||[]),...(condEl&&p.tipo==='jutsu'?[condEl]:[])]))chips.push(['cond',c]);
   if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'%']);
   if(/área/i.test(d?.[3]||p.txt||''))chips.push(['area','Área']);
+  {const al=/Alcance: ([^.]+)\./.exec(d?.[3]||p.txt||'');if(al)chips.unshift(['al',al[1].length>34?al[1].slice(0,32)+'…':al[1]])}
   if(ef.t)chips.push(['dur',ef.t+' turnos']);
   if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
   if(m[1])chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no dado']);

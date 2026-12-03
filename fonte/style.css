@@ -2758,3 +2758,5 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
   .rdVolta{display:block}.rdMsg{max-width:90%}.rdApp{font-size:18px;padding:10px}
 }
 #rede .rdEnvia{padding-right:78px}@media(max-width:760px){#rede .rdEnvia{padding-right:10px}}
+.btlEstilo{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--paper2)}.btlEstilo b{font:700 12px var(--mono);letter-spacing:.08em;color:var(--nzAmarelo);text-transform:uppercase}.btlEstilo i{font-style:normal;background:var(--nzLaranja);color:#1d1408;padding:1px 6px;font-weight:800;margin:0 2px}
+.jChips .jc-al{background:#4cc3ff22;color:#9fdcff;border-color:#4cc3ff66}
