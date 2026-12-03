@@ -145,6 +145,9 @@ $('#portao').addEventListener('click',()=>{
 
 /* ---------- cálculos ---------- */
 const tierDe=nv=>TIERS.find(t=>nv>=t[0]&&nv<=t[1])||TIERS[TIERS.length-1];
+/* rank acima da patente: precisa de mestre ou pergaminho proibido (Genin até C, Chunin até B, Jounin até A) */
+const RK_ORD=['D','C','B','A','S'],PAT_RK={academia:'D',genin:'C',chunin:'B',jounin:'A'};
+function rankAcimaPatente(j,f){const pat=String(f?.patente||tierDe(Number(f?.nivel)||1)[2]).trim(),lim=PAT_RK[pat.toLowerCase()];if(!lim)return '';return RK_ORD.indexOf(j[2])>RK_ORD.indexOf(lim)?pat:''}
 const pl=(f,n)=>Math.max(0,Math.min(3,Math.trunc(Number(f?.perks?.[n])||0)));
 function attrs(f){
   const c=CLA(f.cla)||{fx:{}},a={};
@@ -733,7 +736,8 @@ function rFicha(){
     const guia=(GUIA_TECNICAS_CLA[f.cla]||[]).map(n=>{
       const j=infoJutsu(n);if(!j)return '';
       const marco=nosLinhagem.get(TECNICAS_COM_MARCO[n]);
-      const situacao=conhecidos.has(n)?'Aprendida':jtLiberado(j,f)?'Disponível para aprender':marco?'Requer '+marco.n[1]:'Requer afinidade '+naturezaJutsu(j);
+      const acima=rankAcimaPatente(j,f);
+      const situacao=conhecidos.has(n)?'Aprendida':jtLiberado(j,f)?(acima?'Rank '+j[2]+': acima de '+acima+', só com mestre ou pergaminho proibido':'Disponível para aprender'):marco?'Requer '+marco.n[1]:'Requer afinidade '+naturezaJutsu(j);
       const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
       const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
       const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
