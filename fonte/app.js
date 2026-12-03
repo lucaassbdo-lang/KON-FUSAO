@@ -161,6 +161,7 @@ function calc(f){
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
   const res=a.con*[1,2,3,3.5][pl(f,'Pele de Ferro')];
   const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'))+(f.cls==='shi'?2*a.con:0); /* Peso do Escudo */
+  const socoK=f.cla==='kaguya'?Math.max(soco,10*a.agi):soco; /* Shikotsumyaku: ossos são lâminas */
   const mente=f.cls==='chi'?10*(a.men||0):0; /* Chisei: Mente Afiada */
   const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=12*a.gen+mente, cura=15*a.nin*(f.cls==='iya'?1.25:1);
   /* mínimo de ações: Baransu (Mil Faces) a partir do 26, todo mundo a partir do Jounin (46) */
@@ -186,7 +187,7 @@ function calc(f){
   const t=tierDe(f.nivel);
   /* Ritmo do Corpo: Taijutsu de 11 a 25 ganha +1 ação em turnos alternados (a partir do 26 já tem 2 fixas) */
   const ritmo=f.cls==='tai'&&Number(f.nivel)>=11&&Number(f.nivel)<26&&acoes<2;
-  return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t};
+  return {a,vida,ck,res,soco:socoK,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t};
 }
 const livresTot=f=>(CLA(f.cla)?.livre?5:3)*f.nivel;
 const clsTot=f=>CLSF(f.cls)?.pts||30;

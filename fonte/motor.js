@@ -239,7 +239,7 @@ function requisitoTecnica(A, autor, acao) {
       if(autor.vida<=Math.ceil(autor.st.vidaMax*.1))return 'Vida insuficiente para preparar Sobrecarga.';
     }
   }
-  if(acao.deslocamento&&autor?.usos.shunshin)return 'Shunshin já usado neste turno.';
+  if(acao.deslocamento&&autor?.usos.shunshin&&!(autor.st.cla==='namikaze'&&autor.usos.shunshin===1))return 'Shunshin já usado neste turno.';
   if(autor?.st?.ctrl&&acao.tipo==='jutsu'&&/^Rasen/.test(acao.nomeTec||'')&&autor.st.ctrl.ramo!=='refino')return 'Precisa de Refino no controle de chakra.';
   const regra = regraTatica(acao);
   if (!regra || !autor) return '';
@@ -311,6 +311,8 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   {const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)b(danca===3?.4:.2,'Dança das Lâminas')}
   {const prov=alvo.cond.find(k=>k.n==='Provocado'&&k.mult);if(prov&&achar(A,prov.por)?.lado===autor.lado)b(prov.mult,'Provocado')}
   b(sangueDeGuerra(A,autor,fis),'Sangue de Guerra');
+  if(autor.st.cla==='chinoike'&&['jutsu','genjutsu'].includes(tipo)&&temC(alvo,'Sangrando'))b(.15,'Ferro no Sangue');
+  {const dono=autor.mestreDe?achar(A,autor.mestreDe):autor;if(dono?.st?.cla==='kazekage'&&(tipo==='arma'||autor.mestreDe))b(.1,'Herança Magnética')}
   const soma=B.reduce((t,[,x])=>t+x,0),teto=typeof DANO_TETO==='number'?DANO_TETO:1,usado=Math.min(soma,teto);
   for(const [t,x] of B)L.push([t,pctTxt(x)]);
   if(soma>teto)L.push(['teto de bônus (somava '+pctTxt(soma)+')',pctTxt(teto)]);
@@ -318,13 +320,14 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(tipo==='jutsu'&&autor.supremo)corte(autor.supremo,'Jutsu Supremo');
   if(autor.aj?.dano)corte(1+autor.aj.dano/100,'ajuste do mestre');
   if(alvoDano.aj?.reduz)corte(1-Math.min(100,alvoDano.aj.reduz)/100,'ajuste do mestre (alvo)');
-  if(vontadeSenju(alvoDano))corte(.85,'Vontade Senju');
+  if(vontadeSenju(alvoDano))corte(.9,'Vontade Senju');
   if(crit)corte(1.5,'crítico');
   if(raspao)corte(.5,'raspão');
   if(muralha)corte(1-muralha,'Muralha Viva');
   return {f,L};
 }
 /* passivas de clã com número na arena */
+const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.25,.05*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
 const bonusPunho=(tai,nivel)=>[0,1,1.5,2][Math.min(3,nivel)]*tai||0;
@@ -338,6 +341,9 @@ function ignoraResistencia(autor,acao){
 function bonusAtaque(A,autor,tipo,extra,alvo,o){
   o=o||{};let b=0;const nota=[];nota._fis=FISICO.includes(tipo);
   if(turnoDe(A,autor)&&!autor.mestreDe){b+=1;nota.push('+1 dono')}
+  if(odioUchiha(A,autor)){b+=1;nota.push('+1 Maldição do Ódio')}
+  if(tipo==='cura'&&autor.st.cla==='haruno'){b+=2;nota.push('+2 Mãos que Curam')}
+  if(tipo==='genjutsu'&&autor.st.cla==='yamanaka'){b+=1;nota.push('+1 Mente Invasora')}
   const cls=autor.st.cls,desarmado=temC(autor,'Desarmado');
   if(cls==='bar'){b+=1;nota.push('+1 Baransu')}
   else if((CLS_TIPO[cls]||[]).includes(tipo)&&!(cls==='ken'&&desarmado)){b+=2;nota.push('+2 classe')}
@@ -365,6 +371,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
 }
 function bonusDefesa(A,alvo,tipo,extra,atk,o){
   let b=0;const nota=[];
+  if(odioUchiha(A,alvo)){b+=1;nota.push('+1 Maldição do Ódio')}
   if(temC(alvo,'Guarda quebrada')){nota.push('guarda quebrada')}
   else{
     if(alvo.st.cls==='shi'){b+=2;nota.push('+2 classe')}
@@ -621,6 +628,22 @@ function apoio(A,autor,acao,L){
       L(autor.nome+' prepara Sobrecarga: −'+perda+' de vida, +'+autor.sobrecarga+'% no próximo jutsu ofensivo.');
       return '';
     }
+    if(acao.clanHab==='calorias'){
+      if(autor.st.cla!=='akimichi')return 'Só Akimichi.';
+      if((autor.calorias||0)>=2)return 'Já comeu 2 vezes nesta luta.';
+      const v=Math.round(autor.st.ckMax*.2);autor.ck=Math.min(autor.st.ckMax,autor.ck+v);autor.calorias=(autor.calorias||0)+1;
+      L(`🍖 Reserva Calórica: ${autor.nome} come e recupera ${v} de chakra (${autor.calorias}/2).`);return '';
+    }
+    if(acao.clanHab==='tatico'){
+      if(autor.st.cla!=='nara')return 'Só Nara.';
+      if(autor.usouTatico)return 'Gênio Tático já usado nesta luta.';
+      const alvo=achar(A,acao.alvos?.[0]);
+      if(!vivo(alvo)||hostil(autor,alvo)||alvo.id===autor.id)return 'Escolha um aliado.';
+      const i=A.ordem.indexOf(alvo.id);if(i<0)return alvo.nome+' não está na ordem desta rodada.';
+      if(i<=A.vez)return alvo.nome+' já agiu nesta rodada.';
+      A.ordem.splice(i,1);A.ordem.splice(A.vez+1,0,alvo.id);autor.usouTatico=true;
+      L(`♟ Gênio Tático: ${alvo.nome} age logo depois de ${autor.nome}.`);return '';
+    }
     if(acao.olho){
       if(autor.olho&&autor.olho.id===acao.olho.id){L(`👁 ${autor.nome} desliga o ${autor.olho.nome}.`);autor.olho=null;return ''}
       const o=acao.olho,ck=Math.round(o.custo||0);if(ck>autor.ck)return `Chakra insuficiente pra ligar (${autor.ck} de ${ck}).`;
@@ -671,7 +694,7 @@ function apoio(A,autor,acao,L){
       }
       if(limite){autor.usos[nome]=(autor.usos[nome]||0)+1;L(nome+': '+autor.usos[nome]+'/'+limite+' uso(s) nesta luta.')}
     }
-    if(acao.deslocamento)autor.usos.shunshin=true;
+    if(acao.deslocamento)autor.usos.shunshin=autor.st.cla==='namikaze'?(+autor.usos.shunshin||0)+1:true;
     autor.ck-=g;const al=(acao.alvos||[]).map(id=>achar(A,id)).filter(Boolean);
     L(`✨ ${autor.nome} usa ${acao.nomeTec||'uma habilidade'}${g?` (−${g} chakra)`:''}${al.length?' em '+al.map(a=>a.nome).join(', '):''}${acao.livre?' (não gasta ação)':''}.`);
     if(acao.txt)L(`   ↳ ${acao.txt}`);
@@ -911,6 +934,7 @@ function agir(A,acao){
       if(resultado==='acerto'||resultado==='raspao'){
         if(autor.st.cla==='aburame'&&!autor.colmeiaOff){marca(A,autor,alvoDano,acao,L)}
         if(a.st.cla==='aburame'&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,a,L)}
+        if(autor.st.cla==='hoshigaki'&&fis&&alvoDano.st.ckMax>0&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*.05));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ Fome de Chakra: ${autor.nome} drena ${v} de chakra.`)}
         if(autor.st.cls==='tai'&&fis)autor.impeto++;
         if(autor.st.cls==='kag'){autor.marcas[a.id]=(autor.marcas[a.id]||0)+1;if(autor.marcas[a.id]>=3){L(`   ↳ Ponto Vital: 3 marcas em ${a.nome}. O próximo golpe nele conta como Oculto.`)}}
         if(tipo==='genjutsu')aplicaGenjutsu(autor,alvoDano,L);

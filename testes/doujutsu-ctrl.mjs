@@ -73,3 +73,20 @@ test('passivas de clã na arena: Kaguya, Senju, Akimichi e Haruno',()=>{
   assert.equal(M.bonusDefesa(ak.A,ak.i,'bloqueio',0,ak.p).b-M.bonusDefesa(base.A,base.i,'bloqueio',0,base.p).b,2);
   assert(M.custo('cura','C',{st:{cla:'haruno',perks:{}}},'Intermediário')<M.custo('cura','C',{st:{perks:{}}},'Intermediário'));
 });
+
+test('kit de clã na arena: Akimichi come, Nara adianta aliado, Uchiha com ódio, Hoshigaki drena',()=>{
+  const ak=luta({cla:'akimichi'});ak.p.ck=100;
+  assert(M.agir(ak.A,{tipo:'habil',autor:'p',nomeTec:'Reserva Calórica',clanHab:'calorias'}).ok);
+  assert.equal(ak.p.ck,300);
+  const L=luta({cla:'nara'});
+  const al=M.lutador({id:'q',nome:'Aliado',lado:'a',st:{...L.p.st,cla:'semcla'}});L.A.comb.push(al);L.A.ordem=['p','i','q'];L.A.vez=0;
+  assert(M.agir(L.A,{tipo:'habil',autor:'p',nomeTec:'Gênio Tático',clanHab:'tatico',alvos:['q'],livre:true}).ok);
+  assert.deepEqual(L.A.ordem,['p','q','i']);
+  assert.match(String(M.agir(L.A,{tipo:'habil',autor:'p',nomeTec:'Gênio Tático',clanHab:'tatico',alvos:['q'],livre:true}).erro||M.agir(L.A,{tipo:'habil',autor:'p',nomeTec:'Gênio Tático',clanHab:'tatico',alvos:['q'],livre:true})),/já usado|Gênio/);
+  const U=luta({cla:'uchiha'});const b0=M.bonusAtaque(U.A,U.p,'soco',0,U.i).b;
+  const caido=M.lutador({id:'z',nome:'Caído',lado:'a',st:{...U.p.st,cla:'semcla'}});caido.caido=true;caido.vida=0;U.A.comb.push(caido);
+  assert.equal(M.bonusAtaque(U.A,U.p,'soco',0,U.i).b-b0,1);
+  const H=luta({cla:'hoshigaki'});const c0=H.i.ck;
+  assert(M.agir(H.A,{tipo:'soco',autor:'p',alvos:['i'],dAtk:20,def:{i:{tipo:'nenhuma'}}}).ok);
+  assert(H.i.ck<c0);
+});

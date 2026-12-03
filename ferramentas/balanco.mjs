@@ -13,7 +13,7 @@ const app=ler('app');
 const calcSrc=app.slice(app.indexOf('/* ---------- cálculos ---------- */'),app.indexOf('/* ---------- títulos e fichas ---------- */'));
 const fonte=['data','criacao-regras','linhagem-regras','motor','conta-combate'].map(ler).join('\n')+
   '\nconst CLA=id=>CLAS.find(c=>c.id===id), CLSF=id=>CLS.find(c=>c.id===id);\n'+calcSrc+
-  '\n;({M:MOTOR,calc,CLS,CLAS,PK,CONTROLE_CK})';
+  '\n;({M:MOTOR,calc,CLS,CLAS,PK,CONTROLE_CK,OLHO_MODOS})';
 const IMP=(process.env.PROP||'').match(/impeto=([\d.\/]+)/);
 const X=runInNewContext(IMP?fonte.replaceAll('[.5,.75,1]','['+IMP[1].split('/').join(',')+']'):fonte,{console,Math,Date,JSON});
 const {M,calc}=X;
@@ -108,9 +108,19 @@ function escolhe(A,c,alvo){
   return best;
 }
 const vivo=c=>c&&!c.caido&&c.vida>0;
+/* kit do clã que a IA usa: olho ligado no 1º turno, Reserva Calórica quando o chakra baixa */
+const OLHO_CLA={uchiha:'sharingan',hyuuga:'byakugan',chinoike:'ketsuryugan'};
+function olhoPayload(cla){const id=OLHO_CLA[cla],tab=X.OLHO_MODOS[id];if(!tab)return null;
+  const i=Math.min(tab.length-1,nivel<26?0:nivel<46?1:nivel<70?2:3),e=tab[i],m=1,v=k=>Array.isArray(e[k])?e[k][m]:0;
+  return {id,nome:id,est:'E'+(i+1),maestria:'Intermediário',custo:v('custo'),custoVida:v('custoVida'),def:v('def'),atk:v('atk'),gen:v('gen'),ign:v('ign'),antiOculto:!!e.antiOculto}}
+function usaKit(A,c){
+  if(!c._kit){c._kit=1;const o=olhoPayload(c.st.cla);if(o&&!process.env.SEM_KIT)M.agir(A,{tipo:'habil',autor:c.id,nomeTec:o.nome,olho:o,livre:true})}
+  if(c.st.cla==='akimichi'&&c.ck<c.st.ckMax*.25&&(c.calorias||0)<2&&!process.env.SEM_KIT)M.agir(A,{tipo:'habil',autor:c.id,nomeTec:'Reserva Calórica',clanHab:'calorias'});
+}
 function turno(A,c){
   const inimigos=A.comb.filter(x=>x.lado!==c.lado&&vivo(x)&&!x.mestreDe);
   if(!inimigos.length)return;
+  usaKit(A,c);
   if(c.st.cls==='kag'&&!c.oculto)M.entraOculto(A,c);
   if(c.st.cls==='shi'&&c.postura!=='contra')c.postura='contra';
   if(c.st.cls==='chi'&&c._planos===undefined)c._planos=[1,2,3][c.st.assin||0];
@@ -134,6 +144,8 @@ function turno(A,c){
 function lutador(id,lado,f,extra={}){
   const st=estado(f);const c=M.lutador({id,nome:id,lado,st,...extra});
   const out=[c];
+  if(f.cla==='inuzuka'&&!process.env.SEM_KIT){const p=nivel,tai=Math.round(p*.5),agi=Math.round(p*.3),con=p-tai-agi;
+    out.push(M.lutador({id:id+'N',nome:id+' ninken',lado,mestreDe:id,parceiro:'ninken',st:{vidaMax:600+25*nivel+50*con,ckMax:0,acoes:1,soco:10*tai,arma:10*tai,jut:0,gen:0,cura:0,res:con,cls:'',perks:{},agi,con,cha:0,men:0,tai}}))}
   if(f.cls==='kug')for(let n=0;n<(nivel>=26?2:1);n++){
     const men=st.men||0;
     out.push(M.lutador({id:id+'M'+n,nome:id+' marionete',lado,mestreDe:id,parceiro:'marionete',
@@ -176,13 +188,19 @@ if(modo==='classe'){
   for(const a of CLASSES){const s=estado(ficha(a));console.log(' ',a.padEnd(4),`vida ${s.vidaMax} ck ${s.ckMax} res ${s.res} soco ${s.soco} arma ${s.arma} jut ${s.jut} gen ${s.gen} ações ${s.acoes} perks ${JSON.stringify(s.perks)}`)}
 }
 if(modo==='cla'){
-  const base=process.argv[5]||'nin';
-  console.log(`\nClãs com a classe ${base} · nível ${nivel} · contra a mesma classe sem clã\n`);
+  /* cada clã com as classes que combinam com ele, contra a mesma classe sem clã */
+  const PAR={uchiha:['nin','gen','ken'],uzumaki:['nin','shi'],senju:['nin','shi'],kaguya:['tai','shi'],yuki:['nin','ken'],chinoike:['gen','nin'],hyuuga:['tai','kag'],namikaze:['nin','ken'],sarutobi:['nin','ken'],haruno:['iya','tai'],aburame:['nin','chi'],inuzuka:['tai','kag'],nara:['chi','nin'],akimichi:['shi','tai'],yamanaka:['gen','chi'],kazekage:['nin','kug'],hoshigaki:['ken','shi']};
+  const filtro=process.argv[5];
+  console.log(`\nClãs com as classes que combinam · nível ${nivel} · ${LUTAS} lutas contra a mesma classe sem clã${process.env.SEM_KIT?' · SEM kit':''}\n`);
   const res=[];
-  for(const cl of X.CLAS.map(c=>c.id)){let w=0;
-    for(let i=0;i<LUTAS;i++){const r=luta(lutador('p','a',ficha(base,cl)),lutador('i','i',ficha(base,'semcla')));w+=r.v==='a'?1:r.v==='empate'?.5:0}
-    const s=estado(ficha(base,cl));res.push([cl,w/LUTAS,s])}
-  for(const [cl,w,s] of res.sort((a,b)=>b[1]-a[1]))console.log(' ',cl.padEnd(10),pct(w),`vida ${s.vidaMax} ck ${s.ckMax} soco ${s.soco} jut ${s.jut} gen ${s.gen} res ${s.res}`);
+  for(const [cl,classes] of Object.entries(PAR)){if(filtro&&cl!==filtro)continue;
+    let tot=0;const por=[];
+    for(const k of classes){let w=0;
+      for(let i=0;i<LUTAS;i++){const fa=ficha(k,cl);if(cl==='hyuuga')fa.ramo='principal';const r=luta(lutador('p','a',fa),lutador('i','i',ficha(k,'semcla')));w+=r.v==='a'?1:r.v==='empate'?.5:0}
+      por.push(k+' '+pct(w/LUTAS));tot+=w/LUTAS}
+    res.push([cl,tot/classes.length,por.join(' · ')])}
+  for(const [cl,w,t] of res.sort((a,b)=>b[1]-a[1]))console.log(' ',cl.padEnd(10),pct(w),' ',t);
+  if(process.argv.includes('--checar')){const fora=res.filter(([,w])=>w<.35||w>.65);if(fora.length){console.log('\n⚠ Clãs fora de 35–65%: '+fora.map(x=>x[0]).join(', '));process.exitCode=1}else console.log('\n✓ Todos os clãs entre 35% e 65%.')}
 }
 if(modo==='chefe'){
   console.log(`\nChefe contra 3 jogadores da mesma classe · nível ${nivel}\n`);
