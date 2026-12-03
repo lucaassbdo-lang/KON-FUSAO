@@ -82,3 +82,69 @@ test('Além da Reserva paga com vida o chakra que falta, só em jutsu',()=>{
   const semPerk=luta();semPerk.p.ck=0;
   assert.equal(M.agir(semPerk.A,semPerk.golpe('jutsu',null)).ok,false);
 });
+
+const usa=(A,nome,alvo='i')=>M.agir(A,{tipo:'habil',autor:'p',alvos:alvo?[alvo]:[],perkNome:nome,nomeTec:nome,livre:true});
+
+test('Genjutsu dura 3 turnos (+Prisão Duradoura) e o alvo testa pra sair',()=>{
+  const {A,i,golpe}=luta({'Prisão Duradoura':1});
+  assert(M.agir(A,golpe('genjutsu',null)).ok);
+  const k=i.cond.find(x=>x.n==='Em genjutsu');
+  assert.equal(k.t,4);
+  assert.equal(M.dtGenjutsu(1),12);
+  const msgs=[];
+  for(let n=0;n<40&&M.camadas(i);n++)M.testaSaidaGenjutsu(i,msgs);
+  assert.equal(M.camadas(i),0);
+  assert(msgs.some(m=>m.startsWith('sai do genjutsu')));
+});
+
+test('Prisão Duradoura III exige 2 sucessos seguidos',()=>{
+  const {A,i,golpe}=luta({'Prisão Duradoura':3});
+  assert(M.agir(A,golpe('genjutsu',null)).ok);
+  const k=i.cond.find(x=>x.n==='Em genjutsu');
+  assert.equal(k.t,5);assert.equal(k.firme,true);
+  const msgs=[];
+  for(let n=0;n<200&&M.camadas(i);n++)M.testaSaidaGenjutsu(i,msgs);
+  const saiu=msgs.findIndex(m=>m.startsWith('sai do genjutsu'));
+  assert(saiu>0);
+  assert(msgs[saiu-1].includes('falta mais 1'));
+});
+
+test('Olhar Atento e Namikaze somam +2 pra negar e pra sair do genjutsu',()=>{
+  const {A,p,i}=luta();
+  const base=M.bonusDefesa(A,i,'negar',0,p,{tipoAtaque:'genjutsu'}).b;
+  i.st.cls='gen';
+  assert.equal(M.bonusDefesa(A,i,'negar',0,p,{tipoAtaque:'genjutsu'}).b,base+2);
+});
+
+test('Jutsu Supremo dobra o próximo jutsu e só vale 1x por luta',()=>{
+  const ref=luta();assert(M.agir(ref.A,ref.golpe('jutsu',null)).ok);const normal=2000-ref.i.vida;
+  const {A,p,i,golpe}=luta({'Jutsu Supremo':1});
+  assert(usa(A,'Jutsu Supremo',null).ok);
+  assert(M.agir(A,golpe('jutsu',null)).ok);
+  assert.equal(2000-i.vida,(normal+100)*2-100); // o ×2 entra antes da resistência (100), igual ao crítico
+  assert.equal(p.supremo,undefined);
+  assert.equal(usa(A,'Jutsu Supremo',null).ok,false);
+});
+
+test('Provocação e Agarrão põem as condições, Fio de Aço tira 1 ação',()=>{
+  const {A,i}=luta({'Agarrão':1,'Fio de Aço':2});
+  assert(usa(A,'Agarrão').ok);assert(M.temC(i,'Agarrado'));
+  const sem=M.bonusDefesa(A,i,'esquiva',0,{id:'z',st:{perks:{}}}).b, comA=M.bonusDefesa(A,i,'bloqueio',0,{id:'z',st:{perks:{}}}).b;
+  assert.equal(comA-sem,2);
+  const acoes=M.acoesDe(i);
+  assert(usa(A,'Fio de Aço').ok);assert(M.temC(i,'Preso'));assert.equal(M.acoesDe(i),acoes-1);
+});
+
+test('Muralha Viva: o protetor toma o golpe destinado ao aliado com 30% menos',()=>{
+  const st={vidaMax:2000,ckMax:1000,acoes:3,soco:400,arma:400,jut:600,gen:500,res:100,cha:20,agi:40,con:30};
+  const A=M.novaArena('T');
+  const p=M.lutador({id:'p',nome:'Tanque',lado:'a',st:{...st,perks:{'Muralha Viva':2}}});
+  const a=M.lutador({id:'a',nome:'Aliado',lado:'a',st:{...st}});
+  const i=M.lutador({id:'i',nome:'Rival',lado:'i',st:{...st}});
+  A.comb=[p,a,i];M.iniciar(A);A.vez=A.ordem.indexOf('p');
+  assert(M.agir(A,{tipo:'habil',autor:'p',alvos:['a'],perkNome:'Muralha Viva',nomeTec:'Muralha Viva',livre:true}).ok);
+  A.vez=A.ordem.indexOf('i');
+  assert(M.agir(A,{tipo:'soco',autor:'i',alvos:['a'],rank:'C',dAtk:10,def:{}}).ok);
+  assert.equal(a.vida,2000);
+  assert(p.vida<2000);
+});

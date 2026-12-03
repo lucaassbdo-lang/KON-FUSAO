@@ -80,6 +80,26 @@ function poeCond(c,n,t,extra){
   if(n==='Atordoado'&&furia(c).imune||n==='Derrubado'&&perk(c,'Postura de Montanha'))return false;
   const k=c.cond.find(x=>x.n===n);if(k){k.t=Math.max(k.t,t);if(extra)Object.assign(k,extra)}else c.cond.push(Object.assign({n,t},extra||{}));return true}
 const camadas=c=>c.cond.find(k=>k.n==='Em genjutsu')?.c||0;
+/* genjutsu: dura alguns turnos e o alvo testa pra sair no começo do turno dele */
+const GEN={turnos:3,dtBase:10,dtCamada:2};
+const dtGenjutsu=c=>GEN.dtBase+GEN.dtCamada*c;
+function bonusSairGenjutsu(c){
+  const b=[];
+  if(c.st.cls==='gen')b.push([2,'Olhar Atento']);
+  if(c.st.cla==='namikaze')b.push([2,'Mente Blindada']);
+  const kai=perk(c,'Kai')>=2?2:0;if(kai)b.push([kai,'Kai']);
+  const mente=Math.min(2,perk(c,'Mente Fortaleza'))*2;if(mente)b.push([mente,'Mente Fortaleza']);
+  return b;
+}
+function testaSaidaGenjutsu(c,msgs){
+  const k=c.cond.find(x=>x.n==='Em genjutsu');if(!k)return;
+  const dt=dtGenjutsu(k.c||1),bs=bonusSairGenjutsu(c),b=bs.reduce((v,x)=>v+x[0],0),d=d20(),tot=d+b;
+  const conta=`d20=${d}${b?' +'+b+' ('+bs.map(x=>x[1]).join(', ')+')':''} = ${tot} contra DT ${dt}`;
+  if(tot>=dt){
+    if(k.firme&&!k.quase){k.quase=true;msgs.push(`tenta sair do genjutsu: ${conta}, passou (falta mais 1 seguido, Prisão Duradoura)`);return}
+    c.cond=c.cond.filter(x=>x!==k);msgs.push(`sai do genjutsu: ${conta}`);
+  }else{k.quase=false;msgs.push(`continua no genjutsu: ${conta}`)}
+}
 
 /* Vida zero retira a peça da iniciativa e abre um teste narrado. */
 function zerou(A,c,L){
@@ -118,6 +138,9 @@ function comecaTurno(A,c){
     if(k.n==='Em genjutsu'&&k.dor)p=k.dor;
     if(p){const d=perdeVida(c,Math.round(c.st.vidaMax*p),k.inimigo===true);msgs.push(`${k.n} −${d}`)}
   }
+  if(c.vida>0)testaSaidaGenjutsu(c,msgs);
+  const ag=c.cond.find(k=>k.n==='Agarrado'&&k.dano);
+  if(ag){const quem=A.comb.find(x=>x.id===ag.por&&vivo(x));if(quem){const v=Math.max(0,Math.round(danoBase(quem,'tecnica','D'))-Math.round((c.st.res||0)*.5));const d=perdeVida(c,v,true);msgs.push(`Agarrado −${d}`)}}
   /* Colmeia: os insetos drenam o chakra de quem está Marcado e levam pro Aburame */
   if(c.vida>0){
     const taxa=[0,.03,.05,.08],folego=perk(c,'Fôlego de Fornalha'),respira=perk(c,'Respiração de Chakra');
@@ -166,7 +189,7 @@ function proximo(A){
   const c=daVez(A);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c);A.comb.filter(m=>m.mestreDe===c.id).forEach(m=>{m.seq=0})}
   return A;
 }
-function acoesDe(c){if(c.mestreDe)return 1;let n=(c.st.acoes||1)+(c.passoTurno||0)+(c.acaoComando?1:0);if(c.modo)n+=ESTAGIOS[c.modo.est][2];if(temC(c,'Paralisado (Raiton)'))n--;if(temC(c,'Atordoado')&&!furia(c).imune)n=0;if(temC(c,'Exausto'))n=Math.min(n,1);return Math.max(0,n)}
+function acoesDe(c){if(c.mestreDe)return 1;let n=(c.st.acoes||1)+(c.passoTurno||0)+(c.acaoComando?1:0);if(c.modo)n+=ESTAGIOS[c.modo.est][2];if(temC(c,'Paralisado (Raiton)'))n--;if(temC(c,'Enrolado no fio'))n--;if(temC(c,'Atordoado')&&!furia(c).imune)n=0;if(temC(c,'Exausto'))n=Math.min(n,1);return Math.max(0,n)}
 const cap=x=>Math.min(5,x);
 /* penalidades que valem em qualquer dado do lutador */
 function penal(c,nota){let p=0;
@@ -184,6 +207,7 @@ const usosPorLuta={
   'Olho Analítico':[1,1,1],'Mente Estrategista':[0,1,2],'Previsão Calculada':[1,1,2],
   'Voz de Comando':[1,2,1],'Coração do Grupo':[1,1,1],'Gato Preto':[1,2,2],
   'Genjutsu Instantâneo':[1,2,1],'Sorte do Diabo':[1,1,1],
+  'Jutsu Supremo':[1,1,1],'Presença Esmagadora':[0,1,1],'Pesos de Treino':[0,0,1],'Moeda Viciada':[1,2,3],
 };
 function limitePerk(c,n){
   return usosPorLuta[n]?.[perk(c,n)-1]||0;
@@ -266,6 +290,8 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   if(saque&&!autor.seq&&turnoDe(A,autor)){const v=Math.min(2,saque);b+=v;nota.push(`+${v} Saque Relâmpago`)}
   if(nota._fis&&furia(autor).dado){b+=1;nota.push('+1 Fúria da Juventude')}
   if(propriedadeAssinatura(autor,tipo,o.assinatura)==='precisa'){b+=1;nota.push('+1 assinatura')}
+  if(tipo==='jutsu'&&perk(autor,'Clones Sólidos')>=2){b+=1;nota.push('+1 Clones Sólidos')}
+  if(tipo==='arma'&&perk(autor,'Mão de Gigante')>=2){b+=1;nota.push('+1 Mão de Gigante')}
   if(extra){b+=extra;nota.push((extra>0?'+':'')+extra+' extra')}
   if(cap(b)!==b)nota.push('teto dos bônus: '+b+' → '+cap(b));
   b=cap(b);
@@ -290,6 +316,8 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   if(cap(b)!==b)nota.push('teto dos bônus: '+b+' → '+cap(b));
   b=cap(b);
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){
+    if(alvo.st.cls==='gen'){b+=2;nota.push('+2 Olhar Atento')}
+    if(alvo.st.cla==='namikaze'){b+=2;nota.push('+2 Mente Blindada')}
     const mente=Math.min(2,perk(alvo,'Mente Fortaleza'))*2;
     const kai=perk(alvo,'Kai')>=2?2:0;
     if(mente){b+=mente;nota.push('+'+mente+' Mente Fortaleza')}
@@ -302,6 +330,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   const velocidade=perk(atk,'Velocidade Cegante');
   if(tipo==='esquiva'&&velocidade&&atk.st.agi>0&&2*alvo.st.agi<=atk.st.agi){b-=velocidade;nota.push('−'+velocidade+' Velocidade Cegante')}
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
+  if(tipo==='esquiva'&&temC(alvo,'Agarrado')){b-=2;nota.push('−2 Agarrado')}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
   b+=rixa(alvo,atk,nota);
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
@@ -428,8 +457,9 @@ function contraAtaque(A,de,em,nome,frac,crit,L,tipo='soco'){
 }
 function aplicaGenjutsu(autor,alvo,L){
   const max=[2,3,4][autor.st.assin||0]||2, c=Math.min(max,camadas(alvo)+1);
-  poeCond(alvo,'Em genjutsu',99,{c,dor:[0,.05,.08,.12][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id});
-  L(alvo.nome+' está em genjutsu: '+c+' camada(s), −'+2*c+' nos dados.');
+  const prisao=perk(autor,'Prisão Duradoura'),dura=GEN.turnos+[0,1,2,2][prisao];
+  poeCond(alvo,'Em genjutsu',dura,{c,dor:[0,.05,.08,.12][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id,firme:prisao===3,quase:false});
+  L(alvo.nome+' está em genjutsu: '+c+' camada(s), −'+2*c+' nos dados, por '+dura+' turno(s). Pra sair: DT '+dtGenjutsu(c)+(prisao===3?' duas vezes seguidas':'')+'.');
   const medo=perk(autor,'Medo Implantado');
   if(medo&&hostil(autor,alvo)){const v=Math.min(2,medo);(alvo.medo||={})[autor.id]=Math.max(alvo.medo[autor.id]||0,v);
     L('   ↳ Medo Implantado: '+alvo.nome+' leva −'+v+' contra '+autor.nome+' até o fim da luta.'+(medo===3?' Se o mestre quiser, ele foge ou se rende.':''))}
@@ -541,6 +571,10 @@ function apoio(A,autor,acao,L){
     if(nivel){
       const nome=acao.perkNome,limite=limitePerk(autor,nome);
       const alvo=achar(A,acao.alvos?.[0]);
+      if(limite&&(autor.usos[nome]||0)>=limite)return `${nome}: já usou ${limite}x nesta luta.`;
+      if(usosPorLuta[nome]&&!limite)return `${nome}: o nível ${nivel} não tem uso ativo na luta.`;
+      const erro=perkAtivo(A,autor,nome,nivel,alvo,L);
+      if(erro)return erro;
       if(nome==='Voz de Comando'||nome==='Gato Preto'){
         const aliado=nome==='Voz de Comando';
         if(!vivo(alvo)||hostil(autor,alvo)===aliado||(aliado&&alvo.id===autor.id))return aliado?'Escolha outro aliado.':'Escolha um inimigo.';
@@ -568,6 +602,45 @@ function apoio(A,autor,acao,L){
   return null;
 }
 
+/* perks de uso ativo (aba Habil. da arena). Devolve texto de erro ou '' */
+function testeContra(dt){const d=d20();return {d,passou:d>=dt}}
+function perkAtivo(A,autor,nome,nivel,alvo,L){
+  const inimigo=()=>vivo(alvo)&&hostil(autor,alvo);
+  if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`💥 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 nos dados por 3 turnos)':''}.`);return ''}
+  if(nome==='Pesos de Treino'){autor.acaoComando=true;L(`🏋 ${autor.nome} tira os pesos: +1 ação neste turno.`);return ''}
+  if(nome==='Moeda Viciada'){L(`🪙 Moeda Viciada: ${autor.nome} inverte um dado (21 − valor)${nivel===3?', pode ser de inimigo':''}. Digite o valor invertido.`);return ''}
+  if(nome==='Provocação'){
+    if(!inimigo())return 'Escolha um inimigo.';
+    const t=testeContra(13);
+    if(t.passou){L(`😤 Provocação: ${alvo.nome} resiste (d20=${t.d} contra DT 13).`);return ''}
+    poeCond(alvo,'Provocado',2,{por:autor.id,mult:nivel===3?.2:0,inimigo:true});
+    if(nivel>=2)(alvo.efeitos||=[]).push({n:'Provocação',de:autor.id,t:2,dado:nivel===3?-2:-1});
+    L(`😤 Provocação: ${alvo.nome} falha (d20=${t.d} contra DT 13) e tem que atacar ${autor.nome} no próximo turno${nivel>=2?`, com ${nivel===3?'−2':'−1'} nos dados`:''}${nivel===3?' e recebe +20% de dano do grupo':''}.`);
+    return ''}
+  if(nome==='Presença Esmagadora'){
+    const alvos=A.comb.filter(c=>vivo(c)&&hostil(autor,c));const caiu=[];
+    for(const c of alvos){const t=testeContra(13);if(!t.passou){(c.efeitos||=[]).push({n:'Presença Esmagadora',de:autor.id,t:2,dado:-2});caiu.push(`${c.nome} (${t.d})`)}}
+    L(`👁 Presença Esmagadora: ${caiu.length?caiu.join(', ')+' falham e levam −2 por 2 turnos':'ninguém se abala'}.${nivel===3&&caiu.length?' Os fracos podem fugir ou se render (mestre decide).':''}`);
+    return ''}
+  if(nome==='Falsa Imagem'){autor.copias={n:nivel>=2?2:1,ate:A.rodada+(nivel===3?3:1)};L(`🪞 Falsa Imagem: ${autor.nome} cria ${autor.copias.n} cópia(s) ilusória(s).`);return ''}
+  if(nome==='Agarrão'){
+    if(!inimigo())return 'Escolha um inimigo.';
+    poeCond(alvo,'Agarrado',2,{por:autor.id,dano:nivel>=2,inimigo:true});
+    if(nivel===3)poeCond(alvo,'Atordoado',1,{inimigo:true});
+    L(`🤼 Agarrão: ${alvo.nome} fica Agarrado (−2 na esquiva${nivel>=2?', dano de técnica por turno':''}${nivel===3?', Atordoado 1 turno':''}).`);
+    return ''}
+  if(nome==='Fio de Aço'){
+    if(!inimigo())return 'Escolha um inimigo.';
+    poeCond(alvo,'Preso',1,{inimigo:true});if(nivel>=2)poeCond(alvo,'Enrolado no fio',1,{inimigo:true});
+    L(`🧵 Fio de Aço: ${alvo.nome} fica Preso${nivel>=2?' e perde 1 ação':''}${nivel===3?'. O fio conduz o elemento da sua afinidade (mestre aplica)':''}.`);
+    return ''}
+  if(nome==='Muralha Viva'){
+    if(!vivo(alvo)||hostil(autor,alvo)||alvo.id===autor.id)return 'Escolha um aliado.';
+    alvo.muralha={por:autor.id,ate:A.rodada+1,reduz:nivel>=2?.3:0};
+    L(`🛡 Muralha Viva: ${autor.nome} vai tomar o próximo golpe destinado a ${alvo.nome}${nivel>=2?' com 30% menos dano':''}.${nivel===3?' Inimigos testam DT 14 ou atacam '+autor.nome+' (mestre decide).':''}`);
+    return ''}
+  return '';
+}
 /* resolve uma ação inteira */
 function agir(A,acao){
   const autor=achar(A,acao.autor);if(!vivo(autor))return {ok:false,erro:'Quem age está fora da luta.'};
@@ -727,6 +800,11 @@ function agir(A,acao){
         }
         continue}
       if(imuneAoGolpe(a,tipo,rank)){L(a.nome+' resistiu ao genjutsu com Mente Fortaleza III.');continue}
+      if(a.copias&&a.copias.n>0&&A.rodada<=a.copias.ate&&(resultado==='acerto'||resultado==='raspao')){
+        const t=d20();if(t>=11){a.copias.n--;L(`   🪞 O golpe acerta uma cópia de ${a.nome} (d20=${t}). Restam ${a.copias.n}.`);continue}
+        L(`   🪞 ${autor.nome} acha o verdadeiro ${a.nome} (d20=${t}).`)}
+      let reducaoMuralha=0;
+      if(a.muralha&&A.rodada<=a.muralha.ate&&alvoDano===a){const m=achar(A,a.muralha.por);if(vivo(m)){alvoDano=m;reducaoMuralha=a.muralha.reduz;L(`   🛡 Muralha Viva: ${m.nome} entra na frente de ${a.nome}.`)}delete a.muralha}
       /* dano */
       let d=base0;const passo=[`base ${Math.round(base0)}`];
       if(carga){d*=1+carga/100;passo.push('+'+carga+'% Sobrecarga')}
@@ -745,8 +823,14 @@ function agir(A,acao){
       if(autor.modo){const x=ESTAGIOS[autor.modo.est][0];d*=1+x;passo.push(`×${String(1+x).replace('.',',')} estágio ${autor.modo.est}`)}
       const bonus=bonusEfeito(autor,'dano')+(fis?bonusEfeito(autor,'danoFisico'):0);
       if(bonus){d*=1+bonus/100;passo.push(`+${bonus}% apoio ofensivo`)}
+      if(tipo==='jutsu'&&autor.supremo){d*=autor.supremo;passo.push('×'+autor.supremo+' Jutsu Supremo')}
+      const danca=perk(autor,'Dança das Lâminas');
+      if(tipo==='arma'&&danca>=2){const x=danca===3?.4:.2;d*=1+x;passo.push('+'+x.toString().replace('.',',')+'x Dança das Lâminas')}
+      const prov=a.cond.find(k=>k.n==='Provocado'&&k.mult);
+      if(prov){const quem=achar(A,prov.por);if(quem&&quem.lado===autor.lado){d*=1+prov.mult;passo.push('+20% Provocado')}}
       if(crit){d*=1.5;passo.push('×1,5 crítico')}
       if(resultado==='raspao'){d*=.5;passo.push('½ raspão')}
+      if(reducaoMuralha){d*=1-reducaoMuralha;passo.push('−30% Muralha Viva')}
       const bruto=d;
       const defesa = defesaDosAcertos(A, alvoDano, d, {
         defendendo: resultado==='bloqueado'||resultado==='bloqueio-quebra',
@@ -779,7 +863,7 @@ function agir(A,acao){
       if(resultado==='bloqueio-quebra'){L(`   ↳ O bloqueio venceu: a sequência de ${autor.nome} quebra.`);res.quebra=true;
         if(a.st.cls==='shi'&&a.postura==='contra'){const pc=[.15,.25,.35][a.st.assin||0],v=Math.round(bruto*pc);const perda=perdeVida(autor,v,hostil(a,autor));if(registraAdaptacao(autor,a,perda))L(autor.nome+' ativou Adaptação contra '+a.nome+'.');L(`   ↳ Contra-golpe de ${a.nome}: devolve ${v} (${pc*100}%) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);zerou(A,autor,L)}}
       if(acao.bisturi&&fis&&autor.st.cls==='iya'&&d+ab>0){poeCond(alvoDano,'Bisturi',3);L(`   ↳ Bisturi de Chakra: ${alvoDano.nome} leva −2 nas ações físicas por 3 turnos.`)}
-      const turnoSelo=tipo==='jutsu'&&perk(autor,'Selo de Domínio')?1:0;
+      const turnoSelo=(tipo==='jutsu'&&perk(autor,'Selo de Domínio')?1:0)+(tipo==='jutsu'?[0,1,2,2][perk(autor,'Jutsu Prolongado')]:0);
       const ce=COND_EL[acao.elem];
       if(ce&&d+ab>0&&poeCond(alvoDano,ce[0],ce[1]+turnoSelo,{inimigo:hostil(autor,alvoDano)}))L(`   ↳ ${alvoDano.nome} fica ${ce[0]}.`);
       for(const cn of acao.conds||[]){
@@ -789,6 +873,7 @@ function agir(A,acao){
       zerou(A,alvoDano,L);
     }
     if(autor.buffs?.length)autor.buffs.shift();
+    if(tipo==='jutsu'&&autor.supremo){const tres=autor.supremo===3&&perk(autor,'Jutsu Supremo')===3;delete autor.supremo;if(tres){(autor.efeitos||=[]).push({n:'Jutsu Supremo',t:3,dado:-2});L('   ↳ Jutsu Supremo cobra o preço: −2 nos dados por 3 turnos.')}}
     if(acao.bisturi)autor.usos.bisturi=true;
     if(oculto){autor.oculto=false;for(const a of alvos)if((autor.marcas[a.id]||0)>=3&&acao.ocultoMarca)autor.marcas[a.id]=0}
     autor.seq++;
@@ -807,6 +892,6 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas};
+return {previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;
