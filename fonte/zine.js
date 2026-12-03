@@ -13,17 +13,17 @@ function recorta(texto){
 const seloShuriken='<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0l5 14 15 6-14 5-6 15-5-14L0 20l14-5z"/><circle cx="20" cy="20" r="3.4" fill="var(--z-papel)"/></svg>';
 const seloImpacto='<svg viewBox="0 0 90 35" preserveAspectRatio="none" aria-hidden="true"><path d="M1 17l14-5-3-8 16 4 7-7 10 5 17-5 4 8 20-3-5 9 8 8-18 2-4 9-15-5-12 5-7-6-16 4 2-8z" fill="none" stroke="currentColor"/></svg>';
 
-function retratoTurno(c,ativo,local){
+function retratoTurno(c,ativo,local,prox){
   const f=fichas.find(f=>f.id===c.fichaId);
   const foto=c.ret||f?.ret;
   const percentual=Math.max(0,Math.min(100,Math.round(c.vida/Math.max(1,c.st?.vidaMax||100)*100)))||0;
   const condicoes=(c.cond||[]).map(x=>x.n);
   const rotulo=[c.nome,'Vida '+percentual+'%',c.caido?'Caído':'',ativo?'Da vez':'',local?'Sua vez':'',...condicoes].filter(Boolean).join(', ');
-  return `<li data-turno-id="${esc(c.id)}" class="turnoFicha ${c.lado==='a'?'aliado':'inimigo'}${ativo?' atual':''}${local?' local':''}${c.caido?' caido':''}">
+  return `<li data-turno-id="${esc(c.id)}" class="turnoFicha ${c.lado==='a'?'aliado':'inimigo'}${ativo?' atual':''}${prox?' prox':''}${local?' local':''}${c.caido?' caido':''}">
     <button type="button" class="turnoRetrato" aria-label="${esc(rotulo)}"${ativo?' aria-current="step"':''}>
       <span class="turnoFoto">${foto?`<img src="${esc(foto)}" alt="">`:esc(c.kanji||f?.est?.kanji||'忍')}</span>
       <span class="turnoRotulo"><span class="turnoNome">${esc(c.nome)}</span>
-      ${ativo?`<span class="turnoVez">${seloImpacto}${recorta(local?'Sua vez':'Vez')} ›</span>`:''}
+      ${ativo?`<span class="turnoVez">${local?'Sua vez':'Agora'}</span>`:''}${prox?'<span class="turnoVez prox">Próx</span>':''}
       ${c.caido?'<span class="turnoCaido" aria-hidden="true">×</span>':''}
       ${condicoes.length?`<span class="turnoCond" title="${esc(condicoes.join(', '))}">◆ ${condicoes.length}</span>`:''}
       <span class="turnoVida" aria-hidden="true" style="--vida:${percentual}%"></span></span>
@@ -44,9 +44,10 @@ function atualizaOrdemAtaque(host, anterior, foco){
   const fila=[...ids.slice(AR.vez),...ids.slice(0,AR.vez)].map(id=>MOTOR.achar(AR,id)).filter(c=>c&&(!c.oculto||ehMestre()||podeMexer(c)));
   const lista=$('ol',tira), virada=tira.dataset.luta===AR.id&&tira.dataset.rodada!==String(AR.rodada);
   const mudou=tira.dataset.luta===AR.id&&tira.dataset.ativo!==(ativo?.id||'');
-  tira.firstElementChild.innerHTML=recorta('Rodada '+AR.rodada)+(virada?'<span aria-hidden="true"> ↶</span>':'');
+  tira.firstElementChild.innerHTML='<small>Rodada</small><b>'+AR.rodada+'</b>'+(virada?'<span aria-hidden="true"> ↶</span>':'');
   tira.firstElementChild.setAttribute('aria-label','Rodada '+AR.rodada+', voltar ao início da fila');
-  lista.innerHTML=fila.map(c=>retratoTurno(c,c===ativo,c===ativo&&!ehMestre()&&podeAgir(c))).join('');
+  const proxC=fila.find(c=>c!==ativo&&!c.caido);
+  lista.innerHTML=fila.map(c=>retratoTurno(c,c===ativo,c===ativo&&!ehMestre()&&podeAgir(c),c===proxC)).join('');
   if(mudou||virada){lista.scrollTop=0;lista.scrollLeft=0}
   for(const li of lista.children){
     const id=li.dataset.turnoId,bt=li.firstElementChild;

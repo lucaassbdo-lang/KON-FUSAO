@@ -1717,3 +1717,58 @@ input[type=number],.v,.val{font-family:var(--mono)}
  clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
 #ficha .fCab .barra>span:first-child{color:var(--txt)}
 @media (max-width:700px){#ficha .fCab{padding:12px}}
+
+/* ---- SELO//SINAL na arena: fila de turno ---- */
+.ordemAtaque{background:linear-gradient(180deg,var(--sumi),var(--sumi2));border-inline-start:2px solid var(--selo)}
+.ordemAtaque ol{position:relative}
+.ordemRodada{display:flex;align-items:baseline;gap:6px;background:none;color:var(--txt);padding:4px 6px 8px}
+.ordemRodada small{font:700 11px var(--rot);letter-spacing:.24em;text-transform:uppercase;color:var(--mut)}
+.ordemRodada b{font:400 30px/1 var(--disp);color:var(--txt);text-shadow:2px 2px 0 var(--selo)}
+.turnoFicha{--lado:var(--sinal)}
+.turnoFicha.inimigo{--lado:var(--selo)}
+.turnoRetrato{background:var(--sumi3);color:var(--txt);border-left:0;box-shadow:inset 3px 0 0 var(--lado);
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);font-family:var(--rot);font-weight:700}
+.turnoFoto{width:2rem;border:0;background:var(--sumi);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+ box-shadow:inset 0 0 0 2px var(--lado);font-family:var(--kan);font-weight:800;color:var(--txt)}
+.turnoFicha.atual .turnoFoto{width:2.9rem;border:0;box-shadow:inset 0 0 0 3px var(--lado);filter:drop-shadow(0 0 6px var(--lado))}
+.turnoFicha.atual .turnoRetrato{background:linear-gradient(90deg,color-mix(in srgb,var(--lado) 22%,var(--sumi3)),var(--sumi3));box-shadow:inset 4px 0 0 var(--lado)}
+.turnoNome{font:700 14px/1.15 var(--rot);letter-spacing:.02em}
+.turnoFicha.atual .turnoNome{font:400 17px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.turnoVez{display:inline-block;width:auto;font:700 10px/1 var(--rot);letter-spacing:.2em;text-transform:uppercase;background:var(--selo);color:var(--sobreSelo);padding:3px 6px 2px;margin-top:2px}
+.turnoVez.prox{background:transparent;color:var(--sinal);box-shadow:inset 0 0 0 1px var(--sinal)}
+.turnoVida{height:4px;background:linear-gradient(90deg,var(--lado) var(--vida),#00000080 0);margin-top:3px}
+.turnoFicha.caido .turnoRetrato{opacity:.55}
+.turnoFicha.caido .turnoNome{text-decoration:line-through}
+#arena .turnoFicha.local .turnoRetrato{box-shadow:inset 4px 0 0 var(--lado),inset 0 0 0 1px var(--ouro)}
+.turnoFoto{box-shadow:none;padding:3px;background:linear-gradient(var(--sumi),var(--sumi)) content-box,var(--lado) border-box}
+.turnoFicha.atual .turnoFoto{box-shadow:none;padding:3px}
+.turnoFoto img{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+@media(max-width:700px){
+ .ordemAtaque{border-bottom:2px solid var(--selo)}
+ .ordemRodada{flex-direction:column;align-items:center;justify-content:center;gap:0;width:3rem;padding:2px}
+ .ordemRodada small{font-size:9px;letter-spacing:.12em}
+ .ordemRodada b{font-size:24px}
+ .turnoRetrato,.turnoFicha.atual .turnoRetrato{width:auto;min-width:0;padding:4px 6px}
+ .turnoFicha:not(.atual) .turnoNome{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .turnoFicha.atual .turnoNome{font-size:14px;white-space:nowrap;max-width:7.5rem;overflow:hidden;text-overflow:ellipsis;display:block}
+ .turnoFicha:not(.atual) .turnoVida{width:2rem}
+}
+
+/* ---- SELO//SINAL na arena: bandeja do golpe e comandos ---- */
+#guiaTurno{background:var(--sumi2);border:1px solid var(--risco);border-top:3px solid var(--selo)}
+#guiaTurno h3{font:400 26px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+#guiaTurno>small{font:12px var(--mono);color:var(--mut)}
+#guiaTurno label{font:700 12px var(--rot);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+#guiaTurno input{font:700 18px var(--mono)}
+#guiaTurno output{display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:6px 0;color:var(--txt)}
+.danoG{font:400 clamp(48px,6vw,72px)/1 var(--disp);color:var(--washi);text-shadow:4px 4px 0 var(--selo),8px 8px 0 #000;letter-spacing:.01em}
+.danoG.cura{text-shadow:4px 4px 0 var(--ok,#5fe39a),8px 8px 0 #000}
+#guiaTurno output span{font:12px var(--mono);color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seloD{font:400 16px/1 var(--disp);font-style:normal;color:var(--selo);border:2px solid var(--selo);padding:3px 7px 2px;transform:rotate(-4deg);letter-spacing:.06em;text-transform:uppercase}
+.seloD.crit{background:var(--selo);color:var(--sobreSelo)}
+[data-turno]{font:400 20px/1 var(--disp)!important;letter-spacing:.04em!important;min-height:52px}
+[data-turno]::before{font-family:var(--kan);font-weight:800;font-size:18px;margin-right:8px;color:var(--selo)}
+[data-turno=soco]::before{content:"拳"}[data-turno=jutsu]::before{content:"術"}[data-turno=defesa]::before{content:"守"}[data-turno=cura]::before{content:"癒";color:var(--ok,#5fe39a)}
+[data-turno=soco]{background:var(--selo)!important;color:var(--sobreSelo)!important}
+[data-turno=soco]::before{color:var(--sobreSelo)}
+#guiaTurno output{background:var(--sumi)!important;color:var(--txt)!important;padding:10px 12px 8px!important;border:1px solid var(--risco)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}

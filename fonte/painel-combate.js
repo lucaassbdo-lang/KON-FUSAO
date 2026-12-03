@@ -585,8 +585,9 @@ function selecionaGuia(id){
   const calcula=()=>{acao.dAtk=Number(campo.value);acao.def=form.elements.def?.value?{[id]:{tipo:'bloqueio',d:+form.elements.def.value}}:{};if(!campo.value){$('output',form).textContent='';return}
     if(['soco','tecnica','arma','jutsu','genjutsu'].includes(cmd.tipo)&&g.tipo!=='defesa'){
       const p=MOTOR.previa(AR,a,acao,b),k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(acao.dAtk>=MOTOR.criticoMinimo(a)?'critBloq':'bloq'):acao.dAtk>=MOTOR.criticoMinimo(a)?'crit':'acerto';
-      $('output',form).textContent=(k?p.dano[k]:0)+' de dano previsto';
-    }else if(g.tipo==='cura'){const base=MOTOR.previa(AR,a,acao,b).base;const cura=a===b&&a.st.cls==='iya'?Math.round(base/2):base;$('output',form).textContent=Math.min(b.st.vidaMax-b.vida,cura)+' de vida recuperada'}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
+      const n=k?p.dano[k]:0,rot=k?{crit:'Crítico',critBloq:'Crítico bloqueado',bloq:'Bloqueado',raspao:'Raspão'}[k]||'':'Errou';
+      $('output',form).innerHTML=`<b class="danoG">${fmt(n)}</b><span>${rot?`<i class="seloD${k==='crit'?' crit':''}">${rot}</i>`:''}dano previsto · sobra ${fmt(Math.max(0,b.vida-n))} de vida</span>`;
+    }else if(g.tipo==='cura'){const base=MOTOR.previa(AR,a,acao,b).base;const cura=a===b&&a.st.cls==='iya'?Math.round(base/2):base;$('output',form).innerHTML=`<b class="danoG cura">+${fmt(Math.min(b.st.vidaMax-b.vida,cura))}</b><span>de vida recuperada</span>`}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
   if(form.elements.def&&b.defesaPreparada)form.elements.def.value=b.defesaPreparada;
   const anterior=dadoMesaAtual(a);if(anterior){campo.value=anterior.valores[0];calcula()}
   form.elements.rolar.onclick=async()=>{
