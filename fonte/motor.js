@@ -555,7 +555,7 @@ function aplicaGenjutsu(autor,alvo,L){
   const max=[2,3,4][autor.st.assin||0]||2, c=ja?Math.max(1,antes):Math.min(max,antes+1);
   (autor._camT||=[]).push(alvo.id);
   const prisao=perk(autor,'Prisão Duradoura'),dura=GEN.turnos+[0,1,2,2][prisao];
-  poeCond(alvo,'Em genjutsu',dura,{c,dor:[0,.03,.05,.08][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id,firme:prisao===3,quase:false});
+  poeCond(alvo,'Em genjutsu',dura,{c,dor:[0,.04,.06,.10][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id,firme:prisao===3,quase:false});
   L(alvo.nome+' está em genjutsu: '+c+' camada(s), −'+penalCamadas(c)+' nos dados, por '+dura+' turno(s). Pra sair: DT '+dtGenjutsu(c)+(prisao===3?' duas vezes seguidas':'')+'.');
   const medo=perk(autor,'Medo Implantado');
   if(medo&&hostil(autor,alvo)){const v=Math.min(2,medo);(alvo.medo||={})[autor.id]=Math.max(alvo.medo[autor.id]||0,v);

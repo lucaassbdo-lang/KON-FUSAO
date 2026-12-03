@@ -155,7 +155,7 @@ test('Dor Fantasma usa a origem hostil e Selo de Domínio aparece no teste de re
   assert.equal(M.previa(A,p,g,i).def.b,6);
   const j=acao('jutsu','',i,{def:{i:{tipo:'negar',d:1}}});assert.equal(M.previa(A,p,j,i).def.b,-3);
   assert(M.agir(A,acao('genjutsu','')).ok);const antes=i.vida;
-  M.comecaTurno(A,i);assert.equal(antes-i.vida,100);
+  M.comecaTurno(A,i);assert.equal(antes-i.vida,120);
 });
 test('Mente Fortaleza III barra genjutsu D/C inclusive na conta API e permite rank B',()=>{
   for(const modo of ['kon','api'])for(const rank of ['D','C','B']){
@@ -214,4 +214,11 @@ test('Técnica física de rank D nunca bate menos que o soco; Byakugan soma no P
   p.olho={id:'byakugan',ign:.35};
   assert.equal(M.ignoraResistencia(p,{tipo:'tecnica',nomeTec:'Jūken',ignora:.5}),.75);
   assert.equal(M.ignoraResistencia(p,{tipo:'soco'}),.35);
+});
+test('Jutsus aplicam o efeito que o texto promete (Daitoppa, Chakra no Mesu, Kai)',()=>{
+  const fx=runInNewContext(fonte+';({JT_FX,JT_TATICOS})');
+  assert.deepEqual([...fx.JT_FX['Daitoppa'].conds],['Derrubado']);
+  assert.equal(fx.JT_FX['Chakra no Mesu'].tipo,'jutsu');assert.equal(fx.JT_FX['Chakra no Mesu'].ignora,1);
+  assert.deepEqual([...fx.JT_TATICOS['Kai'].efeito.limpa],['Em genjutsu']);
+  assert.ok(fx.JT_TATICOS['Omote Renge'].aoAcertar&&fx.JT_TATICOS['Omote Renge'].recarga>=2);
 });
