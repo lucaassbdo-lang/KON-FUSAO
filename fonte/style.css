@@ -2619,3 +2619,15 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 .pgVeu{background:radial-gradient(120% 85% at 50% 46%,transparent 45%,#07060acc 88%,#07060a),linear-gradient(180deg,transparent 58%,#07060ae6 92%)}
 .pgToque{white-space:nowrap}
 @media (max-aspect-ratio:4/5){.pgToque{font-size:20px;gap:10px;padding:11px 22px 9px}}
+/* recorte do mapa: a moldura acompanha a proporção da imagem (sem faixa vazia embaixo) */
+.mpMundo>.mpVista,.mpMundo>.mpVista:is(*){height:auto!important;min-height:0!important;aspect-ratio:3/2;align-self:start}
+.mpVilaModo>.mpVista{height:auto!important;min-height:0!important;aspect-ratio:1122/1120;max-height:min(80vh,900px);align-self:start}
+/* nome do ponto acima do marcador, pra não ficar embaixo do selo da vila */
+.pin span{order:-1}
+.pin{translate:-50% -100%}
+.mpVilaModo>.mpVista{width:min(100%,80vh,900px);max-height:none;justify-self:center}
+.mpMundo>.mpVista{width:100%}
+/* ponto da mesa fica em cima do selo da vila, não atrás */
+.mpPlano .pin{z-index:6;translate:-50% calc(-100% - 14px)}
+.mpPlano .mpPins{z-index:5}.mpPlano .mpVilas,.mpPlano .mpRotulos{z-index:4}
+.mpPlano .mpPins{position:absolute;inset:0;pointer-events:none}
