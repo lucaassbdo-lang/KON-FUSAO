@@ -3,7 +3,8 @@
    e mede taxa de vitória, duração e dano. Uso:
      node ferramentas/balanco.mjs [nivel] [lutas]            → matriz de classes 1x1
      node ferramentas/balanco.mjs 40 200 cla                 → clãs (todos Ninjutsu... não: mesma classe base)
-     node ferramentas/balanco.mjs 40 200 chefe               → 3 jogadores contra um chefe */
+     node ferramentas/balanco.mjs 40 200 chefe               → 3 jogadores contra um chefe
+     node ferramentas/balanco.mjs 40 30 classe --checar      → falha se alguma classe sair da faixa 30–72% */
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
@@ -59,7 +60,7 @@ if(PROP.includes('chiTipo'))M.CLS_TIPO.chi.push('jutsu','genjutsu');
 function estado(f){
   const k=calc(f),r=Math.round;
   return ajusta({...k.a,genA:k.a.gen,acoes:k.acoes,soco:r(k.soco),arma:r(k.arma),jut:r(k.jut),gen:r(k.gen),cura:r(k.cura),res:r(k.res),
-    vidaMax:r(k.vida),ckMax:r(k.ck),cls:f.cls,cla:f.cla,assin:f.assin,passo:f.perks['Passo Fantasma']||0,perks:{...f.perks},ctrl:f.ctrl||null});
+    vidaMax:r(k.vida),ckMax:r(k.ck),ritmo:!!k.ritmo,cls:f.cls,cla:f.cla,assin:f.assin,passo:f.perks['Passo Fantasma']||0,perks:{...f.perks},ctrl:f.ctrl||null});
 }
 function ajusta(st){
   for(const p of PROP){const [k,v]=p.split('=');
@@ -166,6 +167,10 @@ if(modo==='classe'){
   }
   console.log('\nMédia de vitória contra as outras classes:');
   for(const a of [...CLASSES].sort((x,y)=>tot[y]-tot[x]))console.log(' ',a.padEnd(4),pct(tot[a]/(CLASSES.length-1)),' · rodadas',(rod[a]/(CLASSES.length-1)).toFixed(1));
+  if(process.argv.includes('--checar')){
+    const fora=CLASSES.filter(a=>{const v=tot[a]/(CLASSES.length-1);return v<.3||v>.72});
+    if(fora.length){console.log('\n⚠ Fora da faixa 30–72%: '+fora.join(', '));process.exitCode=1}else console.log('\n✓ Todas as classes entre 30% e 72%.');
+  }
   console.log('\nFichas:');
   for(const a of CLASSES){const s=estado(ficha(a));console.log(' ',a.padEnd(4),`vida ${s.vidaMax} ck ${s.ckMax} res ${s.res} soco ${s.soco} arma ${s.arma} jut ${s.jut} gen ${s.gen} ações ${s.acoes} perks ${JSON.stringify(s.perks)}`)}
 }

@@ -358,7 +358,7 @@ function numerosDeFicha(f,k=calc(f)){
 }
 function estadoDeFicha(f){
   const k=calc(f);
-  return {...k.a,genA:k.a.gen,...numerosDeFicha(f,k),acoes:k.acoes,cls:f.cls,cla:f.cla,
+  return {...k.a,genA:k.a.gen,...numerosDeFicha(f,k),acoes:k.acoes,ritmo:!!k.ritmo,cls:f.cls,cla:f.cla,
     assin:f.assin||0,passo:pl(f,'Passo Fantasma'),perks:{...f.perks},ctrl:f.ctrl?{...f.ctrl}:null};
 }
 function atualizaNumerosFicha(c,f){

@@ -156,7 +156,7 @@ function calc(f){
   let vida=2000+50*(Number(f.nivel)+a.con)+[0,8,15,20][pl(f,'Coração de Mamute')]*a.con;
   if(pl(f,'Coração de Mamute')===3)vida*=1.05;
   if(f.cls==='bar')vida*=1.15; /* Mil Faces */
-  const milFaces=f.cls==='bar'&&Number(f.nivel)>=11;
+  const milFaces=(f.cls==='bar'&&Number(f.nivel)>=11)||(f.cls==='tai'&&Number(f.nivel)>=26); /* Mil Faces (Baransu, 11) e Ritmo do Corpo (Taijutsu, 26) */
   let ck=(500+100*a.cha)*(1+.1*pl(f,'Reserva Profunda'));
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
   const res=a.con*(1+pl(f,'Pele de Ferro'));
@@ -184,7 +184,9 @@ function calc(f){
   const pk={alvo,profTot,profUso,menTot:pools.mente,menUso,extTot:pools.extra,extUso,usado};
   const gasto=ordem.length;
   const t=tierDe(f.nivel);
-  return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,prof:total,gasto,fora,pools,pk,t};
+  /* Ritmo do Corpo: Taijutsu de 11 a 25 ganha +1 ação em turnos alternados (a partir do 26 já tem 2 fixas) */
+  const ritmo=f.cls==='tai'&&Number(f.nivel)>=11&&Number(f.nivel)<26&&acoes<2;
+  return {a,vida,ck,res,soco,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t};
 }
 const livresTot=f=>(CLA(f.cla)?.livre?5:3)*f.nivel;
 const clsTot=f=>CLSF(f.cls)?.pts||30;
