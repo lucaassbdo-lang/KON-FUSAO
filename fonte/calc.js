@@ -154,6 +154,42 @@ function kcProntas(orig){
     L.push(['cura C',v.cura],['cura B',Math.round(v.cura*R.B[0])],['resistência ao defender',v.res*MOTOR.multBloqueio(null,combatenteCalc(orig),false)])}
   return L;
 }
+
+/* ===== simulador de golpe (igual ao da calculadora do API//CULTURA): nada aqui é salvo ===== */
+const kcSim={acao:'soco',bonus:0,fixo:0,crit:false,mult:2,red:0,res:0,alvoDef:false,dano:0,def:false};
+const KC_ACOES=[['soco','Soco','soco','C'],['arma','Arma','arma','C'],['arremesso','Arremesso','arma','C',1],
+  ...['D','C','B','A','S'].map(r=>['jut'+r,'Ninjutsu '+r,'jutsu',r]),...['D','C','B','A','S'].map(r=>['gen'+r,'Genjutsu '+r,'genjutsu',r])];
+function kcSimHTML(orig){
+  const f=combatenteCalc(orig);if(!f)return '';
+  const S=kcSim,a=KC_ACOES.find(x=>x[0]===S.acao)||KC_ACOES[0];
+  const base=Math.round(MOTOR.danoBase(f,a[2],a[3],{distancia:!!a[4]}));
+  const fis=['soco','arma'].includes(a[2]);
+  const G=contaApiCombate({base,fixo:S.fixo,bonus:S.bonus,critico:S.crit,multCritico:S.mult,corpo:a[2]==='soco'||a[2]==='arma'&&!a[4],
+    resistencia:S.res,reducao:S.red,defendendo:S.alvoDef,multDefesa:MOTOR.multBloqueio(f,null,fis),ignora:MOTOR.ignoraResistencia(f,{tipo:a[2]})*100}).acertos[0];
+  const R=defesaApiCombate(S.dano,{resistencia:f.st.res||0,defendendo:S.def,multDefesa:MOTOR.multBloqueio(null,f,true)});
+  const vida=f.vida??f.st.vidaMax??0;
+  const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${esc(String(v||0))}" ${ex}></label>`;
+  const ck=(k,rot,v)=>`<label class="smChk"><input type="checkbox" data-ks="${k}" ${v?'checked':''}><span>${esc(rot)}</span></label>`;
+  const ps=L=>`<ol class="smPassos">${L.map(([n,v])=>`<li><span>${esc(n)}</span><b>${typeof v==='number'?kcFmt(v):esc(String(v))}</b></li>`).join('')}</ol>`;
+  return `<details class="kcSim" open><summary>Simulador de golpe <small>nada aqui é salvo</small></summary>
+  <div class="smDuas"><div class="smGrupo"><b>um golpe seu</b>
+    <div class="smLinha"><label class="smNum"><span>ação</span><select data-ks="acao">${KC_ACOES.map(x=>`<option value="${x[0]}"${x[0]===S.acao?' selected':''}>${x[1]}</option>`).join('')}</select></label>
+      ${nm('bonus','bônus %',S.bonus,'step="1"')}${nm('fixo','dano fixo extra',S.fixo)}${ck('crit','crítico',S.crit)}${S.crit?nm('mult','multiplicador crítico',S.mult,'min="1" step="0.1"'):''}</div>
+    <div class="smLinha">${nm('red','redução % do alvo',S.red,'min="0" max="100"')}${nm('res',a[2]==='genjutsu'?'chakra do alvo':'resistência do alvo',S.res)}${ck('alvoDef','alvo defendendo',S.alvoDef)}</div>
+    ${ps(G.passos)}<div class="smRes"><small>sai da sua mão</small><b>${kcFmt(G.bruto)}</b><small>chega no alvo</small><b class="g">${kcFmt(G.total)}</b></div></div>
+  <div class="smGrupo"><b>recebendo um golpe</b>
+    <div class="smLinha">${nm('dano','dano do ataque',S.dano)}${ck('def','defendendo',S.def)}</div>
+    ${ps(R.passos)}<div class="smRes"><small>você perde</small><b class="r">${kcFmt(R.total)}</b><small>vida depois</small><b>${kcFmt(Math.max(0,vida-R.total))}</b></div></div></div>
+  <p class="smNota">Ordem da conta: soma tudo, aplica os bônus em %, o crítico por último; do lado de quem recebe, primeiro as reduções em %, depois a resistência.</p></details>`;
+}
+function kcSimLiga(m,orig){
+  const box=$('#kcSimBox',m);if(!box)return;
+  const muda=e=>{const el=e.target.closest('[data-ks]');if(!el)return;const k=el.dataset.ks;
+    kcSim[k]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.value:Math.max(-1e9,Math.min(1e9,+String(el.value).replace(',','.')||0));
+    const pos=el.selectionStart;box.innerHTML=kcSimHTML(orig);const n=box.querySelector(`[data-ks="${k}"]`);if(n&&el.type==='number'){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}};
+  box.oninput=e=>{if(e.target.type==='number')muda(e)};box.onchange=e=>{if(e.target.type!=='number')muda(e)};
+}
+
 function abreCalc(orig) {
   const m = modal('<div id="kcRaiz"></div>');
   m.classList.add('kcModal');
@@ -187,10 +223,11 @@ function montaCalc(m, orig, acoplada = false) {
     <div class="kcLab">números · toque pra usar</div><div class="kcChips">${vars.map(([k,l,v])=>`<button type="button" class="kcV" data-cv="${k}" title="${esc(l)}"><b>${k}</b><span>${kcFmt(v)}</span></button>`).join('')}</div>
     ${listaPerksCalculadora(combatenteCalc(kcOrig)?.st.perks,kcOrig.startsWith('l:')?combatenteCalc(kcOrig):null)}
     ${pr.length?`<div class="kcLab">contas prontas</div><div class="kcProntas">${pr.map(([n,v])=>`<div><span>${esc(n)}</span><b>${kcFmt(v)}</b></div>`).join('')}</div>`:''}
+    ${acoplada?'':`<div id="kcSimBox">${kcSimHTML(kcOrig)}</div>`}
     <div class="kcLab">guardadas · ${H.length}${H.length?' <button type="button" class="kcLimpa" id="kcLimpa">limpar</button>':''}</div>
     ${H.length?`<ol class="kcHist">${H.map((c,i)=>`<li><button type="button" class="kcUsa" data-cu="${i}"><span>${esc(c.e)}</span><b>= ${kcFmt(c.v)}</b></button><button type="button" class="kcDel" data-cd="${i}" aria-label="Apagar">✕</button></li>`).join('')}</ol>`:'<p class="kcVazio">Aperte <b>=</b> ou Enter pra guardar a conta.</p>'}
     <div style="margin-top:12px"><button class="bt" ${acoplada ? 'id="kcFechaPainel"' : 'data-fecha'}>Fechar</button></div>`;
-    liga();previa()};
+    liga();previa();if(!acoplada)kcSimLiga(m,kcOrig)};
   const previa=()=>{const el=$('#kcRes',m);if(!el)return;if(!kcExp.trim()){el.className='kcRes';el.textContent='';return}
     try{const v=calcula();el.className='kcRes ok';el.textContent=v==null?'':'= '+kcFmt(v)}catch(e){el.className='kcRes err';el.textContent=String(e)}};
   const poe=txt=>{const i=$('#kcIn',m);if(!i)return;const a=i.selectionStart??i.value.length,b=i.selectionEnd??a;kcExp=i.value.slice(0,a)+txt+i.value.slice(b);i.value=kcExp;const p=a+txt.length;try{i.focus();i.setSelectionRange(p,p)}catch(e){}previa()};

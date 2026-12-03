@@ -2541,3 +2541,18 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 /* celular: item longo do menu (CONFIGURAÇÕES) não quebra no meio da palavra */
 @media(max-width:480px){#titulo .menu>.mItem,#titulo .menu>.menuExtra>summary{font-size:clamp(1.02rem,5.4vw,1.25rem);letter-spacing:.01em;white-space:nowrap}}
 @media(max-width:400px){#titulo .logoTexto.nzLogo{font-size:clamp(2rem,10.4vw,2.6rem)}#titulo .tMolde{overflow-x:clip}}
+/* simulador de golpe na calculadora (fora da arena) */
+.kcSim{margin:14px 0 4px;border:1px solid var(--line);background:#0006;padding:10px 12px}
+.kcSim>summary{cursor:pointer;font:700 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--paper2)}
+.kcSim>summary small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--mutd);margin-left:6px}
+.smDuas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+.smGrupo{display:grid;gap:8px;align-content:start}.smGrupo>b{font:700 13px system-ui,sans-serif;color:var(--paper)}
+.smLinha{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.smNum{display:grid;gap:3px;font-size:12px;color:var(--paper2);min-width:0;flex:1 1 120px}
+.smNum input,.smNum select{width:100%;min-height:40px;padding:6px 8px;background:var(--ink);color:var(--paper);border:1px solid var(--line);font:inherit;font-size:16px}
+.smChk{display:flex;gap:6px;align-items:center;min-height:40px;font-size:13px;color:var(--paper)}.smChk input{width:18px;height:18px}
+.smPassos{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:13px}
+.smPassos li{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;background:var(--ink);border-left:2px solid var(--line)}
+.smRes{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line)}
+.smRes small{color:var(--paper2);font-size:12px}.smRes b{font:400 22px var(--disp);color:var(--paper)}.smRes b.g{color:#7fe08a}.smRes b.r{color:var(--red)}
+.smNota{margin:8px 0 0;font-size:12px;color:var(--mutd)}
