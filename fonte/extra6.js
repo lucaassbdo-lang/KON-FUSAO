@@ -9,6 +9,17 @@ function olhosDaFicha(f){
     d.id===concedido?.id?Math.trunc(+f.djEst||0):0,patamarOcular(f,d)))})).filter(x=>x.n>0);
 }
 const djTem=f=>olhosDaFicha(f).length>0;
+/* modo básico do olho (ligar/desligar na arena): números de OLHO_MODOS conforme estágio e maestria */
+function modoOlho(f,d,n){
+  const tab=OLHO_MODOS[d.id];if(!tab||!n)return null;
+  const i=Math.min(n,tab.length)-1,e=tab[i],m=Math.max(0,Math.min(2,Math.trunc(+(f.djM||{})[d.id]||0)));
+  const v=k=>Array.isArray(e[k])?e[k][m]:0;
+  const r=ramoDe(f),nerf=d.id==='byakugan'&&r?.selo&&!f.seloOff?OLHO_SECUNDARIA:null;
+  const b=x=>Math.max(0,x+(nerf&&x>0?nerf.bonus:0));
+  return {id:d.id,nome:d.n.split(' →')[0],est:d.est[i]?.n||('Estágio '+(i+1)),maestria:OLHO_MAESTRIA[m],
+    custo:Math.round(v('custo')*(nerf?nerf.custo:1)),custoVida:v('custoVida'),def:b(v('def')),atk:b(v('atk')),gen:b(v('gen')),
+    ign:+(v('ign')*(nerf?nerf.ign:1)).toFixed(2),antiOculto:!!e.antiOculto,txt:e.txt+(nerf?' (Casa Secundária: rende menos com o selo)':'')};
+}
 function alemLinhas(){
   const nomeCla=id=>{const c=CLA(id);return c?c.n+(id==='namikaze'?' (oculto)':''):'Livre'};
   return [...djItens().map(d=>[d.n,nomeCla(d.cla),d.est.map(e=>e.n+(e.ef?': '+e.ef:'')).join(' · ')+(d.obs?' '+d.obs:'')]),...ALEM.slice(3)];
@@ -38,6 +49,9 @@ function editaHerancas(f){
     <form class="campos">
       <div class="campo"><label for="herOlho">Dōjutsu</label><select id="herOlho">${opt('','Herança do clã',f.dj||'')}${olhos.map(d=>opt(d.id,d.n,f.dj||'')).join('')}</select></div>
       <div class="campo"><label for="herEst">Estágios concedidos</label><select id="herEst"></select></div>
+      <div class="campo"><label for="herM">Maestria do olho</label><select id="herM">${OLHO_MAESTRIA.map((n,i)=>opt(i,n,(f.djM||{})[f.dj]??0)).join('')}</select></div>
+      <div class="campo"><label for="herCk">Controle de chakra</label><select id="herCk">${opt('','Básico',f.ctrl?.ramo||'')}${Object.entries(CONTROLE_CK).map(([k,v])=>opt(k,v.n,f.ctrl?.ramo||'')).join('')}</select></div>
+      <div class="campo"><label for="herCkM">Maestria do controle</label><select id="herCkM">${OLHO_MAESTRIA.map((n,i)=>opt(i,n,f.ctrl?.m??0)).join('')}</select></div>
       ${c?.ramos?`<div class="campo"><label for="herCasa">Casa Hyūga</label><select id="herCasa">${opt('','Sem casa',f.ramo||'')}${c.ramos.map(q=>opt(q.id,q.n,f.ramo||'')).join('')}</select></div>
       <label><input type="checkbox" id="herSelo"${f.seloOff?' checked':''}> Selo removido</label>`:''}
       <details class="herMarcos"><summary>Marcos de linhagem e treino</summary>${trilhasLinhagem.filter(t=>t.nos.some(n=>n[5])).map(t=>`<fieldset><legend>${esc(t.nome)}</legend>
@@ -57,6 +71,9 @@ function editaHerancas(f){
     if(!ehMestre())return;
     if(olho.value)f.dj=olho.value;else delete f.dj;
     f.djEst=+estagio.value||0;
+    if(f.dj){f.djM={...(f.djM||{}),[f.dj]:+q('#herM').value||0};}
+    const ck=q('#herCk').value;
+    if(ck)f.ctrl={ramo:ck,m:+q('#herCkM').value||0};else delete f.ctrl;
     if(q('#herCasa')){
       f.ramo=q('#herCasa').value;
       f.seloOff=!!ramoDe(f)?.selo&&q('#herSelo').checked;

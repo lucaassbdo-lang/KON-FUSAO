@@ -359,7 +359,7 @@ function numerosDeFicha(f,k=calc(f)){
 function estadoDeFicha(f){
   const k=calc(f);
   return {...k.a,genA:k.a.gen,...numerosDeFicha(f,k),acoes:k.acoes,cls:f.cls,cla:f.cla,
-    assin:f.assin||0,passo:pl(f,'Passo Fantasma'),perks:{...f.perks}};
+    assin:f.assin||0,passo:pl(f,'Passo Fantasma'),perks:{...f.perks},ctrl:f.ctrl?{...f.ctrl}:null};
 }
 function atualizaNumerosFicha(c,f){
   const novo=numerosDeFicha(f),base=c.baseFicha,vida=c.st.vidaMax,ck=c.st.ckMax;
@@ -563,7 +563,11 @@ function habsDe(c){
   }
   if(f){
     for(const h of usoNarrativoLinhagem(f))add('alem',{tipo:'habil',n:h.n,nomeTec:h.n,ic:'✦',sub:h.trilha,txt:h.txt});
-    for(const {d,n} of olhosDaFicha(f))d.est.slice(0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'👁',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
+    for(const {d,n} of olhosDaFicha(f)){
+      const modo=modoOlho(f,d,n);
+      if(modo)add('alem',{tipo:'habil',nomeTec:modo.nome+' · ligar/desligar',n:modo.nome+(c.olho?.id===modo.id?' (ligado)':''),ic:'👁',sub:`${modo.est} · ${modo.maestria} · ${modo.custo?modo.custo+' chakra':Math.round(modo.custoVida*100)+'% vida'}/turno`,txt:modo.txt,livre:true,olho:modo});
+      d.est.slice(OLHO_MODOS[d.id]?.length||0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'👁',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
+    }
     const r=ramoDe(f);if(r)(r.p||[]).forEach(p=>add('hab',{tipo:'habil',nomeTec:p[0],n:p[0],ic:'⛩',sub:r.n,txt:p[1],livre:true}));
   }
   for(const e of PK){
@@ -591,7 +595,7 @@ function marcaAlvoArena(id) {
 function aplicaPreset(p){
   const A=arAcao;A.tipo=p.tipo;if(p.rank)A.rank=p.rank;A.elem=p.elem||'';A.maestria=p.maestria||'Intermediário';A.ignora=p.ignora||0;A.conds=[...(p.conds||[])];A.nomeTec=p.nomeTec||'';
   if(['apoio','controle'].includes(p.tipo))A.alvos=A.alvos.filter(id=>podeMirar(MOTOR.achar(AR,A.autor),MOTOR.achar(AR,id))).slice(0,1);
-  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.livre=!!p.livre;if(p.est)A.est=p.est;
+  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.livre=!!p.livre;A.olho=p.olho||null;if(p.est)A.est=p.est;
 }
 const presetOn=p=>{const A=arAcao;return A.tipo===p.tipo&&!!A.assinatura===!!p.assinatura&&!!A.distancia===!!p.distancia&&(A.nomeTec||'')===(p.nomeTec||'')&&(p.tipo!=='alem'||A.est===p.est)&&(A.item||'')===(p.item||'')};
 function listaComandos(autor){
@@ -685,7 +689,7 @@ function bindArena(){
     if(A.perkNome&&!PERKS_CALCULADOS[A.perkNome])return abreResolucaoPerk({...A,alvos:[...A.alvos]});
     snapshot();
     const marca=autor.st.cls==='kag'&&A.alvos.length&&A.alvos.every(id=>(autor.marcas?.[id]||0)>=3);
-    const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,perkNome:A.perkNome,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca,custo:+A.custo||0,txt:A.txt||'',livre:!!A.livre,item:A.item||'',assinatura:!!A.assinatura,distancia:!!A.distancia});
+    const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,perkNome:A.perkNome,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca,custo:+A.custo||0,txt:A.txt||'',livre:!!A.livre,item:A.item||'',assinatura:!!A.assinatura,distancia:!!A.distancia,olho:A.olho||null});
     if(!r.ok){arHist.pop();return toast(r.erro)}
     const ult=r.linhas.join(' ');if(/CRÍTICO/.test(ult))sfx('gongo');else if(/✔|◐|▣/.test(ult))toca('entra');else toca('aba');
     A.dAtk='';A.def={};A.conds=[];A.folha=false;A.bisturi=false;if(Object.hasOwn(JT_TATICOS,A.nomeTec))A.conds=[...(JT_TATICOS[A.nomeTec].conds||[])];if(A.tipo==='habil'&&A.item){A.item=''}

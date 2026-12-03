@@ -480,6 +480,38 @@ const DJ_BASE=[
   {n:'I — Rinnegan',ef:'Acesso aos poderes dos Seis Caminhos.',c:'chakra na ativação',f:''},
   {n:'II — Caminhos',ef:'Ative o Caminho que desbloqueou na ficha.',c:'chakra por uso',f:''},
   {n:'III — Chibaku Tensei',ef:'Forma uma massa atraída por um núcleo gravitacional.',c:'chakra alto',f:''}]}];
+/* ===== MODOS BÁSICOS DE DOUJUTSU (ligar/desligar na arena) =====
+   Cada número é [Iniciante, Intermediário, Avançado] (a maestria do olho na ficha).
+   custo = chakra por turno ligado · custoVida = % da vida máxima por turno
+   def/atk = bônus no dado de defesa/ataque · gen = bônus extra no dado de genjutsu
+   ign = parte da resistência que golpes físicos ignoram · antiOculto = anula Oculto e Furtivo do inimigo
+   Os estágios acima destes (Mangekyō, Susanoo, Kaiten, 64 Shō...) seguem como técnicas/poderes. */
+const OLHO_MAESTRIA=['Iniciante','Intermediário','Avançado'];
+const OLHO_MODOS={
+ sharingan:[
+  {custo:[80,60,40],  def:[1,1,2],atk:[0,0,0],gen:[0,0,0],txt:'1 tomoe: lê o movimento.'},
+  {custo:[120,90,60], def:[1,2,2],atk:[0,1,1],gen:[0,0,0],txt:'2 tomoes: lê e antecipa o golpe.'},
+  {custo:[160,120,80],def:[2,2,3],atk:[1,1,1],gen:[1,2,2],txt:'3 tomoes: genjutsu pelo olhar; copia técnicas vistas (o mestre libera).'}],
+ byakugan:[
+  {custo:[60,45,30],  def:[1,1,2],atk:[0,0,0],ign:[.10,.10,.15],antiOculto:1,txt:'Visão 360° e da rede de chakra.'},
+  {custo:[80,60,40],  def:[1,2,2],atk:[0,0,1],ign:[.15,.20,.25],antiOculto:1,txt:'Vê os tenketsu com clareza.'},
+  {custo:[100,75,50], def:[2,2,3],atk:[1,1,1],ign:[.20,.25,.30],antiOculto:1,txt:'Leitura completa dos tenketsu.'},
+  {custo:[120,90,60], def:[2,3,3],atk:[1,1,2],ign:[.25,.30,.35],antiOculto:1,txt:'Domínio total da visão.'}],
+ ketsuryugan:[
+  {custoVida:[.05,.04,.03],gen:[1,1,2],def:[0,0,0],atk:[0,0,0],txt:'Genjutsu pelo olhar.'},
+  {custoVida:[.05,.04,.03],gen:[1,2,2],def:[0,0,1],atk:[0,0,0],txt:'Sente o ferro do sangue.'},
+  {custoVida:[.05,.04,.03],gen:[2,2,3],def:[0,1,1],atk:[0,1,1],txt:'Domínio do sangue.'},
+  {custoVida:[.05,.04,.03],gen:[2,3,3],def:[1,1,1],atk:[1,1,1],txt:'Genjutsu em massa.'}],
+};
+/* Casa Secundária Hyuuga com o selo ativo: o Byakugan rende menos */
+const OLHO_SECUNDARIA={bonus:-1,custo:1.25,ign:.5};
+
+/* ===== CONTROLE DE CHAKRA (maestria que abre um caminho no Intermediário) =====
+   m = 0 Iniciante, 1 Intermediário, 2 Avançado. Valores por [Iniciante, Intermediário, Avançado]. */
+const CONTROLE_CK={
+ refino:{n:'Refino',txt:'Chakra afiado e econômico. Libera as técnicas finas (Rasengan e afins).',custo:[0,-.15,-.25],dado:[0,0,0],dano:[0,0,0]},
+ total:{n:'Controle Total',txt:'Joga mais chakra em cada jutsu: maior, mais forte e com mais alcance.',custo:[0,.15,.15],dado:[0,1,1],dano:[0,.15,.25]},
+};
 const ALEM=[['Sharingan → Mangekyō','Uchiha','I 1 tomoe · II 2 tomoes, prevê 1 ataque · III 3 tomoes, copia · IV Mangekyō (Amaterasu, Tsukuyomi ou Kamui) · V Susanoo. Cada uso do MS dá 1 marca de cegueira.'],['Byakugan','Hyuuga','I 360° · II Kaiten · III 64 Shō · IV 128 Shō e Kaiten em área.'],['Ketsuryūgan','Chinoike','Genjutsu de sangue, controle de ferro, explosão de sangue, genjutsu em massa. 5% da vida por ativação.'],['Kekkei Genkai elemental','Sangue','I afinidade · II forma (+50% resistência) · III assinatura · IV domínio do campo.'],['Selo Amaldiçoado','Orochimaru','Nível 1 = II · Nível 2 = III. +2 na DT de Controle. Falhou: ataca o mais próximo.'],['Oito Portões','Taijutsu (secreto)','Cada portão um degrau, vida drenada por turno. O 8º é o V e mata.'],['Modo Sábio','Contrato','III. 2 turnos meditando. Sensor 1 km. Falhar 3x vira pedra.'],['Jinchūriki','Bijuu (só por história)','1–2 caudas I … 9 caudas V. Manto: dano em quem toca, regenera 5%. Falhou: a Bijuu toma o corpo.'],['Chaos','Bênção de outro mundo','Baixo III · médio IV · alto V. A Yuuma sente, a Termure caça.'],['Percursor','Hina','Acima do V. Final da história.']];
 const ESTAGIO=[['I','+0,2x','10%','—',12],['II','+0,4x','20%','1 imunidade',14],['III','+0,7x','35%','+1 ação',16],['IV','+1x','50%','+1 ação e área',18],['V','+1,5x','100%','mestre define',20]];
 const TIERS=[[1,10,'Academia'],[11,25,'Genin'],[26,45,'Chunin'],[46,65,'Jounin'],[66,80,'Elite / ANBU'],[81,100,'Kage']];
