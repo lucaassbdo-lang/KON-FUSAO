@@ -153,7 +153,10 @@ const trilhasLinhagem = [
   ]},
   { id:'mokuton', nome:'Mokuton', natureza:true, nos:[
     ['mokujin','Moku Bunshin',1,20,[],'','Cria um clone de madeira.'],
-    ['jukai','Jukai Kōtan',3,50,['mokujin'],'','Faz árvores crescerem para tomar o campo.'],
+    ['sashiki','Mokuton: Sashiki no Jutsu',1,25,['mokujin'],'','Estacas de madeira brotam do braço.'],
+    ['shichuro','Mokuton: Shichūrō no Jutsu',2,35,['mokujin'],'','Prende o alvo numa prisão de quatro pilares.'],
+    ['jukai','Jukai Kōtan',3,50,['sashiki','shichuro'],'','Faz árvores crescerem para tomar o campo.'],
+    ['mokuryu','Mokuton: Mokuryū no Jutsu',3,70,['jukai'],'Domínio do Mokuton','Dragão de madeira que suga chakra.'],
   ]},
   { id:'yoton', nome:'Yōton', natureza:true, nos:[
     ['yokai','Yōkai no Jutsu',2,25,[],'','Libera material vulcânico que corrói a área atingida.'],
