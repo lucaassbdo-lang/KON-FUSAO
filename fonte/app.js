@@ -175,6 +175,7 @@ function calc(f){
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
   const res=a.con*[1,2,3,3.5][pl(f,'Pele de Ferro')];
   const estT=estiloTaiDe(f),escalaT=estT?Math.round(estT.por*(a[estT.at]||0)):0; /* estilo de luta da vila: segunda escala do soco */
+  const jukT=jukenDe(f,a);
   const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'))+(f.cls==='shi'?2*a.con:0)+escalaT; /* Peso do Escudo */
   const socoK=f.cla==='kaguya'?Math.max(soco,10*a.agi):soco; /* Shikotsumyaku: ossos são lâminas */
   const mente=f.cls==='chi'?10*(a.men||0):0; /* Chisei: Mente Afiada */
@@ -202,7 +203,7 @@ function calc(f){
   const t=tierDe(f.nivel);
   /* Ritmo do Corpo: Taijutsu de 11 a 25 ganha +1 ação em turnos alternados (a partir do 26 já tem 2 fixas) */
   const ritmo=f.cls==='tai'&&Number(f.nivel)>=11&&Number(f.nivel)<26&&acoes<2;
-  return {a,vida,ck,res,soco:socoK,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t,estT,escalaT};
+  return {a,vida,ck,res,soco:socoK,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t,estT,escalaT,jukT,juken:jukT?jukT.v:0};
 }
 const livresTot=f=>(CLA(f.cla)?.livre?5:3)*f.nivel;
 const clsTot=f=>CLSF(f.cls)?.pts||30;

@@ -222,3 +222,12 @@ test('Jutsus aplicam o efeito que o texto promete (Daitoppa, Chakra no Mesu, Kai
   assert.deepEqual([...fx.JT_TATICOS['Kai'].efeito.limpa],['Em genjutsu']);
   assert.ok(fx.JT_TATICOS['Omote Renge'].aoAcertar&&fx.JT_TATICOS['Omote Renge'].recarga>=2);
 });
+test('Punho Suave soma Chakra no golpe de tenketsu e Baransu ganha +1% a cada 5 níveis na Adaptação',()=>{
+  const {p}=caso();p.st.juken=30;
+  assert.equal(M.danoBase(p,'tecnica','D',{nomeTec:'Jūken'}),430);
+  assert.equal(M.danoBase(p,'tecnica','D',{nomeTec:'Konoha Reppu'}),400);
+  const {A,i,acao,p:b}=caso();b.st.cls='bar';b.st.nivel=23;b.st.assin=0;b.adapt={[i.id]:true};
+  const f=M.fatorDano(A,b,i,i,acao('soco',''),{tipo:'soco',fis:true});
+  assert.ok(f.L.some(([t,x])=>t==='Adaptação'&&x==='+14%'));
+  b.st.nivel=60;assert.ok(M.fatorDano(A,b,i,i,acao('soco',''),{tipo:'soco',fis:true}).L.some(([t,x])=>t==='Adaptação'&&x==='+18%'));
+});

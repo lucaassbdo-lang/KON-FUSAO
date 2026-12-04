@@ -145,3 +145,9 @@ function estiloTaiDe(f){
   const nv=Number(f.nivel)||1,[letra,,por]=SCALE_TAI.find(x=>nv<=x[1]);
   return {id:k,...ESTILO_TAI[k],letra,por};
 }
+
+/* Punho Suave: os golpes de tenketsu do Hyūga somam Chakra × peso do nível (mesmo peso do estilo da vila) */
+const escalaNivel=nv=>{const [letra,,por]=SCALE_TAI.find(x=>(Number(nv)||1)<=x[1]);return {letra,por}};
+function jukenDe(f,a){if(f?.cla!=='hyuuga')return null;const {letra,por}=escalaNivel(f.nivel);return {at:'cha',letra,por,v:Math.round(por*(a?.cha||0))}}
+/* Baransu: +1% de dano a cada 5 níveis contra quem ele já se adaptou, teto +8% */
+const baransuNivel=nv=>Math.min(.08,Math.floor((Number(nv)||0)/5)*.01);

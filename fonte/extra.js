@@ -368,7 +368,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
 const modoTxt=()=>({local:'Neste aparelho',artefato:'Online (Claude)',netlify:'Online (servidor)'}[NUVEM.modo]);
 function numerosDeFicha(f,k=calc(f)){
   return Object.fromEntries(Object.entries({
-    ...k.a,genA:k.a.gen,acoes:k.acoes,soco:k.soco,arma:k.arma,jut:k.jut,gen:k.gen,cura:k.cura,res:k.res,vidaMax:k.vida,ckMax:k.ck
+    ...k.a,genA:k.a.gen,acoes:k.acoes,soco:k.soco,arma:k.arma,jut:k.jut,gen:k.gen,cura:k.cura,res:k.res,vidaMax:k.vida,ckMax:k.ck,juken:k.juken||0,nivel:+f.nivel||0
   }).map(([campo,valor])=>[campo,Math.round(valor)]));
 }
 function estadoDeFicha(f){
@@ -558,7 +558,7 @@ function dadosCartaJutsu(f,j){
   const m=MOTOR.MAESTRIA[p.maestria]||[1,0];
   let num='',numL='';
   const ehApoio=papelKit(d)==='apoio'&&!['cura'].includes(p.tipo);
-  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{})));numL=p.tipo==='cura'?'cura':'dano'}
+  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{nomeTec:p.nomeTec||''})));numL=p.tipo==='cura'?'cura':'dano'}
   else if(ef.escudo){num=st?fmt(Math.round(st.vidaMax*ef.escudo/100)):ef.escudo+'%';numL='escudo'}
   else if(ef.reducao){num='−'+ef.reducao+'%';numL='dano sofrido'}
   else if(ef.danoFisico){num='+'+ef.danoFisico+'%';numL='dano físico'}
@@ -622,7 +622,7 @@ function habsDe(c){
     for(const {d,n} of olhosDaFicha(f)){
       const modo=modoOlho(f,d,n);
       if(modo)add('alem',{tipo:'habil',nomeTec:modo.nome+' · ligar/desligar',n:modo.nome+(c.olho?.id===modo.id?' (ligado)':''),ic:'👁',sub:`${modo.est} · ${modo.maestria} · ${modo.custo?modo.custo+' chakra':Math.round(modo.custoVida*100)+'% vida'}/turno`,txt:modo.txt,livre:true,olho:modo});
-      d.est.slice(OLHO_MODOS[d.id]?.length||0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'👁',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
+      d.est.slice(olhoTab(d.id)?.length||0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'👁',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
     }
     const r=ramoDe(f);if(r)(r.p||[]).forEach(p=>add('hab',{tipo:'habil',nomeTec:p[0],n:p[0],ic:'⛩',sub:r.n,txt:p[1],livre:true}));
   }

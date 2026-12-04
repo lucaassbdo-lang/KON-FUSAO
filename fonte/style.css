@@ -2760,3 +2760,11 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 #rede .rdEnvia{padding-right:78px}@media(max-width:760px){#rede .rdEnvia{padding-right:10px}}
 .btlEstilo{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--paper2)}.btlEstilo b{font:700 12px var(--mono);letter-spacing:.08em;color:var(--nzAmarelo);text-transform:uppercase}.btlEstilo i{font-style:normal;background:var(--nzLaranja);color:#1d1408;padding:1px 6px;font-weight:800;margin:0 2px}
 .jChips .jc-al{background:#4cc3ff22;color:#9fdcff;border-color:#4cc3ff66}
+/* montador de doujutsu: números do modo ligado */
+.djNum{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.12)}
+.djNum small{display:block;opacity:.7;margin-bottom:6px}
+.djNumG{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 12px}
+.djNumG label{display:grid;grid-template-columns:1fr repeat(3,52px);gap:4px;align-items:center;font-size:13px}
+.djNumG input{width:100%;padding:4px 6px;text-align:center}
+.djModo{margin:10px 0 0;font-size:14px;line-height:1.5}
+.djModo b{color:var(--dj,#d33)}

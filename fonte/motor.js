@@ -311,7 +311,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(acao.elem==='doton'||acao.elem==='fuuton')b(.1,'elemento');
   if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))b(.3,'alvo encharcado');
   if(autor.st.cls==='tai'&&fis&&autor.impeto)b(Math.min([.3,.45,.6][autor.st.assin||0],.1*autor.impeto),'Ímpeto');
-  b((adaptacao(autor,alvo)||0)/100,'Adaptação');
+  {const ad=adaptacao(autor,alvo);if(ad)b(ad/100+(typeof baransuNivel==='function'?baransuNivel(autor.st.nivel):0),'Adaptação')}
   if(fis)b(furia(autor).dano||0,'Fúria da Juventude');
   b(bonusExecutor(autor,alvo,tipo)||0,'Golpe Executor');
   if(autor.modo)b(ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
@@ -423,10 +423,10 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
 }
-function danoBase(autor,tipo,rank,{distancia=false}={}){
+function danoBase(autor,tipo,rank,{distancia=false,nomeTec=''}={}){
   const m=RKM[rank]?.[0]??1,s=autor.st;
   if(tipo==='soco')return s.soco;if(tipo==='arma')return s.arma+(distancia?[0,0,3,5][perk(autor,'Mira de Agulha')]*(s.agi||0):0);
-  if(tipo==='tecnica')return Math.max(s.soco,s.arma||0)*Math.max(1,m); /* técnica física usa o maior entre soco e arma, e nunca bate menos que ele (rank D = soco) */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
+  if(tipo==='tecnica')return (Math.max(s.soco,s.arma||0)+(s.juken&&typeof TENKETSU!=='undefined'&&TENKETSU.golpes[nomeTec]?s.juken:0))*Math.max(1,m); /* técnica física usa o maior entre soco e arma, e nunca bate menos que ele (rank D = soco) */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
   if(tipo==='cura')return s.cura*m;if(tipo==='escudo')return 12*s.nin*m;return 0;
 }
 /* Controle de Chakra (Refino / Controle Total) e modo de olho ligado */

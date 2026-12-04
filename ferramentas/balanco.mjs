@@ -60,7 +60,7 @@ if(PROP.includes('chiTipo'))M.CLS_TIPO.chi.push('jutsu','genjutsu');
 function estado(f){
   const k=calc(f),r=Math.round;
   return ajusta({...k.a,genA:k.a.gen,acoes:k.acoes,soco:r(k.soco),arma:r(k.arma),jut:r(k.jut),gen:r(k.gen),cura:r(k.cura),res:r(k.res),
-    vidaMax:r(k.vida),ckMax:r(k.ck),ritmo:!!k.ritmo,cls:f.cls,cla:f.cla,assin:f.assin,passo:f.perks['Passo Fantasma']||0,perks:{...f.perks},ctrl:f.ctrl||null});
+    vidaMax:r(k.vida),ckMax:r(k.ck),juken:k.juken||0,nivel:f.nivel,ritmo:!!k.ritmo,cls:f.cls,cla:f.cla,assin:f.assin,passo:f.perks['Passo Fantasma']||0,perks:{...f.perks},ctrl:f.ctrl||null});
 }
 function ajusta(st){
   for(const p of PROP){const [k,v]=p.split('=');
