@@ -33,7 +33,7 @@ function btlPinta(m,f,pinta){
   const pips=Array.from({length:acoesTot},(_,i)=>`<i class="${i<e.usadas?'gasta':''}${meia&&i===acoesTot-1?' meia':''}"></i>`).join('');
   const card=x=>{const v=btlValor(L,x),cu=['jutsu','genjutsu','cura','escudo','tecnica'].includes(x.tipo)?MOTOR.custo(x.tipo,x.rank||'C',L,x.maestria||'Intermediário'):0;
     const inc=['soco','tecnica'].includes(x.tipo)?[pl(f,'Punho de Aço')?'Punho de Aço +'+fmt(MOTOR.bonusPunho(k.a.tai,pl(f,'Punho de Aço'))):'',k.escalaT?'estilo +'+fmt(k.escalaT):'',k.juken&&x.tipo==='tecnica'&&TENKETSU.golpes[x.nomeTec]?'Punho Suave +'+fmt(k.juken):'',f.cls==='bar'?'Tai+Nin':''].filter(Boolean).join(' · '):'';
-    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'—'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em></button>`};
+    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'—'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em>${cu?`<small class="ctConta">${esc(MOTOR.custoTexto(x.tipo,x.rank||'C',L,x.maestria||'Intermediário'))}</small>`:''}</button>`};
   const R0=$('#btlRaiz',m);
   R0.innerHTML=`<header class="btlCab">${f.ret?`<img class="btlRet" src="${esc(f.ret)}" alt="">`:`<span class="btlRet kj">${esc(est(f).kanji||'忍')}</span>`}
     <div class="btlId"><h2>${esc(f.nome)} <small>NV ${f.nivel} · ${esc(CLA(f.cla)?.n||'')} · ${esc(CLSF(f.cls)?.n||'')}</small></h2>

@@ -764,8 +764,8 @@ function rFicha(){
       const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
       const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
       const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
-      const custo=MOTOR.custo(tipo,habilidade.rank,{st:{cls:f.cls,cla:f.cla,assin:f.assin,perks:f.perks}},habilidade.maestria);
-      return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+'</small></li>';
+      const quem={st:{cls:f.cls,cla:f.cla,assin:f.assin,perks:f.perks}},custo=MOTOR.custo(tipo,habilidade.rank,quem,habilidade.maestria),conta=MOTOR.custoTexto(tipo,habilidade.rank,quem,habilidade.maestria);
+      return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+(conta?'<br>Custo: '+esc(conta):'')+'</small></li>';
     }).join('');
     const grupos=Object.entries(EL).map(([e,n])=>[n,JT.filter(j=>j[0]===e&&jtLiberado(j,f)&&!conhecidos.has(j[1]))]).filter(([,jt])=>jt.length);
     h=`${ehMestre()?`<div class="bloco"><h2>Aprender</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="jSel" class="busca" style="max-width:420px">${grupos.map(([n,jt])=>`<optgroup label="${n}">${jt.map(j=>`<option value="${esc(j[1])}">${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`).join('')||'<option value="">Sem novas técnicas compatíveis</option>'}</select><button class="bt pri" id="jAdd"${grupos.length?'':' disabled'}>Adicionar</button><button class="bt" id="jNovo">Técnica própria</button></div><p>A barra laranja é a aprendizagem (100% vira maestria). A azul é a maestria dentro do rank. Treinar sozinho ×1, pergaminho ×1,5, mestre ×2.</p></div>`:`<div class="bloco"><h2>Jutsus</h2><p>Só o mestre ensina jutsu e muda o rank ou o treino. Pra aprender algo, faça um <b>pedido</b> no Diário da ficha.</p></div>`}

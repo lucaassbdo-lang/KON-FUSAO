@@ -20,10 +20,10 @@ test('Fúria exige vida perdida para o lado inimigo e acompanha cura e escudo',(
   const {p,a,i}=caso({'Fúria da Juventude':3});
   for(const origem of [p,a,undefined]){M.descontaDano(p,1200,origem);assert.equal(M.furia(p).dano,0);M.recuperaVida(p,2000)}
   p.escudo.v=900;M.descontaDano(p,900,i);assert.equal(p.vidaPerdidaInimigos||0,0);
-  M.descontaDano(p,1200,i);assert.equal(M.furia(p).dano,0);
+  M.descontaDano(p,1000,i);assert.equal(M.furia(p).dano,0);
   M.descontaDano(p,1,i);assert.equal(M.furia(p).dano,.25);assert.equal(M.furia(p).dado,1);
-  M.descontaDano(p,400,i);assert.equal(M.furia(p).dano,.4);assert.equal(M.poeCond(p,'Atordoado',1),false);
-  M.recuperaVida(p,700);assert.equal(M.furia(p).imune,false);assert.equal(M.furia(p).dano,0);
+  M.descontaDano(p,500,i);assert.equal(M.furia(p).dano,.4);assert.equal(M.poeCond(p,'Atordoado',1),false);
+  M.recuperaVida(p,800);assert.equal(M.furia(p).imune,false);assert.equal(M.furia(p).dano,0);
 });
 test('Chuva de Aço calcula a defesa em cada acerto e coincide com a vida após resolver',()=>{
   const {A,p,i,acao}=caso({'Chuva de Aço':3,'Mira de Agulha':2});
@@ -230,4 +230,18 @@ test('Punho Suave soma Chakra no golpe de tenketsu e Baransu ganha +1% a cada 5 
   const f=M.fatorDano(A,b,i,i,acao('soco',''),{tipo:'soco',fis:true});
   assert.ok(f.L.some(([t,x])=>t==='Adaptação'&&x==='+14%'));
   b.st.nivel=60;assert.ok(M.fatorDano(A,b,i,i,acao('soco',''),{tipo:'soco',fis:true}).L.some(([t,x])=>t==='Adaptação'&&x==='+18%'));
+});
+test('Fúria liga mais cedo a cada nível (30% / 40% / 50% da vida)',()=>{
+  for(const [nivel,perda] of [[1,1401],[2,1201],[3,1001]]){
+    const {p,i}=caso({'Fúria da Juventude':nivel});
+    M.descontaDano(p,perda-2,i);assert.equal(M.furia(p).dano,0);
+    M.descontaDano(p,2,i);assert.equal(M.furia(p).dano,nivel===1?.15:.25);
+  }
+});
+test('Custo de chakra abre a conta e bate com o custo cobrado',()=>{
+  const {p}=caso({'Controle Refinado':2});p.st.cls='nin';
+  const d=M.custoDetalhe('jutsu','C',p,'Intermediário');
+  assert.equal(d.final,M.custo('jutsu','C',p,'Intermediário'));
+  assert.equal(d.bruto-d.descontado+d.adicionado,d.final);
+  assert.match(M.custoTexto('jutsu','C',p,'Intermediário'),/Selos Rápidos.*Controle Refinado II/);
 });

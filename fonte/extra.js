@@ -525,7 +525,7 @@ function rArena0(){
         <select data-dt="${id}" aria-label="Defesa de ${esc(a.nome)}">${Object.entries(MOTOR.DEFS).filter(([k])=>k!=='aparar'||a.st.cls==='ken').filter(([k])=>k!=='madeira'||(a.st.cls==='kug'&&AR.comb.some(m=>m.mestreDe===a.id&&m.parceiro==='marionete'&&!m.caido))).map(([k,n])=>`<option value="${k}"${k===d.tipo?' selected':''}>${n}${k==='kawarimi'?' (50 chakra)':k==='negar'?' (só jutsu)':''}</option>`).join('')}</select>
         ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
         ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:'<div class="aDefs vazio"><span aria-hidden="true">☛</span><p>Toque num inimigo (no campo ou nos cartões) para ver a conta do golpe aqui.</p></div>'}`:''}</div>
-     ${autor?`<p class="aPrev">${previa(autor)}</p>`:''}
+     ${autor?`<p class="aPrev">${previa(autor)}</p>${contaCustoArena(autor)}`:''}
      <div class="aBts"><button class="bt pri" id="aVai"${ehMestre()&&autor&&podeAgir(autor)&&!MOTOR.recargaDe(autor,A)?'':' disabled'}>Resolver</button></div>
    </section>
   </div>`;
@@ -611,7 +611,7 @@ function habsDe(c){
     const cu=MOTOR.custo(tipoCusto,p.rank,c,p.maestria),rc=rotuloRecarga(c,p);
     add(G[p.tipo]||'jut',{...p,n:p.nomeTec,custo:p.tipo==='habil'?cu:0,
       ic:({genjutsu:'👁',cura:'✚',escudo:'⛨',apoio:'✧',tecnica:'💥',habil:'✦'})[p.tipo]||'🔥',
-      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`});
+      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria):''});
   }
   for(const modo of f?modosDaLinhagem(f):[]){
     const x=MOTOR.ESTAGIOS[modo.est];
@@ -659,7 +659,7 @@ function aplicaPreset(p){
 }
 const presetOn=p=>{const A=arAcao;return A.tipo===p.tipo&&!!A.assinatura===!!p.assinatura&&!!A.distancia===!!p.distancia&&(A.nomeTec||'')===(p.nomeTec||'')&&(p.tipo!=='alem'||A.est===p.est)&&(A.item||'')===(p.item||'')};
 function listaComandos(autor){
-  const H=habsDe(autor),it=o=>`<button type="button" class="aIt${presetOn(o)?' on':''}" data-ht="${o.k}"${o.cor?` style="--ec:${o.cor}"`:''}><em aria-hidden="true">${o.ic}</em><span><b>${esc(o.n)}</b><small>${esc(o.sub||'')}</small></span></button>`;
+  const H=habsDe(autor),it=o=>`<button type="button" class="aIt${presetOn(o)?' on':''}" data-ht="${o.k}"${o.dica?` title="${esc(o.dica)}"`:''}${o.cor?` style="--ec:${o.cor}"`:''}><em aria-hidden="true">${o.ic}</em><span><b>${esc(o.n)}</b><small>${esc(o.sub||'')}</small></span></button>`;
   const tabs=ABAS_AR.map(([k,n,ic,tt])=>`<button type="button" role="tab" aria-selected="${k===arAba}" title="${tt||n}" class="${k===arAba?'on':''}" data-ab="${k}">${ic} ${n}${H[k].length>3||k==='alem'||k==='hab'?` <i>${H[k].length-(k==='hab'?1:0)}</i>`:''}</button>`).join('');
   return `<div class="aTabs" role="tablist">${tabs}</div><div class="aLista">${H[arAba].map(it).join('')}</div>`;
 }
@@ -698,6 +698,13 @@ function contaDano(a,p,depois){
 }
 let arConta=false;
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('aDetConta'))arConta=e.target.open},true);
+/* conta do custo de chakra aberta: bruto, o que desconta e o que soma */
+function contaCustoArena(autor){
+  const A=arAcao,t=['apoio','controle'].includes(A.tipo)?'jutsu':A.tipo;
+  if(!['jutsu','genjutsu','cura','escudo','tecnica'].includes(t))return '';
+  const d=MOTOR.custoDetalhe(t,A.rank,autor,A.maestria);if(!d.bruto)return '';
+  return `<p class="ctConta"><b>Custo de chakra</b> ${esc(MOTOR.custoTexto(t,A.rank,autor,A.maestria))}${d.descontado||d.adicionado?` <small>(descontou ${fmt(d.descontado)}${d.adicionado?', somou '+fmt(d.adicionado):''})</small>`:''}</p>`;
+}
 function previa(autor){
   const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
   if(['apoio','controle'].includes(A.tipo)){const gasto=MOTOR.custo('jutsu',A.rank,autor,A.maestria);return esc(A.txt)+' Custa '+fmt(gasto)+' chakra.'}

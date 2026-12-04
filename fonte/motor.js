@@ -53,8 +53,10 @@ function furia(c){
   const nivel=perk(c,'Fúria da Juventude');
   const max=c?.st?.vidaMax||0;
   const perda=Math.min(Math.max(0,max-(c?.vida||0)),c?.vidaPerdidaInimigos||0);
-  if(!nivel||!max||perda<=max*.6)return {dano:0,dado:0,imune:false};
-  const imune=nivel===3&&perda>max*.8;
+  /* quanto mais alto o nível, mais cedo liga: I abaixo de 30% da vida, II abaixo de 40%, III abaixo de 50% (e abaixo de 25% vira o pico) */
+  const liga=[0,.7,.6,.5][nivel]||0;
+  if(!nivel||!max||perda<=max*liga)return {dano:0,dado:0,imune:false};
+  const imune=nivel===3&&perda>max*.75;
   return {dano:imune?.4:nivel===1?.15:.25,dado:nivel>=2?1:0,imune};
 }
 function perdeVida(c,dano,deInimigo=false){
@@ -481,21 +483,33 @@ function danoBase(autor,tipo,rank,{distancia=false,nomeTec=''}={}){
 /* Controle de Chakra (Refino / Controle Total) e modo de olho ligado */
 const ctrlDe=c=>{const k=c?.st?.ctrl;if(!k||!k.ramo||typeof CONTROLE_CK==='undefined')return null;const r=CONTROLE_CK[k.ramo];if(!r)return null;const m=Math.max(0,Math.min(2,+k.m||0));return {r,m,ramo:k.ramo}};
 const olhoV=(c,campo)=>{const o=c?.olho;return o&&Number(o[campo])||0};
-function custo(tipo,rank,autor,maestria){
-  const c=RKM[rank]?.[1]??0;let v=0;
+/* custo com a conta aberta: bruto do rank, o que desconta e o que soma (mesma ordem do custo) */
+function custoDetalhe(tipo,rank,autor,maestria){
+  const c=RKM[rank]?.[1]??0;let v=0;const passos=[];
   if(tipo==='tecnica')v=c/2;else if(['jutsu','genjutsu','cura','escudo'].includes(tipo))v=c;
-  if(!v)return 0;
-  const m=MAESTRIA[maestria];if(m)v*=m[0];
+  if(!v)return {bruto:0,final:0,passos,descontado:0,adicionado:0};
+  const bruto=v;
+  const passo=(novo,t)=>{const d=Math.round(novo)-Math.round(v);if(d)passos.push([t,d]);v=novo};
+  const m=MAESTRIA[maestria];if(m&&m[0]!==1)passo(v*m[0],'maestria '+maestria);
   if(autor){const cls=autor.st.cls,as=autor.st.assin||0;
-    if(autor.st.cla==='haruno'&&(tipo==='cura'||tipo==='tecnica'))v*=.8;
-    if(cls==='tai'&&(tipo==='jutsu'||tipo==='genjutsu'))v*=2;
-    if(cls==='tai'&&tipo==='tecnica')v*=.5; /* Corpo Treinado: técnica corporal custa metade */
-    if(cls==='nin'&&tipo==='jutsu')v*=as>=2?.7:.9;
+    if(autor.st.cla==='haruno'&&(tipo==='cura'||tipo==='tecnica'))passo(v*.8,'Controle Perfeito (Haruno)');
+    if(cls==='tai'&&(tipo==='jutsu'||tipo==='genjutsu'))passo(v*2,'Pouco Chakra (Taijutsu)');
+    if(cls==='tai'&&tipo==='tecnica')passo(v*.5,'Corpo Treinado (Taijutsu)');
+    if(cls==='nin'&&tipo==='jutsu')passo(v*(as>=2?.7:.9),'Selos Rápidos (Ninjutsu)');
     const nivel=perk(autor,'Controle Refinado');
-    if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))v=Math.max(c*.5,v*(1-.1*nivel));
-    const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])v*=1+ctrl.r.custo[ctrl.m];
-    const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))v*=1+TENKETSU.custo*tk;}
-  return Math.round(v);
+    if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(Math.max(c*.5,v*(1-.1*nivel)),'Controle Refinado '+['','I','II','III'][nivel]+(v*(1-.1*nivel)<c*.5?' (piso de metade)':''));
+    const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])passo(v*(1+ctrl.r.custo[ctrl.m]),ctrl.r.n);
+    const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');}
+  const final=Math.round(v);
+  return {bruto:Math.round(bruto),final,passos,
+    descontado:-passos.filter(x=>x[1]<0).reduce((t,x)=>t+x[1],0),adicionado:passos.filter(x=>x[1]>0).reduce((t,x)=>t+x[1],0)};
+}
+function custo(tipo,rank,autor,maestria){return custoDetalhe(tipo,rank,autor,maestria).final}
+/* texto curto: "bruto 150 · −15 Selos Rápidos · −27 Controle Refinado II = 108" */
+function custoTexto(tipo,rank,autor,maestria){
+  const d=custoDetalhe(tipo,rank,autor,maestria);if(!d.bruto)return '';
+  if(!d.passos.length)return 'bruto '+d.bruto+' (sem desconto nem acréscimo)';
+  return 'bruto '+d.bruto+' · '+d.passos.map(([t,x])=>(x>0?'+':'−')+Math.abs(x)+' '+t).join(' · ')+' = '+d.final;
 }
 const COND_EL={katon:['Queimado (Katon)',2],raiton:['Paralisado (Raiton)',1],suiton:['Encharcado (Suiton)',99]};
 const ESTILO_KEN={rapido:'Rápido',pesado:'Pesado (+0,3x)',defensivo:'Defensivo',elemental:'Elemental'};
@@ -1067,6 +1081,6 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
+return {custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;

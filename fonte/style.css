@@ -2771,3 +2771,5 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 
 /* ferimento no card da arena */
 .lCond .fer{background:#c9a22733;color:#e8c766}.lCond .fer.f3{background:#e07a2e33;color:#f0a060}.lCond .fer.f4{background:#d7263d55;color:#ff8a98}
+
+.ctConta{font-size:12px;opacity:.8;margin:4px 0 0;line-height:1.35}.ctConta b{font-weight:600;margin-right:4px}
