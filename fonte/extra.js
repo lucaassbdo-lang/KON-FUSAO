@@ -61,7 +61,9 @@ let mestreOnline=false;
 const ehMestre=()=>mestreOnline||!!window.__dono||!!window.__porta;
 
 /* ---------- trava de pontos ---------- */
-function travar(f){f.trava={livres:{...(f.livres||{})},clsp:{...(f.clsp||{})}}}
+function travar(f){f.trava={livres:{...(f.livres||{})},clsp:{...(f.clsp||{})},perks:{...(f.perks||{})}}}
+/* nível de perk que o player não pode mais tirar sem o mestre liberar */
+function pisoPerk(f,n){return ehMestre()||f.libera?0:Number(f.trava?.perks?.[n])||0}
 function podeTirar(f,d,k){if(ehMestre()||f.libera)return true;return Number(f[d]?.[k]||0)>Number(f.trava?.[d]?.[k]||0)}
 function regPonto(f,d,k,v){(f.hp=f.hp||[]).push({em:Date.now(),d,k,v});if(f.hp.length>300)f.hp.splice(0,f.hp.length-300)}
 
