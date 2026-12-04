@@ -35,3 +35,19 @@ test('só o dono grava a ficha; ficha sem dono vira de quem vincular',async()=>{
   await post(dados,{k:'fichas',fichas:[{id:'f3',nome:'Nova',cla:'semcla',cls:'tai',nivel:1,em:9}],...aoi});
   assert.equal((await store.get('dados:fichas')).v.find(f=>f.id==='f3').dono,aoi.perfil);
 });
+
+test('relógio errado não trava o player: o servidor carimba com a hora dele e avisa conflito',async()=>{
+  const store=new Memoria(),dados=criarDados(()=>store);
+  const aoi=await pessoa(store,'3');
+  const futuro=Date.now()+10*60e3; /* o PC do mestre estava 10 minutos adiantado */
+  await store.setJSON('dados:fichas',{v:[{id:'f9',nome:'Mary',cla:'semcla',cls:'tai',nivel:12,dono:aoi.perfil,em:futuro}],apagadas:{}});
+  /* celular com a hora certa, baseado na versão que puxou */
+  let r=await (await post(dados,{k:'fichas',fichas:[{id:'f9',nome:'Mary T.',cla:'semcla',cls:'tai',nivel:12,dono:aoi.perfil,em:Date.now(),_base:futuro}],...aoi})).json();
+  const salva=(await store.get('dados:fichas')).v.find(f=>f.id==='f9');
+  assert.equal(salva.nome,'Mary T.');assert.equal('_base' in salva,false);
+  assert.ok(salva.em>futuro);assert.equal(r.ems.f9,salva.em);assert.deepEqual(r.recusadas,[]);
+  /* aparelho velho, baseado numa versão antiga: não sobrescreve e recebe o aviso */
+  r=await (await post(dados,{k:'fichas',fichas:[{id:'f9',nome:'Aba velha',cla:'semcla',cls:'tai',nivel:12,dono:aoi.perfil,em:Date.now()+99e6,_base:futuro}],...aoi})).json();
+  assert.deepEqual(r.recusadas,['f9']);
+  assert.equal((await store.get('dados:fichas')).v.find(f=>f.id==='f9').nome,'Mary T.');
+});

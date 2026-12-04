@@ -416,6 +416,9 @@ var NUV_K={'konfusao.fichas':'fichas','konfusao.cronica':'cronica','konfusao.map
 var NUV_LOCAL={fichas:'konfusao.fichas',cronica:CRON_KEY,mapa:MAPA_KEY,arquivos:ARQ_KEY,doujutsus:DJ_KEY,jornal:'konfusao.jornal'};
 var nuvemOn=false,nuvT={},nuvUlt={};
 var NUV={revs:{},fsig:{},falhas:0,avisou:0,pend:{},puxando:false,ultPuxa:0,apaguei:new Set()};
+/* versão do servidor em que cada ficha daqui se baseia (o carimbo é do relógio do servidor, não do aparelho) */
+NUV.base=(()=>{try{return JSON.parse(localStorage.getItem('konfusao.nuvBase')||'{}')||{}}catch(e){return {}}})();
+function guardaBase(){try{localStorage.setItem('konfusao.nuvBase',JSON.stringify(NUV.base))}catch(e){}}
 var nuvSig=s=>{let h=0;for(let i=0;i<s.length;i+=3)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h};
 var fSig=f=>nuvSig(JSON.stringify(Object.assign({},f,{em:0})));
 var fSuja=f=>NUV.fsig[f.id]!==fSig(f);
@@ -440,16 +443,22 @@ async function sobeFichas(manter){
   NUV.fichasEnviando=true;
   try{
     const desapagar=mudou.filter(f=>NUV.apaguei.has(f.id)).map(f=>f.id); /* o mestre tocou em Desfazer */
-    const v=await nuvPost({k:'fichas',fichas:mudou,apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined,...perfilMesa()},manter);
+    const v=await nuvPost({k:'fichas',fichas:mudou.map(f=>NUV.base[f.id]!==undefined?{...f,_base:NUV.base[f.id]}:f),apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined,...perfilMesa()},manter);
     if(v.jutsusBarrados)nuvAviso(ehMestre()?'A nuvem barrou o jutsu: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.':'Só o mestre ensina jutsu. O que você mexeu nos jutsus voltou ao que o mestre deu.');
     if(v.djBarrados)nuvAviso(ehMestre()?'A nuvem barrou o doujutsu: entre pela porta do mestre de novo.':'Doujutsu, estágio e selo são do mestre. O que você mexeu voltou ao que ele deu.');
     if(v.alheias)nuvAviso('Uma ficha que você mexeu não é sua ou ainda não tem dono, então a mudança não foi salva. Vincule em Conta → "É meu".');
     if(v.negado)nuvAviso('A nuvem não aceitou apagar: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.');
     for(const [id,sg] of sigs)NUV.fsig[id]=sg;
+    /* o servidor carimbou com a hora dele: guarda como base e na ficha daqui */
+    if(v.ems&&typeof v.ems==='object'){for(const [id,em] of Object.entries(v.ems)){NUV.base[id]=em;const f=fichas.find(x=>x.id===id);if(f)f.em=em}guardaBase();try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}}
+    const recusadas=Array.isArray(v.recusadas)?v.recusadas:[];
+    if(recusadas.length){const nomes=recusadas.map(id=>fichas.find(f=>f.id===id)?.nome).filter(Boolean).join(', ');
+      toast((nomes||'Uma ficha')+' foi mexida em outro aparelho antes de você salvar. Puxei a versão mais nova; refaça a sua mudança.');}
     for(const id of apagar){delete NUV.fsig[id];NUV.apaguei.add(id)}
     for(const id of desapagar)NUV.apaguei.delete(id);
-    if(v.rev&&!v.jutsusBarrados&&!v.djBarrados)NUV.revs.fichas=v.rev;NUV.falhas=0;
+    if(v.rev&&!v.jutsusBarrados&&!v.djBarrados&&!recusadas.length)NUV.revs.fichas=v.rev;NUV.falhas=0;
     if(fichas.some(f=>f.id!==TESTE_ID&&fSuja(f)))nuvemSobe(KEY,fichas);else delete NUV.pend.fichas;
+    if(recusadas.length&&typeof nuvemPuxa==='function')setTimeout(()=>nuvemPuxa(true),300);
   }catch(e){
     NUV.falhas++;
     nuvAviso(e.st===413?'A ficha ficou grande demais pra nuvem (imagem pesada). Ela está salva neste aparelho: troque o retrato por um menor.':'Não consegui mandar a ficha pra nuvem. Ela está salva neste aparelho e sobe sozinha quando a conexão voltar.');
@@ -500,13 +509,15 @@ function mesclaFichas(srv,apagadas){
     if(l.id===TESTE_ID){out.push(l);continue}
     const s=porId.get(l.id);
     if(s){porId.delete(l.id);
-      if(fSuja(l)&&(l.em||0)>(s.em||0)){out.push(l)}            /* a daqui é mais nova e ainda não subiu */
-      else{if(l.id===fAtual&&fSig(l)!==fSig(s))mudouAberta=true;out.push(s);NUV.fsig[s.id]=fSig(s)}
+      const daquiNova=NUV.base[l.id]!==undefined?NUV.base[l.id]>=(s.em||0):(l.em||0)>(s.em||0); /* o servidor não mudou desde a base daqui */
+      if(fSuja(l)&&daquiNova){out.push(l)}            /* a daqui é mais nova e ainda não subiu */
+      else{if(l.id===fAtual&&fSig(l)!==fSig(s))mudouAberta=true;out.push(s);NUV.fsig[s.id]=fSig(s);NUV.base[s.id]=s.em||0}
     }else if(apagadas[l.id]&&(l.em||0)<=apagadas[l.id]){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}  /* o mestre apagou */
     else if(NUV.fsig[l.id]&&!fSuja(l)){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}                     /* sumiu do servidor */
     else out.push(l);                                                                                                  /* nova, ainda não subiu */
   }
-  for(const s of porId.values()){out.push(s);NUV.fsig[s.id]=fSig(s)}
+  for(const s of porId.values()){out.push(s);NUV.fsig[s.id]=fSig(s);NUV.base[s.id]=s.em||0}
+  guardaBase();
   fichas=out;try{localStorage.setItem(KEY,JSON.stringify(fichas))}catch(e){}
   if(fichas.some(f=>f.id!==TESTE_ID&&fSuja(f)))nuvemSobe('konfusao.fichas',fichas);
   return mudouAberta;

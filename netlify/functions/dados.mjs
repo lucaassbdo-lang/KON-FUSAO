@@ -114,6 +114,7 @@ return async (req) => {
     /* só aparelho do mestre apaga ou restaura ficha */
     if ((apagar.length || desapagar.length || restaurar.length) && !eMestre) { apagar = []; desapagar = []; restaurar = []; negado = true; }
     let jutsusBarrados = false, djBarrados = false, alheias = false;
+    const recusadas = [], ems = {};
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
@@ -135,6 +136,9 @@ return async (req) => {
     for (const id of desapagar) delete apagadas[id]; /* Desfazer do mestre */
     for (let f of vem) {
       if (!f || typeof f.id !== "string" || !f.id || f.id === TESTE_ID) continue;
+      /* _base = versão do servidor em que o aparelho se baseou. Sem ela (aparelho antigo), vale o carimbo dele. */
+      const base = typeof f._base === "number" ? f._base : null;
+      if ("_base" in f) { const { _base, ...resto } = f; f = resto; }
       if (apagadas[f.id] && (f.em || 0) <= apagadas[f.id]) continue; /* ficha apagada pelo mestre não volta */
       const l = mapa.get(f.id);
       /* só o dono grava a ficha. Ficha sem dono: quem vincular (mandar com o próprio perfil como dono) vira dono. */
@@ -144,7 +148,9 @@ return async (req) => {
         if (!liberada) { if ((f.em || 0) > (l.em || 0)) alheias = true; continue; }
       }
       if (!eMestre && !l) { if (perfil) f = { ...f, dono: perfil.id }; else if (f.dono) { const { dono, donoNome, ...resto } = f; f = resto; } }
-      if (!l || (f.em || 0) >= (l.em || 0)) {
+      const emDia = !l || (base !== null ? base >= (l.em || 0) : (f.em || 0) >= (l.em || 0));
+      if (!emDia) { recusadas.push(f.id); continue; } /* alguém salvou depois da base daqui: avisa em vez de descartar calado */
+      {
         /* só o mestre ensina jutsu: quem não é mestre não acrescenta, não tira e não muda rank nem treino */
         if (!eMestre) {
           const certo = validaIniciais(f, l);
@@ -188,6 +194,9 @@ return async (req) => {
           if (e) f.equipamento = e;
           else delete f.equipamento;
         }
+        /* o carimbo é sempre do relógio do servidor: relógio errado de PC ou celular não trava mais ninguém */
+        f = { ...f, em: Math.max(agora, (l?.em || 0) + 1) };
+        ems[f.id] = f.em;
         mapa.set(f.id, f);
       }
     }
@@ -195,7 +204,7 @@ return async (req) => {
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
-    return json({ ok: true, negado, jutsusBarrados, djBarrados, alheias, rev: await marcaRev(store, "fichas") });
+    return json({ ok: true, negado, jutsusBarrados, djBarrados, alheias, recusadas, ems, rev: await marcaRev(store, "fichas") });
   }
 
   if (SO_MESTRE.has(b.k) && !(b.mestre && (await aparelhoDoMestre(store, b.mestre)))) return json({ erro: "só o mestre grava isso", negado: true }, 403);
