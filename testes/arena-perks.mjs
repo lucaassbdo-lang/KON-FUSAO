@@ -252,3 +252,9 @@ test('Gume de Aço, Afinidade e Mãos de Cura: número inteiro e o segundo efeit
   i.cond=[{n:'Sangrando',t:2},{n:'Envenenado',t:2}];
   assert.equal(M.modCura(i,0,2).m,.65);assert.equal(M.modCura(i,0,3).m,1);assert.equal(M.modCura(i,0,0).m,.52);
 });
+test('Chain: jutsu que erra deixa ir na mão 1x por turno; o soco que erra quebra',()=>{
+  const {A,p,i,acao}=caso();p.st.acoes=4;
+  const r1=M.agir(A,acao('jutsu','',i,{dAtk:1}));assert(r1.ok);assert.equal(r1.fimTurno,false);
+  assert.equal(M.agir(A,acao('jutsu','',i,{dAtk:20})).ok,false);
+  const r2=M.agir(A,acao('soco','',i,{dAtk:1}));assert(r2.ok);assert.equal(r2.fimTurno,true);
+});

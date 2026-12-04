@@ -189,6 +189,7 @@ function contaRecargas(c) {
 }
 function comecaTurno(A,c){
   if(!vivo(c))return;
+  c.chanceMao=false;c.soCorpo=false;
   c._camT=[];c.nTurno=(c.nTurno||0)+1;
   if(c.inquebravelProx){(c.efeitos||=[]).push({n:'Inquebrável',dado:1,t:1});delete c.inquebravelProx}
   contaRecargas(c);
@@ -844,6 +845,7 @@ function agir(A,acao){
   const autor=achar(A,acao.autor);if(!vivo(autor))return {ok:false,erro:'Quem age está fora da luta.'};
   const tipo=acao.tipo,rank=acao.rank||'C';
   if(acao.assinatura&&!propriedadeAssinatura(autor,tipo,true))return {ok:false,erro:'Equipamento de assinatura indisponível.'};
+  if(autor.soCorpo&&(!FISICO.includes(tipo)||acao.distancia))return {ok:false,erro:'O jutsu falhou: nessa ação só dá pra ir na mão (corpo a corpo).'};
   const tatica=regraTatica(acao);
   const requisito=requisitoTecnica(A,autor,acao);
   if(requisito)return {ok:false,erro:requisito};
@@ -852,7 +854,7 @@ function agir(A,acao){
   if(recarga)return {ok:false,erro:`${acao.nomeTec} em recarga por ${recarga} turno(s).`};
   const n=acoesDe(autor);
   if(autor.seq>=n&&!acao.livre)return {ok:false,erro:`${autor.nome} já usou as ${n} ação(ões) deste turno.`};
-  const res={ok:true,quebra:false,linhas:[],fimTurno:false};const L=t=>res.linhas.push(t);
+  const res={ok:true,quebra:false,linhas:[],fimTurno:false,tipo};const L=t=>res.linhas.push(t);
   if(tipo==='apoio'&&tatica?.efeito){
     const erro=apoioTatico(A,autor,acao,tatica,L);
     if(erro)return {ok:false,erro};
@@ -1074,6 +1076,11 @@ function agir(A,acao){
   return res;
 }
 function fecha(A,autor,res,L){
+  const veio=res.tipo;autor.soCorpo=false;
+  /* chain: jutsu de longe que falha não quebra de cara; 1x por turno ainda dá pra ir na mão */
+  if(res.quebra&&veio==='jutsu'&&!autor.chanceMao&&autor.seq<acoesDe(autor)){res.quebra=false;autor.chanceMao=true;autor.soCorpo=true;
+    L(`   ↳ O jutsu falhou, mas ${autor.nome} ainda pode ir na mão: a próxima ação só pode ser corpo a corpo (se falhar, quebra).`);
+    L(`   → ${autor.nome} ainda tem ${acoesDe(autor)-autor.seq} ação(ões) (a próxima leva −${SEQ.pen*autor.seq}).`);return}
   if(res.quebra){res.fimTurno=true;L(`   ⟲ Sequência quebrada: o turno passa.`)}
   else if(autor.seq>=acoesDe(autor)){res.fimTurno=true;L(`   ⟲ ${autor.nome} usou todas as ações.`)}
   else L(`   → ${autor.nome} ainda tem ${acoesDe(autor)-autor.seq} ação(ões) (a próxima leva −${SEQ.pen*autor.seq}).`);
