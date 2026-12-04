@@ -79,16 +79,16 @@ function grauPelaVida(c){
 function marcaFerida(c){const g=grauPelaVida(c);if(g>(c.ferida||0))c.ferida=g;return c.ferida||0}
 const feridaDe=c=>FER[Math.min(FER.length-1,c?.ferida||0)];
 /* quanto a cura rende em c. cirurgiao = graus de ferimento que o médico ignora (Cirurgião de Campo) */
-function modCura(c,cirurgiao=0){
+function modCura(c,cirurgiao=0,limpa=0){
   const g=Math.max(0,(c.ferida||0)-cirurgiao),F=FER[Math.min(FER.length-1,g)],notas=[];
   let m=F.rende;if(F.rende<1)notas.push('ferimento '+F.n+' ×'+String(F.rende).replace('.',','));
-  for(const k of c.cond||[]){const x=CCURA.cond[k.n];if(x){m*=x;notas.push(k.n+' ×'+String(x).replace('.',','))}}
+  for(const k of c.cond||[]){const x=CCURA.cond[k.n];if(x&&!(limpa>=3||limpa===2&&k.n!=='Envenenado')){m*=x;notas.push(k.n+' ×'+String(x).replace('.',','))}}
   if(m<CCURA.piso){m=CCURA.piso;notas.push('piso ×'+String(CCURA.piso).replace('.',','))}
   return {m,teto:F.teto,grau:g,F,notas};
 }
 /* cura de combate: passa pelo ferimento e pelas condições. Ajuste manual do mestre usa recuperaVida direto. */
 function curaVida(c,valor,o={}){
-  const md=modCura(c,o.cirurgiao||0),limite=Math.round(c.st.vidaMax*md.teto);
+  const md=modCura(c,o.cirurgiao||0,o.limpa||0),limite=Math.round(c.st.vidaMax*md.teto);
   const bruto=Math.max(0,Math.round(valor*md.m));
   const v=recuperaVida(c,Math.min(bruto,Math.max(0,limite-c.vida)));
   const notas=[...md.notas];
@@ -99,7 +99,7 @@ function curaVida(c,valor,o={}){
 function previaCura(autor,alvo,rank){
   let x=Math.round(danoBase(autor,'cura',rank||'C'));
   if(alvo.id===autor.id&&autor.st.cls==='iya')x=Math.round(x*.75);
-  const md=modCura(alvo,cirurgiaoDe(autor)),limite=Math.round(alvo.st.vidaMax*md.teto);
+  const md=modCura(alvo,cirurgiaoDe(autor),perk(autor,'Mãos de Cura')),limite=Math.round(alvo.st.vidaMax*md.teto);
   return {v:Math.max(0,Math.min(Math.round(x*md.m),limite-alvo.vida,alvo.st.vidaMax-alvo.vida)),base:x,notas:md.notas,limite};
 }
 /* graus de ferimento que o curandeiro ignora: Iyashino conhece a ferida (1) + Cirurgião de Campo (1/2/2) */
@@ -391,15 +391,17 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
 const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
-const bonusPunho=(tai,nivel)=>[0,3,3,3][Math.min(3,nivel)]*tai||0;
+const bonusPunho=(tai,nivel)=>[0,2,3,3][Math.min(3,nivel)]*tai||0;
 function ignoraResistencia(autor,acao){
-  const punho=['soco','tecnica'].includes(acao.tipo)?[0,0,.15,.30][perk(autor,'Punho de Aço')]:0;
+  const punho=['soco','tecnica'].includes(acao.tipo)?[0,.10,.20,.35][perk(autor,'Punho de Aço')]:0;
   const ruptura=acao.tipo==='jutsu'?.25*perk(autor,'Ruptura'):0;
   const arma=propriedadeAssinatura(autor,acao.tipo,acao.assinatura)==='perfurante'?.10:0;
   const olho=FISICO.includes(acao.tipo)?olhoV(autor,'ign'):0;
   /* Punho Suave: o que o olho ignora soma com o golpe (teto de 75%) */
   const suave=typeof TENKETSU!=='undefined'&&TENKETSU.golpes[acao.nomeTec]?Math.min(.75,(+acao.ignora||0)+olho):0;
-  return Math.max(+acao.ignora||0,punho,ruptura,arma,olho,suave);
+  const afin=acao.tipo==='jutsu'?[0,.10,.20,.35][perk(autor,'Afinidade Primordial')]:0;
+  const gume=acao.tipo==='arma'&&!acao.distancia?[0,.10,.20,.35][perk(autor,'Gume de Aço')]:0;
+  return Math.max(+acao.ignora||0,punho,ruptura,arma,olho,suave,afin,gume);
 }
 function bonusAtaque(A,autor,tipo,extra,alvo,o){
   o=o||{};let b=0;const nota=[];nota._fis=FISICO.includes(tipo);
@@ -795,7 +797,7 @@ function perkAtivo(A,autor,nome,nivel,alvo,L){
     if(!u)return 'Mão Dupla repete a última cura de jutsu: cure alguém antes.';
     if(!vivo(alvo)||hostil(autor,alvo))return 'Escolha um aliado.';
     if(alvo.id===u.alvo)return 'Mão Dupla vai em outro alvo, não em quem recebeu a última cura.';
-    const cv=curaVida(alvo,Math.round(u.v*[0,.5,.75,1][nivel]),{cirurgiao:cirurgiaoDe(autor)});
+    const cv=curaVida(alvo,Math.round(u.v*[0,.5,.75,1][nivel]),{cirurgiao:cirurgiaoDe(autor),limpa:perk(autor,'Mãos de Cura')});
     L(`🤲 Mão Dupla: ${autor.nome} repete a cura em ${alvo.nome} com ${[0,50,75,100][nivel]}%: +${cv.v} de vida (${alvo.vida}/${alvo.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
     return ''}
   if(nome==='Olho Analítico'){
@@ -944,7 +946,7 @@ function agir(A,acao){
       if(tipo==='cura'){let x=v;if(a.id===autor.id&&autor.st.cls==='iya'){x=Math.round(v*.75);L(`   ↳ Juramento: curar a si mesmo rende 75%.`)}
         const cir=perk(autor,'Cirurgião de Campo');
         if(cir===3&&(a.ferida||0)>=2&&!autor.usos.cirurgiao){autor.usos.cirurgiao=true;L(`   ↳ Cirurgião de Campo: trata o ferimento ${feridaDe(a).n} de ${a.nome}, que volta pra Leve (1x por luta).`);a.ferida=1}
-        const cv=curaVida(a,x,{cirurgiao:cirurgiaoDe(autor)});
+        const cv=curaVida(a,x,{cirurgiao:cirurgiaoDe(autor),limpa:perk(autor,'Mãos de Cura')});
         autor.ultimaCura={v:x,alvo:a.id};
         L(`   ✚ ${a.nome} recupera ${cv.v} de vida (${a.vida}/${a.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
         if(autor.st.cls==='iya'&&(autor.st.assin||0)>=1&&acao.limpa){const ruins=['Sangrando','Envenenado','Queimado (Katon)','Paralisado (Raiton)','Cego','Chakra bloqueado','Tenketsu fechados','Amedrontado','Em genjutsu','Bisturi'];const tirou=a.cond.filter(k=>ruins.includes(k.n)).map(k=>k.n);a.cond=a.cond.filter(k=>!ruins.includes(k.n));if(tirou.length)L(`   ↳ Palma Mística tira: ${tirou.join(', ')}.`)}}

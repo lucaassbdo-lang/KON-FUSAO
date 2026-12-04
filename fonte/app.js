@@ -179,7 +179,7 @@ function calc(f){
   const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'))+(f.cls==='shi'?2*a.con:0)+escalaT; /* Peso do Escudo */
   const socoK=f.cla==='kaguya'?Math.max(soco,10*a.agi):soco; /* Shikotsumyaku: ossos são lâminas */
   const mente=f.cls==='chi'?10*(a.men||0):0; /* Chisei: Mente Afiada */
-  const arma=10*a.agi, jut=18*a.nin+[0,2,3,4][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=12*a.gen+mente, cura=15*a.nin*(f.cls==='iya'?1.25:1);
+  const arma=10*a.agi+[0,2,3,3][pl(f,'Gume de Aço')]*a.agi, jut=18*a.nin+[0,2,3,3][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=12*a.gen+mente, cura=(15+[0,2,3,3][pl(f,'Mãos de Cura')])*a.nin*(f.cls==='iya'?1.25:1);
   /* mínimo de ações: Baransu (Mil Faces) a partir do 26, todo mundo a partir do Jounin (46) */
   const acoes=Math.min(4,Math.max(1+Math.floor(a.agi/SEQ.agi),milFaces||(Number(f.nivel)>=SEQ.jounin&&f.cls!=='shi')?2:1));
   // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
