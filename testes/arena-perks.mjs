@@ -36,11 +36,11 @@ test('Chuva de Aço calcula a defesa em cada acerto e coincide com a vida após 
 });
 test('Regras de resistência, custo e crítico acompanham o nível do perk',()=>{
   const {A,p,i,acao}=caso({'Punho de Aço':'3','Ruptura':2,'Controle Refinado':3,'Fio da Navalha':2});
-  assert.equal(M.ignoraResistencia(p,acao('soco','')),.2);
+  assert.equal(M.ignoraResistencia(p,acao('soco','')),.3);
   assert.equal(M.ignoraResistencia(p,acao('arma','')),0);
   assert.equal(M.ignoraResistencia(p,acao('jutsu','')),.5);
   assert.equal(M.custo('jutsu','C',p,'Intermediário'),105);assert.equal(M.criticoMinimo(p),18);
-  assert.equal(M.previa(A,p,acao('soco',''),i).dano.acerto,320);
+  assert.equal(M.previa(A,p,acao('soco',''),i).dano.acerto,330);
 });
 test('Técnicas familiares validam parceiros, alvo, custo e recarga antes de gastar',()=>{
   const {A,p,i,a,acao}=caso();
@@ -70,10 +70,10 @@ test('Todos os guias apontam para técnicas cadastradas e respeitam clã, marco 
   assert(!libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Katon'}));assert(libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Suiton'}));
 });
 
-test('Punho de Aço soma 2 / 2 / 3 por Taijutsu conforme o nível',()=>{
+test('Punho de Aço soma 3 por Taijutsu por Taijutsu conforme o nível',()=>{
   for(const tai of [0,1,36,40]){
     assert.equal(M.bonusPunho(tai,0),0);
-    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),[0,2,2,3][nivel]*tai);
+    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),3*tai);
   }
 });
 test('Suirō imobiliza os dois combatentes no acerto e preserva a vida',()=>{

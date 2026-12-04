@@ -391,9 +391,9 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
 const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
-const bonusPunho=(tai,nivel)=>[0,2,2,3][Math.min(3,nivel)]*tai||0;
+const bonusPunho=(tai,nivel)=>[0,3,3,3][Math.min(3,nivel)]*tai||0;
 function ignoraResistencia(autor,acao){
-  const punho=['soco','tecnica'].includes(acao.tipo)?[0,0,.10,.20][perk(autor,'Punho de Aço')]:0;
+  const punho=['soco','tecnica'].includes(acao.tipo)?[0,0,.15,.30][perk(autor,'Punho de Aço')]:0;
   const ruptura=acao.tipo==='jutsu'?.25*perk(autor,'Ruptura'):0;
   const arma=propriedadeAssinatura(autor,acao.tipo,acao.assinatura)==='perfurante'?.10:0;
   const olho=FISICO.includes(acao.tipo)?olhoV(autor,'ign'):0;
@@ -529,7 +529,8 @@ function queimaColmeia(A,ab,L){
 /* O mesmo cálculo de redução para a mesa e para o painel de combate. */
 function multBloqueio(autor,alvo,fisico){
   const quebra=fisico?perk(autor,'Quebra-Guarda'):0;
-  return quebra?[2,1.5,1,1][quebra]:[2,2,2.5,3][perk(alvo,'Postura de Montanha')];
+  const post=perk(alvo,'Postura de Montanha');
+  return quebra?(post===3?2:1):[2,2,3,3][post];
 }
 const extrasArremesso=(autor,acao)=>acao.tipo==='arma'&&acao.distancia?perk(autor,'Chuva de Aço'):0;
 // O escudo pode absorver a primeira parcela, mas o limite de vida vale por acerto.
@@ -898,9 +899,9 @@ function agir(A,acao){
   const gasto=custo(tipo,rank,autor,acao.maestria);
   const reserva=perk(autor,'Além da Reserva');
   if(gasto>autor.ck){
-    const vidaCusto=Math.ceil((gasto-autor.ck)*[0,2,1.5,1][reserva]);
+    const vidaCusto=Math.ceil((gasto-autor.ck)*[0,2,1,1][reserva]);
     if(!reserva||!['jutsu','genjutsu'].includes(tipo)||vidaCusto>=autor.vida)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${gasto}).`};
-    perdeVida(autor,vidaCusto);autor.ck=0;
+    {const fer=autor.ferida;perdeVida(autor,vidaCusto);if(reserva===3)autor.ferida=fer}autor.ck=0;
     L(`🩸 Além da Reserva: ${autor.nome} paga ${vidaCusto} de vida pelo chakra que faltava.`);
   }else autor.ck-=gasto;
   const carga=tipo==='jutsu'?(autor.sobrecarga||0):0;
@@ -1042,9 +1043,9 @@ function agir(A,acao){
         if(tipo==='genjutsu')aplicaGenjutsu(autor,alvoDano,L);
       }else if(resultado==='bloqueado'||resultado==='bloqueio-quebra')autor.impeto=0;
       if(adaptou)L(alvoDano.nome+' ativou Adaptação contra '+autor.nome+'.');
-      if((resultado==='bloqueado'||resultado==='bloqueio-quebra')&&fis&&perk(autor,'Quebra-Guarda')===3){
-        (a.buffs||=[]).push({v:-2,de:autor.id});
-        L('   ↳ Quebra-Guarda: −2 no próximo dado de '+a.nome+'.');
+      if((resultado==='bloqueado'||resultado==='bloqueio-quebra')&&fis&&perk(autor,'Quebra-Guarda')>=2){const qg=perk(autor,'Quebra-Guarda')===3?2:1;
+        (a.buffs||=[]).push({v:-qg,de:autor.id});
+        L('   ↳ Quebra-Guarda: −'+qg+' no próximo dado de '+a.nome+'.');
       }
       const retal=perk(a,'Retaliação'),chaveR=A.rodada+':'+A.vez;
       if((resultado==='bloqueado'||resultado==='bloqueio-quebra')&&retal&&a.usos.retal!==chaveR&&vivo(a)&&vivo(autor)){a.usos.retal=chaveR;contraAtaque(A,a,autor,'Retaliação',[0,.5,1,1][retal],retal===3&&dadoDef>=18,L)}

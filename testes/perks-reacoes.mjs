@@ -76,7 +76,7 @@ test('Além da Reserva paga com vida o chakra que falta, só em jutsu',()=>{
   p.ck=custo-100;
   assert(M.agir(A,golpe('jutsu',null)).ok);
   assert.equal(p.ck,0);
-  assert.equal(p.vida,2000-150);
+  assert.equal(p.vida,2000-100);
   p.seq=0;p.ck=0;
   assert.equal(M.agir(A,golpe('soco',null)).ok,true);
   const semPerk=luta();semPerk.p.ck=0;

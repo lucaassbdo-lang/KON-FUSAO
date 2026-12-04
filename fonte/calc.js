@@ -35,7 +35,7 @@ const PERKS_CALCULADOS={
   'Saque Relâmpago':'Primeira ação e penalidade de sequência.',
   'Passo Fantasma':'Esquiva e 20 natural no nível 3.',
   'Fio da Navalha':'Faixa de crítico.',
-  'Quebra-Guarda':'Bloqueio do alvo. No nível 3, o motor Kon também aplica −2 no próximo dado.',
+  'Quebra-Guarda':'Bloqueio do alvo não dobra a resistência. Nível 2: −1 no próximo dado de quem bloqueou; nível 3: −2.',
   'Postura de Montanha':'Resistência ao defender e imunidade a Derrubado. O mestre arbitra empurrões.',
   'Golpe Executor':'Bônus de dano contra alvo com vida baixa. No nível 3, o mestre resolve o teste de queda.',
   'Fúria da Juventude':'Dano físico, dado e imunidade conforme a vida perdida para inimigos.',
