@@ -167,13 +167,13 @@ function attrs(f){
 }
 function calc(f){
   const a=attrs(f),cl=CLSF(f.cls)||{},c=CLA(f.cla)||{};
-  let vida=2000+50*(Number(f.nivel)+a.con)+[0,8,15,20][pl(f,'Coração de Mamute')]*a.con;
+  let vida=2000+50*(Number(f.nivel)+a.con)+[0,10,20,25][pl(f,'Coração de Mamute')]*a.con;
   if(pl(f,'Coração de Mamute')===3)vida*=1.05;
   if(f.cls==='bar')vida*=1.15; /* Mil Faces */
   const milFaces=(f.cls==='bar'&&Number(f.nivel)>=11)||(f.cls==='tai'&&Number(f.nivel)>=26); /* Mil Faces (Baransu, 11) e Ritmo do Corpo (Taijutsu, 26) */
   let ck=(500+100*a.cha)*(1+.1*pl(f,'Reserva Profunda'));
   if(f.cla==='uzumaki')ck*=1.5;if(f.cla==='hoshigaki')ck*=1.25;
-  const res=a.con*[1,2,3,3.5][pl(f,'Pele de Ferro')];
+  const res=a.con*[1,2,3,4][pl(f,'Pele de Ferro')];
   const estT=estiloTaiDe(f),escalaT=estT?Math.round(estT.por*(a[estT.at]||0)):0; /* estilo de luta da vila: segunda escala do soco */
   const jukT=jukenDe(f,a);
   const soco=10*(a.tai+(f.cls==='bar'?a.nin:0))+MOTOR.bonusPunho(a.tai,pl(f,'Punho de Aço'))+(f.cls==='shi'?2*a.con:0)+escalaT; /* Peso do Escudo */
@@ -764,7 +764,7 @@ function rFicha(){
       const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
       const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
       const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
-      const custo=MOTOR.custo(tipo,habilidade.rank,{st:{cls:f.cls,assin:f.assin,perks:f.perks}},habilidade.maestria);
+      const custo=MOTOR.custo(tipo,habilidade.rank,{st:{cls:f.cls,cla:f.cla,assin:f.assin,perks:f.perks}},habilidade.maestria);
       return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+'</small></li>';
     }).join('');
     const grupos=Object.entries(EL).map(([e,n])=>[n,JT.filter(j=>j[0]===e&&jtLiberado(j,f)&&!conhecidos.has(j[1]))]).filter(([,jt])=>jt.length);

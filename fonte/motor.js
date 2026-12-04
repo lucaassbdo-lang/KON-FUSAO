@@ -53,8 +53,8 @@ function furia(c){
   const nivel=perk(c,'Fúria da Juventude');
   const max=c?.st?.vidaMax||0;
   const perda=Math.min(Math.max(0,max-(c?.vida||0)),c?.vidaPerdidaInimigos||0);
-  if(!nivel||!max||perda<=max*.7)return {dano:0,dado:0,imune:false};
-  const imune=nivel===3&&perda>max*.85;
+  if(!nivel||!max||perda<=max*.6)return {dano:0,dado:0,imune:false};
+  const imune=nivel===3&&perda>max*.8;
   return {dano:imune?.4:nivel===1?.15:.25,dado:nivel>=2?1:0,imune};
 }
 function perdeVida(c,dano,deInimigo=false){
@@ -389,7 +389,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
 const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
-const bonusPunho=(tai,nivel)=>[0,1,1.5,2][Math.min(3,nivel)]*tai||0;
+const bonusPunho=(tai,nivel)=>[0,2,2.5,3][Math.min(3,nivel)]*tai||0;
 function ignoraResistencia(autor,acao){
   const punho=['soco','tecnica'].includes(acao.tipo)?[0,0,.10,.20][perk(autor,'Punho de Aço')]:0;
   const ruptura=acao.tipo==='jutsu'?.25*perk(autor,'Ruptura'):0;
@@ -604,7 +604,7 @@ function aplicaGenjutsu(autor,alvo,L){
   const max=[2,3,4][autor.st.assin||0]||2, c=ja?Math.max(1,antes):Math.min(max,antes+1);
   (autor._camT||=[]).push(alvo.id);
   const prisao=perk(autor,'Prisão Duradoura'),dura=GEN.turnos+[0,1,2,2][prisao];
-  poeCond(alvo,'Em genjutsu',dura,{c,dor:[0,.04,.06,.10][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id,firme:prisao===3,quase:false});
+  poeCond(alvo,'Em genjutsu',dura,{c,dor:[0,.05,.08,.10][perk(autor,'Dor Fantasma')],inimigo:hostil(autor,alvo),por:autor.id,firme:prisao===3,quase:false});
   L(alvo.nome+' está em genjutsu: '+c+' camada(s), −'+penalCamadas(c)+' nos dados, por '+dura+' turno(s). Pra sair: DT '+dtGenjutsu(c)+(prisao===3?' duas vezes seguidas':'')+'.');
   const medo=perk(autor,'Medo Implantado');
   if(medo&&hostil(autor,alvo)){const v=Math.min(2,medo);(alvo.medo||={})[autor.id]=Math.max(alvo.medo[autor.id]||0,v);
@@ -1002,6 +1002,7 @@ function agir(A,acao){
       const fd=fatorDano(A,autor,a,alvoDano,acao,{tipo,fis,crit,raspao:resultado==='raspao',carga,muralha:reducaoMuralha});
       if(encharcado)a.cond=a.cond.filter(k=>k.n!=='Encharcado (Suiton)');
       d*=fd.f;passo.push(...fd.L.map(([t,v])=>v+' '+t));
+      if(fd.L.length)passo.push('= '+Math.round(d));
       const bruto=d;
       const defesa = defesaDosAcertos(A, alvoDano, d, {
         defendendo: resultado==='bloqueado'||resultado==='bloqueio-quebra',

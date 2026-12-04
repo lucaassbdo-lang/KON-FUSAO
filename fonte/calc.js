@@ -8,7 +8,7 @@ const PERKS_CALCULADOS={
   'Voz de Comando':'Selecione um aliado. Concede bônus no próximo dado ou uma ação no nível III.',
   'Gato Preto':'Selecione um inimigo. A penalidade vale no próximo dado. O mestre arbitra a consequência de um 1 natural no nível III.',
   'Corpo Endurecido':'Reflete 5%, 10% ou 15% da vida perdida em golpe inimigo corpo a corpo como dano verdadeiro.',
-  'Dor Fantasma':'O alvo perde 4%, 6% ou 10% de vida por turno enquanto a condição de genjutsu do usuário durar.',
+  'Dor Fantasma':'O alvo perde 5%, 8% ou 10% de vida por turno enquanto a condição de genjutsu do usuário durar.',
   'Selo de Domínio':'Na resolução Kon, as condições de jutsu duram um turno extra. Nos níveis II e III, o alvo sofre −1 ou −3 para negar o jutsu.',
   'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. O mestre arbitra reforçar a mente e a quebra livre.',
   'Mente Fortaleza':'Na defesa Negar contra genjutsu soma +2 ou +4. No nível III, genjutsus D e C não causam dano nem ilusão.',
