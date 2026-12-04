@@ -315,6 +315,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(fis)b(furia(autor).dano||0,'Fúria da Juventude');
   b(bonusExecutor(autor,alvo,tipo)||0,'Golpe Executor');
   if(autor.modo)b(ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
+  if(autor.olho)b(olhoV(autor,'dano'),autor.olho.nome);
   b((bonusEfeito(autor,'dano')+(fis?bonusEfeito(autor,'danoFisico'):0))/100,'apoio ofensivo');
   {const ct=ctrlDe(autor);if(ct&&tipo==='jutsu')b(ct.r.dano[ct.m]||0,ct.r.n)}
   {const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)b(danca===3?.4:.2,'Dança das Lâminas')}
@@ -417,6 +418,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   if(alvo.st.cls==='tai'&&['jutsu','genjutsu'].includes(o?.tipoAtaque)){b-=1;nota.push('−1 Corpo sem Chakra')}
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
   if(tipo==='esquiva'&&temC(alvo,'Agarrado')){b-=2;nota.push('−2 Agarrado')}
+  if(o?.tipoAtaque==='genjutsu'){const g=olhoV(alvo,'defGen');if(g){b+=g;nota.push('+'+g+' '+alvo.olho.nome+' contra genjutsu')}}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
   b+=rixa(alvo,atk,nota);
   if(alvo.aj?.def){b+=alvo.aj.def;nota.push((alvo.aj.def>0?'+':'')+alvo.aj.def+' ajuste do mestre')}

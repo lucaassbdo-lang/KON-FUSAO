@@ -585,7 +585,7 @@ function cartaJutsu(f,j,extra=''){
 }
 function habsDe(c){
   arHabs={};const out={atq:[],jut:[],apo:[],alem:[],hab:[]};if(!c)return out;let n=0;
-  const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId),G={soco:'atq',arma:'atq',tecnica:'atq',jutsu:'jut',genjutsu:'jut',controle:'jut',cura:'apo',escudo:'apo',apoio:'apo',habil:'hab'};
+  const f=(c.fichaId&&fichas.find(x=>x.id===c.fichaId))||c.fichaNpc,G={soco:'atq',arma:'atq',tecnica:'atq',jutsu:'jut',genjutsu:'jut',controle:'jut',cura:'apo',escudo:'apo',apoio:'apo',habil:'hab'};
   const add=(g,o)=>{const k=o.k||'h'+(n++);arHabs[k]=o;out[g].push({k,...o})};
   const gen=(tipo,nome,ic,sub)=>({tipo,nomeTec:'',n:nome,ic,sub});
   add('atq',gen('soco','Soco','✊','corpo a corpo'));add('atq',gen('arma','Arma','⚔','golpe com arma'));add('atq',gen('tecnica','Técnica física','💥','golpe especial'));

@@ -147,8 +147,13 @@ const RANKS_ARQ=['D','C','B','A','S','S+'];
 function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30,escondido=false}={}){
   if(!AR){toast('Abra uma luta na Arena primeiro.');return 0}
   for(let i=1;i<=qtd;i++){
-    const L=npc(qtd>1?`${x.nome} ${i}`:x.nome,nv,x.estilo||'tai',lado,+chefe||0);
-    if(x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
+    let L;
+    if(x.ficha&&typeof x.ficha==='object'){ /* ficha completa (canônicos importados): atributos, perks e jutsus de verdade */
+      const f=JSON.parse(JSON.stringify(x.ficha));f.id=f.id||'cofre-'+x.id;f.ret=x.img||f.ret||'';
+      L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret;if(qtd>1)L.nome=`${L.nome} ${i}`;
+      if(+chefe){const cn=CHEFE_NIVEIS[chefe-1];if(cn){L.chefe=true;L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}}
+    }else L=npc(qtd>1?`${x.nome} ${i}`:x.nome,nv,x.estilo||'tai',lado,+chefe||0);
+    if(!x.ficha&&x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
     if(x.img)L.ret=x.img;if(x.kanji)L.kanji=x.kanji;
     L.cofreId=x.id;if(escondido)L.escondido=true;
     AR.comb.push(L);
@@ -156,15 +161,20 @@ function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30,escondid
   if(!escondido)MOTOR.log(AR,(qtd>1?`＋ ${qtd}× ${x.nome} (do Cofre) entraram na luta`:`＋ ${x.nome} (do Cofre) entrou na luta`)+' e entra na ordem na próxima rodada.');
   salvaAR();return qtd;
 }
+/* resumo da ficha completa guardada num inimigo do Cofre */
+function fichaCofreTxt(x){let k;try{k=calc(x.ficha)}catch(e){return ''}
+  const f=x.ficha,n=v=>fmt(Math.round(v||0));
+  return `<p class="axFicha2">Ficha completa · nível ${f.nivel} · ${esc(CLA(f.cla)?.n||'sem clã')} · ${esc(CLSF(f.cls)?.n||'')} · vida ${n(k.vida)} · chakra ${n(k.ck)} · soco ${n(k.soco)} · arma ${n(k.arma)} · jutsu ${n(k.jut)} · genjutsu ${n(k.gen)} · resistência ${n(k.res)} · ${k.acoes} ação(ões)${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}</p>
+  ${(f.jutsus||[]).length?`<p class="axFicha2">Jutsus: ${f.jutsus.map(j=>esc(j.n)).join(', ')}</p>`:''}${Object.keys(f.perks||{}).length?`<p class="axFicha2">Perks: ${Object.entries(f.perks).map(([p,v])=>esc(p)+' '+['','I','II','III'][v]).join(', ')}</p>`:''}${f.dj?`<p class="axFicha2">Olho: ${esc(djPorId(f.dj)?.n||f.dj)} · estágio ${f.djEst} · ${OLHO_MAESTRIA[(f.djM||{})[f.dj]||0]}</p>`:''}`}
 function mandaPraArena(x){
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">MANDAR PRA ARENA</h2><p class="trv">${esc(x.nome)} · nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}</p>
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">MANDAR PRA ARENA</h2><p class="trv">${esc(x.nome)} · nível ${x.ficha?.nivel||x.nv||30} · ${x.ficha?'ficha completa (atributos, perks e jutsus próprios)':esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}</p>
   <div class="campos"><div class="campo"><label for="maQ">Quantos</label><input id="maQ" type="number" min="1" max="20" value="${x.qtd||1}"></div>
-  <div class="campo"><label for="maN">Nível</label><input id="maN" type="number" min="1" max="100" value="${x.nv||30}"></div>
+  ${x.ficha?'':`<div class="campo"><label for="maN">Nível</label><input id="maN" type="number" min="1" max="100" value="${x.nv||30}"></div>`}
   <div class="campo"><label for="maC">Chefe</label><select id="maC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}"${+x.chefe===i+1?' selected':''}>${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select></div>
   <div class="campo"><label for="maL">Lado</label><select id="maL"><option value="i">Inimigos</option><option value="a">Aliados</option></select></div></div>
   <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="maE"${verDe(x)==='oculto'?' checked':''}> Chega escondido (os players só veem quando você revelar ou quando ele agir)</label>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Mandar</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  $('[data-ok]',m).onclick=()=>{const q=inimigoPraArena(x,{qtd:Math.max(1,Math.min(20,+$('#maQ',m).value||1)),nv:Math.max(1,Math.min(100,+$('#maN',m).value||30)),chefe:+$('#maC',m).value||0,lado:$('#maL',m).value,escondido:$('#maE',m).checked});
+  $('[data-ok]',m).onclick=()=>{const q=inimigoPraArena(x,{qtd:Math.max(1,Math.min(20,+$('#maQ',m).value||1)),nv:Math.max(1,Math.min(100,+($('#maN',m)?.value)||x.nv||30)),chefe:+$('#maC',m).value||0,lado:$('#maL',m).value,escondido:$('#maE',m).checked});
     if(q){m.remove();toast(q>1?`${q} foram pra arena`:x.nome+' foi pra arena');if(typeof rArena==='function'&&atual==='arena')rArena()}};
 }
 function pagaMissao(x){
@@ -191,7 +201,7 @@ function verArq(x){
   const part=fichas.filter(f=>(x.part||[]).includes(f.id)).map(f=>f.nome);
   const rec=[x.ryo?fmt(x.ryo)+' ryō':'',x.niveis?'+'+x.niveis+' nível'+(x.niveis>1?'s':''):'',x.itensRec||''].filter(Boolean);
   const m=modal(`<div class="axVer${x.img?"":" semImg"}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:''}<div><small>${esc(P[1])}${x.rank?' · rank '+esc(x.rank):''}${st?' · '+st[1]:''}${x.data?' · '+esc(x.data):''}</small><h2>${esc(x.nome)}</h2><p class="tags">${esc(x.tags||'')}</p>
-  ${ini&&M?`<p class="axFicha2">Nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}${x.vida?' · vida '+fmt(x.vida):''}${x.qtd>1?' · em grupo de '+x.qtd:''}</p>`:''}
+  ${ini&&M&&x.ficha?fichaCofreTxt(x):''}${ini&&M&&!x.ficha?`<p class="axFicha2">Nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}${x.vida?' · vida '+fmt(x.vida):''}${x.qtd>1?' · em grupo de '+x.qtd:''}</p>`:''}
   ${ini&&x.tecs?`<p><b>Técnicas:</b> ${esc(x.tecs)}</p>`:''}
   ${mis&&part.length?`<p><b>Quem foi:</b> ${esc(part.join(', '))}</p>`:''}${mis&&rec.length?`<p><b>Recompensa:</b> ${esc(rec.join(' · '))}${x.pago?' (já entregue)':''}</p>`:''}
   <p style="white-space:pre-wrap">${esc(x.texto||'')}</p>${mis&&x.relatorio?`<h3>Relatório</h3><p style="white-space:pre-wrap">${esc(x.relatorio)}</p>`:''}${M&&x.segredo?`<p class="axSeg"><b>Só o mestre vê:</b> ${esc(x.segredo)}</p>`:''}</div></div>

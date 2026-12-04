@@ -555,49 +555,64 @@ const TENKETSU={max:6,penal:3,dura:3,custo:.1,bloqueio:1,golpes:{'Jūken':1,'Jū
 const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.']];
 
 const DJ_BASE=[
- {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#d63a3a',obs:'Cada uso do Mangekyō dá 1 marca de cegueira.',est:[
-  {n:'I — 1 tomoe',ef:'Lê o movimento do alvo.',c:'chakra por turno',f:''},
-  {n:'II — 2 tomoes',ef:'Prevê 1 ataque por luta.',c:'chakra por turno',f:''},
-  {n:'III — 3 tomoes',ef:'Copia técnicas e lança genjutsu pelo olhar.',c:'chakra por turno',f:''},
-  {n:'IV — Mangekyō',ef:'Amaterasu, Tsukuyomi ou Kamui (escolhe uma).',c:'chakra alto por uso',f:'1 marca de cegueira por uso'},
-  {n:'V — Susanoo',ef:'Armadura de chakra gigante.',c:'chakra e vida por turno',f:'1 marca de cegueira por uso'}]},
- {id:'byakugan',n:'Byakugan',cla:'hyuuga',cor:'#b9c7ff',obs:'Gasta chakra a cada turno ligado. Ligar ou desligar não gasta ação.',est:[
-  {n:'I — Visão 360°',ef:'Vê quase em volta toda e a rede de chakra.',c:'chakra por turno',f:''},
-  {n:'II — Kaiten',ef:'Giro de chakra que repele ataques.',c:'chakra por uso',f:''},
-  {n:'III — 64 Shō',ef:'Sequência de 64 golpes nos tenketsu.',c:'chakra alto',f:''},
-  {n:'IV — 128 Shō',ef:'128 golpes e Kaiten em área.',c:'chakra muito alto',f:''}]},
- {id:'ketsuryugan',n:'Ketsuryūgan',cla:'chinoike',cor:'#9b1c3a',obs:'O olho drena vida.',est:[
-  {n:'I — Genjutsu de sangue',ef:'Genjutsu pelo olhar e sensor de sangue.',c:'5% da vida por ativação',f:''},
-  {n:'II — Controle de ferro',ef:'Manipula o ferro do sangue de quem está ferido.',c:'5% da vida por ativação',f:''},
-  {n:'III — Explosão de sangue',ef:'Faz o sangue do alvo explodir.',c:'5% da vida por ativação',f:''},
-  {n:'IV — Genjutsu em massa',ef:'Genjutsu em vários alvos de uma vez.',c:'5% da vida por ativação',f:''}]},
- {id:'rinnegan',n:'Rinnegan',cla:'',cor:'#ba92e1',obs:'Despertar ou obtenção aprovados pelo mestre.',est:[
-  {n:'I — Rinnegan',ef:'Acesso aos poderes dos Seis Caminhos.',c:'chakra na ativação',f:''},
-  {n:'II — Caminhos',ef:'Ative o Caminho que desbloqueou na ficha.',c:'chakra por uso',f:''},
-  {n:'III — Chibaku Tensei',ef:'Forma uma massa atraída por um núcleo gravitacional.',c:'chakra alto',f:''}]}];
-/* ===== MODOS BÁSICOS DE DOUJUTSU (ligar/desligar na arena) =====
-   Cada número é [Iniciante, Intermediário, Avançado] (a maestria do olho na ficha).
-   custo = chakra por turno ligado · custoVida = % da vida máxima por turno
-   def/atk = bônus no dado de defesa/ataque · gen = bônus extra no dado de genjutsu
-   ign = parte da resistência que golpes físicos ignoram · antiOculto = anula Oculto e Furtivo do inimigo
-   Os estágios acima destes (Mangekyō, Susanoo, Kaiten, 64 Shō...) seguem como técnicas/poderes. */
+ {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#c0262c',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. Mangekyō e Susanoo dão 1 marca de cegueira por luta em que ficam ligados (o mestre conta; o Eterno não marca).',est:[
+  {n:'I — 1 tomoe',ef:'Lê o movimento: +defesa. Enxerga o fluxo de chakra, então Henge e Bunshin não enganam.',c:'chakra por turno',f:''},
+  {n:'II — 2 tomoes',ef:'Antecipa o golpe: +defesa, +ataque e resiste melhor a genjutsu.',c:'chakra por turno',f:''},
+  {n:'III — 3 tomoes',ef:'Copia técnicas vistas (o mestre libera) e lança genjutsu pelo olhar: +genjutsu e forte contra genjutsu.',c:'chakra por turno',f:''},
+  {n:'IV — Mangekyō',ef:'Tudo do 3 tomoes e +dano em tudo. Libera uma técnica do Mangekyō (Amaterasu, Tsukuyomi ou Kamui), dada pelo mestre como jutsu.',c:'chakra alto por turno',f:'1 marca de cegueira por luta'},
+  {n:'V — Susanoo',ef:'O Mangekyō no máximo e a armadura de chakra em volta: +dano, defesa muito alta. Também drena vida.',c:'chakra e vida por turno',f:'1 marca de cegueira por luta'}]},
+ {id:'byakugan',n:'Byakugan',cla:'hyuuga',cor:'#6f7fd0',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. O que o olho ignora soma no Punho Suave (até 75%). Kaiten, 64 e 128 Shō são jutsus do clã.',est:[
+  {n:'I — Visão 360°',ef:'Vê em volta toda e através de paredes: anula Oculto e Furtivo, +defesa, golpe físico ignora parte da resistência.',c:'chakra por turno',f:'ponto cego atrás da nuca'},
+  {n:'II — Rede de chakra',ef:'Enxerga os tenketsu com clareza: mais defesa e o golpe físico ignora mais resistência.',c:'chakra por turno',f:''},
+  {n:'III — Leitura completa',ef:'Lê a rede de chakra inteira do alvo: o golpe físico ignora ainda mais resistência.',c:'chakra por turno',f:''},
+  {n:'IV — Domínio da visão',ef:'Alcance de quilômetros e leitura total: o máximo do olho, com +dano.',c:'chakra por turno',f:''}]},
+ {id:'ketsuryugan',n:'Ketsuryūgan',cla:'chinoike',cor:'#9b1c3a',obs:'Modo ligado: drena vida em vez de chakra a cada turno. Ligar ou desligar não gasta ação.',est:[
+  {n:'I — Genjutsu de sangue',ef:'Genjutsu pelo olhar e sente sangue derramado por perto: +genjutsu.',c:'% da vida por turno',f:''},
+  {n:'II — Controle de ferro',ef:'Sente o ferro no sangue de quem está ferido: mais genjutsu e +defesa.',c:'% da vida por turno',f:''},
+  {n:'III — Explosão de sangue',ef:'Domina o sangue: +ataque, +genjutsu e +dano.',c:'% da vida por turno',f:''},
+  {n:'IV — Genjutsu em massa',ef:'Genjutsu em vários alvos de uma vez: o máximo do olho.',c:'% da vida por turno',f:''}]},
+ {id:'rinnegan',n:'Rinnegan',cla:'',cor:'#7a5bc4',obs:'Despertar ou obtenção aprovados pelo mestre. Modo ligado: gasta chakra a cada turno. Os Caminhos (Deva, Naraka…) são técnicas dadas pelo mestre.',est:[
+  {n:'I — Rinnegan',ef:'Vê o chakra e o que é invisível: anula Oculto e Furtivo, +defesa, +ataque e forte contra genjutsu.',c:'chakra por turno',f:''},
+  {n:'II — Seis Caminhos',ef:'Domina os Caminhos que desbloqueou: +dano em tudo e +genjutsu.',c:'chakra alto por turno',f:''},
+  {n:'III — Chibaku Tensei',ef:'O máximo do olho: mais dano e defesa. Chibaku Tensei vira técnica de história com o mestre.',c:'chakra muito alto por turno',f:''}]},
+ {id:'tenseigan',n:'Tenseigan',cla:'',cor:'#3fa9c9',obs:'Nasce da fusão do Byakugan com o chakra Ōtsutsuki: só por história, com o mestre. Modo ligado: gasta chakra a cada turno.',est:[
+  {n:'I — Tenseigan',ef:'Tudo que o Byakugan vê, mais longe: anula Oculto e Furtivo, +defesa, +ataque e o golpe físico ignora resistência.',c:'chakra por turno',f:''},
+  {n:'II — Modo Chakra',ef:'O manto do Tenseigan: +dano em tudo e o golpe físico ignora mais resistência.',c:'chakra alto por turno',f:''},
+  {n:'III — Esferas da Verdade',ef:'Esferas da Busca da Verdade em volta do corpo: o máximo do olho.',c:'chakra muito alto por turno',f:''}]}];
+/* ===== MODO LIGADO DE CADA DOUJUTSU (um por estágio; o mestre só libera o estágio na ficha) =====
+   Cada número é [Iniciante, Intermediário, Avançado] (a maestria do olho na ficha). Tudo vale pra quem está com o olho ligado.
+   custo = chakra por turno · custoVida = fração da vida máxima por turno
+   atk = + no seu dado de ataque · def = + no seu dado de defesa · gen = + extra no seu dado de ataque com genjutsu
+   defGen = + extra no seu dado de defesa contra genjutsu · ign = parte da resistência do alvo que o seu golpe físico ignora
+   dano = + de dano em todos os seus golpes e jutsus · antiOculto = você enxerga quem está Oculto ou Furtivo */
 const OLHO_MAESTRIA=['Iniciante','Intermediário','Avançado'];
 const OLHO_MODOS={
  sharingan:[
-  {custo:[80,60,40],  def:[1,1,2],atk:[0,0,0],gen:[0,0,0],txt:'1 tomoe: lê o movimento.'},
-  {custo:[120,90,60], def:[1,2,2],atk:[0,1,1],gen:[0,0,0],txt:'2 tomoes: lê e antecipa o golpe.'},
-  {custo:[160,120,80],def:[2,2,3],atk:[1,1,1],gen:[1,2,2],txt:'3 tomoes: genjutsu pelo olhar; copia técnicas vistas (o mestre libera).'}],
+  {custo:[80,60,40],  def:[1,1,2],atk:[0,0,0],gen:[0,0,0],defGen:[0,1,1],txt:'1 tomoe: lê o movimento.'},
+  {custo:[120,90,60], def:[1,2,2],atk:[0,1,1],gen:[0,0,0],defGen:[1,1,2],txt:'2 tomoes: lê e antecipa o golpe.'},
+  {custo:[160,120,80],def:[2,2,3],atk:[1,1,1],gen:[1,2,2],defGen:[2,2,2],txt:'3 tomoes: genjutsu pelo olhar; copia técnicas vistas (o mestre libera).'},
+  {custo:[300,240,180],def:[2,3,3],atk:[1,2,2],gen:[2,2,3],defGen:[3,3,3],dano:[.10,.10,.15],txt:'Mangekyō: tudo do 3 tomoes e mais dano.'},
+  {custo:[450,360,280],custoVida:[.03,.03,.02],def:[3,3,4],atk:[2,2,2],gen:[2,3,3],defGen:[3,3,3],dano:[.20,.20,.25],txt:'Susanoo: armadura de chakra.'}],
  byakugan:[
   {custo:[60,45,30],  def:[1,2,2],atk:[1,1,1],ign:[.15,.15,.20],antiOculto:1,txt:'Visão 360° e da rede de chakra.'},
   {custo:[80,60,40],  def:[2,2,3],atk:[1,1,1],ign:[.20,.25,.30],antiOculto:1,txt:'Vê os tenketsu com clareza.'},
-  {custo:[100,75,50], def:[2,2,3],atk:[1,1,1],ign:[.20,.25,.30],antiOculto:1,txt:'Leitura completa dos tenketsu.'},
-  {custo:[120,90,60], def:[2,3,3],atk:[1,1,2],ign:[.25,.30,.35],antiOculto:1,txt:'Domínio total da visão.'}],
+  {custo:[100,75,50], def:[2,2,3],atk:[1,1,2],ign:[.25,.30,.35],antiOculto:1,txt:'Leitura completa dos tenketsu.'},
+  {custo:[120,90,60], def:[2,3,3],atk:[1,2,2],ign:[.30,.35,.40],dano:[.05,.05,.10],antiOculto:1,txt:'Domínio total da visão.'}],
  ketsuryugan:[
   {custoVida:[.05,.04,.03],gen:[1,1,2],def:[0,0,0],atk:[0,0,0],txt:'Genjutsu pelo olhar.'},
-  {custoVida:[.05,.04,.03],gen:[1,2,2],def:[0,0,1],atk:[0,0,0],txt:'Sente o ferro do sangue.'},
-  {custoVida:[.05,.04,.03],gen:[2,2,3],def:[0,1,1],atk:[0,1,1],txt:'Domínio do sangue.'},
-  {custoVida:[.05,.04,.03],gen:[2,3,3],def:[1,1,1],atk:[1,1,1],txt:'Genjutsu em massa.'}],
+  {custoVida:[.05,.04,.03],gen:[1,2,2],def:[0,1,1],atk:[0,0,0],defGen:[1,1,1],txt:'Sente o ferro do sangue.'},
+  {custoVida:[.05,.04,.03],gen:[2,2,3],def:[0,1,1],atk:[1,1,1],defGen:[1,1,2],dano:[.05,.10,.10],txt:'Domínio do sangue.'},
+  {custoVida:[.05,.04,.03],gen:[2,3,3],def:[1,1,1],atk:[1,1,1],defGen:[2,2,2],dano:[.10,.10,.15],txt:'Genjutsu em massa.'}],
+ rinnegan:[
+  {custo:[200,150,100],def:[2,2,2],atk:[1,1,1],gen:[1,1,2],defGen:[2,2,3],antiOculto:1,txt:'Rinnegan desperto.'},
+  {custo:[300,240,180],def:[2,3,3],atk:[1,2,2],gen:[2,2,2],defGen:[3,3,3],dano:[.10,.10,.15],antiOculto:1,txt:'Seis Caminhos.'},
+  {custo:[450,360,280],def:[3,3,3],atk:[2,2,2],gen:[2,3,3],defGen:[3,3,3],dano:[.15,.20,.20],antiOculto:1,txt:'Domínio do Rinnegan.'}],
+ tenseigan:[
+  {custo:[180,140,100],def:[2,2,2],atk:[1,1,1],ign:[.25,.30,.35],antiOculto:1,txt:'Tenseigan desperto.'},
+  {custo:[300,240,180],def:[2,3,3],atk:[2,2,2],ign:[.30,.35,.40],dano:[.10,.15,.15],antiOculto:1,txt:'Modo Chakra do Tenseigan.'},
+  {custo:[450,360,280],def:[3,3,3],atk:[2,2,2],ign:[.35,.40,.45],dano:[.20,.20,.20],antiOculto:1,txt:'Esferas da Busca da Verdade.'}],
 };
+
 /* Casa Secundária Hyuuga com o selo ativo: o Byakugan rende menos */
 const OLHO_SECUNDARIA={bonus:-1,custo:1.25,ign:.5};
 

@@ -39,7 +39,7 @@ function bancoOpcoes(){
 /* foto que o mestre guardou pro modelo (fica no aparelho/config) */
 const bancoFoto=id=>(cfg.bancoFotos||{})[id]||'';
 function bancoGuardaFoto(id,u){cfg.bancoFotos=cfg.bancoFotos||{};if(u)cfg.bancoFotos[id]=u;else delete cfg.bancoFotos[id];salvaCfg()}
-function lutadorDoBanco(k,lado){const f=JSON.parse(JSON.stringify(BANCO_FICHAS[k]));f.ret=bancoFoto('f:'+k);const L=lutadorDeFicha(f,lado);L.fichaId=null;L.ret=f.ret||'';L.bancoId=k;return L}
+function lutadorDoBanco(k,lado){const f=JSON.parse(JSON.stringify(BANCO_FICHAS[k]));f.ret=bancoFoto('f:'+k);const L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret||'';L.bancoId=k;return L}
 
 /* ---------- Cofre: na primeira vez que o mestre abre, entram os personagens, os modelos e as missões da sessão 1 ---------- */
 const SEMENTE_V=1;

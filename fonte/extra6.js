@@ -20,7 +20,7 @@ function modoOlho(f,d,n){
   const b=x=>Math.max(0,x+(nerf&&x>0?nerf.bonus:0));
   return {id:d.id,nome:d.n.split(' →')[0],est:d.est[i]?.n||('Estágio '+(i+1)),maestria:OLHO_MAESTRIA[m],
     custo:Math.round(v('custo')*(nerf?nerf.custo:1)),custoVida:v('custoVida'),def:b(v('def')),atk:b(v('atk')),gen:b(v('gen')),
-    ign:+(v('ign')*(nerf?nerf.ign:1)).toFixed(2),antiOculto:!!e.antiOculto,txt:e.txt+(nerf?' (Casa Secundária: rende menos com o selo)':'')};
+    ign:+(v('ign')*(nerf?nerf.ign:1)).toFixed(2),dano:v('dano'),defGen:b(v('defGen')),antiOculto:!!e.antiOculto,txt:e.txt+(nerf?' (Casa Secundária: rende menos com o selo)':'')};
 }
 function alemLinhas(){
   const nomeCla=id=>{const c=CLA(id);return c?c.n+(id==='namikaze'?' (oculto)':''):'Livre'};
@@ -35,7 +35,7 @@ function djSalva(itens,modos){
   nuvemSobe(DJ_KEY,DJS);
 }
 function djModoTxt(f,d,n){const o=modoOlho(f,d,n);if(!o)return '';
-  const p=[o.custo?o.custo+' chakra por turno':'',o.custoVida?Math.round(o.custoVida*100)+'% da vida por turno':'',o.atk?'+'+o.atk+' no ataque':'',o.def?'+'+o.def+' na defesa':'',o.gen?'+'+o.gen+' no genjutsu':'',o.ign?'golpe físico ignora '+Math.round(o.ign*100)+'% da resistência':'',o.antiOculto?'anula Oculto e Furtivo':''].filter(Boolean);
+  const p=[o.custo?o.custo+' chakra por turno':'',o.custoVida?Math.round(o.custoVida*100)+'% da vida por turno':'',o.atk?'+'+o.atk+' no seu dado de ataque':'',o.def?'+'+o.def+' no seu dado de defesa':'',o.gen?'+'+o.gen+' no ataque com genjutsu':'',o.defGen?'+'+o.defGen+' na defesa contra genjutsu':'',o.dano?'+'+Math.round(o.dano*100)+'% de dano':'',o.ign?'golpe físico ignora '+Math.round(o.ign*100)+'% da resistência':'',o.antiOculto?'anula Oculto e Furtivo':''].filter(Boolean);
   return `<p class="djModo"><b>Ligado (${esc(o.est)} · ${esc(o.maestria)}):</b> ${p.join(' · ')}. Ligar ou desligar não gasta ação.</p>`}
 EXTRA_ABA.dj={html(f){
   return olhosDaFicha(f).map(({d,n})=>{
@@ -98,7 +98,7 @@ function djEditor(){
   if(!ehMestre())return toast('Só o mestre monta doujutsu.');
   let L=JSON.parse(JSON.stringify(djItens())),sel=0;
   let M=JSON.parse(JSON.stringify(Object.fromEntries(L.map(d=>[d.id,olhoTab(d.id)]).filter(x=>x[1]))));
-  const CAMPOS=[['custo','Chakra/turno',1],['custoVida','% vida/turno',100],['atk','+ ataque',1],['def','+ defesa',1],['gen','+ genjutsu',1],['ign','% ignora resist.',100]];
+  const CAMPOS=[['custo','Chakra/turno',1],['custoVida','% vida/turno',100],['atk','+ ataque',1],['def','+ defesa',1],['gen','+ ataque genjutsu',1],['defGen','+ defesa vs genjutsu',1],['dano','% dano',100],['ign','% ignora resist.',100]];
   const m=modal('<div id="djEd"></div>');m.classList.add('meModal');
   const T=m.querySelector('#djEd');
   const le=()=>{const d=L[sel];if(!d)return;
