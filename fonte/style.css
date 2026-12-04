@@ -2768,3 +2768,6 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 .djNumG input{width:100%;padding:4px 6px;text-align:center}
 .djModo{margin:10px 0 0;font-size:14px;line-height:1.5}
 .djModo b{color:var(--dj,#d33)}
+
+/* ferimento no card da arena */
+.lCond .fer{background:#c9a22733;color:#e8c766}.lCond .fer.f3{background:#e07a2e33;color:#f0a060}.lCond .fer.f4{background:#d7263d55;color:#ff8a98}

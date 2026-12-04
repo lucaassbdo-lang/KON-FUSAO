@@ -59,7 +59,7 @@ test('Técnicas familiares validam parceiros, alvo, custo e recarga antes de gas
 test('Regeneração por turno respeita o máximo e reduz a perda hostil que sustenta a Fúria',()=>{
   const {A,p,i}=caso({'Fôlego de Fornalha':3,'Respiração de Chakra':2,'Fúria da Juventude':2});
   M.descontaDano(p,1100,i);p.ck=980;M.poeCond(p,'Cego',2);M.comecaTurno(A,p);
-  assert.equal(p.vida,1060);assert.equal(p.ck,1000);assert(!M.temC(p,'Cego'));assert.equal(M.furia(p).dano,0);
+  assert.equal(p.vida,900+Math.round(160*.9));assert.equal(p.ck,1000); /* ferimento Médio: a regeneração rende 90% */assert(!M.temC(p,'Cego'));assert.equal(M.furia(p).dano,0);
 });
 test('Todos os guias apontam para técnicas cadastradas e respeitam clã, marco e elemento',()=>{
   assert.equal(Object.keys(guia).length,18);
@@ -166,8 +166,8 @@ test('Mente Fortaleza III barra genjutsu D/C inclusive na conta API e permite ra
     assert.equal(M.temC(i,'Em genjutsu'),rank==='B');assert.equal(i.vida===2000,rank!=='B');
   }
 });
-test('As 92 perks nos três níveis carregam texto e passam por prévia e resolução sem alterar a ficha',()=>{
-  const catalogo=runInNewContext(fonte+';PK');assert.equal(catalogo.length,92);
+test('As 94 perks nos três níveis carregam texto e passam por prévia e resolução sem alterar a ficha',()=>{
+  const catalogo=runInNewContext(fonte+';PK');assert.equal(catalogo.length,94);
   for(const e of catalogo)for(const nivel of [1,2,3]){
     const nome=e[1],{A,p,i,acao}=caso({[nome]:nivel});assert(e[1+nivel]?.trim(),nome);
     const antes=JSON.stringify(A),golpe=acao('soco','');

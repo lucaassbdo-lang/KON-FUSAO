@@ -18,6 +18,7 @@ const IMP=(process.env.PROP||'').match(/impeto=([\d.\/]+)/);
 const X=runInNewContext(IMP?fonte.replaceAll('[.5,.75,1]','['+IMP[1].split('/').join(',')+']'):fonte,{console,Math,Date,JSON});
 const {M,calc}=X;
 
+let CURA_TIME=false;const CURADO={v:0};
 const nivel=+(process.argv[2]||40),LUTAS=+(process.argv[3]||200),modo=process.argv[4]||'classe';
 const RANK_MAX=nivel<11?'D':nivel<26?'C':nivel<46?'B':nivel<81?'A':'S';
 const RANKS=['D','C','B','A','S'].slice(0,['D','C','B','A','S'].indexOf(RANK_MAX)+1);
@@ -35,10 +36,10 @@ const PERKS={
   kag:[['Passo Fantasma',2],['Saque Relâmpago',2],['Velocidade Cegante',2],['Fio da Navalha',1]],
   kug:[['Reserva Profunda',2],['Respiração de Chakra',2],['Controle Refinado',2],['Olho Analítico',1]],
 };
-function ficha(cls,cla='semcla',{perks=true}={}){
+function ficha(cls,cla='semcla',{perks=true,nv=nivel}={}){
   const C=X.CLS.find(c=>c.id===cls),at=C.at;
-  const f={cls,cla,nivel,livres:{},clsp:{},perks:{},assin:nivel<25?0:nivel<50?1:2,romp:0};
-  const tot=(X.CLAS.find(c=>c.id===cla)?.livre?5:3)*nivel;
+  const f={cls,cla,nivel:nv,livres:{},clsp:{},perks:{},assin:nv<25?0:nv<50?1:2,romp:0};
+  const tot=(X.CLAS.find(c=>c.id===cla)?.livre?5:3)*nv;
   const pesos=cls==='bar'?{tai:.22,agi:.2,con:.2,nin:.18,cha:.12,gen:.04,men:.04}:
     {[at[0]]:.45,[at[1]]:.25,[at[2]]:.15};
   if(cls!=='bar')pesos.con=(pesos.con||0)+.15;
@@ -134,6 +135,16 @@ function turno(A,c){
   if(c.st.cls==='shi'&&c.postura!=='contra')c.postura='contra';
   if(c.st.cls==='chi'&&c._planos===undefined)c._planos=[1,2,3][c.st.assin||0];
   if(c.st.cls==='chi'&&c._planos>0){c._planos--;(c.buffs=c.buffs||[]).push({v:2,n:'plano'});}
+  if(c.st.cls==='iya'&&CURA_TIME){
+    /* modo cura: o médico cuida do time (1 alvo por ação, o mais ferido abaixo de 55%) e só ataca quando ninguém precisa */
+    for(let i=0;i<6;i++){
+      const ferido=A.comb.filter(x=>x.lado===c.lado&&vivo(x)&&!x.mestreDe&&x.vida<x.st.vidaMax*.55).sort((a,b)=>a.vida/a.st.vidaMax-b.vida/b.st.vidaMax)[0];
+      if(ferido){const v0=ferido.vida;const r=M.agir(A,{tipo:'cura',autor:c.id,alvos:[ferido.id],rank:RANK_MAX,maestria:'Intermediário'});if(r.ok){CURADO.v+=1;CURADO.hp=(CURADO.hp||0)+(ferido.vida-v0)/ferido.st.vidaMax;continue}}
+      const alvo=inimigos.filter(vivo).sort((a,b)=>a.vida-b.vida)[0];if(!alvo)break;
+      const ac=escolhe(A,c,alvo);if(!ac||!M.agir(A,ac).ok)break;
+    }
+    return;
+  }
   if(c.st.cls==='iya'&&c.vida<c.st.vidaMax*.35&&!c._curou){
     c._curou=3;const r=M.agir(A,{tipo:'cura',autor:c.id,alvos:[c.id],rank:RANK_MAX,maestria:'Intermediário'});if(!r.ok)c._curou=0;
   }
@@ -251,5 +262,40 @@ if(modo==='chefe2'){
         if(luta(time,boss).v==='a')w++}
       lin+=pct(w/LUTAS).padEnd(13)}
     console.log(lin);
+  }
+}
+
+if(modo==='cura'){
+  /* 3 contra 3: o mesmo time com médico (Iyashino no lugar do 3º) contra um time sem médico.
+     Compara com o mesmo time trocando o médico por um Ninjutsu: mostra quanto o médico vale e quanto a luta se arrasta. */
+  CURA_TIME=true;
+  const times=[['ken','tai'],['nin','gen'],['shi','kag'],['tai','nin']];
+  const rival=['ken','nin','tai'];
+  console.log(`\nMédico no time · nível ${nivel} · ${LUTAS} lutas por linha · rival ${rival.join('/')}\n`);
+  console.log('  time           com médico  rodadas  curas/luta   |  com Ninjutsu  rodadas');
+  if(!process.env.SO_DESGASTE)for(const t of times){
+    const roda=(terceiro)=>{let w=0,r=0;CURADO.v=0;
+      for(let i=0;i<LUTAS;i++){const a=[...t,terceiro].flatMap((k,n)=>lutador('p'+n,'a',ficha(k)));const b=rival.flatMap((k,n)=>lutador('i'+n,'i',ficha(k)));
+        const res=luta(a,b);w+=res.v==='a'?1:res.v==='empate'?.5:0;r+=res.rodadas}
+      return [w/LUTAS,r/LUTAS,CURADO.v/LUTAS]};
+    const [w1,r1,c1]=roda('iya'),[w2,r2]=roda('nin');
+    console.log('  '+(t.join('/')+'/+').padEnd(14),pct(w1).padStart(9),r1.toFixed(1).padStart(9),c1.toFixed(1).padStart(10),'   |',pct(w2).padStart(11),r2.toFixed(1).padStart(9));
+  }
+  /* desgaste: 4 ondas seguidas de 3 inimigos 8 níveis abaixo, sem descanso (vida e chakra continuam).
+     É o caso da mesa: o grupo é mais forte, e a pergunta é quanto de vida sobra no fim. */
+  console.log(`\nDesgaste: 4 ondas de 3 inimigos (nível ${nivel-8}) sem descanso · vida do time no fim\n`);
+  console.log('  time           com médico  ondas  vida fim   |  com Ninjutsu  ondas  vida fim');
+  for(const t of times){
+    const roda=(terceiro)=>{let ondas=0,vf=0;
+      for(let i=0;i<LUTAS;i++){const a=[...t,terceiro].flatMap((k,n)=>lutador('p'+n,'a',ficha(k)));
+        let venceu=0;
+        for(let o=0;o<4;o++){
+          const b=['ken','nin','tai'].flatMap((k,n)=>lutador('i'+o+n,'i',ficha(k,'semcla',{nv:nivel-8})));
+          const vivosA=a.filter(x=>vivo(x));for(const x of vivosA){x.seq=0;x.cond=x.cond||[]}
+          const res=luta(vivosA,b);if(res.v!=='a')break;venceu++}
+        ondas+=venceu;const tops=a.filter(x=>!x.mestreDe);vf+=tops.reduce((s,x)=>s+Math.max(0,x.vida),0)/tops.reduce((s,x)=>s+x.st.vidaMax,0)}
+      return [ondas/LUTAS,vf/LUTAS]};
+    CURADO.v=0;CURADO.hp=0;const [o1,v1]=roda('iya');const cur=[CURADO.v,CURADO.hp];const [o2,v2]=roda('nin');
+    console.log('  '+(t.join('/')+'/+').padEnd(14),o1.toFixed(2).padStart(9),pct(v1).padStart(9),'      |',o2.toFixed(2).padStart(11),pct(v2).padStart(10),'  curas/luta',(cur[0]/LUTAS).toFixed(1),' cura média',pct(cur[1]/Math.max(1,cur[0])));
   }
 }

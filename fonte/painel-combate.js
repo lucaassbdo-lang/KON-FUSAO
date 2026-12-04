@@ -118,9 +118,13 @@ function parametrosCombate() {
     resultado = { total: p.dano[k], bruto: passos.find(([n]) => n === 'dano antes da resistência')?.[1] ?? p.base,
       acertos: [], passos: passos.concat([['Dano final', p.dano[k]]]) };
   } else if (!apoio && autor) {
-    const curaPropria = comando.tipo === 'cura' && alvo?.id === autor.id && autor.st.cls === 'iya';
-    const total = Math.round(MOTOR.danoBase(autor, comando.tipo, rank) * (curaPropria ? .5 : 1));
-    resultado = { total, bruto: total, acertos: [], passos: [] };
+    if (comando.tipo === 'cura' && alvo) {
+      const pc = MOTOR.previaCura(autor, alvo, rank);
+      resultado = { total: pc.v, bruto: pc.base, acertos: [], passos: [['Cura base', pc.base], ...pc.notas.map((n) => [n, '']), ['Vida recuperada', pc.v]] };
+    } else {
+      const total = Math.round(MOTOR.danoBase(autor, comando.tipo, rank));
+      resultado = { total, bruto: total, acertos: [], passos: [] };
+    }
   }
   return { autor, alvo, acao, comando, ataque: ataque && !absorve, apoio, absorve, resultado, resistencia, critica };
 }
@@ -584,10 +588,10 @@ function selecionaGuia(id){
   const form=$('form',bandeja),campo=form.elements.d;
   const calcula=()=>{acao.dAtk=Number(campo.value);acao.def=form.elements.def?.value?{[id]:{tipo:'bloqueio',d:+form.elements.def.value}}:{};if(!campo.value){$('output',form).textContent='';return}
     if(['soco','tecnica','arma','jutsu','genjutsu'].includes(cmd.tipo)&&g.tipo!=='defesa'){
-      const p=MOTOR.previa(AR,a,acao,b),k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(acao.dAtk>=MOTOR.criticoMinimo(a)?'critBloq':'bloq'):acao.dAtk>=MOTOR.criticoMinimo(a)?'crit':'acerto';
+      const p=MOTOR.previa(AR,a,acao,b),k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'critBloq':'bloq'):acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'crit':'acerto';
       const n=k?p.dano[k]:0,rot=k?{crit:'Crítico',critBloq:'Crítico bloqueado',bloq:'Bloqueado',raspao:'Raspão'}[k]||'':'Errou';
       $('output',form).innerHTML=`<b class="danoG">${fmt(n)}</b><span>${rot?`<i class="seloD${k==='crit'?' crit':''}">${rot}</i>`:''}dano previsto · sobra ${fmt(Math.max(0,b.vida-n))} de vida</span>`;
-    }else if(g.tipo==='cura'){const base=MOTOR.previa(AR,a,acao,b).base;const cura=a===b&&a.st.cls==='iya'?Math.round(base/2):base;$('output',form).innerHTML=`<b class="danoG cura">+${fmt(Math.min(b.st.vidaMax-b.vida,cura))}</b><span>de vida recuperada</span>`}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
+    }else if(g.tipo==='cura'){const pc=MOTOR.previaCura(a,b,acao.rank);$('output',form).innerHTML=`<b class="danoG cura">+${fmt(pc.v)}</b><span>de vida recuperada${pc.notas.length?' · '+esc(pc.notas.join(', ')):''}</span>`}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
   if(form.elements.def&&b.defesaPreparada)form.elements.def.value=b.defesaPreparada;
   const anterior=dadoMesaAtual(a);if(anterior){campo.value=anterior.valores[0];calcula()}
   form.elements.rolar.onclick=async()=>{

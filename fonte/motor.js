@@ -17,7 +17,8 @@ function lutador(o){
   const st=o.st;
   return {id:o.id,nome:o.nome,lado:o.lado||'a',chefe:!!o.chefe,dono:o.dono||null,ret:o.ret||'',cor:o.cor||'',kanji:o.kanji||'',fichaId:o.fichaId||null,mestreDe:o.mestreDe||null,parceiro:o.parceiro||'',
     nv:o.nv||1,st,vida:o.vida??st.vidaMax,ck:o.ck??st.ckMax,escudo:{v:0,t:0},cond:[],seq:0,caido:false,
-    impeto:0,oculto:false,marcas:{},adapt:{},postura:'',planos:0,buffs:[],efeitos:[],recargas:{},modo:null,quedas:0,usos:{}};
+    impeto:0,oculto:false,marcas:{},adapt:{},postura:'',planos:0,buffs:[],efeitos:[],recargas:{},modo:null,quedas:0,usos:{},
+    ferida:o.ferida??(st?.vidaMax&&o.vida!=null?grauPelaVida({vida:o.vida,st}):0)};
 }
 function novaArena(nome){return {id:'a'+Date.now().toString(36),nome:nome||'Arena',rodada:1,ini:'a',vez:0,ordem:[],comb:[],log:[],rev:0}}
 function ordem(A){
@@ -60,8 +61,47 @@ function perdeVida(c,dano,deInimigo=false){
   const perda=Math.min(c.vida,Math.max(0,dano));
   c.vida-=perda;
   if(deInimigo&&perda>0)c.vidaPerdidaInimigos=(c.vidaPerdidaInimigos||0)+perda;
+  if(perda>0)marcaFerida(c);
   return perda;
 }
+/* ferimento: 0 sem, 1 Leve, 2 Médio, 3 Grave, 4 Mortal. Só sobe durante a luta. */
+const FER=typeof FERIDAS==='object'?FERIDAS:[{n:'Sem ferimento',abaixo:1,rende:1,teto:1}];
+const CCURA=typeof CORTA_CURA==='object'?CORTA_CURA:{cond:{},piso:1};
+function grauPelaVida(c){
+  if(!c?.st?.vidaMax)return 0;
+  if(c.vida<=0)return FER.length-1;
+  const p=c.vida/c.st.vidaMax;let g=0;
+  for(let i=1;i<FER.length-1;i++)if(p<FER[i].abaixo)g=i;
+  return g;
+}
+function marcaFerida(c){const g=grauPelaVida(c);if(g>(c.ferida||0))c.ferida=g;return c.ferida||0}
+const feridaDe=c=>FER[Math.min(FER.length-1,c?.ferida||0)];
+/* quanto a cura rende em c. cirurgiao = graus de ferimento que o médico ignora (Cirurgião de Campo) */
+function modCura(c,cirurgiao=0){
+  const g=Math.max(0,(c.ferida||0)-cirurgiao),F=FER[Math.min(FER.length-1,g)],notas=[];
+  let m=F.rende;if(F.rende<1)notas.push('ferimento '+F.n+' ×'+String(F.rende).replace('.',','));
+  for(const k of c.cond||[]){const x=CCURA.cond[k.n];if(x){m*=x;notas.push(k.n+' ×'+String(x).replace('.',','))}}
+  if(m<CCURA.piso){m=CCURA.piso;notas.push('piso ×'+String(CCURA.piso).replace('.',','))}
+  return {m,teto:F.teto,grau:g,F,notas};
+}
+/* cura de combate: passa pelo ferimento e pelas condições. Ajuste manual do mestre usa recuperaVida direto. */
+function curaVida(c,valor,o={}){
+  const md=modCura(c,o.cirurgiao||0),limite=Math.round(c.st.vidaMax*md.teto);
+  const bruto=Math.max(0,Math.round(valor*md.m));
+  const v=recuperaVida(c,Math.min(bruto,Math.max(0,limite-c.vida)));
+  const notas=[...md.notas];
+  if(md.teto<1&&bruto>v)notas.push('teto do ferimento '+md.F.n+': '+Math.round(md.teto*100)+'% da vida');
+  return {v,bruto,notas,m:md.m,limite};
+}
+/* prévia da cura de jutsu: o mesmo número que a ação vai aplicar */
+function previaCura(autor,alvo,rank){
+  let x=Math.round(danoBase(autor,'cura',rank||'C'));
+  if(alvo.id===autor.id&&autor.st.cls==='iya')x=Math.round(x*.75);
+  const md=modCura(alvo,cirurgiaoDe(autor)),limite=Math.round(alvo.st.vidaMax*md.teto);
+  return {v:Math.max(0,Math.min(Math.round(x*md.m),limite-alvo.vida,alvo.st.vidaMax-alvo.vida)),base:x,notas:md.notas,limite};
+}
+/* graus de ferimento que o curandeiro ignora: Iyashino conhece a ferida (1) + Cirurgião de Campo (1/2/2) */
+const cirurgiaoDe=c=>([0,1,2,2][perk(c,'Cirurgião de Campo')]||0)+(c?.st?.cls==='iya'?1:0);
 function recuperaVida(c,valor){
   const recuperado=Math.max(0,Math.min(c.st.vidaMax-c.vida,valor));
   c.vida+=recuperado;
@@ -69,9 +109,13 @@ function recuperaVida(c,valor){
     c.vidaPerdidaInimigos=Math.max(0,c.vidaPerdidaInimigos-recuperado);
   return recuperado;
 }
-function criticoMinimo(c,oculto=false){
-  if(c?.aj?.crit>=2&&c.aj.crit<=20)return Math.min(c.aj.crit,criticoBase(c,oculto));
-  return criticoBase(c,oculto);
+/* alvo analisado: Leitura de Combate do Chisei (Lido) ou Olho Analítico de alguém do lado de c */
+const analisado=(c,alvo)=>!!alvo&&(temC(alvo,'Lido')||!!alvo.analise?.[c?.lado]);
+function criticoMinimo(c,oculto=false,alvo=null){
+  let b=criticoBase(c,oculto);
+  const anat=perk(c,'Anatomia Shinobi');if(anat&&analisado(c,alvo))b=Math.min(b,anat>=2?18:19);
+  if(c?.aj?.crit>=2&&c.aj.crit<=20)return Math.min(c.aj.crit,b);
+  return b;
 }
 function criticoBase(c,oculto=false){
   const limiar=20-perk(c,'Fio da Navalha');
@@ -120,6 +164,7 @@ function zerou(A,c,L){
   if(c.vida>0||c.caido)return;
   c.vida=0;
   c.caido=true;
+  c.ferida=FER.length-1;
   c.quedas=(c.quedas||0)+1;
   c.queda={estado:'pendente'};
   L(c.nome+' caiu com 0 de vida. O mestre precisa definir a DT de queda.');
@@ -169,8 +214,8 @@ function comecaTurno(A,c){
   if(c.vida>0){
     const taxa=[0,.03,.05,.08],folego=perk(c,'Fôlego de Fornalha'),respira=perk(c,'Respiração de Chakra');
     if(folego){
-      const cura=recuperaVida(c,Math.round(c.st.vidaMax*taxa[folego]));
-      if(cura)msgs.push('Fôlego de Fornalha +'+cura+' vida');
+      const cv=curaVida(c,Math.round(c.st.vidaMax*taxa[folego]));
+      if(cv.v)msgs.push('Fôlego de Fornalha +'+cv.v+' vida'+(cv.notas.length?' ('+cv.notas.join(', ')+')':''));
       if(folego===3&&c.cond.length)msgs.push('Fôlego remove '+c.cond.shift().n);
     }
     if(respira){
@@ -229,7 +274,7 @@ const recargaDe = (c, acao) => regraTatica(acao) ? Math.max(0, Number(c?.recarga
 const bonusEfeito = (c, campo) => (c?.efeitos || []).reduce((v, e) => v + (e.t > 0 ? Number(e[campo]) || 0 : 0), 0);
 // Usos da ação especial. Benefícios contínuos da mesma perk permanecem ativos.
 const usosPorLuta={
-  'Terremoto':[1,1,2],'Eco de Jutsu':[1,1,2],'Explosão de Chakra':[1,1,2],
+  'Terremoto':[1,1,2],'Eco de Jutsu':[1,1,2],'Mão Dupla':[1,1,2],'Explosão de Chakra':[1,1,2],
   'Olho Analítico':[1,1,1],'Mente Estrategista':[0,1,2],'Previsão Calculada':[1,1,2],
   'Voz de Comando':[1,2,1],'Coração do Grupo':[1,1,1],'Gato Preto':[1,2,2],
   'Genjutsu Instantâneo':[1,2,1],'Sorte do Diabo':[1,1,1],
@@ -312,6 +357,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))b(.3,'alvo encharcado');
   if(autor.st.cls==='tai'&&fis&&autor.impeto)b(Math.min([.3,.45,.6][autor.st.assin||0],.1*autor.impeto),'Ímpeto');
   {const ad=adaptacao(autor,alvo);if(ad)b(ad/100+(typeof baransuNivel==='function'?baransuNivel(autor.st.nivel):0),'Adaptação')}
+  if((alvo?.analise?.[autor.lado]||0)>=3)b(.2,'Olho Analítico');
   if(fis)b(furia(autor).dano||0,'Fúria da Juventude');
   b(bonusExecutor(autor,alvo,tipo)||0,'Golpe Executor');
   if(autor.modo)b(ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
@@ -334,7 +380,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(autor.aj?.dano)corte(1+autor.aj.dano/100,'ajuste do mestre');
   if(alvoDano.aj?.reduz)corte(1-Math.min(100,alvoDano.aj.reduz)/100,'ajuste do mestre (alvo)');
   if(vontadeSenju(alvoDano))corte(.9,'Vontade Senju');
-  if(crit)corte(1.5,'crítico');
+  if(crit){const anat=perk(autor,'Anatomia Shinobi')===3&&analisado(autor,alvo);corte(anat?2:1.5,anat?'crítico (Anatomia Shinobi)':'crítico')}
   if(raspao)corte(.5,'raspão');
   if(muralha)corte(1-muralha,'Muralha Viva');
   return {f,L};
@@ -363,6 +409,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   if(cls==='bar'){b+=1;nota.push('+1 Baransu')}
   else if((CLS_TIPO[cls]||[]).includes(tipo)&&!(cls==='ken'&&desarmado)){b+=2;nota.push('+2 classe')}
   if(adaptacao(autor,alvo)){b++;nota.push('+1 Adaptação')}
+  if((alvo?.analise?.[autor.lado]||0)>=2){b++;nota.push('+1 Olho Analítico')}
   if(alvo&&temC(alvo,'Lido')){b+=1;nota.push('+1 Leitura')}
   if(['jutsu','genjutsu'].includes(tipo)&&tenketsuDe(autor)>=TENKETSU.penal){b-=1;nota.push('−1 tenketsu fechados')}
   const m=MAESTRIA[o.maestria];if(m&&m[1]){b+=m[1];nota.push(`${m[1]>0?'+':''}${m[1]} maestria`)}
@@ -603,7 +650,7 @@ function previa(A,autor,acao,alvo){
   r.dt=dt;
   r.def=dt!=='nenhuma'&&dt!=='madeira'?bonusDefesa(A,alvo,dt,df.extra||0,autor,{previa:true,tipoAtaque:tipo}):null;
   /* chances: enumera o d20 do ataque e o da defesa (ou usa o valor digitado) */
-  const critMin=criticoMinimo(autor,oculto),pr={erro:0,evitou:0,raspao:0,acerto:0,bloq:0};
+  const critMin=criticoMinimo(autor,oculto,alvo),pr={erro:0,evitou:0,raspao:0,acerto:0,bloq:0};
   const dadoAtk=validaD20(acao.dAtk),dadoDef=validaD20(df.d);
   const ds=dadoAtk?[dadoAtk]:Array.from({length:20},(_,i)=>i+1),es=dt==='nenhuma'?[0]:(dadoDef?[dadoDef]:Array.from({length:20},(_,i)=>i+1));
   for(const atk of ds)for(const dd of es){
@@ -704,7 +751,7 @@ function apoio(A,autor,acao,L){
       }
       if(nome==='Coração do Grupo'){
         for(const c of A.comb.filter(c=>c.lado===autor.lado&&vivo(c))){
-          const ganho=recuperaVida(c,Math.round(c.st.vidaMax*nivel*.1));
+          const ganho=curaVida(c,Math.round(c.st.vidaMax*nivel*.1)).v;
           if(nivel>=2)c.cond=c.cond.filter(x=>!['Amedrontado','Atordoado'].includes(x.n));
           if(nivel===3)c.efeitos.push({n:nome,t:2,dado:1});
           L(c.nome+' recupera '+ganho+' de vida.');
@@ -728,6 +775,19 @@ function testeContra(dt){const d=d20();return {d,passou:d>=dt}}
 function perkAtivo(A,autor,nome,nivel,alvo,L){
   const inimigo=()=>vivo(alvo)&&hostil(autor,alvo);
   if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`💥 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 em todos os dados dele por 3 turnos)':''}.`);return ''}
+  if(nome==='Mão Dupla'){
+    const u=autor.ultimaCura;
+    if(!u)return 'Mão Dupla repete a última cura de jutsu: cure alguém antes.';
+    if(!vivo(alvo)||hostil(autor,alvo))return 'Escolha um aliado.';
+    if(alvo.id===u.alvo)return 'Mão Dupla vai em outro alvo, não em quem recebeu a última cura.';
+    const cv=curaVida(alvo,Math.round(u.v*[0,.5,.75,1][nivel]),{cirurgiao:cirurgiaoDe(autor)});
+    L(`🤲 Mão Dupla: ${autor.nome} repete a cura em ${alvo.nome} com ${[0,50,75,100][nivel]}%: +${cv.v} de vida (${alvo.vida}/${alvo.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
+    return ''}
+  if(nome==='Olho Analítico'){
+    if(!inimigo())return 'Escolha um inimigo.';
+    (alvo.analise||={})[autor.lado]=Math.max(alvo.analise[autor.lado]||0,nivel);
+    L(`🔎 Olho Analítico: ${autor.nome} estuda ${alvo.nome}. O mestre conta uma fraqueza e uma afinidade dele.${nivel>=2?' O lado de '+autor.nome+' ganha +1 no dado de ataque contra ele':''}${nivel===3?' e causa +20% de dano nele':''}${nivel>=2?' até o fim da luta.':''}`);
+    return ''}
   if(nome==='Pesos de Treino'){autor.acaoComando=true;L(`🏋 ${autor.nome} tira os pesos: +1 ação neste turno.`);return ''}
   if(nome==='Moeda Viciada'){L(`🪙 Moeda Viciada: ${autor.nome} inverte um dado (21 − valor)${nivel===3?', pode ser de inimigo':''}. Digite o valor invertido.`);return ''}
   if(nome==='Provocação'){
@@ -807,6 +867,7 @@ function agir(A,acao){
   if(tipo==='apoio')return {ok:false,erro:'Técnica de apoio inválida.'};
   const alvos=[...new Set(acao.alvos||[])].map(id=>achar(A,id)).filter(vivo);
   if(!alvos.length)return {ok:false,erro:'Escolha pelo menos um alvo.'};
+  if(tipo==='cura'&&alvos.length>1&&!acao.area)return {ok:false,erro:'Cura é em 1 alvo por ação.'};
   if(acao.tipo==='leitura'){if(autor.st.cls!=='chi')return {ok:false,erro:'Leitura de Combate é do Chisei.'};
     for(const a of alvos){poeCond(a,'Lido',2);L(`🔍 ${autor.nome} lê ${a.nome}: ${Math.round(a.vida/a.st.vidaMax*100)}% de vida, ${a.ck} de chakra${a.cond.length?', '+a.cond.map(k=>k.n).join(', '):''}. Aliados +1 contra ele.`)}
     autor.seq++;fecha(A,autor,res,L);return res}
@@ -866,7 +927,11 @@ function agir(A,acao){
     let v=Math.round(danoBase(autor,tipo,rank));
     for(const a of alvos){
       if(tipo==='cura'){let x=v;if(a.id===autor.id&&autor.st.cls==='iya'){x=Math.round(v*.75);L(`   ↳ Juramento: curar a si mesmo rende 75%.`)}
-        const recuperado=recuperaVida(a,x);L(`   ✚ ${a.nome} recupera ${recuperado} de vida (${a.vida}/${a.st.vidaMax}).`);
+        const cir=perk(autor,'Cirurgião de Campo');
+        if(cir===3&&(a.ferida||0)>=2&&!autor.usos.cirurgiao){autor.usos.cirurgiao=true;L(`   ↳ Cirurgião de Campo: trata o ferimento ${feridaDe(a).n} de ${a.nome}, que volta pra Leve (1x por luta).`);a.ferida=1}
+        const cv=curaVida(a,x,{cirurgiao:cirurgiaoDe(autor)});
+        autor.ultimaCura={v:x,alvo:a.id};
+        L(`   ✚ ${a.nome} recupera ${cv.v} de vida (${a.vida}/${a.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
         if(autor.st.cls==='iya'&&(autor.st.assin||0)>=1&&acao.limpa){const ruins=['Sangrando','Envenenado','Queimado (Katon)','Paralisado (Raiton)','Cego','Chakra bloqueado','Tenketsu fechados','Amedrontado','Em genjutsu','Bisturi'];const tirou=a.cond.filter(k=>ruins.includes(k.n)).map(k=>k.n);a.cond=a.cond.filter(k=>!ruins.includes(k.n));if(tirou.length)L(`   ↳ Palma Mística tira: ${tirou.join(', ')}.`)}}
       else{a.escudo={v:Math.max(a.escudo.v,v),t:3};L(`   ⛨ ${a.nome} ganha escudo de ${v} por 3 turnos.`)}
     }
@@ -874,11 +939,12 @@ function agir(A,acao){
   }else{
     const oculto=autor.oculto||(acao.ocultoMarca);
     const atk=validaD20(acao.dAtk)||d20();
-    const critMin=criticoMinimo(autor,oculto),crit=atk>=critMin||acao.criticoConfirmado===true;
+    const critMin=criticoMinimo(autor,oculto);
     if(oculto)L(`   🌑 Sai do Oculto: só Kawarimi defende${critMin<20?', crítico no 18–20':''}.`);
     if(acao.folha){autor.usos.folha=true;for(const a of alvos){poeCond(a,'Guarda quebrada',1);}L(`   🍃 Folha Rodopiante: ${alvos.map(a=>a.nome).join(', ')} perde o bônus de defesa.`)}
     const base0=danoBase(autor,tipo,rank,acao);
     for(const a of alvos){
+      const crit=atk>=criticoMinimo(autor,oculto,a)||acao.criticoConfirmado===true;
       const ba=bonusAtaque(A,autor,tipo,acao.extra||0,a,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true}),totA=Math.max(0,atk+ba.b);
       L(`   🎲 Ataque${alvos.length>1?' em '+a.nome:''}: d20=${atk} ${ba.b>=0?'+':''}${ba.b} = ${totA}${ba.nota.length?' ('+ba.nota.join(', ')+')':''}${crit?' · CRÍTICO':''}${acao.confirmado?' · resultado confirmado':atk===1?' · FALHA':''}`);
       const df=(acao.def||{})[a.id]||(a.defesaPreparada?{tipo:'bloqueio',d:a.defesaPreparada}:{tipo:'nenhuma'});
@@ -1000,6 +1066,6 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
+return {curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;
