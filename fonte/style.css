@@ -2773,3 +2773,4 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 .lCond .fer{background:#c9a22733;color:#e8c766}.lCond .fer.f3{background:#e07a2e33;color:#f0a060}.lCond .fer.f4{background:#d7263d55;color:#ff8a98}
 
 .ctConta{font-size:12px;opacity:.8;margin:4px 0 0;line-height:1.35}.ctConta b{font-weight:600;margin-right:4px}
+.jCusto{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0 8px;font-size:12.5px;line-height:1.35;opacity:.9}.jCusto span{white-space:nowrap}.jCusto .menos{color:#7bd389}.jCusto .mais{color:#ff8a5c}.jCusto .tot{font-weight:600}

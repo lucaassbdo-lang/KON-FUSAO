@@ -575,13 +575,13 @@ function dadosCartaJutsu(f,j){
   if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
   if(m[1]&&['jutsu','genjutsu','tecnica','controle'].includes(p.tipo))chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no seu ataque ('+p.maestria+')']);
   return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
-    papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,num,numL,chips,txt:j.e||d?.[3]||''};
+    papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,ckConta:ck&&au?MOTOR.custoDetalhe(tipoC,p.rank,au,p.maestria):null,num,numL,chips,txt:j.e||d?.[3]||''};
 }
 function cartaJutsu(f,j,extra=''){
   const c=dadosCartaJutsu(f,j);
   return `<article class="jCarta" style="${c.cor?'--el:'+c.cor:''}">
     <header><span class="jKan" aria-hidden="true">${c.kan}</span><div class="jTit"><b>${esc(c.nome)}</b><small>${esc(c.natN)} · ${esc(c.papel)} · ${esc(c.maestria)}</small></div><span class="jRank" aria-label="Rank ${c.rank}">${c.rank}</span></header>
-    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>
+    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?`<div class="jCusto"><span>bruto ${fmt(c.ckConta.bruto)}</span>${c.ckConta.passos.map(([t,x])=>`<span class="${x>0?'mais':'menos'}">${x>0?'+':'−'}${fmt(Math.abs(x))} ${esc(t)}</span>`).join('')}<span class="tot">= ${fmt(c.ckConta.final)} de chakra</span></div>`:''}
     ${c.chips.length?`<div class="jChips">${c.chips.map(([k,t])=>`<span class="jc-${k}">${esc(t)}</span>`).join('')}</div>`:''}
     <p>${esc(c.txt)}</p>${extra}</article>`;
 }
