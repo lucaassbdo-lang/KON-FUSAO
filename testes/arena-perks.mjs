@@ -70,10 +70,10 @@ test('Todos os guias apontam para técnicas cadastradas e respeitam clã, marco 
   assert(!libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Katon'}));assert(libera(info('Suiton: Suidanha'),{cla:'senju',afin:'Suiton'}));
 });
 
-test('Punho de Aço soma 2 / 2,5 / 3 por Taijutsu conforme o nível',()=>{
+test('Punho de Aço soma 2 / 2 / 3 por Taijutsu conforme o nível',()=>{
   for(const tai of [0,1,36,40]){
     assert.equal(M.bonusPunho(tai,0),0);
-    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),[0,2,2.5,3][nivel]*tai);
+    for(const nivel of [1,2,3])assert.equal(M.bonusPunho(tai,nivel),[0,2,2,3][nivel]*tai);
   }
 });
 test('Suirō imobiliza os dois combatentes no acerto e preserva a vida',()=>{

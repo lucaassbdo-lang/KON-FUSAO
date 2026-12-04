@@ -391,7 +391,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
 const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
-const bonusPunho=(tai,nivel)=>[0,2,2.5,3][Math.min(3,nivel)]*tai||0;
+const bonusPunho=(tai,nivel)=>[0,2,2,3][Math.min(3,nivel)]*tai||0;
 function ignoraResistencia(autor,acao){
   const punho=['soco','tecnica'].includes(acao.tipo)?[0,0,.10,.20][perk(autor,'Punho de Aço')]:0;
   const ruptura=acao.tipo==='jutsu'?.25*perk(autor,'Ruptura'):0;
