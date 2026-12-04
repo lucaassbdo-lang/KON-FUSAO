@@ -109,7 +109,7 @@ function selecaoKit(f) {
 
 const classeEquipamento = f => f?.cls==='ken'?'arma':f?.cls==='kug'?'marionete':'';
 const propriedadesEquipamento = {
-  precisa:['Precisa','+1 no dado ao atacar com este equipamento.'],
+  precisa:['Precisa','+1 no seu dado de ataque ao atacar com este equipamento.'],
   perfurante:['Perfurante','Ignora 10% da resistência em ataques com este equipamento.'],
 };
 function validaEquipamento(f,e){

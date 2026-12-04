@@ -12,7 +12,7 @@ const PERKS_CALCULADOS={
   'Selo de Domínio':'Na resolução Kon, as condições de jutsu duram um turno extra. Nos níveis II e III, o alvo sofre −1 ou −3 para negar o jutsu.',
   'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. O mestre arbitra reforçar a mente e a quebra livre.',
   'Mente Fortaleza':'Na defesa Negar contra genjutsu soma +2 ou +4. No nível III, genjutsus D e C não causam dano nem ilusão.',
-  'Inquebrável':'Cada acerto tira no máximo 50%, 40% ou 30% da vida máxima após o escudo. No III, atingir o limite concede +1 nos dados do próximo turno.',
+  'Inquebrável':'Cada acerto tira no máximo 50%, 40% ou 30% da vida máxima após o escudo. No III, quando o limite segura um golpe, você ganha +1 em todos os seus dados (ataque e defesa) no seu próximo turno.',
   'Sobrecarga':'Preparar custa 10% da vida máxima. O próximo jutsu ofensivo consome o bônus mesmo se errar.',
   'Sangue Grosso':'A arena encurta condições temporárias prejudiciais a partir do nível II. No III bloqueia veneno e sangramento. O mestre classifica venenos comuns no nível I.',
   'Teimosia':'O motor soma +2 ou +4 ao teste de queda. Benefícios por sessão ficam com o mestre.',

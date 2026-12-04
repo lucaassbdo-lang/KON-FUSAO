@@ -407,7 +407,7 @@ function rNovo(){
         <dl>${c.p.map(([n,d])=>`<dt>${esc(n)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`:''}
       ${ramoPick(f)}`;
   }
-  else if(passo===2){h=`<h2>Escolha a classe</h2><p>A classe dá <b>30 pontos</b> nos atributos dela e <b>+2 no dado</b> do tipo dela. Toque em Detalhes pra ver tudo.</p><div class="gCls">${CLS.map(c=>cartaCls(c,f.cls||'')).join('')}</div>`}
+  else if(passo===2){h=`<h2>Escolha a classe</h2><p>A classe dá <b>30 pontos</b> nos atributos dela e <b>+2 no seu dado de ataque</b> do tipo dela. Toque em Detalhes pra ver tudo.</p><div class="gCls">${CLS.map(c=>cartaCls(c,f.cls||'')).join('')}</div>`}
   else if(passo===3){const r=rolaEstado(f),A=r.af,pc=proxChance(f);
     h=`<h2>Nível e afinidade</h2><p>Role o nível e complete as afinidades. As naturezas fixas já vêm do clã.</p>
     <div class="rolaBox"><h3>Nível <small>1d${ROLA.nvLados} · ${ROLA.nvTent} tentativas · vale a última</small></h3>

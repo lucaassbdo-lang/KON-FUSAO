@@ -566,12 +566,12 @@ function dadosCartaJutsu(f,j){
   const chips=[];
   const condEl={katon:'Queimado',raiton:'Paralisado',suiton:'Encharcado'}[p.elem];
   for(const c of new Set([...(p.conds||[]),...(ta?.conds||[]),...(condEl&&p.tipo==='jutsu'?[condEl]:[])]))chips.push(['cond',c]);
-  if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'%']);
+  if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'% da resistência']);
   if(/área/i.test(d?.[3]||p.txt||''))chips.push(['area','Área']);
   {const al=/Alcance: ([^.]+)\./.exec(d?.[3]||p.txt||'');if(al)chips.unshift(['al',al[1].length>34?al[1].slice(0,32)+'…':al[1]])}
   if(ef.t)chips.push(['dur',ef.t+' turnos']);
   if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
-  if(m[1])chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no dado']);
+  if(m[1]&&['jutsu','genjutsu','tecnica','controle'].includes(p.tipo))chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no seu ataque ('+p.maestria+')']);
   return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
     papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,num,numL,chips,txt:j.e||d?.[3]||''};
 }

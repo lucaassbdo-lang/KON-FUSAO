@@ -494,7 +494,7 @@ function defesaDosAcertos(A,alvo,bruto,op,extras){
   return primeiro;
 }
 function armaInquebravel(alvo,limitado,L){
-  if(limitado&&perk(alvo,'Inquebrável')===3){alvo.inquebravelProx=true;L('Inquebrável: +1 nos dados do próximo turno de '+alvo.nome+'.')}
+  if(limitado&&perk(alvo,'Inquebrável')===3){alvo.inquebravelProx=true;L('Inquebrável: +1 em todos os dados (ataque e defesa) no próximo turno de '+alvo.nome+'.')}
 }
 function defesaDireta(A, alvo, bruto, { defendendo = false, genjutsu = false, ignora = 0, autor, fisico = false, area = false } = {}) {
   const passos = [];
@@ -725,7 +725,7 @@ function apoio(A,autor,acao,L){
 function testeContra(dt){const d=d20();return {d,passou:d>=dt}}
 function perkAtivo(A,autor,nome,nivel,alvo,L){
   const inimigo=()=>vivo(alvo)&&hostil(autor,alvo);
-  if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`💥 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 nos dados por 3 turnos)':''}.`);return ''}
+  if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`💥 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 em todos os dados dele por 3 turnos)':''}.`);return ''}
   if(nome==='Pesos de Treino'){autor.acaoComando=true;L(`🏋 ${autor.nome} tira os pesos: +1 ação neste turno.`);return ''}
   if(nome==='Moeda Viciada'){L(`🪙 Moeda Viciada: ${autor.nome} inverte um dado (21 − valor)${nivel===3?', pode ser de inimigo':''}. Digite o valor invertido.`);return ''}
   if(nome==='Provocação'){
@@ -917,7 +917,7 @@ function agir(A,acao){
           const v=Math.round(danoBase(a,'genjutsu',rank)*(espelho>=2?1:.5));const {vida}=descontaDano(autor,v,a);
           L(`   ↳ Reflexo da Ilusão: ${a.nome} devolve o genjutsu com ${espelho>=2?'a força inteira':'metade da força'} (${vida} de dano) → ${autor.nome} ${autor.vida}/${autor.st.vidaMax}`);
           aplicaGenjutsu(a,autor,L);
-          if(espelho===3){(a.vant||={})[autor.id]=2;L(`   ↳ ${a.nome} ganha +2 nos dados contra ${autor.nome} até o fim da luta.`)}
+          if(espelho===3){(a.vant||={})[autor.id]=2;L(`   ↳ ${a.nome} ganha +2 nos dados de ataque e de defesa contra ${autor.nome} até o fim da luta.`)}
           zerou(A,autor,L);
         }
         continue}
@@ -979,7 +979,7 @@ function agir(A,acao){
       zerou(A,alvoDano,L);
     }
     if(autor.buffs?.length)autor.buffs.shift();
-    if(tipo==='jutsu'&&autor.supremo){const tres=autor.supremo===3&&perk(autor,'Jutsu Supremo')===3;delete autor.supremo;if(tres){(autor.efeitos||=[]).push({n:'Jutsu Supremo',t:3,dado:-2});L('   ↳ Jutsu Supremo cobra o preço: −2 nos dados por 3 turnos.')}}
+    if(tipo==='jutsu'&&autor.supremo){const tres=autor.supremo===3&&perk(autor,'Jutsu Supremo')===3;delete autor.supremo;if(tres){(autor.efeitos||=[]).push({n:'Jutsu Supremo',t:3,dado:-2});L('   ↳ Jutsu Supremo cobra o preço: −2 em todos os dados de '+autor.nome+' por 3 turnos.')}}
     if(acao.bisturi)autor.usos.bisturi=true;
     if(oculto){autor.oculto=false;for(const a of alvos)if((autor.marcas[a.id]||0)>=3&&acao.ocultoMarca)autor.marcas[a.id]=0}
     autor.seq++;
