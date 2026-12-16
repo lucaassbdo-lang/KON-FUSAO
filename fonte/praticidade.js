@@ -57,6 +57,7 @@ const desenhaAparencia = () => {
   <div class="apPropria${cfg.pal === 'propria' ? ' on' : ''}"><label for="apCor">Paleta própria <small>(proporção áurea)</small></label>
     <div class="apLinha"><input type="color" id="apCor" value="${esc(cfg.palCor || '#003bb2')}" aria-label="Cor principal"><span class="am apAurea">${(() => { const v = paletaAurea(cfg.palCor); return ['--selo', '--sinal', '--claroAureo', '--escuroAureo'].map((k, i) => `<i style="background:${v[k]}" title="${['Principal', 'Destaque', 'Claro', 'Escuro'][i]}"></i>`).join(''); })()}</span>
     <button type="button" class="bt mini" data-ap-pal="propria" aria-pressed="${cfg.pal === 'propria'}">${cfg.pal === 'propria' ? 'Usando' : 'Usar'}</button></div>
+    <div class="apVilas" role="group" aria-label="Cor de vila">${[['Konoha', '#e8590c'], ['Suna', '#c8902e'], ['Kiri', '#2f7fb5'], ['Kumo', '#d9a400'], ['Iwa', '#8a5a3b']].map(([v, c]) => `<button type="button" class="bt mini" data-ap-vila="${c}" style="--vc:${c}">${v}</button>`).join('')}</div>
     <p class="trv">Escolha uma cor: o destaque gira 137,5° no círculo, o claro e o escuro saem de 61,8% e 38,2%. O site ajusta o brilho se faltar contraste.</p></div>
   <label>Fonte</label><div class="apGrade" role="group" aria-label="Fonte">${FONTES_SITE.map(([id, n, f]) =>
     `<button type="button" class="apOpc" data-ap-fonte="${id}" aria-pressed="${(cfg.fonte || 'corte') === id}" style="font-family:'${f}'">${n}</button>`).join('')}</div>
@@ -66,6 +67,8 @@ const desenhaAparencia = () => {
 desenhaAparencia();
 $('#cfEspaco').before(telaMesa);
 telaMesa.addEventListener('click', (e) => {
+  const vb = e.target.closest('[data-ap-vila]');
+  if (vb) { cfg.palCor = vb.dataset.apVila; cfg.pal = 'propria'; temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok'); return; }
   const b = e.target.closest('[data-ap-pal],[data-ap-fonte]'); if (!b) return;
   if (b.dataset.apPal) cfg.pal = b.dataset.apPal; else cfg.fonte = b.dataset.apFonte;
   temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok');

@@ -30,7 +30,7 @@ function aplicaRede(R,a,quem){
     if(!R.contas[id]&&Object.keys(R.contas).length>=REDE_LIM.contas)return erro('A rede está cheia de perfis.');
     const antes=R.contas[id]||{};
     R.contas[id]={id,nome:redeTxt(a.nome,40)||antes.nome||'Ninja',h,bio:redeTxt(a.bio,REDE_LIM.bio),av:a.av===''?'':redeImg(a.av,REDE_LIM.av)||antes.av||'',
-      ...(op==='npc'?{npc:1,...(/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{})}:{}),...(a.ficha&&typeof a.ficha==='string'?{ficha:a.ficha.slice(0,40)}:antes.ficha?{ficha:antes.ficha}:{}),em:antes.em||agora};
+      ...(op==='npc'?{npc:1,...(/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{}),...(['Konoha','Suna','Kiri','Kumo','Iwa','Sem vila'].includes(a.vila)?{vila:a.vila}:{})}:{}),...(a.ficha&&typeof a.ficha==='string'?{ficha:a.ficha.slice(0,40)}:antes.ficha?{ficha:antes.ficha}:{}),em:antes.em||agora};
     return fim(R,{id});
   }
   if(op==='apagaNpc'){if(!quem.mestre)return erro('Só o mestre.');if(!R.contas[a.id]?.npc)return erro('Perfil não encontrado.');delete R.contas[a.id];return fim(R)}

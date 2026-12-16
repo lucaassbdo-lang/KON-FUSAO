@@ -2817,3 +2817,6 @@ body:has(.mesaAtalhos:not([hidden])) .cena:not(#titulo):not(#arena){padding-bott
 .crNum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.crNum div{background:var(--sumi3);padding:6px 8px}.crNum small{display:block;color:var(--mutd);font-size:12px}.crNum b{font:700 18px var(--mono);color:var(--sinal)}
 .crRes p{margin:6px 0 0;font-size:15px}
 @media(max-width:520px){.crNum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.apVilas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.apVilas .bt{border-left:6px solid var(--vc)}
+.rdVila{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;vertical-align:-3px;background:var(--vc);color:#111;font:normal 12px/1 var(--kan);border-radius:3px}
+.rdPost[style*="--vc"] header .rdAv{box-shadow:0 0 0 2px var(--vc)}
