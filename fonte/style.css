@@ -2820,3 +2820,4 @@ body:has(.mesaAtalhos:not([hidden])) .cena:not(#titulo):not(#arena){padding-bott
 .apVilas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.apVilas .bt{border-left:6px solid var(--vc)}
 .rdVila{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;vertical-align:-3px;background:var(--vc);color:#111;font:normal 12px/1 var(--kan);border-radius:3px}
 .rdPost[style*="--vc"] header .rdAv{box-shadow:0 0 0 2px var(--vc)}
+.bandejaMestre{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--risco)}

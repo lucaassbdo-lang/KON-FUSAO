@@ -46,6 +46,10 @@ function montaMesaAR(){
       if(!c||!visivelArena(c))return;
       if(podeMexer(c)&&MOTOR.temC(c,'Preso'))toast('Você está preso e não pode mover a peça.');
       if(!escolhaGuia){bandeja.hidden=false;bandeja.innerHTML='<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>'+esc(c.nome)+'</h3><p>Vida '+fmt(c.vida)+' · Chakra '+fmt(c.ck)+'</p><p>'+esc(c.cond.map(k=>k.n).join(', ')||'Sem condições')+'</p>';bandeja.firstChild.onclick=fechaGuia}
+      if(!escolhaGuia&&ehMestre()){const fila=document.createElement('div');fila.className='bandejaMestre';
+        for(const [k,t] of [['lv','Vida e chakra'],['lk','Condição'],['le','Editar ficha']]){const bt=document.createElement('button');bt.type='button';bt.className='bt mini';bt.textContent=t;
+          bt.onclick=()=>{const alvo=document.querySelector(`[data-${k}="${CSS.escape(id)}"]`);if(alvo)alvo.click();else if(k==='le')editaLutador(MOTOR.achar(AR,id));else toast('Abra os comandos avançados pra ajustar.')};fila.append(bt)}
+        bandeja.append(fila)}
       if(!escolhaGuia&&MOTOR.daVez(AR)&&podeAgir(MOTOR.daVez(AR))){
         const anterior=MOTOR.daVez(AR),tipos=MOTOR.hostil(anterior,c)?['soco','jutsu']:c===anterior?['defesa','cura']:['cura'];
         for(const tipo of tipos){const bt=document.createElement('button');bt.type='button';bt.className='bt mini';bt.textContent=$('[data-turno='+tipo+']').textContent;bt.onclick=()=>{iniciaGuia(tipo);if(escolhaGuia)selecionaGuia(id)};bandeja.append(bt)}
