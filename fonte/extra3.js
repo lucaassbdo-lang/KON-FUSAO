@@ -520,7 +520,11 @@ function mesclaFichas(srv,apagadas){
     if(s){porId.delete(l.id);
       const daquiNova=NUV.base[l.id]!==undefined?NUV.base[l.id]>=(s.em||0):(l.em||0)>(s.em||0); /* o servidor não mudou desde a base daqui */
       if(fSuja(l)&&daquiNova){out.push(l)}            /* a daqui é mais nova e ainda não subiu */
-      else{if(l.id===fAtual&&fSig(l)!==fSig(s))mudouAberta=true;out.push(s);NUV.fsig[s.id]=fSig(s);NUV.base[s.id]=s.em||0}
+      else{const sg=fSig(s);if(l.id===fAtual&&fSig(l)!==sg)mudouAberta=true;
+        /* atualiza o MESMO objeto: modais e formulários abertos (jutsus iniciais, biografia) seguram essa referência;
+           trocar por outro objeto fazia o "Guardar" gravar numa cópia que ninguém mais via */
+        if(fSig(l)!==sg){for(const k of Object.keys(l))if(!(k in s))delete l[k];Object.assign(l,s)}else l.em=s.em;
+        out.push(l);NUV.fsig[s.id]=sg;NUV.base[s.id]=s.em||0}
     }else if(apagadas[l.id]&&(l.em||0)<=apagadas[l.id]){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}  /* o mestre apagou */
     else if(NUV.fsig[l.id]&&!fSuja(l)){delete NUV.fsig[l.id];if(l.id===fAtual)mudouAberta=true}                     /* sumiu do servidor */
     else out.push(l);                                                                                                  /* nova, ainda não subiu */

@@ -21,16 +21,23 @@ EXTRA_ABA.bio={
       ${podeIni(f)?'<button class="bt pri" type="submit">Salvar biografia</button>':''}</fieldset></form></section>`;
   },
   bind(f,re){
-    $('#bioForm').onsubmit=e=>{
-      e.preventDefault();
-      if(!podeIni(f))return;
-      const campos=e.currentTarget.elements;
+    const form=$('#bioForm');if(!form)return;
+    const le=()=>{
+      const campos=form.elements;
       f.idade=campos.idade.value.trim().slice(0,24);
       f.hist=campos.hist.value.trim().slice(0,5000);
       f.bio=Object.fromEntries(CAMPOS_BIO.map(([k,,max])=>{
         const v=campos[k].value.trim();
         return [k,campos[k].type==='number'&&v?Math.max(1,Math.min(max,Number(v))):v.slice(0,max)];
       }));
+    };
+    /* salva sozinho enquanto digita: antes só gravava no botão, e uma atualização da nuvem apagava o que não foi salvo */
+    form.oninput=()=>{if(!podeIni(f))return;clearTimeout(form._t);form._t=setTimeout(()=>{form._t=0;le();salvar()},500)};
+    form.addEventListener('focusout',()=>{if(form._t){clearTimeout(form._t);form._t=0;le();salvar()}});
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!podeIni(f))return;
+      clearTimeout(form._t);le();salvar();
       re();toast('Biografia salva.');
     };
   },
