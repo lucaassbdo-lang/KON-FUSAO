@@ -99,7 +99,15 @@ const filtraArq=v=>({itens:v.itens.map(publicoArq).filter(Boolean)});
 const arqFonte=()=>arqPasta==='meu'?CAD.itens:ehMestre()?ARQ.itens:filtraArq(ARQ).itens;
 function cacheArq(){try{localStorage.setItem(ARQ_KEY,JSON.stringify(filtraArq(ARQ)))}catch(e){toast('Sem espaço: use imagens menores.')}}
 const arqToken=()=>{try{return ehMestre()?(localStorage.getItem('konfusao.mestreTk')||''):''}catch(e){return ''}};
-const arqHeaders=t=>t?{authorization:'Bearer '+t}:{};
+const arqHeaders=t=>{const h=t?{authorization:'Bearer '+t}:{};
+  /* a nuvem só manda pro player o que é da mesa dele: ela precisa saber quem pergunta */
+  if(!t)try{const p=perfilMesa();if(p.perfil&&p.prova){h['x-mesa-perfil']=p.perfil;h['x-mesa-prova']=p.prova}}catch(e){}
+  return h};
+/* fichas que a nuvem escondeu (outra mesa) saem deste aparelho, menos as minhas */
+function tiraOcultas(L){if(!Array.isArray(L)||!L.length||ehMestre())return;const me=EU()?.id;const antes=fichas.length;fichas=fichas.filter(f=>!L.includes(f.id)||me&&f.dono===me);if(fichas.length!==antes)salvar()}
+/* mesas (tags invisíveis): nomes guardados no aparelho do mestre */
+const mesasNomes=()=>cfg.mesasNomes||{'1':'Mesa 1','2':'Mesa 2'};
+const mesaOps=v=>`<option value="">Todas as mesas</option>${Object.entries(mesasNomes()).map(([k,n])=>`<option value="${esc(k)}"${k===(v||'')?' selected':''}>${esc(n)}</option>`).join('')}`;
 let arqSessao=null,arqEnvio=false,arqMestre=false,arqCarregando=false;
 const editaCofre=()=>ehMestre()&&!arqCarregando&&(!nuvemOn||(arqMestre&&arqSessao===arqToken()));
 async function atualizaCofre(){
@@ -133,11 +141,12 @@ function rArquivos(B){
   const M=editaCofre()||arqPasta==='meu',P=PASTAS.find(p=>p[0]===arqPasta);
   const L=arqFonte().filter(x=>(arqPasta==='meu'||x.pasta===arqPasta)&&(!arqBusca||(x.nome+' '+x.tags+' '+x.texto).toLowerCase().includes(arqBusca)));
   B.innerHTML=`<div class="axPastas">${PASTAS.filter(p=>p[0]!=='meu'&&arqPasta!=='meu').map(p=>`<button class="axPasta${p[0]===arqPasta?' on':''}" data-ap="${p[0]}" style="--c:${p[3]}"><i>${p[4]}</i><b>${p[1]}</b><small>${p[2]} · ${p[0]==='meu'?CAD.itens.length:(ehMestre()?ARQ:filtraArq(ARQ)).itens.filter(x=>x.pasta===p[0]).length}</small></button>`).join('')}</div>
-  <div class="axBarra"><input class="busca" id="axBusca" placeholder="Buscar em ${esc(P[1])}" value="${esc(arqBusca)}">${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>`:''}</div>
+  <div class="axBarra"><input class="busca" id="axBusca" placeholder="Buscar em ${esc(P[1])}" value="${esc(arqBusca)}">${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>${['ini','ind'].includes(P[0])?'<button class="bt" id="axCria">Criador rápido</button>':''}`:''}</div>
   <div class="axGrade">${L.map(x=>`<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${M&&verDe(x)!=='tudo'&&x.pasta!=='meu'?`<small>${verDe(x)==='oculto'?'Escondido':'Só o nome'}</small>`:''}${x.pasta==='mis'&&x.st?`<small class="axSt st-${esc(x.st)}">${esc((MIS_ST.find(z=>z[0]===x.st)||['',''])[1])}</small>`:''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small></button>`).join('')||'<p class="trv">Nada arquivado aqui ainda.</p>'}</div>`;
   $$('[data-ap]').forEach(b=>b.onclick=()=>{arqPasta=b.dataset.ap;arqBusca='';toca('aba');rCronica()});
   const bu=$('#axBusca');bu.oninput=()=>{arqBusca=bu.value.toLowerCase();clearTimeout(bu._t);bu._t=setTimeout(()=>{rCronica();const n=$('#axBusca');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
   const nv=$('#axNovo');if(nv)nv.onclick=()=>editaArq(null);
+  const cr=$('#axCria');if(cr)cr.onclick=()=>abreCriadorRapido('npc');
   if(editaCofre()&&arqPasta!=='meu'){const br=$('.axBarra');if(br&&!$('#axExp',br)){br.insertAdjacentHTML('beforeend','<button class="bt" id="axExp">Exportar</button><button class="bt" id="axImp">Importar</button>');$('#axExp').onclick=exportaCofre;$('#axImp').onclick=importaCofre}}
   $$('[data-ax]').forEach(b=>b.onclick=()=>verArq(arqFonte().find(x=>x.id===b.dataset.ax)));
 }
@@ -221,7 +230,7 @@ function editaArq(x){
   const n=x||{id:'a'+Date.now().toString(36),pasta,nome:'',img:'',tags:'',texto:'',segredo:'',ver:pasta==='meu'?'tudo':'oculto'};let img=n.img;
   const ini=n.pasta==='ini',mis=n.pasta==='mis';
   const sel=(id,ops,v)=>`<select id="${id}">${ops.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ${mis?'MISSÃO':ini?'INIMIGO':'ARQUIVO'}</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags||'')}" placeholder="Vila · grupo · onde"></div></div>
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ${mis?'MISSÃO':ini?'INIMIGO':'ARQUIVO'}</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags||'')}" placeholder="Vila · grupo · onde"></div><div class="campo"><label for="xMesa">Mesa <small>(quem vê)</small></label><select id="xMesa">${mesaOps(n.mesa)}</select></div></div>
   ${ini||mis?`<div class="campos"><div class="campo"><label for="xR">Rank</label>${sel('xR',RANKS_ARQ.map(r=>[r,r]),n.rank||'C')}</div>
     ${ini?`<div class="campo"><label for="xV">Nível (pra arena)</label><input id="xV" type="number" min="1" max="100" value="${n.nv||30}"></div><div class="campo"><label for="xE">Estilo de luta</label>${sel('xE',Object.entries(NPC_TIPO).map(([k,v])=>[k,v[0]]),n.estilo||'tai')}</div>
       <div class="campo"><label for="xC">Chefe</label>${sel('xC',[[0,'Não é chefe'],...CHEFE_NIVEIS.map((c,i)=>[i+1,c.n])],n.chefe||0)}</div><div class="campo"><label for="xQ">Vem em grupo de</label><input id="xQ" type="number" min="1" max="20" value="${n.qtd||1}"></div>
@@ -238,7 +247,7 @@ function editaArq(x){
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${x?'<button class="bt red" id="xDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'xI',u=>img=u);
   const v=id=>$('#'+id,m)?.value;
-  $('[data-ok]',m).onclick=()=>{n.nome=v('xN').trim()||'Sem nome';n.tags=v('xT').trim();n.texto=v('xTx');n.segredo=v('xS');n.img=img;
+  $('[data-ok]',m).onclick=()=>{n.nome=v('xN').trim()||'Sem nome';n.tags=v('xT').trim();if(v('xMesa'))n.mesa=v('xMesa');else delete n.mesa;n.texto=v('xTx');n.segredo=v('xS');n.img=img;
     if(n.pasta!=='meu'){n.ver=v('xVer')||'oculto';delete n.oculto}
     if(ini||mis)n.rank=v('xR');
     if(ini){n.nv=Math.max(1,Math.min(100,+v('xV')||30));n.estilo=v('xE');n.chefe=+v('xC')||0;n.qtd=Math.max(1,Math.min(20,+v('xQ')||1));n.vida=Math.max(0,+v('xHP')||0);n.kanji=(v('xK')||'').trim();n.rec=Math.max(0,+v('xRc')||0);n.tecs=v('xTc').trim()}
@@ -555,8 +564,8 @@ async function nuvemPuxa(agora){
     const quais={};let aberta=false;
     for(const k of mudou){
       if(k==='arquivos'){await atualizaCofre();continue}
-      const d=await (await fetch('/api/dados?k='+k,{headers:k==='fichas'||k==='jornal'?arqHeaders(token):{}})).json();
-      if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v,d.apagadas);quais.fichas=1;fichasSessao=token}}
+      const d=await (await fetch('/api/dados?k='+k,{headers:arqHeaders(token)})).json();
+      if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v,d.apagadas);tiraOcultas(d.ocultas);quais.fichas=1;fichasSessao=token}}
       else if(aplicaOutra(k,d.v))quais[k]=1;
       NUV.revs[k]=rv[k];
     }
@@ -573,7 +582,7 @@ async function nuvemLiga(){
   if(!r.ok){nuvAviso('A nuvem da mesa não respondeu: por enquanto tudo fica salvo só neste aparelho.');return}
   try{
     const T=await r.json();nuvemOn=true;arqSessao=t;arqMestre=T.arquivosMestre;cacheArq();NUV.revs=Object.assign({},T.revs||{});
-    if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);fichasSessao=t}
+    if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);tiraOcultas(T.ocultas);fichasSessao=t}
     for(const n of ['cronica','mapa','arquivos','doujutsus','jornal']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
     sobeFichas();
     toast('Mesa sincronizada com a nuvem');if(t!==arqToken())atualizaCofre().catch(()=>{});

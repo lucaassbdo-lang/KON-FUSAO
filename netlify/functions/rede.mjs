@@ -1,6 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { mestreDaMesa, perfilDaMesa } from '../lib/mesa-permissoes.mjs';
 import { aplicaRede, redePublica, redeVazia } from '../lib/rede-logica.mjs';
+import { lerMesas, filtraRede } from '../lib/mesas.mjs';
 
 const CHAVE = 'rede';
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
@@ -14,7 +15,8 @@ export function criar(abrir = () => getStore({ name: 'konfusao', consistency: 's
       if (!mestre && !eu) return json({ erro: 'Entre na sua conta pra ver a rede.' }, 401);
       const R = (await store.get(CHAVE, { type: 'json' })) || redeVazia();
       if (+u.searchParams.get('rev') === R.rev) return json({ rev: R.rev, igual: true });
-      return json({ rev: R.rev, v: redePublica(R, { id: eu?.id || (mestre ? 'mestre' : ''), mestre }) });
+      const v = redePublica(R, { id: eu?.id || (mestre ? 'mestre' : ''), mestre });
+      return json({ rev: R.rev, v: mestre ? v : filtraRede(v, await lerMesas(store), eu?.id) });
     }
     if (req.method !== 'POST') return json({ erro: 'Método não aceito.' }, 405);
     let b;
@@ -28,7 +30,7 @@ export function criar(abrir = () => getStore({ name: 'konfusao', consistency: 's
       const r = aplicaRede(JSON.parse(JSON.stringify(atual)), b, quem);
       if (!r.ok) return json({ erro: r.erro }, 400);
       const w = await store.setJSON(CHAVE, r.R, reg ? { onlyIfMatch: reg.etag } : { onlyIfNew: true });
-      if (w.modified) return json({ ok: true, id: r.id, rev: r.R.rev, v: redePublica(r.R, quem) });
+      if (w.modified) { const v = redePublica(r.R, quem); return json({ ok: true, id: r.id, rev: r.R.rev, v: mestre ? v : filtraRede(v, await lerMesas(store), eu?.id) }); }
     }
     return json({ erro: 'Muita gente mexendo na rede. Tente de novo.' }, 409);
   };

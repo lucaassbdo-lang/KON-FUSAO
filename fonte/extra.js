@@ -401,10 +401,10 @@ function lutadorDeFicha(f,lado){
   L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q}));return L0;
 }
 const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachim',{agi:.4,tai:.2,con:.25,cha:.15}],nin:['Ninjutsu',{nin:.4,cha:.3,con:.2,agi:.1}],gen:['Genjutsu',{gen:.4,cha:.3,men:.15,con:.15}],shi:['Tanque',{con:.5,tai:.2,cha:.2,agi:.1}]};
-function npc(nome,nv,tipo,lado,chefe){
+function npc(nome,nv,tipo,lado,chefe,jt){
   const [_,p]=NPC_TIPO[tipo]||NPC_TIPO.tai,tot=3*nv+30+2*nv,livres={};for(const k in p)livres[k]=Math.round(tot*p[k]);
-  const f={id:'npc',nome,cla:'semcla',cls:tipo==='shi'?'shi':tipo,nivel:nv,livres,clsp:{},perks:{}};
-  const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(chefe){const cn=CHEFE_NIVEIS[(chefe===true?1:chefe)-1]||CHEFE_NIVEIS[0];L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}return L;
+  const f={id:'npc',nome,cla:'semcla',cls:tipo==='shi'?'shi':tipo,nivel:nv,livres,clsp:{},perks:{},jutsus:(jt||[]).filter(n=>JT.some(j=>j[1]===n)).map(n=>({n,m:nv>=45?'Avançado':nv>=20?'Intermediário':'Iniciante',a:0,ma:0}))};
+  const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(f.jutsus.length)L.fichaNpc=f;if(chefe){const cn=CHEFE_NIVEIS[(chefe===true?1:chefe)-1]||CHEFE_NIVEIS[0];L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}return L;
 }
 function podeMexer(c){if(!c)return false;if(ehMestre())return true;const eu=EU();return !!(eu&&c.dono&&c.dono===eu.id)}
 /* controle do mestre: só age quem ele liberou (AR.lib). A liberação zera quando a vez passa, a menos que "liberar a vez sozinho" esteja ligado. */
@@ -795,7 +795,7 @@ function addLutador(){
   <div class="campo"><label for="nT">Estilo</label><select id="nT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
   <div class="campo"><label for="nQ">Quantos</label><input id="nQ" type="number" min="1" max="20" value="1"></div><div class="campo"><label for="nHP">Vida <small>(vazio = automática)</small></label><input id="nHP" type="number" min="1" placeholder="auto"></div></div>
   <div class="campos"><div class="campo"><label for="nC">Chefe</label><select id="nC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}">${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select><small>${CHEFE_NIVEIS.map(c=>`${c.n}: ${c.dica}`).join(' · ')}</small></div></div>
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" id="nAdd">Criar NPC</button><button class="bt" id="nAddEd">Criar e editar ficha</button><button class="bt" id="nSalva">Salvar no bestiário</button><button class="bt" data-fecha>Fechar</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" id="nAdd">Criar NPC</button><button class="bt" id="nAddEd">Criar e editar ficha</button><button class="bt" id="nSalva">Salvar no bestiário</button><button class="bt" id="nCompleta">Ficha completa…</button><button class="bt" data-fecha>Fechar</button></div>
   <h3 style="font:400 20px var(--disp);margin:14px 0 6px">Bestiário <small style="font:12px var(--corpo,inherit);opacity:.7">(toque pra chamar pra luta)</small></h3><div class="aAlvos" id="nBest"></div>`);
   $$('[data-ip]',m).forEach(b=>b.onclick=()=>{const [cid,pid]=b.dataset.ip.split('|'),c=MOTOR.achar(AR,cid),f=fichas.find(x=>x.id===c.fichaId),p=parceirosDaFicha(f).find(x=>x.id===pid);
     if(!ehMestre()||!p||pid==='assinatura'&&AR.comb.some(x=>x.mestreDe===c.id&&x.st.equipamento?.tipo==='marionete'))return;
@@ -808,7 +808,7 @@ function addLutador(){
       let L;
       if(d.full){L=JSON.parse(JSON.stringify(d.full));L.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+i;L.lado=lado;L.nome=q>1?`${d.full.nome} ${i}`:d.full.nome;L.vida=L.st.vidaMax;L.adapt={};delete L.vidaPerdidaInimigos;L.ck=L.st.ckMax;(L.itens||[]).forEach(it=>{it.id=it.id||'it'+Math.random().toString(36).slice(2,6)})}
       else if(d.modelo&&d.modelo.startsWith('f:')){L=lutadorDoBanco(d.modelo.slice(2),lado);if(q>1)L.nome=`${L.nome} ${i}`;if(d.chefe){const cn=CHEFE_NIVEIS[d.chefe-1];L.chefe=true;L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}}
-      else{L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe);L.meta={tipo:d.tipo};const bx=d.modelo&&bancoTodos().find(y=>'b:'+y.id===d.modelo);if(bx)L.kanji=bx.kanji;
+      else{const bx=d.modelo&&bancoTodos().find(y=>'b:'+y.id===d.modelo);L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe,bx?.jt);L.meta={tipo:d.tipo};if(bx)L.kanji=bx.kanji;
       if(vida>0){L.st.vidaMax=vida;L.vida=vida}}
       if(d.img)L.ret=d.img;
       AR.comb.push(L);ult=L}
@@ -831,6 +831,7 @@ function addLutador(){
     if(C.length&&ehMestre()){el.insertAdjacentHTML('beforeend',`<div class="nCofre"><small>Do Cofre</small>${C.map(x=>`<button data-bc="${esc(x.id)}">${esc(x.nome)} · nv ${x.nv||30}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</button>`).join('')}</div>`);
       $$('[data-bc]',el).forEach(b=>b.onclick=()=>{const x=C.find(y=>y.id===b.dataset.bc);if(x){m.remove();mandaPraArena(x)}})}};
   $('#nAdd',m).onclick=()=>criaNpcs(lerForm());
+  $('#nCompleta',m).onclick=()=>{m.remove();abreCriadorRapido('npc')};
   $('#nAddEd',m).onclick=()=>{const L=criaNpcs({...lerForm(),qtd:1});m.remove();if(L)editaLutador(L)};
   $('#nSalva',m).onclick=()=>{const d=lerForm();
     if(typeof editaCofre==='function'&&editaCofre()){const ja=ARQ.itens.find(y=>y.pasta==='ini'&&y.nome===d.nome);const x=ja||{id:'a'+Date.now().toString(36),pasta:'ini',nome:d.nome,img:'',tags:'',texto:'',segredo:'',ver:'oculto'};
@@ -1095,11 +1096,15 @@ EXTRA_ABA.parc={html(f){
 function editaParc(f,p,re){
   const n=p?JSON.parse(JSON.stringify(p)):{id:'pc'+Date.now().toString(36),nome:'',tipo:f.cls==='kug'?'marionete':'invocacao',nv:Math.max(1,Math.round(f.nivel/2)),at:{},ret:'',notas:'',cls:'tai'};let ret=n.ret;
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${p?'EDITAR':'NOVO'} PARCEIRO</h2><div class="campos"><div class="campo"><label for="qN">Nome</label><input id="qN" value="${esc(n.nome)}"></div><div class="campo"><label for="qT">Tipo</label><select id="qT">${Object.entries(PARC_T).map(([k,v])=>`<option value="${k}"${k===n.tipo?' selected':''}>${v[0]}</option>`).join('')}</select></div><div class="campo"><label for="qV">Nível</label><input id="qV" type="number" min="1" max="100" value="${n.nv}"></div><div class="campo"><label for="qC">Luta como</label><select id="qC">${CLS.map(c=>`<option value="${c.id}"${c.id===n.cls?' selected':''}>${c.n}</option>`).join('')}</select></div></div>
+  <div class="campo qMolde"><label for="qM">Molde de bicho <small>(distribui os pontos sozinho)</small></label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="qM"><option value="">Escolher…</option>${MOLDES_INVOCACAO.map(x=>`<option value="${x.id}"${x.id===n.molde?' selected':''}>${esc(x.nome)}</option>`).join('')}</select><button class="bt" id="qMD" type="button">Distribuir</button></div></div>
   <p class="trv" id="qRegra"></p><div class="pcAt">${ATR.map(x=>`<label><span>${x.n}</span><input type="number" min="0" data-qa="${x.k}" value="${n.at[x.k]||0}"></label>`).join('')}</div><p class="trv" id="qSoma"></p>
   ${campoImg2('qI',ret)}<div class="campo"><label for="qX">Notas (técnicas, contrato, personalidade)</label><textarea id="qX">${esc(n.notas)}</textarea></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${p?'<button class="bt red" id="qDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   const conta=()=>{const t=$('#qT',m).value,nv=+$('#qV',m).value||1,tot=parcPts({tipo:t,nv}),u=$$('[data-qa]',m).reduce((s,i)=>s+(+i.value||0),0);$('#qRegra',m).textContent=PARC_T[t][1];$('#qSoma',m).textContent=t==='marionete'?'A marionete usa a Mente do dono, sem pontos próprios.':`${u} de ${tot} pontos usados${u>tot?' (passou do limite)':''}.`;$$('[data-qa]',m).forEach(i=>i.disabled=t==='marionete')};
   conta();m.addEventListener('input',conta);$('#qT',m).onchange=conta;
+  $('#qMD',m).onclick=()=>{const id=$('#qM',m).value;if(!id)return toast('Escolha um bicho.');const t=$('#qT',m).value;if(t==='marionete')return toast('Marionete usa a Mente do dono.');
+    const M=MOLDES_INVOCACAO.find(x=>x.id===id),nv=+$('#qV',m).value||1,at=crReparte(parcPts({tipo:t,nv}),M.pesos);
+    $$('[data-qa]',m).forEach(i=>i.value=at[i.dataset.qa]||0);if(!$('#qN',m).value.trim())$('#qN',m).value=M.nome;if(!$('#qX',m).value.trim())$('#qX',m).value=M.notas;const c=$('#qC',m);if(c&&[...c.options].some(o=>o.value===M.cls))c.value=M.cls;n.molde=id;conta()};
   $('#qI',m).onchange=e=>{const fl=e.target.files[0];if(!fl)return;miniImg(fl,400,u=>{ret=u;$('#qIP',m).style.backgroundImage=`url('${u}')`})};
   $('[data-ok]',m).onclick=()=>{n.nome=$('#qN',m).value.trim()||'Parceiro';n.tipo=$('#qT',m).value;n.nv=Math.max(1,+$('#qV',m).value||1);n.cls=$('#qC',m).value;n.notas=$('#qX',m).value;n.ret=ret;n.at={};$$('[data-qa]',m).forEach(i=>{const v=Math.max(0,+i.value||0);if(v)n.at[i.dataset.qa]=v});
     f.parceiros=f.parceiros||[];const i=f.parceiros.findIndex(x=>x.id===n.id);if(i>=0)f.parceiros[i]=n;else f.parceiros.push(n);salvar();m.remove();re()};

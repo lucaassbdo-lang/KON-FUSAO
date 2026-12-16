@@ -37,6 +37,8 @@ function abrePainelMestre(){
       <label class="aChk"><input type="checkbox" id="pmC" checked> Usar inimigos do Cofre</label> <label class="aChk"><input type="checkbox" id="pmE"> Mandar escondidos</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="bt pri" id="pmGera">Gerar encontro</button><button class="bt" id="pmManda" hidden>Mandar tudo pra arena</button></div>
       <div id="pmRes" class="pmRes" aria-live="polite"></div></section>
+    <section class="pmBloco"><h3>Criador rápido</h3><p class="trv">Ficha completa de NPC (clã, classe, perks e jutsus no rank do nível) ou invocação pra uma ficha, em um toque.</p><div class="loreAcoes"><button class="bt pri" id="pmCriaNpc">NPC</button><button class="bt" id="pmCriaInv">Invocação</button></div></section>
+    <section class="pmBloco"><h3>Mesas</h3><p class="trv">Tag invisível por conta: quem é da Mesa 1 só vê ficha, Cofre e rede da Mesa 1. O que não tem mesa, todo mundo vê.</p><button class="bt pri" id="pmMesas">Organizar mesas</button></section>
     <section class="pmBloco larga"><h3>Notas da sessão</h3><textarea id="pmNotas" placeholder="O que rolou hoje, ganchos, quem deve o quê. Fica salvo neste aparelho.">${esc(cfg.notasSessao||'')}</textarea></section>
   </div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="bt" data-fecha>Fechar</button></div>`);
   m.classList.add('pmModal');
@@ -45,6 +47,8 @@ function abrePainelMestre(){
   const pd=$('[data-pm-ped]',m);if(pd)pd.onclick=()=>{m.remove();crAba='ped';ir('cronica')};
   const cf=$('[data-pm-cofre]',m);if(cf)cf.onclick=()=>{m.remove();crAba='arq';arqPasta='mis';ir('cronica')};
   $$('[data-pm-mis]',m).forEach(b=>b.onclick=()=>{const x=ARQ.itens.find(y=>y.id===b.dataset.pmMis);if(x){m.remove();verArq(x)}});
+  $('#pmMesas',m).onclick=()=>abreMesas();
+  $('#pmCriaNpc',m).onclick=()=>abreCriadorRapido('npc');$('#pmCriaInv',m).onclick=()=>abreCriadorRapido('inv');
   const nt=$('#pmNotas',m);nt.oninput=()=>{clearTimeout(nt._t);nt._t=setTimeout(()=>{cfg.notasSessao=nt.value;salvaCfg()},400)};
   let ultimo=null;
   $('#pmGera',m).onclick=()=>{
@@ -62,3 +66,34 @@ function abrePainelMestre(){
   };
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-painel-mestre]');if(b){e.preventDefault();abrePainelMestre()}});
+
+/* ---------- Mesas: tag invisível que o mestre dá pra cada conta (a nuvem filtra o que cada um recebe) ---------- */
+async function abreMesas(){
+  if(!ehMestre())return;
+  let D;
+  try{const r=await fetch('/api/mesas',{headers:arqHeaders(arqToken())});D=await r.json();if(!r.ok)throw new Error(D.erro||'')}
+  catch(e){toast('Mesas precisam da nuvem ligada'+(e.message?': '+e.message:'.'));return}
+  const nomes={...D.nomes},perfis=JSON.parse(JSON.stringify(D.perfis||{}));
+  /* contas: as cadastradas na nuvem + donos de ficha que o aparelho conhece */
+  const contas=new Map((D.contas||[]).map(c=>[c.perfil,c.apelido]));
+  for(const f of fichas)if(f.dono&&!contas.has(f.dono))contas.set(f.dono,f.donoNome||f.nome);
+  const fichasDe=id=>fichas.filter(f=>f.dono===id).map(f=>f.nome).join(', ');
+  const m=modal(`<h2>MESAS</h2><p class="trv">Ninguém vê a própria tag. Ficha sem mesa marcada segue a mesa do dono; item do Cofre e perfil de NPC sem mesa aparecem pra todo mundo.</p>
+    <div id="msNomes"></div><button class="bt mini" id="msAdd">+ Mesa</button>
+    <h3 style="margin-top:14px">Contas</h3><div id="msContas"></div>
+    <div class="loreAcoes" style="margin-top:12px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+  const pinta=()=>{
+    $('#msNomes',m).innerHTML=Object.entries(nomes).map(([k,n])=>`<div class="campo" style="display:flex;gap:6px;align-items:center"><input data-msn="${esc(k)}" value="${esc(n)}" maxlength="30"><button class="bt mini red" data-msx="${esc(k)}" title="Tirar mesa">×</button></div>`).join('');
+    $('#msContas',m).innerHTML=contas.size?[...contas].map(([id,ap])=>`<div class="msConta" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #fff2"><b style="min-width:130px">${esc(ap)}</b><small style="flex:1 1 140px;opacity:.7">${esc(fichasDe(id)||'sem ficha')}</small>${Object.entries(nomes).map(([k,n])=>`<label><input type="checkbox" data-msp="${esc(id)}" data-msk="${esc(k)}"${(perfis[id]||[]).includes(k)?' checked':''}> ${esc(n)}</label>`).join('')}</div>`).join(''):'<p class="trv">Nenhuma conta ainda.</p>';
+    $$('[data-msn]',m).forEach(i=>i.oninput=()=>{nomes[i.dataset.msn]=i.value});
+    $$('[data-msx]',m).forEach(b=>b.onclick=()=>{if(Object.keys(nomes).length<2)return toast('Precisa de pelo menos uma mesa.');delete nomes[b.dataset.msx];for(const p in perfis)perfis[p]=perfis[p].filter(x=>x!==b.dataset.msx);pinta()});
+    $$('[data-msp]',m).forEach(c=>c.onchange=()=>{const L=new Set(perfis[c.dataset.msp]||[]);c.checked?L.add(c.dataset.msk):L.delete(c.dataset.msk);perfis[c.dataset.msp]=[...L]});
+  };
+  $('#msAdd',m).onclick=()=>{let i=1;while(nomes[String(i)])i++;nomes[String(i)]='Mesa '+i;pinta()};
+  $('[data-ok]',m).onclick=async()=>{
+    try{const r=await fetch('/api/mesas',{method:'POST',headers:{'content-type':'application/json',...arqHeaders(arqToken())},body:JSON.stringify({nomes,perfis})});const v=await r.json();if(!r.ok)throw new Error(v.erro||'');
+      cfg.mesasNomes=v.nomes;salvaCfg();m.remove();sfx('ok');toast('Mesas salvas. Os players veem a mudança quando o site deles atualizar.')}
+    catch(e){toast('Não salvou'+(e.message?': '+e.message:''))}
+  };
+  cfg.mesasNomes=nomes;salvaCfg();pinta();
+}

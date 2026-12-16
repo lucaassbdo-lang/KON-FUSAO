@@ -70,7 +70,7 @@ function redeInsta(){
   A.innerHTML=`<div class="rdInsta">
     ${eu||Q.mestre?`<div class="rdComp"><div class="rdCompL">${redeAv(redeConta(Q.mestre?redeComo||'mestre':Q.id))}<textarea id="rdTxt" rows="2" maxlength="600" placeholder="O que está rolando na vila? (Ctrl+V cola uma foto)"></textarea></div>
       <div id="rdPrevP">${redeImgPost?`<span class="rdAnx"><img src="${redeImgPost}" alt=""><button type="button" id="rdTiraP" aria-label="Tirar foto">✕</button></span>`:''}</div>
-      <div class="rdCompPe"><label class="bt mini">Foto<input type="file" accept="image/*" id="rdFotoP" hidden></label>${redeComoSel()}<button class="bt pri" id="rdPosta">Postar</button></div></div>`
+      <div class="rdCompPe"><label class="bt mini">Foto<input type="file" accept="image/*" id="rdFotoP" hidden></label>${redeComoSel()}${Q.mestre?`<select id="rdMesa" class="mini" title="Quem vê o post">${mesaOps('')}</select>`:''}<button class="bt pri" id="rdPosta">Postar</button></div></div>`
       :`<div class="rdAviso">Crie seu perfil pra postar e curtir. <button class="bt mini" id="rdCriaP">Criar perfil</button></div>`}
     <div class="rdFeed">${P.length?P.map(redePostCard).join(''):'<p class="rdVazioP">Ninguém postou ainda. A primeira foto da vila é sua.</p>'}</div></div>`;
   const cp=$('#rdCriaP',A);if(cp)cp.onclick=()=>redeEditaPerfil();
@@ -78,7 +78,7 @@ function redeInsta(){
   const fp=$('#rdFotoP',A);if(fp)fp.onchange=e=>{const f=e.target.files[0];if(f)miniImg(f,900,u=>{redeImgPost=u;redeInsta()})};
   const tp=$('#rdTiraP',A);if(tp)tp.onclick=()=>{redeImgPost='';redeInsta()};
   const po=$('#rdPosta',A);if(po)po.onclick=async()=>{const txt=$('#rdTxt',A).value;if(!txt.trim()&&!redeImgPost)return toast('Escreva algo ou mande uma foto.');
-    po.disabled=true;if(await redeFaz({acao:'post',txt,img:redeImgPost,como:Q.mestre?redeComo:undefined})){redeImgPost='';sfx('ok');redeInsta()}else po.disabled=false};
+    po.disabled=true;if(await redeFaz({acao:'post',txt,img:redeImgPost,como:Q.mestre?redeComo:undefined,mesa:Q.mestre?($('#rdMesa',A)?.value||''):undefined})){redeImgPost='';sfx('ok');redeInsta()}else po.disabled=false};
   $$('[data-rdlk]',A).forEach(b=>b.onclick=async()=>{if(await redeFaz({acao:'curte',id:b.dataset.rdlk}))redeInsta()});
   $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(confirm('Apagar esse post?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeInsta()});
   $$('[data-rdcm]',A).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=f.querySelector('input');if(!i.value.trim())return;if(await redeFaz({acao:'comenta',id:f.dataset.rdcm,txt:i.value,como:Q.mestre?redeComo:undefined}))redeInsta()});
@@ -146,14 +146,14 @@ function redeEditaPerfil(npc){
   const m=modal(`<h2>${npc?'Perfil de NPC':'Meu perfil'}</h2>
     <div class="rdPerfEd"><span class="rdAv g" id="peAv">${av?`<img src="${esc(av)}" alt="">`:'<b>?</b>'}</span><div class="loreAcoes"><label class="bt mini">Foto<input type="file" accept="image/*" id="peF" hidden></label>${minhas.length?`<select id="peFi"><option value="">Usar a foto de uma ficha…</option>${minhas.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('')}</select>`:''}</div></div>
     <div class="campos"><div class="campo"><label for="peN">Nome</label><input id="peN" maxlength="40" value="${esc(c.nome||(npc?'':EU()?.apelido||''))}"></div><div class="campo"><label for="peH">@</label><input id="peH" maxlength="20" value="${esc(c.h||'')}" placeholder="kyomi.kaguya"></div></div>
-    <div class="campo"><label for="peB">Bio</label><input id="peB" maxlength="160" value="${esc(c.bio||'')}"></div>
+    <div class="campo"><label for="peB">Bio</label><input id="peB" maxlength="160" value="${esc(c.bio||'')}"></div>${npc?`<div class="campo"><label for="peMesa">Mesa <small>(quem vê esse perfil)</small></label><select id="peMesa">${mesaOps(c.mesa)}</select></div>`:''}
     <p class="trv">Dica: Ctrl+V cola uma foto aqui.</p>
     <div class="loreAcoes"><button class="bt pri" data-ok>Salvar</button>${npc?'<button class="bt red" id="peDel">Apagar perfil</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   const poe=u=>{av=u;$('#peAv',m).innerHTML=u?`<img src="${esc(u)}" alt="">`:'<b>?</b>'};
   $('#peF',m).onchange=e=>{const f=e.target.files[0];if(f)miniImg(f,220,poe)};
   const fi=$('#peFi',m);if(fi)fi.onchange=async()=>{const f=fichas.find(x=>x.id===fi.value);if(f?.ret){const im=await carregaImg(f.ret);if(!im)return;const cv=document.createElement('canvas'),s=Math.min(1,220/Math.max(im.width,im.height));cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);poe(cv.toDataURL('image/jpeg',.78));if(!$('#peN',m).value)$('#peN',m).value=f.nome}};
   m.addEventListener('rdcola',e=>miniImg(e.detail,220,poe));
-  $('[data-ok]',m).onclick=async()=>{const r=await redeFaz({acao:npc?'npc':'conta',id:npc?.id,nome:$('#peN',m).value,h:$('#peH',m).value,bio:$('#peB',m).value,av});if(r){m.remove();toast('Perfil salvo');if(npc!==undefined&&typeof redeNpcs.depois==='function')redeNpcs.depois();redePinta(true)}};
+  $('[data-ok]',m).onclick=async()=>{const r=await redeFaz({acao:npc?'npc':'conta',id:npc?.id,mesa:npc?($('#peMesa',m)?.value||''):undefined,nome:$('#peN',m).value,h:$('#peH',m).value,bio:$('#peB',m).value,av});if(r){m.remove();toast('Perfil salvo');if(npc!==undefined&&typeof redeNpcs.depois==='function')redeNpcs.depois();redePinta(true)}};
   const d=$('#peDel',m);if(d)d.onclick=async()=>{if(confirm('Apagar o perfil de '+(c.nome||'NPC')+'?')&&await redeFaz({acao:'apagaNpc',id:c.id})){m.remove();redePinta(true)}};
 }
 function redeNpcs(){

@@ -29,7 +29,7 @@ function aplicaRede(R,a,quem){
     if(!R.contas[id]&&Object.keys(R.contas).length>=REDE_LIM.contas)return erro('A rede está cheia de perfis.');
     const antes=R.contas[id]||{};
     R.contas[id]={id,nome:redeTxt(a.nome,40)||antes.nome||'Ninja',h,bio:redeTxt(a.bio,REDE_LIM.bio),av:a.av===''?'':redeImg(a.av,REDE_LIM.av)||antes.av||'',
-      ...(op==='npc'?{npc:1}:{}),...(a.ficha&&typeof a.ficha==='string'?{ficha:a.ficha.slice(0,40)}:antes.ficha?{ficha:antes.ficha}:{}),em:antes.em||agora};
+      ...(op==='npc'?{npc:1,...(/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{})}:{}),...(a.ficha&&typeof a.ficha==='string'?{ficha:a.ficha.slice(0,40)}:antes.ficha?{ficha:antes.ficha}:{}),em:antes.em||agora};
     return fim(R,{id});
   }
   if(op==='apagaNpc'){if(!quem.mestre)return erro('Só o mestre.');if(!R.contas[a.id]?.npc)return erro('Perfil não encontrado.');delete R.contas[a.id];return fim(R)}
@@ -37,7 +37,7 @@ function aplicaRede(R,a,quem){
   if(op==='post'){
     const de=redeAutor(R,quem,a.como);if(!de)return erro('Crie seu perfil antes de postar.');
     const txt=redeTxt(a.txt,REDE_LIM.txt),img=redeImg(a.img,REDE_LIM.img);if(!txt&&!img)return erro('Escreva algo ou mande uma foto.');
-    R.posts.unshift({id:'p'+redeId(),de,em:agora,txt,img,lk:[],coms:[]});R.posts=R.posts.slice(0,REDE_LIM.posts);return fim(R);
+    R.posts.unshift({id:'p'+redeId(),de,em:agora,txt,img,lk:[],coms:[],...(quem.mestre&&/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{})});R.posts=R.posts.slice(0,REDE_LIM.posts);return fim(R);
   }
   const post=a?.id&&R.posts.find(p=>p.id===a.id);
   if(op==='curte'){if(!post)return erro('Post não encontrado.');const me=quem.id||'mestre';post.lk=post.lk||[];const i=post.lk.indexOf(me);if(i<0)post.lk.push(me);else post.lk.splice(i,1);return fim(R)}

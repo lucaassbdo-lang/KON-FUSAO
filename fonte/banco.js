@@ -31,9 +31,12 @@ const BANCO_NPC=[
     {id:'cobra',nome:'Cobra gigante',rank:'B',nv:26,tipo:'shi',qtd:1,chefe:2,kanji:'蛇',tecs:'Bote, constrição, veneno',texto:'Vive nas ruínas do lado de fora da vila. Só come uma vez por mês.'},
   ]],
 ];
+BANCO_NPC.push(...BANCO_NPC_MAIS);
+Object.assign(BANCO_FICHAS,BANCO_CANON);
 const bancoTodos=()=>BANCO_NPC.flatMap(([,L])=>L);
 function bancoOpcoes(){
-  return `<optgroup label="Personagens da campanha">${Object.entries(BANCO_FICHAS).map(([k,f])=>`<option value="f:${k}">${esc(f.nome)} · nv ${f.nivel}</option>`).join('')}</optgroup>`+
+  const G={};for(const [k,f] of Object.entries(BANCO_FICHAS))(G[f.grupo||'Personagens da campanha']||=[]).push([k,f]);
+  return Object.entries(G).map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(([k,f])=>`<option value="f:${k}">${esc(f.nome)} · nv ${f.nivel}</option>`).join('')}</optgroup>`).join('')+
     BANCO_NPC.map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>`<option value="b:${x.id}">Rank ${x.rank} · ${esc(x.nome)} · nv ${x.nv}${x.qtd>1?' ×'+x.qtd:''}${x.chefe?' ★':''}</option>`).join('')}</optgroup>`).join('');
 }
 /* foto que o mestre guardou pro modelo (fica no aparelho/config) */
@@ -42,10 +45,12 @@ function bancoGuardaFoto(id,u){cfg.bancoFotos=cfg.bancoFotos||{};if(u)cfg.bancoF
 function lutadorDoBanco(k,lado){const f=JSON.parse(JSON.stringify(BANCO_FICHAS[k]));f.ret=bancoFoto('f:'+k);const L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret||'';L.bancoId=k;return L}
 
 /* ---------- Cofre: na primeira vez que o mestre abre, entram os personagens, os modelos e as missões da sessão 1 ---------- */
-const SEMENTE_V=1;
+const SEMENTE_V=2;
 function sementeCofre(){
   const ind=(k,txt,seg,tags)=>{const f=BANCO_FICHAS[k];return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est.kanji,tags,ver:'nome',texto:txt,segredo:seg}};
+  const canon=Object.entries(BANCO_CANON).map(([k,f])=>{const {grupo,texto,segredo,tags,...ficha}=JSON.parse(JSON.stringify(f));return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est?.kanji||'忍',tags:tags||grupo,ver:'oculto',texto:texto||'',segredo:segredo||'',ficha}});
   return [
+    ...canon,
     ind('reina','Jounin de Konoha, nível 50, Yamanaka · Chisei. Calma, irônica e fala pouco. Os óculos escuros escondem que ela está sempre lendo quem está na sala. Mestra do time de Shiro, Kyomi e Hayato.\n\nVida 6.500 · Chakra 4.950 · Jutsu 1.860 · Genjutsu 780 · 2 ações · Doton\nPerks: Memória Fotográfica 2, Olho Analítico 2, Reserva Profunda 1, Investigador 1, Furtivo 1\nJutsus: Shintenshin, Shindenshin, Shinranshin, Doryūheki, Shunshin, Bunshin','Tem ordem do Hokage de relatar tudo que a Kyomi fizer com os ossos. Leu a mente da garota uma vez sem permissão e não gostou do que viu.','sensei · Time Reina · Yamanaka'),
     ind('arthur','Jounin de Konoha, nível 50, sem clã · Kenjutsu. Educado, cansado e muito observador. Aceito na vila há poucos anos por ordem direta do Hiruzen. Mestre do time de Luan, Tsubaki e Shiori.\n\nVida 7.000 · Chakra 5.000 · Arma 850 · Soco 600 · 2 ações · Fuuton\nPerks: Dança das Lâminas 2, Passo Fantasma 2, Saque Relâmpago 1, Reflexo de Gato 1\nJutsus: Kaze no Yaiba, Kazekiri no Jutsu, Fūton: Kazekiri Senpū, Shunshin, Kawarimi, Bunshin','É o Arthur do Termure. O chakra dele é uma imitação, e perto dele a energia em volta se apaga devagar. O círculo de grama seca da sessão 1B é ele.','sensei · Time Arthur · sem clã'),
     ind('hayato','Genin de 12 anos, Inuzuka · Taijutsu, Doton. Barulhento, competitivo e mais à vontade falando com o cachorro (Kogane) do que com gente. Último aprovado da turma, jura que vira chunin antes de todo mundo.\n\nVida 4.108 · Chakra 1.500 · Soco 297 · 1½ ação\nJutsus: Dynamic Entry, Tsūga, Doton: Iwa Tsubute','Na toca do menino da missão, o Kogane rosna pra um “cheiro de osso velho”.','genin · Time Reina · Inuzuka'),

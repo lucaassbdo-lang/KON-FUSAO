@@ -7,10 +7,41 @@ const FONTES_SITE = [['corte','Corte','Anton'],['pergaminho','Pergaminho','Kaise
   ['recorte','Recorte','Archivo Black'],['pincel','Pincel','Shojumaru'],['arcade','Arcade','Bebas Neue']];
 /* tema antigo -> paleta nova */
 if (cfg.temaMesa && !cfg.pal) cfg.pal = { noturno: 'nevoa', contraste: 'contraste' }[cfg.temaMesa] || 'selo';
+/* Paleta própria pela proporção áurea (regra da aula): principal → destaque (matiz −137,5°, brilho 95%),
+   claro (saturação × 0,382, brilho sobe 38,2% do que falta) e escuro (brilho × 0,382). O fundo sai do escuro. */
+const corHsb = (h) => { const n = parseInt(h.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; let H = 0;
+  if (d) H = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: (H * 60 + 360) % 360, s: M ? d / M * 100 : 0, b: M * 100 }; };
+const hsbCor = ({ h, s, b }) => { s = Math.max(0, Math.min(100, s)) / 100; b = Math.max(0, Math.min(100, b)) / 100; const f = (n) => { const k = (n + h / 60) % 6; return b - b * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); };
+const luz = (h) => { const n = parseInt(h.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function paletaAurea(base) {
+  const P = corHsb(/^#[0-9a-f]{6}$/i.test(base || '') ? base : '#003bb2');
+  const D = { h: (P.h - 137.5 + 360) % 360, s: P.s, b: 95 };
+  const C = { h: P.h, s: P.s * .382, b: P.b + (100 - P.b) * .382 };
+  const E = { h: P.h, s: P.s, b: P.b * .382 };
+  const fundo = (b, s = .55) => hsbCor({ h: E.h, s: E.s * s, b });
+  const v = {
+    '--sumi': fundo(6), '--sumi2': fundo(9), '--sumi3': fundo(13), '--risco': fundo(24, .4), '--tintaPapel': fundo(9),
+    '--selo': hsbCor(P), '--selo2': hsbCor({ ...P, b: P.b + (100 - P.b) * .382 }),
+    '--sinal': hsbCor(D), '--sinal2': hsbCor({ ...D, s: D.s * .382 }),
+    '--washi': hsbCor({ h: C.h, s: C.s * .2, b: 94 }), '--washi2': hsbCor({ h: C.h, s: C.s * .35, b: 82 }),
+    '--txt': hsbCor({ h: C.h, s: C.s * .12, b: 96 }), '--mutd': hsbCor({ h: C.h, s: C.s * .3, b: 68 }), '--dimd': hsbCor({ h: C.h, s: C.s * .3, b: 46 }),
+    '--brilho1': hsbCor({ ...P, b: 18 }), '--brilho2': hsbCor({ ...D, b: 14 }), '--ouro': hsbCor({ h: (P.h + 137.5) % 360, s: 62, b: 88 }),
+    '--claroAureo': hsbCor(C), '--escuroAureo': hsbCor(E),
+  };
+  /* contraste garantido: a cor principal e o destaque precisam aparecer no fundo (3:1 pra botão e borda) */
+  for (const k of ['--selo', '--sinal']) { let x = corHsb(v[k]), i = 0; while (contraste(hsbCor(x), v['--sumi']) < 3 && i++ < 20) x.b = Math.min(100, x.b + 4), x.s = Math.max(0, x.s - 2); v[k] = hsbCor(x); }
+  v['--sobreSelo'] = contraste('#ffffff', v['--selo']) >= 4.5 ? '#ffffff' : v['--sumi'];
+  return v;
+}
+const VARS_AUREAS = Object.keys(paletaAurea('#003bb2'));
 const temaMesa = () => {
   const R = document.documentElement, pal = cfg.pal || 'selo', fo = cfg.fonte || 'corte';
   delete R.dataset.temaMesa;
-  if (pal === 'selo') delete R.dataset.pal; else R.dataset.pal = pal;
+  if (pal === 'selo' || pal === 'propria') delete R.dataset.pal; else R.dataset.pal = pal;
+  for (const k of VARS_AUREAS) R.style.removeProperty(k);
+  if (pal === 'propria') for (const [k, x] of Object.entries(paletaAurea(cfg.palCor))) R.style.setProperty(k, x);
   if (fo === 'corte') delete R.dataset.fonte; else R.dataset.fonte = fo;
   R.classList.toggle('letraMaior', !!cfg.letraMaior);
 };
@@ -23,6 +54,10 @@ const desenhaAparencia = () => {
   <p class="trv">Fica salvo neste aparelho. Cada player pode usar a sua.</p>
   <label>Paleta</label><div class="apGrade" role="group" aria-label="Paleta">${PALETAS.map(([id, n, c]) =>
     `<button type="button" class="apOpc" data-ap-pal="${id}" aria-pressed="${(cfg.pal || 'selo') === id}"><span class="am">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>
+  <div class="apPropria${cfg.pal === 'propria' ? ' on' : ''}"><label for="apCor">Paleta própria <small>(proporção áurea)</small></label>
+    <div class="apLinha"><input type="color" id="apCor" value="${esc(cfg.palCor || '#003bb2')}" aria-label="Cor principal"><span class="am apAurea">${(() => { const v = paletaAurea(cfg.palCor); return ['--selo', '--sinal', '--claroAureo', '--escuroAureo'].map((k, i) => `<i style="background:${v[k]}" title="${['Principal', 'Destaque', 'Claro', 'Escuro'][i]}"></i>`).join(''); })()}</span>
+    <button type="button" class="bt mini" data-ap-pal="propria" aria-pressed="${cfg.pal === 'propria'}">${cfg.pal === 'propria' ? 'Usando' : 'Usar'}</button></div>
+    <p class="trv">Escolha uma cor: o destaque gira 137,5° no círculo, o claro e o escuro saem de 61,8% e 38,2%. O site ajusta o brilho se faltar contraste.</p></div>
   <label>Fonte</label><div class="apGrade" role="group" aria-label="Fonte">${FONTES_SITE.map(([id, n, f]) =>
     `<button type="button" class="apOpc" data-ap-fonte="${id}" aria-pressed="${(cfg.fonte || 'corte') === id}" style="font-family:'${f}'">${n}</button>`).join('')}</div>
   <label class="mesaCheck"><input type="checkbox" data-letra-mesa${cfg.letraMaior ? ' checked' : ''}>Texto maior</label>
@@ -35,7 +70,13 @@ telaMesa.addEventListener('click', (e) => {
   if (b.dataset.apPal) cfg.pal = b.dataset.apPal; else cfg.fonte = b.dataset.apFonte;
   temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok');
 });
+telaMesa.addEventListener('input', (e) => {
+  if (!e.target.matches('#apCor')) return;
+  cfg.palCor = e.target.value; cfg.pal = 'propria'; temaMesa(); salvaCfg();
+  const v = paletaAurea(cfg.palCor); telaMesa.querySelectorAll('.apAurea i').forEach((i, n) => { i.style.background = v[['--selo', '--sinal', '--claroAureo', '--escuroAureo'][n]]; });
+});
 telaMesa.addEventListener('change', (e) => {
+  if (e.target.matches('#apCor')) { desenhaAparencia(); return; }
   if (!e.target.matches('[data-letra-mesa]')) return;
   cfg.letraMaior = e.target.checked ? 1 : 0; temaMesa(); salvaCfg();
 });

@@ -16,6 +16,7 @@ import { aparelhoDoMestre } from "../lib/mestre.mjs";
 import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
 import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica } from "../lib/catalogo-inicial.mjs";
 import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
+import { lerMesas, fichaVisivel, itemVisivel } from "../lib/mesas.mjs";
 
 const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus", "jornal"];
 const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal"]); /* só aparelho do mestre grava */
@@ -49,6 +50,14 @@ export function jornalPublico(v, agora = Date.now()) {
   return { ...v, edicoes: v.edicoes.filter((e) => e && e.pub && !(Number(e.sai) > agora)) };
 }
 
+/* mesas: o player só recebe ficha e item do Cofre da mesa dele (ou sem mesa) */
+async function quemVe(store, req) {
+  const eu = await perfilDaMesa(store, { perfil: req.headers.get("x-mesa-perfil"), prova: req.headers.get("x-mesa-prova") });
+  return { eu: eu?.id || null, M: await lerMesas(store) };
+}
+const fichasDaMesa = (L, Q) => { const v = [], ocultas = []; for (const f of L) (fichaVisivel(f, Q.M, Q.eu) ? v.push(fichaPublica(f)) : ocultas.push(f.id)); return { v, ocultas }; };
+const cofreDaMesa = (A, Q) => A && Array.isArray(A.itens) ? { ...A, itens: A.itens.filter((x) => itemVisivel(x, Q.M, Q.eu)) } : A;
+
 function arquivosPublicos(v) {
   if (!v || !Array.isArray(v.itens)) return null;
   /* ver: "oculto" (players não veem), "nome" (só nome, imagem e rank) ou "tudo" (menos o segredo). Arquivos antigos usam oculto:true. */
@@ -71,26 +80,27 @@ return async (req) => {
     }
     const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     const mestre = !!(["tudo", "arquivos", "fichas", "lixeira", "jornal"].includes(k) && token && await aparelhoDoMestre(store, token));
+    const Q = mestre ? null : await quemVe(store, req);
     if (k === "tudo") { /* uma chamada só pra carregar a mesa inteira */
       const out = { revs: {}, arquivosMestre: mestre };
       await Promise.all(CHAVES.map(async (c) => {
         out.revs[c] = await lerRev(store, c);
-        if (c === "fichas") { const f = await lerFichas(store); out.fichas = mestre ? f.v : f.v.map(fichaPublica); out.apagadas = f.apagadas; }
+        if (c === "fichas") { const f = await lerFichas(store); if (mestre) out.fichas = f.v; else { const x = fichasDaMesa(f.v, Q); out.fichas = x.v; out.ocultas = x.ocultas; } out.apagadas = f.apagadas; }
         else {
           const d = await store.get("dados:" + c, { type: "json" });
           out[c] = d?.v ?? null;
           if (c === "arquivos" && d?.rev !== undefined) out.revs[c] = d.rev;
         }
       }));
-      if (!mestre) { out.arquivos = arquivosPublicos(out.arquivos); out.jornal = jornalPublico(out.jornal); }
+      if (!mestre) { out.arquivos = cofreDaMesa(arquivosPublicos(out.arquivos), Q); out.jornal = jornalPublico(out.jornal); }
       return json(out);
     }
     if (k === "lixeira") return mestre ? json({ v: await lerLixo(store) }) : json({ erro: "Só o mestre vê a lixeira." }, 403);
     if (!ok(k)) return json({ erro: "chave inválida" }, 400);
-    if (k === "fichas") { const f = await lerFichas(store); return json({ ...f, v: mestre ? f.v : f.v.map(fichaPublica), rev: await lerRev(store, k) }); }
+    if (k === "fichas") { const f = await lerFichas(store); const x = mestre ? { v: f.v, ocultas: [] } : fichasDaMesa(f.v, Q); return json({ ...f, v: x.v, ocultas: x.ocultas, rev: await lerRev(store, k) }); }
     const d = (await store.get("dados:" + k, { type: "json" })) || { v: null, em: 0 };
     const rev = d.rev ?? await lerRev(store, k);
-    if (k === "arquivos") return json({ ...d, v: mestre ? d.v : arquivosPublicos(d.v), rev, mestre });
+    if (k === "arquivos") return json({ ...d, v: mestre ? d.v : cofreDaMesa(arquivosPublicos(d.v), Q), rev, mestre });
     if (k === "jornal") return json({ ...d, v: mestre ? d.v : jornalPublico(d.v), rev });
     return json({ ...d, rev });
   }
@@ -183,7 +193,7 @@ return async (req) => {
         if (!eMestre) {
           const eu = perfil;
           const podeEditar = !l?.dono || l.dono === eu?.id;
-          const protegidos = podeEditar ? camposBingo : [...camposBingo, "idade", "hist", "bio", "equipamento"];
+          const protegidos = podeEditar ? [...camposBingo, "mesa"] : [...camposBingo, "mesa", "idade", "hist", "bio", "equipamento"];
           for (const campo of protegidos) {
             if (l?.[campo] === undefined) delete f[campo];
             else f[campo] = l[campo];

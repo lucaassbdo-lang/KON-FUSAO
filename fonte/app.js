@@ -397,7 +397,7 @@ function rNovo(){
     <div class="campos"><div class="campo"><label for="nNome">Nome</label><input id="nNome" value="${esc(f.nome)}" autocomplete="off"></div>
     <div class="campo"><label for="nIdade">Idade</label><input id="nIdade" value="${esc(f.idade)}" inputmode="numeric"></div>
     <div class="campo"><label for="nVila">Vila</label><select id="nVila">${['Konoha','Suna','Kiri','Kumo','Iwa','Sem vila'].map(v=>`<option${v===f.vila?' selected':''}>${v}</option>`).join('')}</select></div>
-    <div class="campo"><label for="nRet">Retrato</label><input id="nRet" type="file" accept="image/*"></div></div>
+    <div class="campo"><label>Retrato</label><div class="crImg"><span class="crPrev" ${f.ret?`style="background-image:url('${esc(f.ret)}')"`:''}></span><label class="bt">${f.ret?'Trocar imagem':'Escolher imagem'}<input id="nRet" type="file" accept="image/*" hidden></label></div></div></div>
     ${f.ret?`<img src="${esc(f.ret)}" alt="Retrato" style="width:120px;aspect-ratio:3/4;object-fit:cover;border:2px solid var(--ora)">`:''}`}
   else if(passo===1){
     const c=CLA(f.cla);
@@ -747,7 +747,7 @@ function rFicha(){
     const M=ehMestre(),ult=(f.hp||[]).slice(-24).reverse();
     h=`${M?'':'<p class="trv">Nível, patente e Rompimento quem mexe é o mestre. Ponto que já estava na ficha fica travado: dá pra tirar só o que você pôs agora.</p>'}
     <div class="campos"><div class="campo"><label for="fNv">Nível</label>${M?`<div class="num"><button id="nvM" aria-label="Diminuir nível">−</button><output style="font-size:28px">${f.nivel}</output><button id="nvP" aria-label="Aumentar nível">+</button></div>`:`<output style="font:400 28px var(--disp)">${f.nivel}</output>`}</div>
-    <div class="campo"><label for="fPat">Patente</label><select id="fPat"${M?'':' disabled'}>${['Estudante','Genin','Chunin','Jounin','ANBU','Kage','Nukenin'].map(p=>`<option${p===f.patente?' selected':''}>${p}</option>`).join('')}</select></div>
+    ${M?`<div class="campo"><label for="fMesa">Mesa <small>(só o mestre vê)</small></label><select id="fMesa">${mesaOps(f.mesa)}</select></div>`:''}<div class="campo"><label for="fPat">Patente</label><select id="fPat"${M?'':' disabled'}>${['Estudante','Genin','Chunin','Jounin','ANBU','Kage','Nukenin'].map(p=>`<option${p===f.patente?' selected':''}>${p}</option>`).join('')}</select></div>
     <div class="campo"><label for="fRomp">Rompimentos</label><input id="fRomp" type="number" min="0" value="${f.romp||0}"${M?'':' disabled'}></div>
     <div class="campo"><label for="fAf">Afinidades</label><input id="fAf" value="${esc(f.afin)}"${M?'':' disabled'}></div>
     <div class="campo"><label for="fAs">Maestria da assinatura${CLSF(f.cls)?' ('+esc(CLSF(f.cls).as[0])+')':''}</label><select id="fAs"${M?'':' disabled'}>${['Iniciante','Intermediário','Avançado'].map((r,i)=>`<option value="${i}"${i===(f.assin||0)?' selected':''}>${r}</option>`).join('')}</select></div></div>
@@ -884,7 +884,7 @@ function bindFicha(f){
   if(aba==='pontos'){
     const lb=$('#ptLibera');if(lb)lb.onclick=()=>{f.libera=true;toast('Redistribuição liberada');re()};const pr=$('#ptPronto');if(pr)pr.onclick=()=>{f.libera=false;travar(f);toast('Pontos travados');re()};
     if($('#nvM'))$('#nvM').onclick=()=>{if(f.nivel>1){f.nivel--;ajustaLivres(f);re()}};if($('#nvP'))$('#nvP').onclick=()=>{if(f.nivel<100){f.nivel++;sfx('ok');toast('+'+(CLA(f.cla)?.livre?5:3)+' pontos livres');re()}};
-    $('#fPat').onchange=e=>{f.patente=e.target.value;re()};$('#fRomp').onchange=e=>{f.romp=Math.max(0,+e.target.value||0);re()};$('#fAf').onchange=e=>{f.afin=e.target.value;re()};const fas=$('#fAs');if(fas)fas.onchange=e=>{f.assin=+e.target.value;re()};
+    $('#fPat').onchange=e=>{f.patente=e.target.value;re()};{const fm=$('#fMesa');if(fm)fm.onchange=e=>{if(e.target.value)f.mesa=e.target.value;else delete f.mesa;re()}}$('#fRomp').onchange=e=>{f.romp=Math.max(0,+e.target.value||0);re()};$('#fAf').onchange=e=>{f.afin=e.target.value;re()};const fas=$('#fAs');if(fas)fas.onchange=e=>{f.assin=+e.target.value;re()};
     bindDist(B,f,re);
   }
   if(aba==='jutsus'&&ehMestre()){

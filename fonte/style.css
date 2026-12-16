@@ -2774,3 +2774,46 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 
 .ctConta{font-size:12px;opacity:.8;margin:4px 0 0;line-height:1.35}.ctConta b{font-weight:600;margin-right:4px}
 .jCusto{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0 8px;font-size:12.5px;line-height:1.35;opacity:.9}.jCusto span{white-space:nowrap}.jCusto .menos{color:#7bd389}.jCusto .mais{color:#ff8a5c}.jCusto .tot{font-weight:600}
+
+/* ---------- pente fino dez/2026 ---------- */
+/* título com pergaminho + letreiro: o contorno do letreiro tem que cair em cima do texto */
+.cena>.topo h1.nzH1.placa{padding:0;min-height:0;background:none;filter:none;color:#ff7a00!important}
+/* o aviso não cobre o título da tela: no PC vai pro canto direito embaixo da barra, no celular desce pra cima da barra de atalhos */
+@media (min-width:900px){body:not(:has(#guiaTurno:not([hidden]))):not(:has(#arena.emBatalha:not([hidden]))) #toast{top:auto;bottom:calc(24px + env(safe-area-inset-bottom));left:auto;right:calc(var(--lateral,24px) + 72px);translate:0;max-width:min(420px,calc(100% - 140px))}}
+@media (max-width:899px){body:not(:has(#guiaTurno:not([hidden]))):not(:has(#arena.emBatalha:not([hidden]))) #toast{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}}
+/* a barra de atalhos do mestre (Buscar/Cofre/Painel) não esconde o fim da página */
+body:has(.mesaAtalhos:not([hidden])) .cena:not(#titulo):not(#arena){padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.apPropria{margin:6px 0 10px;padding:10px;border:1px solid var(--risco);background:var(--sumi2)}
+.apPropria.on{border-color:var(--sinal)}
+.apLinha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apLinha input[type=color]{width:52px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.apAurea{display:inline-flex;gap:4px}.apAurea i{width:26px;height:26px;display:block;border:1px solid #0006}
+/* ---------- movimento (some no modo calmo e em quem pediu menos movimento) ---------- */
+@keyframes sobeEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes carimbo{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:no-preference){
+ html:not(.calmo) .axGrade>.axFicha,html:not(.calmo) #selGrade>.ninja,html:not(.calmo) .pcGrade>.pcCarta,html:not(.calmo) #compCorpo .bloco{animation:sobeEntra .42s cubic-bezier(.2,.8,.2,1) both}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(2),html:not(.calmo) #selGrade>.ninja:nth-child(2){animation-delay:35ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(3),html:not(.calmo) #selGrade>.ninja:nth-child(3){animation-delay:70ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(4),html:not(.calmo) #selGrade>.ninja:nth-child(4){animation-delay:105ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(5),html:not(.calmo) #selGrade>.ninja:nth-child(5){animation-delay:140ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(6),html:not(.calmo) #selGrade>.ninja:nth-child(6){animation-delay:175ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(7),html:not(.calmo) #selGrade>.ninja:nth-child(7){animation-delay:210ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(8),html:not(.calmo) #selGrade>.ninja:nth-child(8){animation-delay:245ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(9),html:not(.calmo) #selGrade>.ninja:nth-child(9){animation-delay:280ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(10),html:not(.calmo) #selGrade>.ninja:nth-child(10){animation-delay:315ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(11),html:not(.calmo) #selGrade>.ninja:nth-child(11){animation-delay:350ms}
+ html:not(.calmo) .axGrade>.axFicha:nth-child(12),html:not(.calmo) #selGrade>.ninja:nth-child(12){animation-delay:385ms}
+ html:not(.calmo) .axFicha,html:not(.calmo) #selGrade>.ninja,html:not(.calmo) .pcCarta{transition:transform .18s ease,box-shadow .18s ease}
+ html:not(.calmo) .axFicha:hover,html:not(.calmo) #selGrade>.ninja:hover,html:not(.calmo) .pcCarta:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
+ html:not(.calmo) .bt.pri:active{animation:carimbo .22s ease}
+}
+/* criador rápido */
+.crAbas{display:flex;gap:6px;margin:0 0 10px}.crAbas button{min-height:40px;padding:0 14px;border:1px solid var(--risco);background:var(--sumi2);color:var(--txt);font-weight:700;cursor:pointer}.crAbas button.on{background:var(--sinal);color:var(--sumi);border-color:var(--sinal)}
+.crPrev2{margin-top:10px}
+.crRes{border:1px solid var(--risco);border-left:4px solid var(--sinal);background:var(--sumi2);padding:12px}
+.crRes header{display:flex;gap:12px;align-items:center}.crRes header i{font:normal 30px var(--kan);width:52px;height:52px;display:grid;place-items:center;background:var(--selo);color:var(--sobreSelo,#fff);flex:none}
+.crRes header b{display:block;font:400 22px/1.1 var(--disp)}.crRes header small{color:var(--mutd)}
+.crNum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.crNum div{background:var(--sumi3);padding:6px 8px}.crNum small{display:block;color:var(--mutd);font-size:12px}.crNum b{font:700 18px var(--mono);color:var(--sinal)}
+.crRes p{margin:6px 0 0;font-size:15px}
+@media(max-width:520px){.crNum{grid-template-columns:repeat(3,minmax(0,1fr))}}
