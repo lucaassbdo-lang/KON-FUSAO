@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 import { mestreDaMesa, perfilDaMesa, podeJogarMesa } from "../lib/mesa-permissoes.mjs";
 import { mascaraArena } from "../lib/arena-mascara.mjs";
+import { movCobra } from "../lib/movimento.mjs";
 
 const CHAVE = "arena";
 const VAZIA = { s: "null", rev: 0 };
@@ -52,6 +53,13 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
         if(!c||!mestre&&!podeJogarMesa(luta,c,perfil))return json({erro:"Aguarde a vez do combatente."},403);
         if(!Number.isFinite(pos?.x)||!Number.isFinite(pos?.y)||pos.x<0||pos.y<0||pos.x>w*cel||pos.y>h*cel)
           return json({erro:"Posição fora da mesa."},400);
+        const antes=luta.mesa.pos[id];
+        if(antes&&!mestre){ /* andar além da Agilidade gasta ação (fonte/movimento.js) */
+          const metros=Math.hypot(pos.x-antes.x,pos.y-antes.y)/cel*(luta.mesa.m||1.5);
+          const r=movCobra(luta,c,metros);
+          if(!r.ok)return json({erro:r.erro},409);
+          if(r.acoes){(luta.log||(luta.log=[])).push({t:`🏃 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`,em:Date.now(),r:luta.rodada});if(luta.log.length>400)luta.log.splice(0,luta.log.length-400)}
+        }
         luta.mesa.pos[id]={x:pos.x,y:pos.y};
       }
       serializada=JSON.stringify(luta);

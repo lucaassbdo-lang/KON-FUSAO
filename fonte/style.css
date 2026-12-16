@@ -2821,3 +2821,18 @@ body:has(.mesaAtalhos:not([hidden])) .cena:not(#titulo):not(#arena){padding-bott
 .rdVila{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;vertical-align:-3px;background:var(--vc);color:#111;font:normal 12px/1 var(--kan);border-radius:3px}
 .rdPost[style*="--vc"] header .rdAv{box-shadow:0 0 0 2px var(--vc)}
 .bandejaMestre{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--risco)}
+.arFiltro{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.arFiltro .busca{flex:1 1 200px;min-width:0}
+.arFiltro .bt.on{background:var(--selo);color:var(--sobreSelo,#fff)}
+.luta.arFora{display:none}
+.tag.lt-pl{background:#4cc3ff26;color:#8fd8ff;border:1px solid #4cc3ff66}
+.tag.lt-npc{background:#7bd38926;color:#a6e8b1;border:1px solid #7bd38966}
+.tag.lt-ini{background:#d7263d26;color:#ff9aa8;border:1px solid #d7263d66}
+.axTags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.axTags .bt.on{background:var(--selo);color:var(--sobreSelo,#fff)}
+.axTags small,.arFiltro small{opacity:.7;font-weight:400}
+.axTodas{white-space:nowrap;margin:0}
+.axConta{margin:4px 0 8px}
+.axFicha .axNv{opacity:.75}
+.lCofre{max-height:220px;overflow:auto}
+.lFiltro button.on,.aAlvos button.on{outline:2px solid var(--selo)}

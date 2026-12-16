@@ -144,6 +144,7 @@ function formacao(tipo,n,cx,cy,dir,passo){
 /* ---------- CSS do módulo (injetado uma vez) ---------- */
 const CSS=`
 .ms{user-select:none;-webkit-user-select:none;--msOra:var(--ora,#ff6a13);--msTx:var(--ink,#f4efe6);--msMut:var(--mut,#a49fb3);--msPan:var(--pan,#16141c);--msLin:var(--lin,#ffffff1f);position:relative;display:grid;grid-template-rows:auto 1fr auto;border:1px solid var(--msLin);border-radius:14px;background:#0b0a0e;overflow:hidden;min-height:340px;color:var(--msTx);font-family:var(--body,system-ui)}
+.msTk.msApaga{opacity:.22}
 .msBarra{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;background:linear-gradient(180deg,#1d1a24,#141219);border-bottom:1px solid var(--msLin)}
 .msBarra button{min-width:40px;height:40px;padding:0 9px;border:1px solid transparent;border-radius:9px;background:none;color:var(--msMut);font:600 17px/1 var(--body,system-ui);cursor:pointer;transition:background .15s,color .15s}
 .msBarra button:hover{background:#ffffff10;color:var(--msTx)}
@@ -303,7 +304,7 @@ function monta(host,op){
       const r=raio(t),lado=t.lado==='a'?'#4cc3ff':'#f45e72',cr=t.cor||lado,esconde=t.oculto&&!m&&t.lado!=='a';
       const pv=t.vidaMax?Math.max(0,Math.min(1,t.vida/t.vidaMax)):null,pc=t.ckMax?Math.max(0,Math.min(1,t.ck/t.ckMax)):null;
       const corV=pv==null?'':pv>.5?'#7bd389':pv>.25?'#f5d76e':'#ff4d4d';
-      h+=`<g class="msTk${t.vez?' vez':''}${alv.has(t.id)?' alvo':''}${t.caido?' caido':''}${O.podeMover(t.id)?'':' trava'}" data-tk="${esc(t.id)}"${O.turnoGuiado?' tabindex="0" role="button" aria-label="'+esc(t.nome)+'"':''} transform="translate(${t.p.x} ${t.p.y})"${esconde?' opacity=".22"':''}>
+      h+=`<g class="msTk${t.vez?' vez':''}${t.apagado?' msApaga':''}${alv.has(t.id)?' alvo':''}${t.caido?' caido':''}${O.podeMover(t.id)?'':' trava'}" data-tk="${esc(t.id)}"${O.turnoGuiado?' tabindex="0" role="button" aria-label="'+esc(t.nome)+'"':''} transform="translate(${t.p.x} ${t.p.y})"${esconde?' opacity=".22"':''}>
         <circle class="halo" r="${r+12}" fill="none" stroke="${O.turnoGuiado?'#ffda75':cr}" stroke-width="3" opacity="${t.vez?.9:0}"/>
         <circle r="${r+3}" fill="#000" opacity=".45" transform="translate(3 5)"/>
         <circle r="${r}" fill="#121016"/>
@@ -402,7 +403,7 @@ function monta(host,op){
     else if(G.k==='tk'){let p={x:G.ini.x+w.x-G.o.x,y:G.ini.y+w.y-G.o.y};p={x:Math.max(0,Math.min(e.w*e.cel,p.x)),y:Math.max(0,Math.min(e.h*e.cel,p.y))};p=encaixa(e,p);
       if(!G.mexeu&&Math.hypot(w.x-G.o.x,w.y-G.o.y)<6)return;G.mexeu=true;G.p=p;
       const el=cena.querySelector(`[data-tk="${CSS_ESC(G.id)}"]`);if(el)el.setAttribute('transform',`translate(${p.x} ${p.y})`);
-      const d=metros(e,G.ini,p);tmp.innerHTML=`<line x1="${G.ini.x}" y1="${G.ini.y}" x2="${p.x}" y2="${p.y}" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round" opacity=".8"/><circle cx="${G.ini.x}" cy="${G.ini.y}" r="${e.cel*.42}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 5"/><text x="${p.x}" y="${p.y-e.cel*.75}" text-anchor="middle" font-size="${F(.36)}" font-weight="900" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${fm(d)} m</text>`}
+      const d=metros(e,G.ini,p);tmp.innerHTML=`<line x1="${G.ini.x}" y1="${G.ini.y}" x2="${p.x}" y2="${p.y}" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round" opacity=".8"/><circle cx="${G.ini.x}" cy="${G.ini.y}" r="${e.cel*.42}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 5"/><text x="${p.x}" y="${p.y-e.cel*.75}" text-anchor="middle" font-size="${F(.36)}" font-weight="900" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${fm(d)} m${O.movTexto?esc(O.movTexto(G.id,d)||''):''}</text>`}
     else if(G.k==='regua'){regua.b=w;desenhaRegua()}
     else if(G.k==='caneta'){const l=G.p.length;if(Math.hypot(w.x-G.p[l-2],w.y-G.p[l-1])<3)return;G.p.push(Math.round(w.x),Math.round(w.y));let d='';for(let k=0;k<G.p.length;k+=2)d+=(k?'L':'M')+G.p[k]+' '+G.p[k+1];tmp.innerHTML=`<path d="${d}" fill="none" stroke="${cor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
     else if(G.k==='seta'){G.b=w;tmp.innerHTML=`<line x1="${G.a.x}" y1="${G.a.y}" x2="${w.x}" y2="${w.y}" stroke="${cor}" stroke-width="7" stroke-linecap="round" marker-end="${ponta(cor)}"/><text x="${w.x}" y="${w.y-16}" text-anchor="middle" font-size="${F(.32)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${fm(metros(e,G.a,w))} m</text>`}
@@ -412,7 +413,7 @@ function monta(host,op){
   const solta=ev=>{if(!pts.has(ev.pointerId))return;pts.delete(ev.pointerId);const e=E();if(!G||!e){G=null;return}
     if(G.k==='pinca'){if(pts.size<1)G=null;return}
     const g=G;G=null;
-    if(g.k==='tk'){tmp.innerHTML='';if(!O.podeMover(g.id)){desenha();return}if(g.mexeu&&g.p){const r=e.rastro[g.id]||(e.rastro[g.id]=[]);r.push([Math.round(g.ini.x),Math.round(g.ini.y)]);if(r.length>8)r.shift();e.pos[g.id]={x:Math.round(g.p.x),y:Math.round(g.p.y)};O.som('solta');O.salvar(g.id);desenha()}else seleciona(g.id)}
+    if(g.k==='tk'){tmp.innerHTML='';if(!O.podeMover(g.id)){desenha();return}if(g.mexeu&&g.p&&O.aoMover&&O.aoMover(g.id,metros(e,g.ini,g.p))===false){desenha();return}if(g.mexeu&&g.p){const r=e.rastro[g.id]||(e.rastro[g.id]=[]);r.push([Math.round(g.ini.x),Math.round(g.ini.y)]);if(r.length>8)r.shift();e.pos[g.id]={x:Math.round(g.p.x),y:Math.round(g.p.y)};O.som('solta');O.salvar(g.id);desenha()}else seleciona(g.id)}
     else if(g.k==='toque')seleciona(g.id);
     else if(g.k==='pan'&&!g.mexeu){const ag=Date.now();if(ag-ultToque<320&&O.podeUsar('ping'))fazPing(mundo(ev.clientX,ev.clientY));else if(sel||ultArea){sel=null;ultArea=null;O.aoSelecionar&&O.aoSelecionar(null);desenha()}ultToque=ag}
     else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}

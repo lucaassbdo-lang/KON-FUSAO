@@ -195,6 +195,7 @@ function comecaTurno(A,c){
   contaRecargas(c);
   for(const aliado of A.comb) if(aliado.mestreDe===c.id && vivo(aliado))contaRecargas(aliado);
   c.passoTurno=c.passoProx?1:0;delete c.passoProx;
+  c.mov=0;c.movAcoes=0;c.acoesT=acoesDe(c); /* deslocamento do turno (movimento.js) */
   c.seq=0;c.usos.folha=false;c.usos.shunshin=false;const msgs=[];const L=t=>log(A,t);
   if(c.perdeAcao){c.seq=Math.min(acoesDe(c),c.perdeAcao);msgs.push('perde '+c.perdeAcao+' ação neste turno (Ferida na Mente)');delete c.perdeAcao}
   /* dano por turno em % da vida: soma tudo, para no teto DOT.teto e vale DOT.chefe contra chefe */
@@ -261,7 +262,7 @@ function proximo(A){
   const c=daVez(A);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c);A.comb.filter(m=>m.mestreDe===c.id).forEach(m=>{m.seq=0})}
   return A;
 }
-function acoesDe(c){if(c.mestreDe)return c.parceiro==='marionete'?Math.max(1,c.st.acoes||1):1;let n=(c.st.acoes||1)+(c.passoTurno||0)+(c.acaoComando?1:0);if(c.modo)n+=ESTAGIOS[c.modo.est][2];if(c.st.ritmo&&(c.nTurno||0)%2===0)n++;if(temC(c,'Paralisado (Raiton)'))n--;if(temC(c,'Enrolado no fio'))n--;if(temC(c,'Atordoado')&&!furia(c).imune)n=0;if(temC(c,'Exausto'))n=Math.min(n,1);return Math.max(0,n)}
+function acoesDe(c){if(c.mestreDe)return c.parceiro==='marionete'?Math.max(1,c.st.acoes||1):1;let n=(c.st.acoes||1)+(c.passoTurno||0)+(c.acaoComando?1:0);if(c.modo)n+=ESTAGIOS[c.modo.est][2];if(c.st.ritmo&&(c.nTurno||0)%2===0)n++;if(temC(c,'Paralisado (Raiton)'))n--;if(temC(c,'Enrolado no fio'))n--;if(temC(c,'Atordoado')&&!furia(c).imune)n=0;if(temC(c,'Exausto'))n=Math.min(n,1);n-=(c.movAcoes||0); /* ações gastas andando além da Agilidade */return Math.max(0,n)}
 const cap=x=>Math.min(5,x);
 /* camadas de genjutsu: −2 na primeira e −1 a cada camada seguinte */
 const penalCamadas=cm=>cm>0?1+cm:0;

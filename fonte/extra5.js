@@ -36,7 +36,14 @@ function montaMesaAR(){
     },
     podeUsar:ferr=>ehMestre()||['mover','mira','regua'].includes(ferr),
     tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c))).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
-      return {id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:c.ret||f?.ret||'',lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
+      return {apagado:typeof arFiltroEsconde==='function'&&!!arFiltroEsconde(c),id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:c.ret||f?.ret||'',lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
+    movTexto:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return '';const k=movCusto(AR,c,d);if(!k.cobra)return '';
+      return k.acoes===0?` · livre (sobram ${String(Math.floor(k.sobra*10)/10).replace(".",",")} m)`:k.acoes>k.restam?' · sem ação pra isso':` · gasta ${k.acoes} ação`},
+    aoMover:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return false;
+      if(ehMestre()){const r=movCobra(AR,c,d);if(!r.ok){toast(r.erro);return false}
+        if(r.acoes){MOTOR.log(AR,`🏃 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`);toast(`${c.nome} gastou ${r.acoes} ação andando.`);setTimeout(()=>rArena(),0)}return true}
+      const k=movCusto(AR,c,d);if(k.cobra&&k.acoes>k.restam){toast(`Sem ação sobrando pra andar tanto (livre: ${k.livre} m por ação).`);return false}
+      if(k.cobra&&k.acoes)toast(`Andar isso gasta ${k.acoes} ação.`);return true},
     podeMover:id=>podeAgir(MOTOR.achar(AR,id))&&(ehMestre()||!MOTOR.temC(MOTOR.achar(AR,id),'Preso')),
     mestre:()=>ehMestre(),
     alvos:()=>arAcao.alvos,
@@ -45,7 +52,7 @@ function montaMesaAR(){
       const c=id&&MOTOR.achar(AR,id);
       if(!c||!visivelArena(c))return;
       if(podeMexer(c)&&MOTOR.temC(c,'Preso'))toast('Você está preso e não pode mover a peça.');
-      if(!escolhaGuia){bandeja.hidden=false;bandeja.innerHTML='<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>'+esc(c.nome)+'</h3><p>Vida '+fmt(c.vida)+' · Chakra '+fmt(c.ck)+'</p><p>'+esc(c.cond.map(k=>k.n).join(', ')||'Sem condições')+'</p>';bandeja.firstChild.onclick=fechaGuia}
+      if(!escolhaGuia){bandeja.hidden=false;bandeja.innerHTML='<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>'+esc(c.nome)+' <span class="tag lt-'+tipoLutador(c)[0]+'">'+tipoLutador(c)[1]+'</span></h3><p>Vida '+fmt(c.vida)+' · Chakra '+fmt(c.ck)+'</p><p>'+esc(c.cond.map(k=>k.n).join(', ')||'Sem condições')+'</p>';bandeja.firstChild.onclick=fechaGuia}
       if(!escolhaGuia&&ehMestre()){const fila=document.createElement('div');fila.className='bandejaMestre';
         for(const [k,t] of [['lv','Vida e chakra'],['lk','Condição'],['le','Editar ficha']]){const bt=document.createElement('button');bt.type='button';bt.className='bt mini';bt.textContent=t;
           bt.onclick=()=>{const alvo=document.querySelector(`[data-${k}="${CSS.escape(id)}"]`);if(alvo)alvo.click();else if(k==='le')editaLutador(MOTOR.achar(AR,id));else toast('Abra os comandos avançados pra ajustar.')};fila.append(bt)}

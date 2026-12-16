@@ -125,6 +125,8 @@ const salvaArq=()=>{if(arqPasta==='meu'){try{localStorage.setItem(CAD_KEY,JSON.s
 let ARQ=pega(ARQ_KEY,null);
 if(!ARQ||!Array.isArray(ARQ.itens))ARQ={itens:[{id:'i1',pasta:'ind',nome:'Examinador da Academia',img:'',tags:'Konoha · chunin',texto:'Aplica o exame de formatura. Fala pouco, anota tudo.',segredo:''},{id:'i2',pasta:'ini',nome:'O Mascarado',img:'assets/silhueta.webp',tags:'??? · rank S',texto:'Visto na noite da Kyuubi. Ninguém sabe o rosto.',segredo:'Ligado aos olhos azuis. Não revelar antes do arco 3.',rank:'S',nv:90,estilo:'nin',rec:0}]};
 let crAba='linha',arqPasta='ind',arqBusca='';
+const ARQ_FILTRO={tags:new Set(),todas:false,ord:''};
+try{Object.defineProperty(window,'__ARQ',{get(){return ARQ},configurable:true})}catch(e){} /* gancho pros testes */
 function rArquivos(B){
   const secaoAtiva = ['lore','meu'].includes(arqPasta) ? arqPasta : 'ind';
   B.innerHTML = `<nav class="loreNav" aria-label="Seções do Cofre">${[['lore','Notas ligadas'],['ind','Arquivos'],['meu','Meu caderno']].map(([id,nome]) =>
@@ -139,12 +141,27 @@ function rArquivos(B){
   B = $('[data-cofre-conteudo]', B);
   if (arqPasta === 'lore') return rLore(B);
   const M=editaCofre()||arqPasta==='meu',P=PASTAS.find(p=>p[0]===arqPasta);
-  const L=arqFonte().filter(x=>(arqPasta==='meu'||x.pasta===arqPasta)&&(!arqBusca||(x.nome+' '+x.tags+' '+x.texto).toLowerCase().includes(arqBusca)));
+  const tx=x=>semAcento([x.nome,x.tags,x.texto,x.ficha?.vila,x.ficha?.cla&&CLA(x.ficha.cla)?.n,x.ficha?.patente,x.rank].join(' '));
+  const tagsDe=x=>String(x.tags||'').split(/[,·;]/).map(t=>t.trim()).filter(Boolean);const temTag=(x,t)=>tagsDe(x).some(y=>semAcento(y)===semAcento(t));
+  const daPasta=arqFonte().filter(x=>arqPasta==='meu'||x.pasta===arqPasta);
+  const conta={},forma={};for(const x of daPasta)for(const t of new Set(tagsDe(x).map(t=>{const k=semAcento(t);if(!forma[k]||forma[k][0]!==forma[k][0].toUpperCase())forma[k]=t[0].toUpperCase()+t.slice(1);return forma[k]})))conta[t]=(conta[t]||0)+1;
+  const tagsTop=Object.entries(conta).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,18);
+  for(const t of ARQ_FILTRO.tags)if(!tagsTop.some(([k])=>k===t))tagsTop.push([t,conta[t]||0]);
+  const busca=semAcento(arqBusca);
+  let L=(ARQ_FILTRO.todas&&busca&&arqPasta!=='meu'?arqFonte().filter(x=>x.pasta!=='meu'):daPasta).filter(x=>(!busca||tx(x).includes(busca))&&[...ARQ_FILTRO.tags].every(t=>temTag(x,t)));
+  if(ARQ_FILTRO.ord==='nome')L=[...L].sort((a,b)=>a.nome.localeCompare(b.nome));
+  else if(ARQ_FILTRO.ord==='nivel')L=[...L].sort((a,b)=>(+(b.ficha?.nivel||b.nv)||0)-(+(a.ficha?.nivel||a.nv)||0));
   B.innerHTML=`<div class="axPastas">${PASTAS.filter(p=>p[0]!=='meu'&&arqPasta!=='meu').map(p=>`<button class="axPasta${p[0]===arqPasta?' on':''}" data-ap="${p[0]}" style="--c:${p[3]}"><i>${p[4]}</i><b>${p[1]}</b><small>${p[2]} · ${p[0]==='meu'?CAD.itens.length:(ehMestre()?ARQ:filtraArq(ARQ)).itens.filter(x=>x.pasta===p[0]).length}</small></button>`).join('')}</div>
-  <div class="axBarra"><input class="busca" id="axBusca" placeholder="Buscar em ${esc(P[1])}" value="${esc(arqBusca)}">${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>${['ini','ind'].includes(P[0])?'<button class="bt" id="axCria">Criador rápido</button>':''}`:''}</div>
-  <div class="axGrade">${L.map(x=>`<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${M&&verDe(x)!=='tudo'&&x.pasta!=='meu'?`<small>${verDe(x)==='oculto'?'Escondido':'Só o nome'}</small>`:''}${x.pasta==='mis'&&x.st?`<small class="axSt st-${esc(x.st)}">${esc((MIS_ST.find(z=>z[0]===x.st)||['',''])[1])}</small>`:''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small></button>`).join('')||'<p class="trv">Nada arquivado aqui ainda.</p>'}</div>`;
-  $$('[data-ap]').forEach(b=>b.onclick=()=>{arqPasta=b.dataset.ap;arqBusca='';toca('aba');rCronica()});
-  const bu=$('#axBusca');bu.oninput=()=>{arqBusca=bu.value.toLowerCase();clearTimeout(bu._t);bu._t=setTimeout(()=>{rCronica();const n=$('#axBusca');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
+  <div class="axBarra"><input class="busca" id="axBusca" placeholder="${ARQ_FILTRO.todas?'Buscar em todo o Cofre':'Buscar em '+esc(P[1])} (nome, vila, clã, tag)" value="${esc(arqBusca)}">${arqPasta!=='meu'?`<label class="aChk axTodas"><input type="checkbox" id="axTodas"${ARQ_FILTRO.todas?' checked':''}> Todas as pastas</label>`:''}<select id="axOrd" aria-label="Ordenar"><option value="">Ordem de criação</option><option value="nome"${ARQ_FILTRO.ord==='nome'?' selected':''}>Nome (A–Z)</option><option value="nivel"${ARQ_FILTRO.ord==='nivel'?' selected':''}>Nível (maior primeiro)</option></select>${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>${['ini','ind'].includes(P[0])?'<button class="bt" id="axCria">Criador rápido</button>':''}`:''}</div>
+  ${tagsTop.length?`<div class="axTags" aria-label="Filtrar por tag">${tagsTop.map(([t,n])=>`<button type="button" class="bt mini${ARQ_FILTRO.tags.has(t)?' on':''}" data-axt="${esc(t)}" aria-pressed="${ARQ_FILTRO.tags.has(t)}">${esc(t)} <small>${n}</small></button>`).join('')}${ARQ_FILTRO.tags.size?'<button type="button" class="bt mini" id="axTagLimpa">Limpar filtro</button>':''}</div>`:''}
+  ${busca||ARQ_FILTRO.tags.size?`<p class="trv axConta">${L.length} resultado${L.length===1?'':'s'}${ARQ_FILTRO.todas&&busca?' em todas as pastas':''}</p>`:''}
+  <div class="axGrade">${L.map(x=>{const P=PASTAS.find(p=>p[0]===x.pasta)||PASTAS.find(p=>p[0]===arqPasta);return `<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${M&&verDe(x)!=='tudo'&&x.pasta!=='meu'?`<small>${verDe(x)==='oculto'?'Escondido':'Só o nome'}</small>`:''}${x.pasta==='mis'&&x.st?`<small class="axSt st-${esc(x.st)}">${esc((MIS_ST.find(z=>z[0]===x.st)||['',''])[1])}</small>`:''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small>${x.ficha?.nivel?`<small class="axNv">nv ${x.ficha.nivel}</small>`:''}</button>`}).join('')||`<p class="trv">${busca||ARQ_FILTRO.tags.size?'Nada encontrado com esse filtro.':'Nada arquivado aqui ainda.'}</p>`}</div>`;
+  $$('[data-axt]').forEach(b=>b.onclick=()=>{const t=b.dataset.axt;ARQ_FILTRO.tags.has(t)?ARQ_FILTRO.tags.delete(t):ARQ_FILTRO.tags.add(t);toca('aba');rCronica()});
+  {const l=$('#axTagLimpa');if(l)l.onclick=()=>{ARQ_FILTRO.tags.clear();rCronica()}}
+  {const t=$('#axTodas');if(t)t.onchange=()=>{ARQ_FILTRO.todas=t.checked;rCronica()}}
+  {const o=$('#axOrd');if(o)o.onchange=()=>{ARQ_FILTRO.ord=o.value;rCronica()}}
+  $$('[data-ap]').forEach(b=>b.onclick=()=>{arqPasta=b.dataset.ap;arqBusca='';ARQ_FILTRO.tags.clear();toca('aba');rCronica()});
+  const bu=$('#axBusca');bu.oninput=()=>{arqBusca=bu.value;clearTimeout(bu._t);bu._t=setTimeout(()=>{rCronica();const n=$('#axBusca');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
   const nv=$('#axNovo');if(nv)nv.onclick=()=>editaArq(null);
   const cr=$('#axCria');if(cr)cr.onclick=()=>abreCriadorRapido('npc');
   if(editaCofre()&&arqPasta!=='meu'){const br=$('.axBarra');if(br&&!$('#axExp',br)){br.insertAdjacentHTML('beforeend','<button class="bt" id="axExp">Exportar</button><button class="bt" id="axImp">Importar</button>');$('#axExp').onclick=exportaCofre;$('#axImp').onclick=importaCofre}}

@@ -1,0 +1,32 @@
+/* Deslocamento na mesa da arena. A mesma regra roda na arena local e na função que grava o movimento online.
+   Cada combatente anda de graça até o limite da Agilidade no seu turno; passou disso, cada novo trecho
+   do mesmo tamanho gasta 1 ação. Fora do turno dele (ou com a luta parada) o mestre mexe a peça sem custo. */
+const MOV_BASE = 5, MOV_AGI = 10;
+/* metros livres por turno: 5 m + 1 m a cada 10 de Agilidade */
+function movLivre(c) {
+  return MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
+}
+function movVez(luta, c) {
+  if (!luta || !c || c.mestreDe || !Array.isArray(luta.ordem) || !luta.ordem.length) return false;
+  return luta.ordem[luta.vez] === c.id;
+}
+/* Quanto custa andar mais `metros` agora. Não muda nada. */
+function movCusto(luta, c, metros) {
+  const livre = movLivre(c);
+  if (!movVez(luta, c)) return { cobra: false, livre, andou: 0, acoes: 0, sobra: Infinity };
+  const andou = Math.max(0, Number(c.mov) || 0), total = andou + Math.max(0, Number(metros) || 0);
+  const trechos = Math.max(0, Math.ceil(total / livre - 1e-9) - 1);
+  const acoes = Math.max(0, trechos - (c.movAcoes || 0));
+  const restam = Math.max(0, (Number.isFinite(c.acoesT) ? c.acoesT : (c.st?.acoes || 1)) - (c.movAcoes || 0) - (c.seq || 0));
+  return { cobra: true, livre, andou, total, acoes, restam, sobra: (trechos + 1) * livre - total };
+}
+/* Aplica o movimento: devolve {ok:false,erro} se não tiver ação pra pagar. */
+function movCobra(luta, c, metros) {
+  const k = movCusto(luta, c, metros);
+  if (!k.cobra) return { ok: true, acoes: 0 };
+  if (k.acoes > k.restam)
+    return { ok: false, erro: `${c.nome} não tem ação sobrando pra andar tanto (livre: ${k.livre} m por ação).` };
+  c.mov = Math.round(k.total * 10) / 10;
+  c.movAcoes = (c.movAcoes || 0) + k.acoes;
+  return { ok: true, acoes: k.acoes, total: c.mov, livre: k.livre };
+}
