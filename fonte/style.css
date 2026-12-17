@@ -3067,3 +3067,13 @@ html.calmo .trCard{animation:none}
 .reqM{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--risco)}.reqM small{font-weight:700}.reqM input{flex:1 1 220px;min-width:0}
 .jtReq ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}.jtReq li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;background:var(--sumi);border-left:3px solid var(--risco)}
 .jtReq li.ok{border-left-color:#2f8a4a}.jtReq li span{color:var(--mut);font-size:14px;flex:1}.jtReq summary{cursor:pointer;font-weight:700}
+/* ---------- paletas de 3 cores (aula: fundo + estrutura + destaque) ---------- */
+:root[data-pal=rosinha]{--sobreSelo:#160612;--sumi:#020413;--sumi2:#080c24;--sumi3:#0f1636;--risco:#232e63;--washi:#eef1ff;--washi2:#c8cff2;--tintaPapel:#0a0d24;--selo:#fd7299;--selo2:#ffa0ba;--sinal:#3d7bff;--sinal2:#a3bdff;--ouro:#ffd36e;--txt:#eef1ff;--mutd:#9ba4cb;--dimd:#5e678f;--brilho1:#3d0b20;--brilho2:#00205f;--vida:#fd5f8a;--chakra:#4f8bff}
+:root[data-pal=terracota]{--sobreSelo:#1a0802;--sumi:#1c0e08;--sumi2:#26140c;--sumi3:#341c11;--risco:#5a3220;--washi:#f6e8de;--washi2:#dfc4b3;--tintaPapel:#24120a;--selo:#fd4c02;--selo2:#ff7d42;--sinal:#c58966;--sinal2:#e8bfa4;--ouro:#f0b45a;--txt:#f7ece4;--mutd:#b59a8a;--dimd:#7a5f50;--brilho1:#3f1503;--brilho2:#3a2416;--vida:#ff5a24;--chakra:#7fb0ff}
+:root[data-pal=trilha]{--sumi:#04202b;--sumi2:#072b39;--sumi3:#0b3a4c;--risco:#16566e;--washi:#fdfdff;--washi2:#d4e6ee;--tintaPapel:#06222d;--selo:#da3997;--selo2:#f06cb8;--sinal:#1bb0e3;--sinal2:#8adcf7;--ouro:#ffd166;--txt:#f4fbff;--mutd:#93b4c2;--dimd:#58798a;--brilho1:#3e0c2a;--brilho2:#013247;--vida:#f0457a;--chakra:#3cc8f5}
+/* ---------- entrelinha na medida (aula): corpo ×1,5, texto pequeno ×1,45, título ×1,1 e linha de 45 a 72 caracteres ---------- */
+:where(h1,h2,h3,h4){line-height:1.1;text-wrap:balance}
+:where(p,li,dd){text-wrap:pretty}
+:where(.cCls p,.pkPapel p,.claDescricao,.dCls section p,.degraus li,.bjSkill p,.soEtapa p,.lhDet p,.bbFicha p,.cvPost p,.tmPend p,.hsLista p,.jPapel p,.trCard em,.kTile small,.cvResp){line-height:1.45}
+:where(.rolaRegra,.soBrief,.bmNota p,.jorTexto p,.flL p,.bjLaco p,.bjPass,.trv){line-height:1.5}
+:where(.loreTexto,.crLog,.crTexto,.cofrePagina>p,.soBrief,.bjSkill p,.rolaRegra){max-width:72ch}

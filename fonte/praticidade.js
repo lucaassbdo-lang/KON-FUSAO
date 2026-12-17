@@ -2,6 +2,8 @@
 const PALETAS = [['selo','Selo//Sinal',['#0d0c11','#d8232f','#37d6e6','#efe6d2']],['lua','Lua de Sangue',['#0a0809','#b3121f','#c9c9d6','#e9e2e4']],
   ['folha','Folha',['#0c110d','#ff6a13','#8fd16a','#ecebd6']],['nevoa','Névoa',['#0b1014','#3aa6c9','#a8e6f0','#e6edf0']],
   ['areia','Areia',['#15100b','#c4502a','#e0b35a','#f2e3c6']],['raio','Relâmpago',['#0d0b14','#f2c230','#a873ff','#ece8f6']],
+  ['rosinha','Rosinha',['#020413','#fd7299','#3d7bff','#eef1ff']],['terracota','Terracota',['#1c0e08','#fd4c02','#c58966','#f6e8de']],
+  ['trilha','Trilha',['#04202b','#da3997','#1bb0e3','#fdfdff']],
   ['contraste','Alto contraste',['#000','#ff3340','#4ff0ff','#fff']]];
 const FONTES_SITE = [['corte','Corte','Anton'],['pergaminho','Pergaminho','Kaisei Decol'],['terminal','Terminal','Chakra Petch'],
   ['recorte','Recorte','Archivo Black'],['pincel','Pincel','Shojumaru'],['arcade','Arcade','Bebas Neue']];
