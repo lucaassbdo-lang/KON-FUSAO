@@ -19,6 +19,23 @@ const Mesa=(()=>{
 const NS='http://www.w3.org/2000/svg';
 const CORES=['#ff6a13','#4cc3ff','#d7263d','#7bd389','#f5d76e','#c08cff','#f4efe6'];
 const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','📏','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['terreno','⛰','Terreno: cobertura e lugar alto (T)'],['apaga','⌫','Apagar desenho, área ou terreno (E)']];
+/* rastro do golpe por elemento (fonte/extra5.js manda fx.elem) */
+function rastroSVG(el,a,b,c,cor){
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,P=(t,o)=>`${(a.x+dx*t+nx*o).toFixed(1)},${(a.y+dy*t+ny*o).toFixed(1)}`;
+  const onda=(amp,ciclos,n=28)=>'M'+Array.from({length:n+1},(_,i)=>P(i/n,Math.sin(i/n*Math.PI*2*ciclos)*amp*Math.sin(i/n*Math.PI))).join(' L');
+  const raio=()=>'M'+Array.from({length:11},(_,i)=>P(i/10,i%10===0?0:(Math.random()*2-1)*c*.45)).join(' L');
+  const S=(d,cl,w,cr,op=1)=>`<path class="${cl}" d="${d}" pathLength="100" fill="none" stroke="${cr}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+  const reto='M'+P(0,0)+' L'+P(1,0);
+  if(el==='katon')return S(onda(c*.12,1.5),'rDesenha',c*.42,'#ff5a1a',.55)+S(onda(c*.08,1.5),'rDesenha',c*.2,'#ffd166')+Array.from({length:7},(_,i)=>`<circle class="rBrasa" cx="${P(.3+i*.1,(Math.random()*2-1)*c*.3).split(',')[0]}" cy="${P(.3+i*.1,(Math.random()*2-1)*c*.3).split(',')[1]}" r="${c*.05}" fill="#ffb347" style="--d:${i*40}ms"/>`).join('');
+  if(el==='suiton'||el==='hyoton')return S(onda(c*.32,2.5),'rDesenha',c*.26,el==='hyoton'?'#cfeeff':'#2f8fe0',.7)+S(onda(c*.32,2.5),'rDesenha',c*.08,'#e6f6ff');
+  if(el==='fuuton')return [-.35,0,.35].map((o,i)=>S(`M${P(0,o*c)} Q${P(.5,o*c+(i-1)*c*.9)} ${P(1,o*c)}`,'rDesenha',c*.06,'#e8fbff',.9)).join('');
+  if(el==='raiton')return S(raio(),'rPisca',c*.16,'#7fd3ff',.6)+S(raio(),'rPisca',c*.06,'#ffffff');
+  if(el==='doton')return S(reto,'rDesenha',c*.3,'#8a5a2b',.7)+Array.from({length:5},(_,i)=>{const [x,y]=P(.55+i*.1,(Math.random()*2-1)*c*.35).split(',');return `<rect class="rBrasa" x="${x}" y="${y}" width="${c*.16}" height="${c*.14}" fill="#6b4320" transform="rotate(${i*37} ${x} ${y})" style="--d:${i*50}ms"/>`}).join('');
+  if(el==='mokuton')return S(onda(c*.2,1),'rDesenha',c*.3,'#4f8a3a',.85)+S(onda(c*.2,1),'rDesenha',c*.1,'#a7d17a');
+  if(el==='arma')return S(reto,'rDesenha',c*.05,'#e6e9ef',.9);
+  if(el==='gen')return [0,1,2].map(i=>`<circle class="rAnel" cx="${b.x}" cy="${b.y}" r="${c*.3}" fill="none" stroke="#b58cff" stroke-width="${c*.05}" style="--d:${i*180}ms"/>`).join('');
+  return S(reto,'rDesenha',c*.14,cor||'#ff6a13',.8);
+}
 /* clima e hora por cima do mapa (fonte/arena-fim.js escolhe; fonte/taticas.js aplica as regras) */
 const CLIMA_ANIMA=()=>!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function climaSVG(c,W,H){
@@ -127,6 +144,7 @@ const CSS=`
 .msPainel .bts .pri{background:var(--msOra);border-color:var(--msOra);color:#1a0d05}
 .msPainel .esc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .msPainel .esc button.on{background:var(--msOra);color:#1a0d05;border-color:var(--msOra)}
+.msRastro{pointer-events:none}.msRastro .rDesenha{stroke-dasharray:100;stroke-dashoffset:100;animation:rDes .38s ease-out forwards,rSome .5s ease-in .75s forwards}.msRastro .rPisca{animation:rPis .5s steps(2) 3,rSome .3s .8s forwards}.msRastro .rBrasa{opacity:0;animation:rBr .7s ease-out var(--d,0ms) forwards}.msRastro .rAnel{transform-box:fill-box;transform-origin:center;opacity:0;animation:rAn .8s ease-out var(--d,0ms) forwards}@keyframes rDes{to{stroke-dashoffset:0}}@keyframes rSome{to{opacity:0}}@keyframes rPis{50%{opacity:.15}}@keyframes rBr{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(0,-18px)}}@keyframes rAn{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(2.2)}}
 .msClima .msRaio{animation:msRaio 7s infinite}@keyframes msRaio{0%,91%,95%,100%{opacity:0}92%{opacity:.55}93%{opacity:.1}94%{opacity:.4}}
 .msPainel .fund{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .msPainel .fund button{aspect-ratio:16/10;border-radius:8px;border:2px solid transparent;background:#222 center/cover;color:#fff;font:700 11px var(--body,system-ui);text-shadow:0 1px 3px #000;cursor:pointer;display:grid;place-items:end start;padding:4px}
@@ -299,6 +317,7 @@ function monta(host,op){
         ef.append(g);setTimeout(()=>g.remove(),950);return;
       }
       const cr=fx.cor||'#ff6a13',mesmo=t.id===de.id;
+      if(!mesmo&&fx.elem&&k===0&&typeof rastroSVG==='function'){const r=document.createElementNS(NS,'g');r.classList.add('msRastro','r-'+fx.elem);r.innerHTML=rastroSVG(fx.elem,de.p,t.p,c,cr);ef.append(r);setTimeout(()=>r.remove(),1400);try{window.__somElem&&window.__somElem(fx.elem)}catch(_){}}
       g.innerHTML=(mesmo?'':`<line x1="${de.p.x}" y1="${de.p.y}" x2="${de.p.x}" y2="${de.p.y}" stroke="${cr}" stroke-width="5" stroke-linecap="round" opacity=".9"/><circle r="${c*.16}" fill="#fff" stroke="${cr}" stroke-width="6" cx="${de.p.x}" cy="${de.p.y}"/>`)
         +`<circle class="boom" cx="${t.p.x}" cy="${t.p.y}" r="0" fill="${cr}" fill-opacity=".35" stroke="${cr}" stroke-width="5" opacity="0"/><text x="${t.p.x}" y="${t.p.y-raio(t)-14}" text-anchor="middle" fill="${al.cor||'#fff'}" opacity="0">${esc(al.txt||'')}</text>`;
       ef.append(g);const L=g.querySelector('line'),P=g.querySelector('circle:not(.boom)'),B=g.querySelector('.boom'),X=g.querySelector('text');

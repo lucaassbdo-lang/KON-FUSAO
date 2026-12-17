@@ -43,7 +43,7 @@ function arvoreHTML(f,k){
   const tem=new Set([...(f.jutsus||[]),...jutsusLinhagem(f)].map(j=>nomeJutsu(j.n))),col=L.filter(j=>j[0]===arvCat);
   const n=s=>L.filter(j=>arvEstado(j,f,a,tem)===s).length;
   return `<section class="bloco arvSec"><div class="arvTopo"><div><small>ÁRVORE DE JUTSUS</small><h2>O que dá pra aprender</h2></div><p class="arvLeg"><span class="tem">● aprendido</span><span class="pode">● pronto</span><span class="mestre">● falta o mestre</span><span class="falta">● ainda não</span></p></div>
-    <div class="arvCats" role="tablist">${cats.map(c=>`<button type="button" role="tab" class="arvCat${c===arvCat?' on':''}" data-arvc="${c}" aria-selected="${c===arvCat}"><i>${ARV_CAT_KJ[c]||'術'}</i>${esc(EL[c]||c)}<small>${L.filter(j=>j[0]===c&&tem.has(j[1])).length}/${L.filter(j=>j[0]===c).length}</small></button>`).join('')}</div>
+    <div class="arvCats" role="tablist">${cats.map(c=>`<button type="button" role="tab" class="arvCat${c===arvCat?' on':''}" data-arvc="${c}" aria-selected="${c===arvCat}">${icoElem(c)}${esc(EL[c]||c)}<small>${L.filter(j=>j[0]===c&&tem.has(j[1])).length}/${L.filter(j=>j[0]===c).length}</small></button>`).join('')}</div>
     <div class="arvGrade">${ARV_RANK.map((r,i)=>{const js=col.filter(j=>j[2]===r);return `<div class="arvCol"><h3><b>${r}</b><small>${esc(RK[r]?.[2]||'')}</small></h3>${js.map(j=>{const st=arvEstado(j,f,a,tem),af=ckAfinado(j[1]),sec=jtReq(j[1])&&!jtCumpriu(f,j[1])&&!ehMestre()&&st!=='tem';
       return `<button type="button" class="arvNo ${st}" data-arvj="${esc(j[1])}"><span>${sec?'???':esc(j[1])}</span>${af?`<i class="ckTag ${af}" aria-label="${af}">${af==='refino'?'◇':'◆'}</i>`:''}</button>`}).join('')||'<span class="arvVazio">—</span>'}</div>${i<4?'<span class="arvSeta" aria-hidden="true">›</span>':''}`}).join('')}</div>
     <p class="arvRes">${n('tem')} aprendidos · ${n('pode')} prontos pra aprender · ${n('mestre')} esperando o mestre</p></section>`;
@@ -129,7 +129,7 @@ function relacoesBind(f,re){
 
 /* ======================= Status: experiência e notas do mestre (junto do painel da vila) ======================= */
 {const vH=painelVila.html;painelVila.html=f=>{const base=vH(f),xp=Number(f.xp)||0,need=xpProx(f.nivel||1),N=f.notasMestre||[];
-  const extra=`<div class="xpLinha"><small>EXPERIÊNCIA</small><div class="xpBarra"><i style="width:${Math.min(100,xp/need*100)}%"></i></div><span>${xp} / ${need} pro nível ${(+f.nivel||1)+1}</span></div>
+  const extra=`<div class="xpLinha"><small>EXPERIÊNCIA</small><div class="xpBarra"><i style="width:${Math.min(100,xp/need*100)}%"></i></div><span>${(+f.nivel||1)>=tetoNivel(f)?`No teto (nível ${tetoNivel(f)}). ${xp} guardada até o Rompimento`:`${xp} / ${need} pro nível ${(+f.nivel||1)+1}`}</span></div>
     ${N.length?`<details class="vlNotas" open><summary>Notas do mestre</summary><ul>${N.slice(0,6).map((n,i)=>`<li><p>${esc(n.t)}</p><small>${n.luta?esc(n.luta)+' · ':''}${new Date(n.em).toLocaleDateString('pt-BR')}</small>${ehMestre()?`<button type="button" class="bt mini" data-ntx="${i}" aria-label="Apagar nota">✕</button>`:''}</li>`).join('')}</ul></details>`:''}
     ${ehMestre()?`<div class="vlM"><button type="button" class="bt mini" id="vlNota">+ Nota do mestre</button><button type="button" class="bt mini" id="vlXp">Dar experiência</button></div>`:''}`;
   return base.replace(/<\/section>\s*$/,extra+'</section>')};

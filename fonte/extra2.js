@@ -62,7 +62,7 @@ function rFichas2(){
   $('#selVazio').hidden=true;
   if(!selFoco||!lista.some(f=>f.id===selFoco))selFoco=lista[0].id;
   g.innerHTML=lista.map((f,i)=>{const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls);return `<button class="slot${f.id===selFoco?' on':''}${f.morto?' morto':''}" data-sf="${esc(f.id)}" data-elemento="${esc(elsDe(f)[0]||'')}" style="--c:${esc(e.cor||'#ff6a13')};--i:${i}" aria-label="${esc(f.nome)}">
-    ${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="kj">${esc(e.kanji||'忍')}</span>`}<span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}${iniPendente(f)&&podeIni(f)?'<span class="tAviso" title="Jutsus iniciais pendentes" aria-label="Jutsus iniciais pendentes">!</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
+    <img src="${esc(retratoDe(f))}" alt=""><span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}${iniPendente(f)&&podeIni(f)?'<span class="tAviso" title="Jutsus iniciais pendentes" aria-label="Jutsus iniciais pendentes">!</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
   vitrine();
   {const pend=fichas.filter(f=>iniPendente(f)&&podeIni(f));if(pend.length&&!window.__avisoIni){window.__avisoIni=1;setTimeout(()=>toast(pend.length===1?pend[0].nome+' pode escolher os jutsus iniciais':pend.length+' fichas podem escolher os jutsus iniciais'),600)}}
   $$('[data-sf]',g).forEach(b=>{
@@ -78,7 +78,7 @@ function vitrine(){
   const k=calc(f),e=est(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?'},cor=e.cor||'#ff6a13';
   const vida=Math.max(0,Math.min(k.vida,f.vidaAt??k.vida)),chakra=Math.max(0,Math.min(k.ck,f.ckAt??k.ck));
   V.style.setProperty('--c',cor);
-  V.innerHTML=`<div class="vtArte">${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="kj">${esc(e.kanji||'忍')}</span>`}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
+  V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt=""><i class="vtKj">${esc(e.kanji||'忍')}</i></div>
   <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>
   <p>${esc(f.vila)} · ${esc(f.patente)} · Nível ${f.nivel} <span>${k.t[2]}</span></p>
   ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${esc(a)}</span>`).join('')}</div>`:''}

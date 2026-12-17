@@ -19,9 +19,12 @@ function xpColhe(){
   if(n){salvaArq();MOTOR.log(AR,`✦ +${n} de experiência guardada (total ${XPG().pote}).`)}
   return n;
 }
+/* teto do nível: 25, 45, 65, 80 e 100. Cada Rompimento (f.romp) libera o próximo. Experiência que passa do teto fica guardada na ficha. */
+const TETOS_NV=[25,45,65,80,100];
+const tetoNivel=f=>Math.max(+f.nivel||1,TETOS_NV[Math.min(4,Math.max(0,+f.romp||0))]);
 function aplicaXp(f,v,motivo){
-  if(!v)return 0;f.xp=(Number(f.xp)||0)+v;ganho(f,'xp',v,motivo);let sobe=0;
-  while(f.nivel<100&&f.xp>=xpProx(f.nivel)){f.xp-=xpProx(f.nivel);f.nivel++;sobe++}
+  if(v)ganho(f,'xp',v,motivo);f.xp=(Number(f.xp)||0)+(v||0);let sobe=0;
+  while(f.nivel<tetoNivel(f)&&f.xp>=xpProx(f.nivel)){f.xp-=xpProx(f.nivel);f.nivel++;sobe++}
   if(sobe)ganho(f,'nivel',sobe,motivo||'Experiência');
   return sobe;
 }

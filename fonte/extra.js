@@ -581,7 +581,7 @@ function dadosCartaJutsu(f,j){
   if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
   if(m[1]&&['jutsu','genjutsu','tecnica','controle'].includes(p.tipo))chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no seu ataque ('+p.maestria+')']);
   return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
-    papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,ckConta:ck&&au?MOTOR.custoDetalhe(tipoC,p.rank,au,p.maestria):null,num,numL,chips,txt:j.e||d?.[3]||''};
+    papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,ckConta:ck&&au?MOTOR.custoDetalhe(tipoC,p.rank,au,p.maestria,p.nomeTec||nome):null,num,numL,chips,txt:j.e||d?.[3]||''};
 }
 function cartaJutsu(f,j,extra=''){
   const c=dadosCartaJutsu(f,j);
@@ -708,8 +708,8 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 function contaCustoArena(autor){
   const A=arAcao,t=['apoio','controle'].includes(A.tipo)?'jutsu':A.tipo;
   if(!['jutsu','genjutsu','cura','escudo','tecnica'].includes(t))return '';
-  const d=MOTOR.custoDetalhe(t,A.rank,autor,A.maestria);if(!d.bruto)return '';
-  return `<p class="ctConta"><b>Custo de chakra</b> ${esc(MOTOR.custoTexto(t,A.rank,autor,A.maestria))}${d.descontado||d.adicionado?` <small>(descontou ${fmt(d.descontado)}${d.adicionado?', somou '+fmt(d.adicionado):''})</small>`:''}</p>`;
+  const d=MOTOR.custoDetalhe(t,A.rank,autor,A.maestria,A.nomeTec);if(!d.bruto)return '';
+  return `<p class="ctConta"><b>Custo de chakra</b> ${esc(MOTOR.custoTexto(t,A.rank,autor,A.maestria,A.nomeTec))}${d.descontado||d.adicionado?` <small>(descontou ${fmt(d.descontado)}${d.adicionado?', somou '+fmt(d.adicionado):''})</small>`:''}</p>`;
 }
 function previa(autor){
   const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);

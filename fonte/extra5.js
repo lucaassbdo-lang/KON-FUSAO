@@ -110,7 +110,7 @@ function montaMesaAR(){
       if(t==='escudo'){const g=c.escudo.v-b.e;return {id,txt:'⛨ '+fmt(Math.max(0,g)),cor:'#8fd8ff'}}
       const d=(b.v+b.e)-(c.vida+c.escudo.v);return {id,txt:d>0?'−'+fmt(d):o.confirmado==='erro'||o.dAtk===1?'Errou':'Defendeu',cor:d>0?(c.caido?'#ff4d4d':'#ffd2b0'):'#cfd8ff'}}).filter(Boolean);
     if(autor&&autor.ck<chakra)alvos.push({id:autor.id,txt:'−'+fmt(chakra-autor.ck)+' chakra',cor:'#6acaff'});
-    A.mesa.fx={t:Date.now(),de:o.autor,alvos,cor}}}catch(e){}
+    A.mesa.fx={t:Date.now(),de:o.autor,alvos,cor,elem:t==='jutsu'?(o.elem||'neutro'):t==='arma'?'arma':t==='genjutsu'?'gen':''}}}catch(e){}
   return r}}
 
 /* números de dano e cura flutuando sobre o lutador, sempre que a vida muda entre um desenho e outro */

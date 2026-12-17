@@ -10,7 +10,7 @@ function cartazHTML(f,i){
   const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls),vp=vilaInfoF(f.vila),les=(f.lesoes||[]).length,rep=typeof repNivel==='function'?repNivel(f)[1]:'';
   return `<button type="button" class="mfCartaz${f.morto?' morto':''}" data-mf="${esc(f.id)}" style="--c:${esc(e.cor||'var(--selo)')};--i:${i}">
     <span class="mfFaixa"><span>${esc(f.vila||'?')}</span><span>${esc(f.patente||tierDe(f.nivel||1)[2])}</span></span>
-    <span class="mfRet">${f.ret?`<img src="${esc(f.ret)}" alt="" loading="lazy">`:`<b>${esc(e.kanji||'忍')}</b>`}${vp?`<i class="mfVk" aria-hidden="true">${esc(vp.vk)}</i>`:''}<span class="mfNv">${Number(f.nivel)||1}</span></span>
+    <span class="mfRet" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" loading="lazy">${vp?`<i class="mfVk" aria-hidden="true">${esc(vp.vk)}</i>`:''}<span class="mfNv">${Number(f.nivel)||1}</span></span>
     <span class="mfNome">${esc(f.nome||'Sem nome')}</span>
     <span class="mfSub">${esc(c?.n||'?')} · ${esc(cl?.n||'?')}</span>
     <span class="mfRodape">${rep?`<em>${esc(rep)}</em>`:''}${les?`<em class="mfLes" title="${les} lesão(ões)">✚ ${les}</em>`:''}${f.morto?'<em>caído</em>':''}</span></button>`;

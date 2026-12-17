@@ -368,8 +368,12 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(autor.modo)b(ESTAGIOS[autor.modo.est][0],'estágio '+autor.modo.est);
   if(autor.olho)b(olhoV(autor,'dano'),autor.olho.nome);
   b((bonusEfeito(autor,'dano')+(fis?bonusEfeito(autor,'danoFisico'):0))/100,'apoio ofensivo');
-  {const ct=ctrlDe(autor);if(ct&&tipo==='jutsu')b(ct.r.dano[ct.m]||0,ct.r.n)}
-  if(typeof TATICA!=='undefined')for(const [t,x] of TATICA.danoExtra(A,autor,acao,tipo))b(x,t);
+  /* controle de chakra: no Controle Total, geral + afinado param no teto testado (fonte/balanco-dados.js) */
+  {const ct=ctrlDe(autor);let geral=ct&&tipo==='jutsu'?(ct.r.dano[ct.m]||0):0,af=0,afT='';
+   if(typeof TATICA!=='undefined')for(const [t,x] of TATICA.danoExtra(A,autor,acao,tipo)){if(/afinado/.test(t)){af=x;afT=t}else b(x,t)}
+   if(ct&&ct.ramo==='total'&&typeof BALANCO!=='undefined'){const teto=BALANCO.tetoTotal[ct.m]??1;
+     if(geral+af>teto){const antes=geral+af;geral=Math.min(geral,teto);af=Math.max(0,teto-geral);afT=(afT||'afinado com Controle Total')+' · teto do Controle Total '+pctTxt(teto)+' (somava '+pctTxt(antes)+')'}}
+   if(geral)b(geral,ct.r.n);if(af||/teto/.test(afT))b(af,afT)}
   {const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)b(danca===3?.4:.2,'Dança das Lâminas')}
   {const prov=alvo.cond.find(k=>k.n==='Provocado'&&k.mult);if(prov&&achar(A,prov.por)?.lado===autor.lado)b(prov.mult,'Provocado')}
   b(sangueDeGuerra(A,autor,fis),'Sangue de Guerra');
@@ -407,6 +411,9 @@ function ignoraResistencia(autor,acao){
   const gume=acao.tipo==='arma'&&!acao.distancia?[0,.10,.20,.35][perk(autor,'Gume de Aço')]:0;
   return Math.max(+acao.ignora||0,punho,ruptura,arma,olho,suave,afin,gume);
 }
+/* teto de situação (terreno, combo, clima, noite, controle afinado): abre com a patente, testado em fonte/balanco-dados.js */
+function tierSituacao(c){const n=+(c?.st?.nivel||c?.nv||1);return n<=25?'Genin':n<=45?'Chūnin':n<=65?'Jōnin':'Kage'}
+function tetoSituacao(c){return (typeof BALANCO!=='undefined'&&BALANCO.teto?.[tierSituacao(c)])||2}
 function bonusAtaque(A,autor,tipo,extra,alvo,o){
   o=o||{};let b=0;const nota=[];nota._fis=FISICO.includes(tipo);
   if(turnoDe(A,autor)&&!autor.mestreDe){b+=1;nota.push('+1 dono')}
@@ -434,7 +441,8 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   b=cap(b);
   b+=penal(autor,nota);
   b+=rixa(autor,alvo,nota);
-  if(typeof TATICA!=='undefined')b+=TATICA.atk(A,autor,alvo,tipo,nota,o);
+  if(typeof TATICA!=='undefined'){const n0=nota.length,t=TATICA.atk(A,autor,alvo,tipo,nota,o),teto=tetoSituacao(autor);
+    if(t>teto){nota.push(`teto de situação ${tierSituacao(autor)}: +${t} → +${teto}`);b+=teto}else b+=t}
   if(autor.aj?.atk){b+=autor.aj.atk;nota.push((autor.aj.atk>0?'+':'')+autor.aj.atk+' ajuste do mestre')}
   b+=dadoEfeito(autor,nota)+usaBuff(autor,nota,o.previa)
   const pen=SEQ.pen*(saque===3&&autor.seq===1?0:autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
@@ -477,7 +485,8 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   if(o?.tipoAtaque==='genjutsu'){const g=olhoV(alvo,'defGen');if(g){b+=g;nota.push('+'+g+' '+alvo.olho.nome+' contra genjutsu')}}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
   b+=rixa(alvo,atk,nota);
-  if(typeof TATICA!=='undefined')b+=TATICA.def(A,alvo,atk,o?.tipoAtaque,o,nota,tipo);
+  if(typeof TATICA!=='undefined'){const t=TATICA.def(A,alvo,atk,o?.tipoAtaque,o,nota,tipo),teto=tetoSituacao(alvo);
+    if(t>teto){nota.push(`teto de situação ${tierSituacao(alvo)}: +${t} → +${teto}`);b+=teto}else b+=t}
   if(alvo.aj?.def){b+=alvo.aj.def;nota.push((alvo.aj.def>0?'+':'')+alvo.aj.def+' ajuste do mestre')}
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
@@ -507,18 +516,21 @@ function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
     const nivel=perk(autor,'Controle Refinado');
     if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(Math.max(c*.5,v*(1-.1*nivel)),'Controle Refinado '+['','I','II','III'][nivel]+(v*(1-.1*nivel)<c*.5?' (piso de metade)':''));
     const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])passo(v*(1+ctrl.r.custo[ctrl.m]),ctrl.r.n);
+    const vSit=v;
     const fg=typeof TATICA!=='undefined'?TATICA.fadiga(autor,nomeTec):0;if(fg&&['jutsu','genjutsu','cura','escudo','tecnica'].includes(tipo))passo(v*(1+fg),'jutsu repetido (fadiga)');
     const ci=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.instavel(autor):0;if(ci)passo(v*(1+ci),'chakra instável (lesão)');
     const ce=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.ckCusto(autor,nomeTec):null;if(ce&&ce.custo)passo(v*(1+ce.custo),ce.t);
-    const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');}
+    const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');
+    /* fadiga, lesão, controle e tenketsu juntos mexem no máximo de −40% a +60% (fonte/balanco-dados.js) */
+    {const [mn,mx]=typeof BALANCO!=='undefined'&&BALANCO.custoBanda||[-.4,.6];if(v>vSit*(1+mx))passo(vSit*(1+mx),'teto do custo (+'+Math.round(mx*100)+'% de situação)');else if(v<vSit*(1+mn))passo(vSit*(1+mn),'piso do custo ('+Math.round(mn*100)+'% de situação)')}}
   const final=Math.round(v);
   return {bruto:Math.round(bruto),final,passos,
     descontado:-passos.filter(x=>x[1]<0).reduce((t,x)=>t+x[1],0),adicionado:passos.filter(x=>x[1]>0).reduce((t,x)=>t+x[1],0)};
 }
 function custo(tipo,rank,autor,maestria,nomeTec){return custoDetalhe(tipo,rank,autor,maestria,nomeTec).final}
 /* texto curto: "bruto 150 · −15 Selos Rápidos · −27 Controle Refinado II = 108" */
-function custoTexto(tipo,rank,autor,maestria){
-  const d=custoDetalhe(tipo,rank,autor,maestria);if(!d.bruto)return '';
+function custoTexto(tipo,rank,autor,maestria,nomeTec){
+  const d=custoDetalhe(tipo,rank,autor,maestria,nomeTec);if(!d.bruto)return '';
   if(!d.passos.length)return 'bruto '+d.bruto+' (sem desconto nem acréscimo)';
   return 'bruto '+d.bruto+' · '+d.passos.map(([t,x])=>(x>0?'+':'−')+Math.abs(x)+' '+t).join(' · ')+' = '+d.final;
 }

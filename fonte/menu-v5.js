@@ -42,7 +42,7 @@ rQuadroInicio=function(){$('#tQuadro')?.remove();atualizaSinos()};
 {const rt=rTituloExtra;rTituloExtra=function(){const r=rt.apply(this,arguments);
   const fig=$('#t5Ninja');if(fig){const f=[...fichas].filter(x=>!x.teste).sort((a,b)=>(b.em||0)-(a.em||0))[0];
     if(!f)fig.hidden=true;else{const e=est(f),c=CLA(f.cla),vp=vilaInfoF(f.vila);fig.hidden=false;fig.style.setProperty('--c',e.cor||'var(--ora)');
-      fig.innerHTML=`<span class="t5Fig">${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<b aria-hidden="true">${esc(e.kanji||'忍')}</b>`}</span>${vp?`<i class="t5Vk" aria-hidden="true">${esc(vp.vk)}</i>`:''}
+      fig.innerHTML=`<span class="t5Fig"><img src="${esc(retratoDe(f))}" alt=""></span>${vp?`<i class="t5Vk" aria-hidden="true">${esc(vp.vk)}</i>`:''}
         <span class="t5Cap"><small>Último ninja</small><b>${esc(f.nome||'Sem nome')}</b><span>${esc(c?.n||'')} · Nv ${Number(f.nivel)||1}</span><em>Abrir ficha →</em></span>`;
       fig.onclick=e2=>{e2.stopPropagation();fAtual=f.id;aba='status';desenrolar=true;abrindo=true;ir('ficha',false,'entra')}}}
   atualizaSinos();return r}}
