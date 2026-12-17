@@ -36,7 +36,7 @@ function rJornal(){
   if(M){
     $('#jrAdd').onclick=()=>editaMateria(ed);
     $('#jrEdEd').onclick=()=>editaEdicao(ed);
-    $('#jrPub').onclick=()=>{ed.pub=!ed.pub;salvaJornal();toast(ed.pub?(jorAgenda(ed)?'Edição agendada: sai '+jorAgenda(ed)+'.':'Edição publicada: os players já leem.'):'Voltou a rascunho.');rJornal();rTituloExtra()};
+    $('#jrPub').onclick=()=>{ed.pub=!ed.pub;if(ed.pub&&!ed.repDado&&typeof repGanha==='function'){const tx=semAcento(JSON.stringify(ed.materias||ed.mat||ed)).toLowerCase(),cit=fichas.filter(f=>f.dono&&f.nome&&f.nome.length>2&&new RegExp('\\b'+semAcento(f.nome).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(tx));cit.forEach(f=>repGanha(f,3,'Saiu no jornal (nº '+ed.num+')'));if(cit.length){ed.repDado=1;salvar()}}salvaJornal();toast(ed.pub?(jorAgenda(ed)?'Edição agendada: sai '+jorAgenda(ed)+'.':'Edição publicada: os players já leem.'):'Voltou a rascunho.');rJornal();rTituloExtra()};
     $$('[data-edmat]',B).forEach(b=>b.onclick=e=>{e.stopPropagation();editaMateria(ed,mats.find(m=>m.id===b.dataset.edmat))});
   }
 }

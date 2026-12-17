@@ -67,9 +67,20 @@ const FALAS_NPC={
   'Kabuto':['Óculos, sorriso e um kit de primeiros socorros. Ninguém desconfia do médico.']};
 function cenarioOpcoes(){return `<option value="">Nenhum (mesa vazia)</option>${[...new Set(CENARIOS.map(c=>c.arco))].map(a=>`<optgroup label="${esc(a)}">${CENARIOS.filter(c=>c.arco===a).map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}`}
 /* monta o cenário numa luta aberta: mesa, inimigos posicionados e o recado do mestre no registro */
+const TERRENO_CEN={
+  guizos:[['cob',.22,.3,2.2],['cob',.75,.7,2],['alto',.5,.18,1.6]],
+  ponte:[['cob',.3,.5,1.4],['alto',.82,.35,1.6]],
+  irmaos:[['cob',.25,.4,2],['cob',.7,.65,1.8]],
+  floresta:[['alto',.2,.25,2],['alto',.78,.7,2],['cob',.5,.5,2.6],['cob',.15,.8,2]],
+  prova:[],preliminar:[['alto',.5,.08,3]],final:[['alto',.5,.1,2.5],['cob',.15,.5,1.4],['cob',.85,.5,1.4]],
+  invasao:[['alto',.3,.2,2.2],['cob',.6,.55,2],['cob',.2,.75,1.6]],
+  resgate:[['cob',.4,.4,2],['alto',.75,.25,2],['cob',.65,.8,1.8]]
+};
 function aplicaCenario(id){
   const C=CENARIOS.find(c=>c.id===id);if(!C||!AR)return;
   const M=mesaDoAR();Object.assign(M,{fundo:C.fundo,w:C.w,h:C.h,m:C.m,escuro:C.escuro,tracos:[],areas:[],rastro:{}});
+  /* terreno pronto do cenário: [tipo, x e y em fração da mesa, raio em células] */
+  M.terreno=(TERRENO_CEN[id]||[]).map(([k,fx,fy,rc])=>({k,x:Math.round(fx*C.w*(M.cel||48)),y:Math.round(fy*C.h*(M.cel||48)),r:Math.round(rc*(M.cel||48))}));
   AR.cenario={id:C.id,n:C.n,nota:C.nota};
   const cof=typeof ARQ!=='undefined'?ARQ.itens:[];
   let k=0;

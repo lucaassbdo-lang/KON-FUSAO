@@ -81,7 +81,7 @@ function vidaRapida(f){
     avis.className='trv';avis.textContent='Ficha de teste deste navegador';H.append(avis);
   }
   $$('[data-vr]',d).forEach(b=>b.onclick=()=>{const v=Math.max(1,Math.round(+$('#vrV',d).value)||100),t=b.dataset.vr, antes=[f.vidaAt,f.ckAt];
-    if(t==='cheio'){f.vidaAt=Math.round(k.vida);f.ckAt=Math.round(k.ck);toast('Vida e chakra cheios')}
+    if(t==='cheio'){f.vidaAt=Math.round(k.vida);f.ckAt=Math.round(k.ck);toast('Vida e chakra cheios'+(ehMestre()?lesoesDescansa(f):''))}
     else{if(!v)return toast('Digite um valor');if(t[0]==='v')f.vidaAt=Math.max(0,Math.min(Math.round(k.vida),f.vidaAt+(t[1]==='+'?v:-v)));else f.ckAt=Math.max(0,Math.min(Math.round(k.ck),f.ckAt+(t[1]==='+'?v:-v)))}
     sfx(t.includes('-')?'corte':'ok');vidaUndo(f,...antes)});
 }

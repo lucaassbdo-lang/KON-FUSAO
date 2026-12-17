@@ -399,7 +399,7 @@ function lutadorDeFicha(f,lado){
   if(assinatura?.tipo==='arma')st.equipamento=assinatura;
   const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:f.ret||''});
   if(f.bijuu)try{L0.st.regen=bijuuRegen(f);L0.bijuu=bijuuDe(f)?.n||''}catch(e){}
-  L0.baseFicha=numerosDeFicha(f);
+  L0.baseFicha=numerosDeFicha(f);L0.time=f.time||'';L0.lesoes=(f.lesoes||[]).map(l=>l.n);
   L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q}));return L0;
 }
 const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachim',{agi:.4,tai:.2,con:.25,cha:.15}],nin:['Ninjutsu',{nin:.4,cha:.3,con:.2,agi:.1}],gen:['Genjutsu',{gen:.4,cha:.3,men:.15,con:.15}],shi:['Tanque',{con:.5,tai:.2,cha:.2,agi:.1}]};
@@ -726,7 +726,7 @@ function bindArena(){
   const A=arAcao,re=()=>rArena();
   const on=(s,ev,fn)=>{const el=$(s);if(el)el[ev]=fn};
   on('#arIniciarAgora','onclick',()=>$('#arIni').click());on('#arAdd','onclick',addLutador);on('#arIni','onclick',()=>{snapshot();MOTOR.iniciar(AR);ajustaLib();salvaAR();re()});
-  on('#arFecha','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENCERRAR A LUTA?</h2><p style="color:var(--mut)">A vida e o chakra de quem veio de ficha voltam pra ficha.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Encerrar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=async e=>{if(!AR){m.remove();re();return}const b=e.currentTarget,luta=AR,id=luta.id;b.disabled=true;try{await NUVEM.apaga(id)}catch(err){toast(err.message||'Não deu para encerrar a luta.');b.disabled=false;re();return}for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(f){f.vidaAt=c.vida;f.ckAt=c.ck;(c.itens||[]).forEach(it=>{const mm=/^fi(\d+)$/.exec(it.id);if(mm&&f.itens&&f.itens[+mm[1]]&&it.usos!=='')f.itens[+mm[1]].q=+it.usos})}}salvar();AR=null;arHist=[];m.remove();re()}});
+  on('#arFecha','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENCERRAR A LUTA?</h2><p style="color:var(--mut)">A vida e o chakra de quem veio de ficha voltam pra ficha.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Encerrar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=async e=>{if(!AR){m.remove();re();return}const b=e.currentTarget,luta=AR,id=luta.id;b.disabled=true;try{await NUVEM.apaga(id)}catch(err){toast(err.message||'Não deu para encerrar a luta.');b.disabled=false;re();return}for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(f){f.vidaAt=c.vida;f.ckAt=c.ck;(c.itens||[]).forEach(it=>{const mm=/^fi(\d+)$/.exec(it.id);if(mm&&f.itens&&f.itens[+mm[1]]&&it.usos!=='')f.itens[+mm[1]].q=+it.usos})}}const lesNovas=lesoesDoFim(luta);if(lesNovas.length)setTimeout(()=>toast('Lesão nova · '+lesNovas.join(' · ')),400);salvar();AR=null;arHist=[];m.remove();re()}});
   on('#aAutor','onchange',e=>{A.autor=e.target.value;aplicaPreset({tipo:'soco'});re()});
   $$('[data-ab]').forEach(b=>b.onclick=()=>{arAba=b.dataset.ab;toca('aba');re()});
   $$('[data-ht]').forEach(b=>b.onclick=()=>{const p=arHabs[b.dataset.ht];if(!p)return;aplicaPreset(p);toca('aba');re()});

@@ -5,7 +5,9 @@
 const MOV_BASE = 5, MOV_AGI = 10;
 /* metros livres por turno: 5 m + 1 m a cada 10 de Agilidade */
 function movLivre(c) {
-  return MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
+  const base = MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
+  /* lesão Perna ferida (fonte/vila-rep.js): metade */
+  return Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
 }
 function movVez(luta, c) {
   if (!luta || !c || c.mestreDe || !Array.isArray(luta.ordem) || !luta.ordem.length) return false;

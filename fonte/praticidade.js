@@ -1,9 +1,9 @@
 /* Atalhos da ficha, ajuste de tela e backup do Kon Fusão. */
-const PALETAS = [['selo','Selo//Sinal',['#0d0c11','#d8232f','#37d6e6','#efe6d2']],['lua','Lua de Sangue',['#0a0809','#b3121f','#c9c9d6','#e9e2e4']],
+const PALETAS = [['vila','Da vila (troca sozinha)',['#0c110d','#ff6a13','#e0b35a','#3aa6c9']],['selo','Selo//Sinal',['#0d0c11','#d8232f','#37d6e6','#efe6d2']],['lua','Lua de Sangue',['#0a0809','#b3121f','#c9c9d6','#e9e2e4']],
   ['folha','Folha',['#0c110d','#ff6a13','#8fd16a','#ecebd6']],['nevoa','Névoa',['#0b1014','#3aa6c9','#a8e6f0','#e6edf0']],
   ['areia','Areia',['#15100b','#c4502a','#e0b35a','#f2e3c6']],['raio','Relâmpago',['#0d0b14','#f2c230','#a873ff','#ece8f6']],
   ['rosinha','Rosinha',['#020413','#fd7299','#3d7bff','#eef1ff']],['terracota','Terracota',['#1c0e08','#fd4c02','#c58966','#f6e8de']],
-  ['trilha','Trilha',['#04202b','#da3997','#1bb0e3','#fdfdff']],
+  ['trilha','Trilha',['#04202b','#da3997','#1bb0e3','#fdfdff']],['rocha','Rocha',['#13110f','#c06a3a','#9cb4a8','#ece4d8']],
   ['contraste','Alto contraste',['#000','#ff3340','#4ff0ff','#fff']]];
 const FONTES_SITE = [['corte','Corte','Anton'],['pergaminho','Pergaminho','Kaisei Decol'],['terminal','Terminal','Chakra Petch'],
   ['recorte','Recorte','Archivo Black'],['pincel','Pincel','Shojumaru'],['arcade','Arcade','Bebas Neue']];
@@ -38,8 +38,14 @@ function paletaAurea(base) {
   return v;
 }
 const VARS_AUREAS = Object.keys(paletaAurea('#003bb2'));
+/* paleta 'vila': Konoha folha, Suna areia, Kiri névoa, Kumo relâmpago, Iwa rocha (fonte/design.js põe o kanji) */
+const VILA_PALETA = { Konoha: 'folha', Suna: 'areia', Kiri: 'nevoa', Kumo: 'raio', Iwa: 'rocha' };
+function vilaDoTema() {
+  const eu = EU(), f = (atual === 'ficha' && fichas.find((x) => x.id === fAtual)) || fichas.find((x) => x.id === cfg.ultimo) || (eu && fichas.find((x) => x.dono === eu.id));
+  return f?.vila || 'Konoha';
+}
 const temaMesa = () => {
-  const R = document.documentElement, pal = cfg.pal || 'selo', fo = cfg.fonte || 'corte';
+  const R = document.documentElement, escolha = cfg.pal || 'vila', pal = escolha === 'vila' ? (VILA_PALETA[vilaDoTema()] || 'folha') : escolha, fo = cfg.fonte || 'corte';
   delete R.dataset.temaMesa;
   if (pal === 'selo' || pal === 'propria') delete R.dataset.pal; else R.dataset.pal = pal;
   for (const k of VARS_AUREAS) R.style.removeProperty(k);
@@ -55,7 +61,7 @@ const desenhaAparencia = () => {
   telaMesa.innerHTML = `<h2>Aparência</h2>
   <p class="trv">Fica salvo neste aparelho. Cada player pode usar a sua.</p>
   <label>Paleta</label><div class="apGrade" role="group" aria-label="Paleta">${PALETAS.map(([id, n, c]) =>
-    `<button type="button" class="apOpc" data-ap-pal="${id}" aria-pressed="${(cfg.pal || 'selo') === id}"><span class="am">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>
+    `<button type="button" class="apOpc" data-ap-pal="${id}" aria-pressed="${(cfg.pal || 'vila') === id}"><span class="am">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>
   <div class="apPropria${cfg.pal === 'propria' ? ' on' : ''}"><label for="apCor">Paleta própria <small>(proporção áurea)</small></label>
     <div class="apLinha"><input type="color" id="apCor" value="${esc(cfg.palCor || '#003bb2')}" aria-label="Cor principal"><span class="am apAurea">${(() => { const v = paletaAurea(cfg.palCor); return ['--selo', '--sinal', '--claroAureo', '--escuroAureo'].map((k, i) => `<i style="background:${v[k]}" title="${['Principal', 'Destaque', 'Claro', 'Escuro'][i]}"></i>`).join(''); })()}</span>
     <button type="button" class="bt mini" data-ap-pal="propria" aria-pressed="${cfg.pal === 'propria'}">${cfg.pal === 'propria' ? 'Usando' : 'Usar'}</button></div>
@@ -73,7 +79,7 @@ telaMesa.addEventListener('click', (e) => {
   if (vb) { cfg.palCor = vb.dataset.apVila; cfg.pal = 'propria'; temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok'); return; }
   const b = e.target.closest('[data-ap-pal],[data-ap-fonte]'); if (!b) return;
   if (b.dataset.apPal) cfg.pal = b.dataset.apPal; else cfg.fonte = b.dataset.apFonte;
-  temaMesa(); salvaCfg(); desenhaAparencia(); sfx('ok');
+  temaMesa(); if (typeof marcaVila === 'function') marcaVila(); salvaCfg(); desenhaAparencia(); sfx('ok');
 });
 telaMesa.addEventListener('input', (e) => {
   if (!e.target.matches('#apCor')) return;

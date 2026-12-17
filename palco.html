@@ -208,7 +208,8 @@ input,textarea,select{padding-inline:var(--s2);box-sizing:border-box}
 const Mesa=(()=>{
 const NS='http://www.w3.org/2000/svg';
 const CORES=['#ff6a13','#4cc3ff','#d7263d','#7bd389','#f5d76e','#c08cff','#f4efe6'];
-const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','📏','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['apaga','⌫','Apagar desenho ou área (E)']];
+const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','📏','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['terreno','⛰','Terreno: cobertura e lugar alto (T)'],['apaga','⌫','Apagar desenho, área ou terreno (E)']];
+const TERRENOS=[['cob','Cobertura','#5fae6b','+2 de defesa contra ataque de longe'],['alto','Lugar alto','#e0a73a','+1 pra acertar quem está embaixo e +1 de defesa']];
 const AREAS=[['circ','Círculo'],['cone','Cone'],['linha','Linha']];
 const novo=(o={})=>Object.assign({w:30,h:20,cel:50,m:1.5,grade:'quad',enc:false,fundo:'',fundoCor:'#17161b',escuro:.25,pos:{},rastro:{},rod:0,tracos:[],areas:[],ping:null,fx:null,
   faixas:[[2,'corpo a corpo'],[10,'curto'],[25,'médio'],[50,'longo']]},o);
@@ -318,7 +319,7 @@ function monta(host,op){
   const O=Object.assign({tokens:()=>[],podeMover:()=>true,mestre:()=>true,podeUsar:()=>true,alvos:()=>[],salvar:()=>{},som:()=>{},presets:[],lados:{a:'Aliados',i:'Inimigos'}},op);
   host.innerHTML=`<div class="ms"><div class="msBarra"></div><div class="msVista ferr-mover"><svg class="msSvg" xmlns="${NS}"><defs></defs><g class="msCena"></g><g class="msTmp"></g><g class="msEf"></g></svg><div class="msDica"></div></div><div class="msInfo"></div></div>`;
   const R=host.firstElementChild,barra=R.querySelector('.msBarra'),vista=R.querySelector('.msVista'),svg=R.querySelector('.msSvg'),defs=svg.querySelector('defs'),cena=svg.querySelector('.msCena'),tmp=svg.querySelector('.msTmp'),ef=svg.querySelector('.msEf'),dica=R.querySelector('.msDica'),info=R.querySelector('.msInfo');
-  let ferr='mover',cor=CORES[0],areaK='circ',sel=null,vb=null,ultPing=0,ultFx=0,ultArea=null,painel=null,regua=null,vivo=true;
+  let ferr='mover',cor=CORES[0],areaK='circ',terK='cob',sel=null,vb=null,ultPing=0,ultFx=0,ultArea=null,painel=null,regua=null,vivo=true;
   const E=()=>O.estado();
   /* uma ponta de seta por cor (context-stroke não funciona em todo navegador) */
   const ponta=c=>{c=String(c||'#fff');const id='msP'+c.replace(/[^a-z0-9]/gi,'');if(!defs.querySelector('#'+id)){const m=document.createElementNS(NS,'marker');m.id=id;['viewBox','0 0 10 10','refX','6','refY','5','markerWidth','4.5','markerHeight','4.5','orient','auto-start-reverse'].reduce((a,v,i,arr)=>{if(i%2===0)m.setAttribute(v,arr[i+1]);return a},0);m.innerHTML=`<path d="M0 0L10 5L0 10Z" fill="${c}"/>`;defs.append(m)}return `url(#${id})`};
@@ -362,6 +363,7 @@ function monta(host,op){
   function rBarra(){const m=O.mestre();if(!O.podeUsar(ferr))ferr='mover';
     barra.innerHTML=FERR.map(([k,i,n])=>`<button class="${k===ferr?'on':''}" data-f="${k}" ${O.podeUsar(k)?'':'disabled'} title="${n}" aria-label="${n}">${i}</button>`).join('')
       +(['caneta','seta','area'].includes(ferr)?`<span class="sep"></span>${CORES.map(c=>`<button class="cor${c===cor?' on':''}" style="--c:${c};background:${c}" data-c="${c}" aria-label="Cor ${c}"></button>`).join('')}`:'')
+      +(ferr==='terreno'?`<span class="sep"></span>${TERRENOS.map(([k,n,c])=>`<button class="txt sempre${k===terK?' on':''}" data-tk2="${k}" style="--c:${c}">${n}</button>`).join('')}`:'')
       +(ferr==='area'?`<span class="sep"></span>${AREAS.map(([k,n])=>`<button class="txt sempre${k===areaK?' on':''}" data-ak="${k}">${n}</button>`).join('')}`:'')
       +`<span class="sep"></span><button class="${VIS.lin?'on':''}" data-v="lin" title="${VIS.lin?'Esconder':'Mostrar'} linhas de alcance, medidas e rastros" aria-label="Linhas de alcance e rastros">〰</button><button class="${VIS.des?'on':''}" data-v="des" title="${VIS.des?'Esconder':'Mostrar'} desenhos e áreas" aria-label="Desenhos e áreas">✎</button>`
       +`<span class="dir"><button data-z="1.25" aria-label="Afastar">−</button><button data-z=".8" aria-label="Aproximar">+</button><button data-z="0" title="Enquadrar a mesa" aria-label="Enquadrar">⛶</button>`
@@ -374,11 +376,12 @@ function monta(host,op){
     barra.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{escolhe(b.dataset.f)});
     barra.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cor=b.dataset.c;rBarra()});
     barra.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{areaK=b.dataset.ak;rBarra()});
+    barra.querySelectorAll('[data-tk2]').forEach(b=>b.onclick=()=>{terK=b.dataset.tk2;rBarra()});
     barra.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const z=+b.dataset.z;if(!z){enquadra(enquadra.tudo=!enquadra.tudo);O.som('tic');return}const r=svg.getBoundingClientRect();zoom(z,r.left+r.width/2,r.top+r.height/2)});
     barra.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIS[b.dataset.v]=VIS[b.dataset.v]?0:1;salvaVis();rBarra();desenha()});
     barra.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>abrePainel(b.dataset.p));
   }
-  const DICAS={mover:'Arraste as peças. Arraste o fundo pra mover a mesa. Toque numa peça pra ver distâncias. Duplo toque no chão = ping.',mira:'Toque nas peças pra marcar ou desmarcar como alvo.',regua:'Arraste pra medir.',caneta:'Desenhe livre na mesa.',seta:'Arraste pra traçar a trajetória.',area:'Arraste a partir do centro (círculo) ou da origem (cone e linha).',ping:'Toque num ponto pra chamar atenção.',apaga:'Toque num desenho ou área pra apagar.'};
+  const DICAS={terreno:'Arraste a partir do centro. Cobertura: +2 de defesa contra ataque de longe. Lugar alto: +1 pra acertar quem está embaixo e +1 de defesa.',mover:'Arraste as peças. Arraste o fundo pra mover a mesa. Toque numa peça pra ver distâncias. Duplo toque no chão = ping.',mira:'Toque nas peças pra marcar ou desmarcar como alvo.',regua:'Arraste pra medir.',caneta:'Desenhe livre na mesa.',seta:'Arraste pra traçar a trajetória.',area:'Arraste a partir do centro (círculo) ou da origem (cone e linha).',ping:'Toque num ponto pra chamar atenção.',apaga:'Toque num desenho ou área pra apagar.'};
   function escolhe(f){if(!O.podeUsar(f))return;ferr=f;vista.className='msVista ferr-'+f;regua=null;tmp.innerHTML='';dica.textContent=DICAS[f]||'';clearTimeout(escolhe.t);escolhe.t=setTimeout(()=>{if(dica.textContent===DICAS[f])dica.textContent=''},3500);O.som('tic');rBarra()}
 
   /* --- desenho principal --- */
@@ -397,6 +400,8 @@ function monta(host,op){
     if(e.escuro)h+=`<rect width="${W}" height="${H}" fill="#000" opacity="${e.escuro}"/>`;
     if(e.grade!=='nada')h+=`<rect width="${W}" height="${H}" fill="url(#${e.grade==='hex'?'msGh':'msGq'})"/>`;
     h+=`<rect width="${W}" height="${H}" fill="url(#msVin)" pointer-events="none"/><rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
+    /* terreno (cobertura e lugar alto): sempre visível, porque muda os dados */
+    (e.terreno||[]).forEach((z,i)=>{const t=TERRENOS.find(x=>x[0]===z.k)||TERRENOS[0];h+=`<g class="msTe" data-te="${i}"><circle cx="${z.x}" cy="${z.y}" r="${z.r}" fill="${t[2]}" fill-opacity=".16" stroke="${t[2]}" stroke-width="3" stroke-opacity=".8"${z.k==='cob'?' stroke-dasharray="3 7"':''}/><text x="${z.x}" y="${z.y-z.r+(+F(.34))}" text-anchor="middle" font-size="${F(.28)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke" pointer-events="none">${z.k==='cob'?'▦ Cobertura':'▲ Alto'}</text></g>`});
     /* áreas */
     if(VIS.des)e.areas.forEach((A,i)=>{h+=`<g class="msAr" data-ar="${i}" fill="${A.c}" fill-opacity=".18" stroke="${A.c}" stroke-width="3" stroke-dasharray="10 6">${formaArea(e,A)}</g>`});
     /* traços */
@@ -506,9 +511,10 @@ function monta(host,op){
     else if(ferr==='caneta')G={k:'caneta',p:[Math.round(w.x),Math.round(w.y)]};
     else if(ferr==='seta')G={k:'seta',a:w,b:w};
     else if(ferr==='area')G={k:'area',a:w,b:w};
+    else if(ferr==='terreno')G={k:'terreno',a:w,b:w};
     else if(ferr==='ping'){fazPing(w);G={k:'nada'}}
-    else if(ferr==='apaga'){const tr=ev.target.closest?.('[data-tr]'),ar=ev.target.closest?.('[data-ar]');
-      if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
+    else if(ferr==='apaga'){const tr=ev.target.closest?.('[data-tr]'),ar=ev.target.closest?.('[data-ar]'),te=ev.target.closest?.('[data-te]');
+      if(te){e.terreno.splice(+te.dataset.te,1);O.salvar();O.som('tic');desenha()}else if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
   });
   svg.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId)||!G)return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const e=E();if(!e)return;
     if(G.k==='pinca'){if(pts.size<2)return;auto=false;const [p1,p2]=[...pts.values()],d=Math.hypot(p1.x-p2.x,p1.y-p2.y);const W=e.w*e.cel,nw=Math.min(W*3,Math.max(W*.12,G.vb0.w*G.d0/d)),k=nw/G.vb0.w;
@@ -522,6 +528,7 @@ function monta(host,op){
     else if(G.k==='regua'){regua.b=w;desenhaRegua()}
     else if(G.k==='caneta'){const l=G.p.length;if(Math.hypot(w.x-G.p[l-2],w.y-G.p[l-1])<3)return;G.p.push(Math.round(w.x),Math.round(w.y));let d='';for(let k=0;k<G.p.length;k+=2)d+=(k?'L':'M')+G.p[k]+' '+G.p[k+1];tmp.innerHTML=`<path d="${d}" fill="none" stroke="${cor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
     else if(G.k==='seta'){G.b=w;tmp.innerHTML=`<line x1="${G.a.x}" y1="${G.a.y}" x2="${w.x}" y2="${w.y}" stroke="${cor}" stroke-width="7" stroke-linecap="round" marker-end="${ponta(cor)}"/><text x="${w.x}" y="${w.y-16}" text-anchor="middle" font-size="${F(.32)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${fm(metros(e,G.a,w))} m</text>`}
+    else if(G.k==='terreno'){G.b=w;const r=Math.hypot(w.x-G.a.x,w.y-G.a.y),t=TERRENOS.find(x=>x[0]===terK);tmp.innerHTML=`<circle cx="${G.a.x}" cy="${G.a.y}" r="${r}" fill="${t[2]}" fill-opacity=".22" stroke="${t[2]}" stroke-width="3"/><text x="${w.x}" y="${w.y-16}" text-anchor="middle" font-size="${F(.3)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${t[1]} · ${fm(r/e.cel*e.m)} m</text>`}
     else if(G.k==='area'){G.b=w;const A=fazArea(G.a,w);const ds=tokens().filter(t=>!t.caido&&dentro(e,A,t.p,raio(t)*.6));
       tmp.innerHTML=`<g fill="${cor}" fill-opacity=".22" stroke="${cor}" stroke-width="3">${formaArea(e,A)}</g><text x="${w.x}" y="${w.y-16}" text-anchor="middle" font-size="${F(.32)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">${fm(A.r/e.cel*e.m)} m · ${ds.length} dentro</text>`}
   });
@@ -533,6 +540,7 @@ function monta(host,op){
     else if(g.k==='pan'&&!g.mexeu){const ag=Date.now();if(ag-ultToque<320&&O.podeUsar('ping'))fazPing(mundo(ev.clientX,ev.clientY));else if(sel||ultArea){sel=null;ultArea=null;O.aoSelecionar&&O.aoSelecionar(null);desenha()}ultToque=ag}
     else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}
     else if(g.k==='seta'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.4){e.tracos.push({k:'s',c:cor,p:[g.a.x,g.a.y,g.b.x,g.b.y].map(Math.round)});O.salvar();desenha()}}
+    else if(g.k==='terreno'){tmp.innerHTML='';const r=Math.round(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y));if(r>e.cel*.4){(e.terreno=e.terreno||[]).push({k:terK,x:Math.round(g.a.x),y:Math.round(g.a.y),r});if(e.terreno.length>24)e.terreno.shift();O.salvar();desenha()}}
     else if(g.k==='area'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.3){const A=fazArea(g.a,g.b);e.areas.push(A);if(e.areas.length>30)e.areas.shift();ultArea={i:e.areas.length-1,A};O.salvar();desenha()}}
   };
   svg.addEventListener('pointerup',solta);svg.addEventListener('pointercancel',solta);
@@ -543,7 +551,7 @@ function monta(host,op){
 
   /* --- atalhos de teclado (só quando a mesa está visível) --- */
   const tecla=ev=>{if(!R.isConnected||!R.offsetParent)return;const tg=ev.target;if(tg&&(tg.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
-    const k={v:'mover',m:'mira',r:'regua',p:'caneta',s:'seta',a:'area',g:'ping',e:'apaga'}[ev.key.toLowerCase()];if(k){ev.preventDefault();ev.stopPropagation();escolhe(k)}};
+    const k={v:'mover',m:'mira',r:'regua',p:'caneta',s:'seta',a:'area',g:'ping',e:'apaga',t:'terreno'}[ev.key.toLowerCase()];if(k){ev.preventDefault();ev.stopPropagation();escolhe(k)}};
   document.addEventListener('keydown',tecla,true);
 
   /* --- painéis: ajustes e formação --- */
@@ -571,11 +579,12 @@ function monta(host,op){
       <div class="lin"><label>Largura (quadrados)<input type="number" id="msW" min="6" max="200" value="${e.w}"></label><label>Altura (quadrados)<input type="number" id="msH" min="6" max="200" value="${e.h}"></label></div>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="msEn"${e.enc?' checked':''}> Encaixar as peças na grade</label>
       <label>Faixas de alcance (metros e nome, uma por linha)<textarea id="msFa" rows="4" style="width:100%;padding:6px 9px;border-radius:8px;border:1px solid var(--msLin);background:#0d0c11;color:var(--msTx);font:500 14px var(--body,system-ui)">${e.faixas.map(([m,n])=>m+' '+n).join('\n')}</textarea></label>
-      <div class="bts"><button class="pri" id="msOk">Salvar</button><button id="msLd">Limpar desenhos</button><button id="msLr">Limpar rastros</button><button id="msXx">Fechar</button></div>`;
+      <div class="bts"><button class="pri" id="msOk">Salvar</button><button id="msLd">Limpar desenhos</button><button id="msLt">Limpar terreno</button><button id="msLr">Limpar rastros</button><button id="msXx">Fechar</button></div>`;
       painel.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const u=b.dataset.fu;if(u!=='?'){e.fundo=u;O.salvar();desenha();r();return}
         const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let url;try{url=O.encolhe?await O.encolhe(f):await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)})}catch(_){return}
           e.fundo=url;/* ajusta a proporção da mesa à imagem */const im=new Image();im.onload=()=>{const q=im.naturalWidth/im.naturalHeight;e.h=Math.max(6,Math.round(e.w/q));vb=null;O.salvar();desenha();r()};im.src=url};inp.click()});
       painel.querySelector('#msXx').onclick=fechaPainel;
+      painel.querySelector('#msLt').onclick=()=>{e.terreno=[];O.salvar();desenha()};
       painel.querySelector('#msLd').onclick=()=>{e.tracos=[];e.areas=[];ultArea=null;O.salvar();desenha()};
       painel.querySelector('#msLr').onclick=()=>{e.rastro={};O.salvar();desenha()};
       painel.querySelector('#msOk').onclick=()=>{const q=s=>painel.querySelector(s);const ow=e.w,oh=e.h;

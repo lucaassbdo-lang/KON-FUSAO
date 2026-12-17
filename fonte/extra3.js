@@ -216,6 +216,7 @@ function pagaMissao(x){
       if(ryo){f.ryo=(f.ryo||0)+ryo;ganho(f,'ryo',ryo,'Missão: '+x.nome)}
       if(niv){f.nivel=Math.min(100,(f.nivel||1)+niv);ganho(f,'nivel',niv,'Missão: '+x.nome)}
       if(it){f.inv=((f.inv||'').trim()+'\n'+it).trim();ganho(f,'item',it,'Missão: '+x.nome)}
+      if(typeof repGanha==='function')repGanha(f,REP_MISSAO[x.rank]||3,'Missão '+(x.rank||'')+': '+x.nome);
     }
     x.pago=Date.now();x.st='concluida';const ednum=noticiaDaMissao(x,quem);salvaArq();salvar();m.remove();toast('Recompensa aplicada em '+quem.length+' ficha'+(quem.length>1?'s':'')+(ednum?` · matéria pronta no jornal (rascunho da edição nº ${ednum})`:''));rCronica();
   };

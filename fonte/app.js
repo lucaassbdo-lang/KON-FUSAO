@@ -795,6 +795,7 @@ function rFicha(){
     h=`<div class="campos"><div class="campo"><label for="fInv">Inventário e ryō</label><textarea id="fInv" style="min-height:220px">${esc(f.inv)}</textarea></div><div class="campo"><label for="fHist">História e anotações</label><textarea id="fHist" style="min-height:220px">${esc(f.hist)}</textarea></div></div>`;
   }
   const extrasFicha=aba==='alem'?[...(djTem(f)?['dj']:[]),...(trilhasDaFicha(f).length?['linhagem']:[])]:aba==='estilo'?['cartao']:aba==='inv'&&classeEquipamento(f)?['equip']:[];
+  if(aba==='status')h+=painelVila.html(f);
   if(aba==='status')h+='<details id="sobreFicha"'+(window.__sobreAberto?' open':'')+'><summary>Sobre o personagem</summary>'+EXTRA_ABA.bio.html(f,k)+'</details>';
   for(const id of extrasFicha)h+=EXTRA_ABA[id].html(f,k);
   if(aba==='alem')h=painelBijuu.html(f,k)+h;
@@ -805,7 +806,7 @@ function rFicha(){
   B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);iniAuto(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
-  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='status'){ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
+  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='status'){painelVila.bind(f,reFicha);ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
   const bioBtn=document.createElement('button');
   bioBtn.type='button';
   bioBtn.id='fDados';

@@ -433,6 +433,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   b=cap(b);
   b+=penal(autor,nota);
   b+=rixa(autor,alvo,nota);
+  if(typeof TATICA!=='undefined')b+=TATICA.atk(A,autor,alvo,tipo,nota);
   if(autor.aj?.atk){b+=autor.aj.atk;nota.push((autor.aj.atk>0?'+':'')+autor.aj.atk+' ajuste do mestre')}
   b+=dadoEfeito(autor,nota)+usaBuff(autor,nota,o.previa)
   const pen=SEQ.pen*(saque===3&&autor.seq===1?0:autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
@@ -475,6 +476,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   if(o?.tipoAtaque==='genjutsu'){const g=olhoV(alvo,'defGen');if(g){b+=g;nota.push('+'+g+' '+alvo.olho.nome+' contra genjutsu')}}
   if(tipo==='negar'&&o?.tipoAtaque==='genjutsu'){const sutil=perk(atk,'Ilusão Sutil');if(sutil){b-=sutil;nota.push('−'+sutil+' Ilusão Sutil')}}
   b+=rixa(alvo,atk,nota);
+  if(typeof TATICA!=='undefined')b+=TATICA.def(A,alvo,atk,o?.tipoAtaque,o,nota,tipo);
   if(alvo.aj?.def){b+=alvo.aj.def;nota.push((alvo.aj.def>0?'+':'')+alvo.aj.def+' ajuste do mestre')}
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
@@ -489,7 +491,7 @@ function danoBase(autor,tipo,rank,{distancia=false,nomeTec=''}={}){
 const ctrlDe=c=>{const k=c?.st?.ctrl;if(!k||!k.ramo||typeof CONTROLE_CK==='undefined')return null;const r=CONTROLE_CK[k.ramo];if(!r)return null;const m=Math.max(0,Math.min(2,+k.m||0));return {r,m,ramo:k.ramo}};
 const olhoV=(c,campo)=>{const o=c?.olho;return o&&Number(o[campo])||0};
 /* custo com a conta aberta: bruto do rank, o que desconta e o que soma (mesma ordem do custo) */
-function custoDetalhe(tipo,rank,autor,maestria){
+function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
   const c=RKM[rank]?.[1]??0;let v=0;const passos=[];
   if(tipo==='tecnica')v=c/2;else if(['jutsu','genjutsu','cura','escudo'].includes(tipo))v=c;
   if(!v)return {bruto:0,final:0,passos,descontado:0,adicionado:0};
@@ -504,12 +506,14 @@ function custoDetalhe(tipo,rank,autor,maestria){
     const nivel=perk(autor,'Controle Refinado');
     if(nivel&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(Math.max(c*.5,v*(1-.1*nivel)),'Controle Refinado '+['','I','II','III'][nivel]+(v*(1-.1*nivel)<c*.5?' (piso de metade)':''));
     const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])passo(v*(1+ctrl.r.custo[ctrl.m]),ctrl.r.n);
+    const fg=typeof TATICA!=='undefined'?TATICA.fadiga(autor,nomeTec):0;if(fg&&['jutsu','genjutsu','cura','escudo','tecnica'].includes(tipo))passo(v*(1+fg),'jutsu repetido (fadiga)');
+    const ci=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.instavel(autor):0;if(ci)passo(v*(1+ci),'chakra instável (lesão)');
     const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');}
   const final=Math.round(v);
   return {bruto:Math.round(bruto),final,passos,
     descontado:-passos.filter(x=>x[1]<0).reduce((t,x)=>t+x[1],0),adicionado:passos.filter(x=>x[1]>0).reduce((t,x)=>t+x[1],0)};
 }
-function custo(tipo,rank,autor,maestria){return custoDetalhe(tipo,rank,autor,maestria).final}
+function custo(tipo,rank,autor,maestria,nomeTec){return custoDetalhe(tipo,rank,autor,maestria,nomeTec).final}
 /* texto curto: "bruto 150 · −15 Selos Rápidos · −27 Controle Refinado II = 108" */
 function custoTexto(tipo,rank,autor,maestria){
   const d=custoDetalhe(tipo,rank,autor,maestria);if(!d.bruto)return '';
@@ -656,7 +660,7 @@ const validaD20 = (v) => v==null || v===0 || v==='' || !Number.isFinite(Number(v
 function previa(A,autor,acao,alvo){
   const tipo=acao.tipo,rank=acao.rank||'C',fis=FISICO.includes(tipo),r={};
   const ba=bonusAtaque(A,autor,tipo,+acao.extra||0,alvo,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true});
-  r.atk=ba;r.base=Math.round(danoBase(autor,tipo,rank,acao));r.custo=custo(tipo,rank,autor,acao.maestria);
+  r.atk=ba;r.base=Math.round(danoBase(autor,tipo,rank,acao));r.custo=custo(tipo,rank,autor,acao.maestria,acao.nomeTec);
   const df=(acao.def||{})[alvo.id]||(alvo.defesaPreparada?{tipo:'bloqueio',d:alvo.defesaPreparada}:{tipo:'nenhuma'});let dt=df.tipo||'nenhuma';
   const oculto=autor.oculto||acao.ocultoMarca;
   if(oculto&&!['nenhuma','kawarimi'].includes(dt))dt='nenhuma';
@@ -668,7 +672,7 @@ function previa(A,autor,acao,alvo){
   if(dt==='madeira'&&!marionete)dt='nenhuma';
   const alvoDano = marionete || alvo;
   r.dt=dt;
-  r.def=dt!=='nenhuma'&&dt!=='madeira'?bonusDefesa(A,alvo,dt,df.extra||0,autor,{previa:true,tipoAtaque:tipo}):null;
+  r.def=dt!=='nenhuma'&&dt!=='madeira'?bonusDefesa(A,alvo,dt,df.extra||0,autor,{previa:true,tipoAtaque:tipo,distancia:!!acao.distancia}):null;
   /* chances: enumera o d20 do ataque e o da defesa (ou usa o valor digitado) */
   const critMin=criticoMinimo(autor,oculto,alvo),pr={erro:0,evitou:0,raspao:0,acerto:0,bloq:0};
   const dadoAtk=validaD20(acao.dAtk),dadoDef=validaD20(df.d);
@@ -902,7 +906,7 @@ function agir(A,acao){
     if(autor.colmeiaOff>0)L(`   ↳ A colmeia está queimada por mais ${autor.colmeiaOff} turno(s). Nada acontece.`);
     else for(const a of alvos){marca(A,autor,a,acao,L);const g=Math.min(a.ck,ABURAME.dreno);a.ck-=g;autor.ck=Math.min(autor.st.ckMax,autor.ck+g);L(`   ↳ Drena ${g} de chakra de ${a.nome} na hora.`)}
     autor.seq++;fecha(A,autor,res,L);return res}
-  const gasto=custo(tipo,rank,autor,acao.maestria);
+  const gasto=custo(tipo,rank,autor,acao.maestria,acao.nomeTec);
   const reserva=perk(autor,'Além da Reserva');
   if(gasto>autor.ck){
     const vidaCusto=Math.ceil((gasto-autor.ck)*[0,2,1,1][reserva]);
@@ -986,7 +990,7 @@ function agir(A,acao){
       else if(acao.confirmado==='acerto')resultado=dt==='bloqueio'?'bloqueado':'acerto';
       else if(atk===1)resultado='erro';
       else if(dt!=='nenhuma'){
-        const dd=validaD20(df.d)||d20();dadoDef=dd;const bd=bonusDefesa(A,a,dt,df.extra||0,autor,{tipoAtaque:tipo}),totD=Math.max(0,dd+bd.b);
+        const dd=validaD20(df.d)||d20();dadoDef=dd;const bd=bonusDefesa(A,a,dt,df.extra||0,autor,{tipoAtaque:tipo,distancia:!!acao.distancia}),totD=Math.max(0,dd+bd.b);
         if(dt==='esquiva'&&dd===20&&a.st.passo>=3){
           a.passoProx=true;
           L('   ↳ Passo Fantasma: '+a.nome+' ganha uma ação no próximo turno.');
@@ -1093,6 +1097,9 @@ function fecha(A,autor,res,L){
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
 function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
-return {custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
+/* combo e fadiga (fonte/taticas.js) são anotados depois de cada ação que deu certo */
+const agirBase=agir;
+function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);const r=agirBase(A,acao);if(r&&r.ok&&au&&typeof TATICA!=='undefined')TATICA.registra(A,au,acao);return r}
+return {custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir:agirComTatica,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;
