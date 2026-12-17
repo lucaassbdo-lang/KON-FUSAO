@@ -11,9 +11,17 @@ const TATICA = (() => {
   const lesao = (c, n) => Array.isArray(c && c.lesoes) && c.lesoes.includes(n);
   const FIS_OU_JUT = ['soco', 'arma', 'tecnica', 'jutsu'];
 
-  function atk(A, autor, alvo, tipo, nota) {
+  const climaDe = (A) => (A && A.mesa && A.mesa.clima) || {};
+  const ck = (autor, nomeTec) => (typeof ckEfeito === 'function' ? ckEfeito(autor && autor.st && autor.st.ctrl, nomeTec) : null);
+  function atk(A, autor, alvo, tipo, nota, o) {
     if (!alvo || !autor || alvo.id === autor.id) return 0;
     let b = 0;
+    const cl = climaDe(A), longe = distante(tipo, o), olho = !!autor.olho;
+    if (longe && cl.t === 'nevoa' && !olho) { b -= 2; nota.push('−2 névoa'); }
+    if (longe && cl.t === 'tempestade') { b -= 1; nota.push('−1 tempestade'); }
+    if (longe && cl.h === 'noite' && !olho) { b -= 1; nota.push('−1 noite'); }
+    if (cl.h === 'noite' && autor.st && autor.st.cls === 'kag') { b += 1; nota.push('+1 sombra da noite'); }
+    if (['jutsu', 'genjutsu'].includes(tipo)) { const e = ck(autor, o && o.nomeTec); if (e && e.dado) { b += e.dado; nota.push(`+${e.dado} ${e.t}`); } }
     if (['soco', 'arma', 'tecnica'].includes(tipo) && lesao(autor, 'Braço ferido')) { b -= 1; nota.push('−1 braço ferido'); }
     if (FIS_OU_JUT.includes(tipo) && zonaDe(A, autor, 'alto') && !zonaDe(A, alvo, 'alto')) { b += 1; nota.push('+1 terreno alto'); }
     const u = A && A.ultGolpe;
@@ -38,6 +46,15 @@ const TATICA = (() => {
     if (!nomeTec || !f || f.n !== nomeTec) return 0;
     return Math.min(1, 0.25 * Math.max(0, f.k - 1));
   }
+  /* dano extra: clima mexe nos elementos e o controle de chakra afinado bate mais */
+  const CLIMA_EL = { chuva: { suiton: .15, raiton: .1, katon: -.15 }, tempestade: { raiton: .2, fuuton: .1, katon: -.2 }, neve: { suiton: .1, katon: -.1 } };
+  function danoExtra(A, autor, acao, tipo) {
+    const R = [], cl = climaDe(A), el = acao && acao.elem, m = CLIMA_EL[cl.t];
+    if (tipo === 'jutsu' && m && el && m[el]) R.push([({ chuva: 'chuva', tempestade: 'tempestade', neve: 'neve' })[cl.t], m[el]]);
+    if (tipo === 'jutsu') { const e = ck(autor, acao && acao.nomeTec); if (e && e.dano) R.push([e.t, e.dano]); }
+    return R;
+  }
+  const ckCusto = (autor, nomeTec) => ck(autor, nomeTec);
   /* lesão Chakra instável: +20% no custo */
   const instavel = (autor) => (lesao(autor, 'Chakra instável') ? 0.2 : 0);
   /* depois de uma ação que deu certo: anota combo e fadiga */
@@ -55,6 +72,6 @@ const TATICA = (() => {
   }
   /* inimigo agiu: o combo do outro lado quebra */
   function quebraCombo(A, autor) { if (A && A.ultGolpe && autor && A.ultGolpe.lado !== autor.lado) delete A.ultGolpe; }
-  return { atk, def, fadiga, instavel, lesao, registra, quebraCombo, zonaDe, zonas };
+  return { atk, def, fadiga, instavel, lesao, danoExtra, ckCusto, climaDe, registra, quebraCombo, zonaDe, zonas };
 })();
 if (typeof module !== 'undefined') module.exports = TATICA;

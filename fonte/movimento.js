@@ -3,10 +3,12 @@
    do mesmo tamanho gasta 1 ação. Fora do turno dele (ou com a luta parada) o mestre mexe a peça sem custo. */
 const MOV_BASE = 5, MOV_AGI = 10;
 /* metros livres por turno: 5 m + 1 m a cada 10 de Agilidade */
-function movLivre(c) {
+function movLivre(c, luta) {
   const base = MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
   /* lesão Perna ferida (fonte/vila-rep.js): metade */
-  return Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
+  const b2 = Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
+  /* neve na mesa (clima): −2 m */
+  return luta?.mesa?.clima?.t === 'neve' ? Math.max(2, b2 - 2) : b2;
 }
 function movVez(luta, c) {
   if (!luta || !c || c.mestreDe || !Array.isArray(luta.ordem) || !luta.ordem.length) return false;
@@ -14,7 +16,7 @@ function movVez(luta, c) {
 }
 /* Quanto custa andar mais `metros` agora. Não muda nada. */
 function movCusto(luta, c, metros) {
-  const livre = movLivre(c);
+  const livre = movLivre(c, luta);
   if (!movVez(luta, c)) return { cobra: false, livre, andou: 0, acoes: 0, sobra: Infinity };
   const andou = Math.max(0, Number(c.mov) || 0), total = andou + Math.max(0, Number(metros) || 0);
   const trechos = Math.max(0, Math.ceil(total / livre - 1e-9) - 1);

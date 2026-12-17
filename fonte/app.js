@@ -795,10 +795,12 @@ function rFicha(){
     h=`<div class="campos"><div class="campo"><label for="fInv">Inventário e ryō</label><textarea id="fInv" style="min-height:220px">${esc(f.inv)}</textarea></div><div class="campo"><label for="fHist">História e anotações</label><textarea id="fHist" style="min-height:220px">${esc(f.hist)}</textarea></div></div>`;
   }
   const extrasFicha=aba==='alem'?[...(djTem(f)?['dj']:[]),...(trilhasDaFicha(f).length?['linhagem']:[])]:aba==='estilo'?['cartao']:aba==='inv'&&classeEquipamento(f)?['equip']:[];
-  if(aba==='status')h+=painelVila.html(f);
+  if(aba==='status')h+=painelVila.html(f)+relacoesHTML(f);
   if(aba==='status')h+='<details id="sobreFicha"'+(window.__sobreAberto?' open':'')+'><summary>Sobre o personagem</summary>'+EXTRA_ABA.bio.html(f,k)+'</details>';
   for(const id of extrasFicha)h+=EXTRA_ABA[id].html(f,k);
   if(aba==='alem')h=painelBijuu.html(f,k)+h;
+  if(aba==='jutsus')h=painelJutsus.html(f,k)+h;
+  if(aba==='estilo')h=galeriaHTML(f)+h;
   if(aba==='alem'){
     const c=typeof AR!=='undefined'&&AR?.comb.find(c=>c.fichaId===f.id);
     if(c?.modo){const [d,escudo,acoes,dt]=MOTOR.ESTAGIOS[c.modo.est];h='<section class="bloco"><h2>Modo ativo · '+esc(c.modo.est)+'</h2><p>+'+Math.round(d*100)+'% dano · '+Math.round(escudo*100)+'% escudo · +'+acoes+' ações · DT '+dt+' · '+c.modo.t+' turnos</p></section>'+h;}
@@ -806,7 +808,7 @@ function rFicha(){
   B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);iniAuto(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
-  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='status'){painelVila.bind(f,reFicha);ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
+  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='jutsus')painelJutsus.bind(f,reFicha);if(aba==='estilo')galeriaBind(f,reFicha);if(aba==='status'){painelVila.bind(f,reFicha);relacoesBind(f,reFicha);ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
   const bioBtn=document.createElement('button');
   bioBtn.type='button';
   bioBtn.id='fDados';
@@ -896,7 +898,7 @@ function bindFicha(f){
     bindDist(B,f,re);
   }
   if(aba==='jutsus'&&ehMestre()){
-    ligaJtReq(f,reFicha);
+    ligaJtReq(f,()=>{salvar();rFicha()});
     $('#jAdd').onclick=()=>{const n=$('#jSel').value;if(!jtLiberado(jtInfo(n),f))return toast('Escolha um jutsu compatível com a ficha.');if(jtReq(n)&&!jtCumpriu(f,n)){if(!confirm(`${n} tem requisito secreto:\n"${jtReq(n)}"\n\n${f.nome} cumpriu? OK marca como cumprido e ensina.`))return;(f.jutLib=f.jutLib||[]).push(n)}if((f.jutsus||[]).some(j=>nomeJutsu(j.n)===n))return toast('Já está na lista');(f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});sfx('ok');re()};
     $('#jNovo').onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">TÉCNICA PRÓPRIA</h2><div class="campos"><div class="campo"><label for="tN">Nome</label><input id="tN"></div><div class="campo"><label for="tR">Rank</label><select id="tR">${Object.keys(RK).map(r=>`<option>${r}</option>`).join('')}</select></div></div><div class="campo"><label for="tE">Efeito</label><textarea id="tE"></textarea></div><div class="campo"><label>Selos de mão <small>(toque na ordem)</small></label><div class="selos pick">${Object.entries(SELO_N).map(([c,n])=>`<button type="button" data-sl="${c}">${c}<small>${n}</small></button>`).join('')}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><output id="tS" style="font:400 24px var(--brush);letter-spacing:.2em;min-height:30px"></output><button type="button" class="bt mini" id="tSx">Limpar</button></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Adicionar</button><button class="bt" data-fecha>Cancelar</button></div>`);
       let sl='';$$('[data-sl]',m).forEach(b=>b.onclick=()=>{if(sl.length<24){sl+=b.dataset.sl;$('#tS',m).textContent=sl;toca('aba')}});$('#tSx',m).onclick=()=>{sl='';$('#tS',m).textContent=''};

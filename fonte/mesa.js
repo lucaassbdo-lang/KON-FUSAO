@@ -19,6 +19,19 @@ const Mesa=(()=>{
 const NS='http://www.w3.org/2000/svg';
 const CORES=['#ff6a13','#4cc3ff','#d7263d','#7bd389','#f5d76e','#c08cff','#f4efe6'];
 const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','📏','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['terreno','⛰','Terreno: cobertura e lugar alto (T)'],['apaga','⌫','Apagar desenho, área ou terreno (E)']];
+/* clima e hora por cima do mapa (fonte/arena-fim.js escolhe; fonte/taticas.js aplica as regras) */
+const CLIMA_ANIMA=()=>!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function climaSVG(c,W,H){
+  const an=CLIMA_ANIMA(),t=c.t,h=c.h;let o='<g class="msClima" pointer-events="none">';
+  if(h==='tarde')o+=`<rect width="${W}" height="${H}" fill="#ff7a2a" opacity=".16" style="mix-blend-mode:multiply"/><rect width="${W}" height="${H}" fill="url(#msTarde)" opacity=".5"/><defs><linearGradient id="msTarde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066" stop-opacity=".35"/><stop offset="1" stop-color="#40104a" stop-opacity=".25"/></linearGradient></defs>`;
+  if(h==='noite')o+=`<rect width="${W}" height="${H}" fill="#06102a" opacity=".55"/><rect width="${W}" height="${H}" fill="url(#msNoite)"/><defs><radialGradient id="msNoite" cx=".5" cy=".5" r=".75"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>`;
+  if(t==='chuva'||t==='tempestade'){const d=t==='tempestade'?.42:.7;
+    o+=`<defs><pattern id="msChuva" width="60" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(${t==='tempestade'?22:12})"><line x1="10" y1="0" x2="10" y2="26" stroke="#cfe6ff" stroke-width="2" opacity=".55"/><line x1="40" y1="44" x2="40" y2="70" stroke="#cfe6ff" stroke-width="1.6" opacity=".4"/>${an?`<animateTransform attributeName="patternTransform" type="translate" additive="sum" from="0 0" to="0 90" dur="${d}s" repeatCount="indefinite"/>`:''}</pattern></defs><rect width="${W}" height="${H}" fill="#0d1a2a" opacity=".22"/><rect width="${W}" height="${H}" fill="url(#msChuva)"/>`;
+    if(t==='tempestade'&&an)o+=`<rect width="${W}" height="${H}" fill="#e8f0ff" opacity="0" class="msRaio"/>`}
+  if(t==='nevoa')o+=`<defs><radialGradient id="msNev"><stop offset="0" stop-color="#e8eef2" stop-opacity=".55"/><stop offset="1" stop-color="#e8eef2" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#cfd8de" opacity=".28"/>${[[.2,.3,.45],[.7,.25,.5],[.45,.7,.55],[.85,.8,.4],[.1,.85,.4]].map(([x,y,r],i)=>`<ellipse cx="${x*W}" cy="${y*H}" rx="${r*W}" ry="${r*H*.6}" fill="url(#msNev)">${an?`<animate attributeName="cx" values="${x*W};${x*W+W*.06};${x*W}" dur="${14+i*3}s" repeatCount="indefinite"/>`:''}</ellipse>`).join('')}`;
+  if(t==='neve')o+=`<defs><pattern id="msNeve" width="80" height="80" patternUnits="userSpaceOnUse"><circle cx="12" cy="10" r="2.6" fill="#fff" opacity=".8"/><circle cx="52" cy="38" r="1.8" fill="#fff" opacity=".7"/><circle cx="30" cy="66" r="2.2" fill="#fff" opacity=".75"/>${an?'<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="10 80" dur="4s" repeatCount="indefinite"/>':''}</pattern></defs><rect width="${W}" height="${H}" fill="#e6f0ff" opacity=".14"/><rect width="${W}" height="${H}" fill="url(#msNeve)"/>`;
+  return o+'</g>';
+}
 const TERRENOS=[['cob','Cobertura','#5fae6b','+2 de defesa contra ataque de longe'],['alto','Lugar alto','#e0a73a','+1 pra acertar quem está embaixo e +1 de defesa']];
 const AREAS=[['circ','Círculo'],['cone','Cone'],['linha','Linha']];
 const novo=(o={})=>Object.assign({w:30,h:20,cel:50,m:1.5,grade:'quad',enc:false,fundo:'',fundoCor:'#17161b',escuro:.25,pos:{},rastro:{},rod:0,tracos:[],areas:[],ping:null,fx:null,
@@ -114,6 +127,7 @@ const CSS=`
 .msPainel .bts .pri{background:var(--msOra);border-color:var(--msOra);color:#1a0d05}
 .msPainel .esc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .msPainel .esc button.on{background:var(--msOra);color:#1a0d05;border-color:var(--msOra)}
+.msClima .msRaio{animation:msRaio 7s infinite}@keyframes msRaio{0%,91%,95%,100%{opacity:0}92%{opacity:.55}93%{opacity:.1}94%{opacity:.4}}
 .msPainel .fund{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .msPainel .fund button{aspect-ratio:16/10;border-radius:8px;border:2px solid transparent;background:#222 center/cover;color:#fff;font:700 11px var(--body,system-ui);text-shadow:0 1px 3px #000;cursor:pointer;display:grid;place-items:end start;padding:4px}
 .msPainel .fund button.on{border-color:var(--msOra)}
@@ -209,6 +223,7 @@ function monta(host,op){
     if(e.fundo)h+=`<image href="${esc(e.fundo)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
     if(e.escuro)h+=`<rect width="${W}" height="${H}" fill="#000" opacity="${e.escuro}"/>`;
     if(e.grade!=='nada')h+=`<rect width="${W}" height="${H}" fill="url(#${e.grade==='hex'?'msGh':'msGq'})"/>`;
+    if(e.clima)h+=climaSVG(e.clima,W,H);
     h+=`<rect width="${W}" height="${H}" fill="url(#msVin)" pointer-events="none"/><rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
     /* terreno (cobertura e lugar alto): sempre visível, porque muda os dados */
     (e.terreno||[]).forEach((z,i)=>{const t=TERRENOS.find(x=>x[0]===z.k)||TERRENOS[0];h+=`<g class="msTe" data-te="${i}"><circle cx="${z.x}" cy="${z.y}" r="${z.r}" fill="${t[2]}" fill-opacity=".16" stroke="${t[2]}" stroke-width="3" stroke-opacity=".8"${z.k==='cob'?' stroke-dasharray="3 7"':''}/><text x="${z.x}" y="${z.y-z.r+(+F(.34))}" text-anchor="middle" font-size="${F(.28)}" font-weight="800" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke" pointer-events="none">${z.k==='cob'?'▦ Cobertura':'▲ Alto'}</text></g>`});

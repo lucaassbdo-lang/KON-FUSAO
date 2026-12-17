@@ -80,6 +80,7 @@ function aplicaCenario(id){
   const C=CENARIOS.find(c=>c.id===id);if(!C||!AR)return;
   const M=mesaDoAR();Object.assign(M,{fundo:C.fundo,w:C.w,h:C.h,m:C.m,escuro:C.escuro,tracos:[],areas:[],rastro:{}});
   /* terreno pronto do cenário: [tipo, x e y em fração da mesa, raio em células] */
+  {const cl={ponte:{t:'nevoa',h:'dia'},invasao:{t:'limpo',h:'tarde'},resgate:{t:'chuva',h:'noite'},irmaos:{t:'limpo',h:'noite'}}[id];if(cl)M.clima=cl;else delete M.clima}
   M.terreno=(TERRENO_CEN[id]||[]).map(([k,fx,fy,rc])=>({k,x:Math.round(fx*C.w*(M.cel||48)),y:Math.round(fy*C.h*(M.cel||48)),r:Math.round(rc*(M.cel||48))}));
   AR.cenario={id:C.id,n:C.n,nota:C.nota};
   const cof=typeof ARQ!=='undefined'?ARQ.itens:[];

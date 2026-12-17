@@ -369,6 +369,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(autor.olho)b(olhoV(autor,'dano'),autor.olho.nome);
   b((bonusEfeito(autor,'dano')+(fis?bonusEfeito(autor,'danoFisico'):0))/100,'apoio ofensivo');
   {const ct=ctrlDe(autor);if(ct&&tipo==='jutsu')b(ct.r.dano[ct.m]||0,ct.r.n)}
+  if(typeof TATICA!=='undefined')for(const [t,x] of TATICA.danoExtra(A,autor,acao,tipo))b(x,t);
   {const danca=perk(autor,'Dança das Lâminas');if(tipo==='arma'&&danca>=2)b(danca===3?.4:.2,'Dança das Lâminas')}
   {const prov=alvo.cond.find(k=>k.n==='Provocado'&&k.mult);if(prov&&achar(A,prov.por)?.lado===autor.lado)b(prov.mult,'Provocado')}
   b(sangueDeGuerra(A,autor,fis),'Sangue de Guerra');
@@ -433,7 +434,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   b=cap(b);
   b+=penal(autor,nota);
   b+=rixa(autor,alvo,nota);
-  if(typeof TATICA!=='undefined')b+=TATICA.atk(A,autor,alvo,tipo,nota);
+  if(typeof TATICA!=='undefined')b+=TATICA.atk(A,autor,alvo,tipo,nota,o);
   if(autor.aj?.atk){b+=autor.aj.atk;nota.push((autor.aj.atk>0?'+':'')+autor.aj.atk+' ajuste do mestre')}
   b+=dadoEfeito(autor,nota)+usaBuff(autor,nota,o.previa)
   const pen=SEQ.pen*(saque===3&&autor.seq===1?0:autor.seq||0);if(pen)nota.push('−'+pen+' sequência');
@@ -508,6 +509,7 @@ function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
     const ctrl=ctrlDe(autor);if(ctrl&&['jutsu','genjutsu'].includes(tipo)&&ctrl.r.custo[ctrl.m])passo(v*(1+ctrl.r.custo[ctrl.m]),ctrl.r.n);
     const fg=typeof TATICA!=='undefined'?TATICA.fadiga(autor,nomeTec):0;if(fg&&['jutsu','genjutsu','cura','escudo','tecnica'].includes(tipo))passo(v*(1+fg),'jutsu repetido (fadiga)');
     const ci=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.instavel(autor):0;if(ci)passo(v*(1+ci),'chakra instável (lesão)');
+    const ce=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.ckCusto(autor,nomeTec):null;if(ce&&ce.custo)passo(v*(1+ce.custo),ce.t);
     const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');}
   const final=Math.round(v);
   return {bruto:Math.round(bruto),final,passos,
@@ -659,7 +661,7 @@ function refleteGolpe(A,autor,alvo,acao,vida,L){
 const validaD20 = (v) => v==null || v===0 || v==='' || !Number.isFinite(Number(v)) ? 0 : Math.max(1,Math.min(20,Math.trunc(Number(v))));
 function previa(A,autor,acao,alvo){
   const tipo=acao.tipo,rank=acao.rank||'C',fis=FISICO.includes(tipo),r={};
-  const ba=bonusAtaque(A,autor,tipo,+acao.extra||0,alvo,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true});
+  const ba=bonusAtaque(A,autor,tipo,+acao.extra||0,alvo,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true,nomeTec:acao.nomeTec,distancia:!!acao.distancia});
   r.atk=ba;r.base=Math.round(danoBase(autor,tipo,rank,acao));r.custo=custo(tipo,rank,autor,acao.maestria,acao.nomeTec);
   const df=(acao.def||{})[alvo.id]||(alvo.defesaPreparada?{tipo:'bloqueio',d:alvo.defesaPreparada}:{tipo:'nenhuma'});let dt=df.tipo||'nenhuma';
   const oculto=autor.oculto||acao.ocultoMarca;
@@ -970,7 +972,7 @@ function agir(A,acao){
     const base0=danoBase(autor,tipo,rank,acao);
     for(const a of alvos){
       const crit=atk>=criticoMinimo(autor,oculto,a)||acao.criticoConfirmado===true;
-      const ba=bonusAtaque(A,autor,tipo,acao.extra||0,a,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true}),totA=Math.max(0,atk+ba.b);
+      const ba=bonusAtaque(A,autor,tipo,acao.extra||0,a,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true,nomeTec:acao.nomeTec,distancia:!!acao.distancia}),totA=Math.max(0,atk+ba.b);
       L(`   🎲 Ataque${alvos.length>1?' em '+a.nome:''}: d20=${atk} ${ba.b>=0?'+':''}${ba.b} = ${totA}${ba.nota.length?' ('+ba.nota.join(', ')+')':''}${crit?' · CRÍTICO':''}${acao.confirmado?' · resultado confirmado':atk===1?' · FALHA':''}`);
       const df=(acao.def||{})[a.id]||(a.defesaPreparada?{tipo:'bloqueio',d:a.defesaPreparada}:{tipo:'nenhuma'});
       delete a.defesaPreparada;

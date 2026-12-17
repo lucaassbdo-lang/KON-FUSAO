@@ -104,7 +104,7 @@ EXTRA_ABA.diario={html(f){
   const D=(f.diario||[]).slice().sort((a,b)=>b.em-a.em);
   return `<div class="bloco"><h2>Diário de sessões</h2><div class="diNovo"><input id="dTit" placeholder="Título (ex.: Sessão 3: a ponte)"><textarea id="dTx" placeholder="O que aconteceu"></textarea>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="bt">Imagem<input type="file" accept="image/*" id="dImg" hidden></label><span id="dImgOk" class="trv"></span><button class="bt pri" id="dAdd">Registrar</button></div></div>
-  <div class="diLista">${D.map(x=>`<article class="diEnt"><header><b>${esc(x.titulo||'Sem título')}</b><time>${new Date(x.em).toLocaleDateString('pt-BR')}</time><button class="bt mini" data-dx="${esc(x.id)}" aria-label="Apagar">✕</button></header>${x.img?`<img src="${esc(x.img)}" alt="">`:''}<p>${esc(x.texto)}</p></article>`).join('')||'<p style="color:var(--mut)">Nada registrado ainda.</p>'}</div></div>`},
+  <div class="diLista">${D.map(x=>`<article class="diEnt"><header><b>${esc(x.titulo||'Sem título')}</b><time>${new Date(x.em).toLocaleDateString('pt-BR')}</time><button class="bt mini" data-dx="${esc(x.id)}" aria-label="Apagar">✕</button></header>${x.img?`<img src="${esc(x.img)}" alt="">`:''}<p>${esc(x.texto)}</p></article>`).join('')||vazioHTML('記','Diário em branco','Registre o que rolou em cada sessão: o mestre e a linha do tempo leem daqui.')}</div></div>`},
  bind(f,re){
   let img='';
   $('#dImg').onchange=e=>{const fl=e.target.files[0];if(!fl)return;miniImg(fl,720,u=>{img=u;$('#dImgOk').textContent='imagem pronta'})};
@@ -504,7 +504,7 @@ function rArena0(){
      <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(visivelArena).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 🔒':''}</option>`).join('')}</select></div></section>
    <section class="aJan aCmd"${podeAgir(autor)?'':' inert'}>${listaComandos(autor)}
      <div class="aRodape">${ehMestre() ? `<details class="grupoAcoes aRodapeMenu"><summary class="bt">Ajustes</summary><div class="grupoAcoesLista">
-         <button type="button" id="aMestreVC">Dano / cura</button><button type="button" id="aMestreCd">Efeitos</button><button type="button" id="aMestreCheio">Vida e chakra cheios (time)</button><button type="button" id="aMestreFalas">Falas dos NPCs</button><button type="button" id="aMestreCen">Trocar cenário</button><button type="button" id="aMestrePr">Prompt de mapa visto de cima</button>
+         <button type="button" id="aMestreVC">Dano / cura</button><button type="button" id="aMestreCd">Efeitos</button><button type="button" id="aMestreCheio">Vida e chakra cheios (time)</button><button type="button" id="aMestreClima">Clima e hora</button><button type="button" id="aMestreXp">Experiência guardada</button><button type="button" id="aMestreFalas">Falas dos NPCs</button><button type="button" id="aMestreCen">Trocar cenário</button><button type="button" id="aMestrePr">Prompt de mapa visto de cima</button>
          <button type="button" id="aEdita"${autor?'':' disabled'}>Editar ficha</button>
        </div></details>` : ''}</div>
    </section>
@@ -726,7 +726,7 @@ function bindArena(){
   const A=arAcao,re=()=>rArena();
   const on=(s,ev,fn)=>{const el=$(s);if(el)el[ev]=fn};
   on('#arIniciarAgora','onclick',()=>$('#arIni').click());on('#arAdd','onclick',addLutador);on('#arIni','onclick',()=>{snapshot();MOTOR.iniciar(AR);ajustaLib();salvaAR();re()});
-  on('#arFecha','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">ENCERRAR A LUTA?</h2><p style="color:var(--mut)">A vida e o chakra de quem veio de ficha voltam pra ficha.</p><div style="display:flex;gap:8px"><button class="bt red" data-ok>Encerrar</button><button class="bt" data-fecha>Cancelar</button></div>`);$('[data-ok]',m).onclick=async e=>{if(!AR){m.remove();re();return}const b=e.currentTarget,luta=AR,id=luta.id;b.disabled=true;try{await NUVEM.apaga(id)}catch(err){toast(err.message||'Não deu para encerrar a luta.');b.disabled=false;re();return}for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(f){f.vidaAt=c.vida;f.ckAt=c.ck;(c.itens||[]).forEach(it=>{const mm=/^fi(\d+)$/.exec(it.id);if(mm&&f.itens&&f.itens[+mm[1]]&&it.usos!=='')f.itens[+mm[1]].q=+it.usos})}}const lesNovas=lesoesDoFim(luta);if(lesNovas.length)setTimeout(()=>toast('Lesão nova · '+lesNovas.join(' · ')),400);salvar();AR=null;arHist=[];m.remove();re()}});
+  on('#arFecha','onclick',()=>abreFimLuta());
   on('#aAutor','onchange',e=>{A.autor=e.target.value;aplicaPreset({tipo:'soco'});re()});
   $$('[data-ab]').forEach(b=>b.onclick=()=>{arAba=b.dataset.ab;toca('aba');re()});
   $$('[data-ht]').forEach(b=>b.onclick=()=>{const p=arHabs[b.dataset.ht];if(!p)return;aplicaPreset(p);toca('aba');re()});

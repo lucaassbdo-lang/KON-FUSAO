@@ -65,7 +65,7 @@ function arquivosPublicos(v) {
   return { itens: v.itens.filter((item) => item && item.pasta !== "meu" && ver(item) !== "oculto")
     .map(({ segredo, oculto, rec, ...item }) => ver(item) === "nome"
       ? { id: item.id, pasta: item.pasta, nome: item.nome, img: item.img, rank: item.rank, tags: item.tags, texto: "", ver: "nome" }
-      : { ...item, ver: "tudo" }) };
+      : { ...item, ver: "tudo" }), ...(v.mural && typeof v.mural === "object" ? { mural: v.mural } : {}) };
 }
 
 /* compara fichas sem o carimbo de hora */
@@ -206,7 +206,7 @@ return async (req) => {
           const eu = perfil;
           const podeEditar = !l?.dono || l.dono === eu?.id;
           /* campos que só o mestre mexe: liberação de treino/missão, pontos extras e ryō */
-          const soMestre = ["mesa", "treinoLib", "soloLib", "pkExtra", "ryo", "marcosLinhagem", "reqTxt", "jutLib", "bijuu", "rep", "time", "lesoes"];
+          const soMestre = ["mesa", "treinoLib", "soloLib", "pkExtra", "ryo", "marcosLinhagem", "reqTxt", "jutLib", "bijuu", "rep", "time", "lesoes", "xp", "notasMestre"];
           const protegidos = podeEditar ? [...camposBingo, ...soMestre] : [...camposBingo, ...soMestre, "idade", "hist", "bio", "equipamento"];
           for (const campo of protegidos) {
             if (l?.[campo] === undefined) delete f[campo];

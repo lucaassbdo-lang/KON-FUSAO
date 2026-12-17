@@ -107,7 +107,9 @@ function vilaExtra({B,V,P,foca}){
     <div class="mlTit"><b>${esc(/^\d/.test(l[0])?l[0].replace(/b$/,''):'◎')}</b><h3>${esc(l[3])}</h3></div><p class="mlDesc">${esc(l[4])}</p>
     <section class="mpNota"><h3>Notas da mesa</h3>${nota?`<p>${esc(nota)}</p>`:`<p class="trv">${M?'Nada anotado ainda.':'O mestre ainda não escreveu nada aqui.'}</p>`}${M?`<button class="bt" id="mlNotaEd">${nota?'Editar nota':'Escrever nota'}</button>`:''}</section>
     ${pins.length?`<section class="mpNota"><h3>Pontos marcados aqui</h3><div class="mpPinLista">${pins.map((p,k)=>`<button class="bt" data-pfoco="${k}" style="--c:${PIN_T[p.t]?.[1]||'#fff'}"><i>${PIN_T[p.t]?.[2]||'•'}</i>${esc(p.n)}</button>`).join('')}</div></section>`:''}
+    ${typeof localExtraHTML==='function'?localExtraHTML(kN(l[0]),l):''}
     <button class="bt" id="mlVolta">← Todos os lugares</button>`;
+    if(typeof localExtraBind==='function')localExtraBind(painel,kN(l[0]),desenha);
     $('.mpPaisFecha',painel).onclick=$('#mlVolta',painel).onclick=()=>{localSel=null;$$('.mpLocal',P).forEach(b=>b.classList.remove('on'));desenha()};
     $$('[data-pfoco]',painel).forEach(b=>b.onclick=()=>verPin(pins[+b.dataset.pfoco]));
     const ed=$('#mlNotaEd',painel);if(ed)ed.onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">NOTA · ${esc(l[3].toUpperCase())}</h2><div class="campo"><label for="mlT">O que a mesa sabe deste lugar</label><textarea id="mlT" style="min-height:160px">${esc(nota)}</textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
