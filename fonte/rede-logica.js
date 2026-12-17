@@ -35,13 +35,16 @@ function aplicaRede(R,a,quem){
   if(op==='apagaNpc'){if(!quem.mestre)return erro('Só o mestre.');if(!R.contas[a.id]?.npc)return erro('Perfil não encontrado.');delete R.contas[a.id];return fim(R)}
   if(op==='cfg'){if(!quem.mestre)return erro('Só o mestre muda os nomes.');R.cfg.insta=redeTxt(a.insta,24)||R.cfg.insta;R.cfg.zap=redeTxt(a.zap,24)||R.cfg.zap;return fim(R)}
   if(op==='post'){
-    const de=redeAutor(R,quem,a.como);if(!de)return erro('Crie seu perfil antes de postar.');
-    const txt=redeTxt(a.txt,REDE_LIM.txt),img=redeImg(a.img,REDE_LIM.img);if(!txt&&!img)return erro('Escreva algo ou mande uma foto.');
-    R.posts.unshift({id:'p'+redeId(),de,em:agora,txt,img,lk:[],coms:[],...(quem.mestre&&/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{})});R.posts=R.posts.slice(0,REDE_LIM.posts);return fim(R);
+    /* site: insta (foto), corvo (texto curto) ou boato (mural anônimo: o servidor guarda quem foi, só o mestre vê) */
+    const site=['corvo','boato'].includes(a.site)?a.site:'insta';
+    const de=site==='boato'?(quem.id||'mestre'):redeAutor(R,quem,a.como);if(!de)return erro('Crie seu perfil antes de postar.');
+    const txt=redeTxt(a.txt,site==='insta'?REDE_LIM.txt:280),img=site==='insta'?redeImg(a.img,REDE_LIM.img):'';if(!txt&&!img)return erro(site==='insta'?'Escreva algo ou mande uma foto.':'Escreva alguma coisa.');
+    if(site==='boato'&&R.posts.filter(p=>p.site==='boato'&&p.de===de&&agora-p.em<6e4).length>=3)return erro('Calma: espera um minuto pra espalhar outro boato.');
+    R.posts.unshift({id:'p'+redeId(),de,em:agora,txt,img,lk:[],coms:[],...(site!=='insta'?{site}:{}),...(quem.mestre&&/^[a-z0-9-]{1,12}$/.test(a.mesa||'')?{mesa:a.mesa}:{})});R.posts=R.posts.slice(0,REDE_LIM.posts);return fim(R);
   }
   const post=a?.id&&R.posts.find(p=>p.id===a.id);
   if(op==='curte'){if(!post)return erro('Post não encontrado.');const me=quem.id||'mestre';post.lk=post.lk||[];const i=post.lk.indexOf(me);if(i<0)post.lk.push(me);else post.lk.splice(i,1);return fim(R)}
-  if(op==='comenta'){if(!post)return erro('Post não encontrado.');const de=redeAutor(R,quem,a.como);if(!de)return erro('Crie seu perfil antes de comentar.');const txt=redeTxt(a.txt,300);if(!txt)return erro('Escreva o comentário.');
+  if(op==='comenta'){if(!post)return erro('Post não encontrado.');const de=post.site==='boato'?(quem.id||'mestre'):redeAutor(R,quem,a.como);if(!de)return erro('Crie seu perfil antes de comentar.');const txt=redeTxt(a.txt,300);if(!txt)return erro('Escreva o comentário.');
     post.coms=(post.coms||[]).concat({id:'c'+redeId(),de,txt,em:agora}).slice(-REDE_LIM.coms);return fim(R)}
   if(op==='apagaPost'){if(!post)return erro('Post não encontrado.');if(!quem.mestre&&post.de!==quem.id)return erro('Só quem postou apaga.');R.posts=R.posts.filter(p=>p!==post);return fim(R)}
   if(op==='grupo'){
@@ -83,9 +86,11 @@ function aplicaRede(R,a,quem){
 }
 function fim(R,extra){R.rev=(R.rev||0)+1;return {ok:true,R,...extra}}
 /* o que cada um recebe: o player só vê as conversas dos times em que está */
+const semAutor=p=>p.site==='boato'?{...p,de:'anon',coms:(p.coms||[]).map(c=>({...c,de:'anon'}))}:p;
 function redePublica(R,quem){
   if(!R)R=redeVazia();
   if(quem?.mestre)return R;
+  R={...R,posts:(R.posts||[]).map(semAutor)};
   const meus=(R.grupos||[]).filter(g=>quem?.id&&membroDe(g,quem.id));
   const msgs={};for(const g of meus)msgs[g.id]=(R.msgs||{})[g.id]||[];
   return {...R,grupos:meus,msgs};

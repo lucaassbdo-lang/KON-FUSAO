@@ -40,12 +40,12 @@ function lhDetalhe(f,t,id){
   const no=nosLinhagem.get(id);if(!no)return '';
   const [,nome,custo,nivel,antes,marco,efeito]=no.n,tem=etapasDaLinhagem(f,t),est=lhEstado(f,t,id);
   const req=[[`Nível ${nivel}`,(f.nivel||0)>=nivel],...antes.map(a=>[nosLinhagem.get(a)?.n[1]||a,tem.has(a)]),
-    ...(marco?[[marco+' (mestre)',marcosLinhagemValidos(f).includes(id)]]:[]),[`${custo} ponto${custo>1?'s':''} de linhagem`,est==='on'||saldoLinhagem(f)>=custo]];
+    ...(marco?[[reqVisivel(f,id,marco),marcosLinhagemValidos(f).includes(id)]]:[]),[`${custo} ponto${custo>1?'s':''} de linhagem`,est==='on'||saldoLinhagem(f)>=custo]];
   const jt=infoJutsu(nome);
   return `<div class="lhDet lh-${est}"><div class="lhDetTop"><span class="lhDetSt">${est==='on'?'Liberado':est==='pronto'?'Pronto pra liberar':'Travado'}</span><h4>${esc(nome)}</h4><p>${esc(efeito)}</p></div>
     ${jt&&typeof cartaJutsu==='function'?cartaJutsu(f,{n:nome,m:'Iniciante'}):''}
     ${est==='on'?'':`<ul class="lhReq">${req.map(([t,ok])=>`<li class="${ok?'ok':''}"><span aria-hidden="true">${ok?'✓':'✕'}</span>${esc(t)}</li>`).join('')}</ul>
-    <button class="bt pri" data-compra-linhagem="${id}" ${est!=='pronto'||!podeIni(f)?'disabled':''}>Desbloquear · ${custo} pt</button>`}</div>`;
+    <button class="bt pri" data-compra-linhagem="${id}" ${est!=='pronto'||!podeIni(f)?'disabled':''}>Desbloquear · ${custo} pt</button>`}${est==='on'?'':reqMestreHTML(f,id,marco)}</div>`;
 }
 const painelLinhagem = {
   html(f){
@@ -89,7 +89,7 @@ const painelLinhagem = {
     for(const b of $$('[data-lh]'))b.onclick=()=>{
       const t=trilhasLinhagem.find(x=>x.id===b.dataset.tr);lhSel[t.id]=b.dataset.lh;
       for(const o of $$(`[data-tr="${t.id}"]`)){o.classList.toggle('sel',o===b);o.setAttribute('aria-pressed',String(o===b))}
-      const box=$(`[data-det="${t.id}"]`);box.innerHTML=lhDetalhe(f,t,b.dataset.lh);liga(box);
+      const box=$(`[data-det="${t.id}"]`);box.innerHTML=lhDetalhe(f,t,b.dataset.lh);liga(box);ligaReqMestre(f,box,re);
       if(typeof sfx==='function')try{sfx('aba')}catch{}
     };
     const liga=raiz=>{for(const b of raiz.querySelectorAll('[data-compra-linhagem]'))b.onclick=()=>{
@@ -102,7 +102,7 @@ const painelLinhagem = {
       re();toast('Etapa desbloqueada.');
       requestAnimationFrame(()=>$(`[data-lh="${id}"]`)?.classList.add('acende'));
     }};
-    liga(document);
+    liga(document);ligaReqMestre(f,document,re);
   }
 };
 EXTRA_ABA.linhagem=painelLinhagem;

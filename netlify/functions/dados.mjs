@@ -206,7 +206,7 @@ return async (req) => {
           const eu = perfil;
           const podeEditar = !l?.dono || l.dono === eu?.id;
           /* campos que só o mestre mexe: liberação de treino/missão, pontos extras e ryō */
-          const soMestre = ["mesa", "treinoLib", "soloLib", "pkExtra", "ryo"];
+          const soMestre = ["mesa", "treinoLib", "soloLib", "pkExtra", "ryo", "marcosLinhagem", "reqTxt", "jutLib", "bijuu"];
           const protegidos = podeEditar ? [...camposBingo, ...soMestre] : [...camposBingo, ...soMestre, "idade", "hist", "bio", "equipamento"];
           for (const campo of protegidos) {
             if (l?.[campo] === undefined) delete f[campo];

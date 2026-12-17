@@ -115,8 +115,10 @@ assert.deepEqual(validaCompras({nivel:20,cls:'tai'},{marcosLinhagem:['portao1']}
 assert.deepEqual(validaCompras(yuki,yuki,['espelhos','agulhas','espelhos']),['agulhas','espelhos']);
 assert.deepEqual(validaCompras({nivel:1,cla:'yuki'},{linhagem:['agulhas']},['espelhos']),['agulhas']);
 assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{},['tomoe1','mangekyo']),[]);
-assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{marcosLinhagem:['tomoe1']},['tomoe1','tomoe2','tomoe3','mangekyo']),
+assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{marcosLinhagem:['tomoe1','tomoe2','tomoe3']},['tomoe1','tomoe2','tomoe3','mangekyo']),
   ['tomoe1','tomoe2','tomoe3']);
+/* evoluir o Sharingan também pede o requisito secreto marcado pelo mestre */
+assert.deepEqual(validaCompras({nivel:100,cla:'uchiha'},{marcosLinhagem:['tomoe1']},['tomoe1','tomoe2','tomoe3']),['tomoe1']);
 /* kit: apoio, ofensivo da natureza do ninja, apoio opcional */
 const ficha={cla:'yuki',afin:'',iniModelo:2,iniOk:1,jutsus:[{n:'Mizu Bunshin'},{n:'Sensatsu Suishō'},{n:'Kirigakure'}]};
 assert.equal(validaIniciais(ficha).length,3);

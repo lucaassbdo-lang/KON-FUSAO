@@ -2,7 +2,7 @@
    Na nuvem tudo passa por /api/rede (o servidor confere quem pode o quê). Sem nuvem, fica neste aparelho. */
 const REDE_LOCAL='konfusao.rede';
 let REDE=(()=>{try{return JSON.parse(localStorage.getItem(REDE_LOCAL)||'null')||redeVazia()}catch(e){return redeVazia()}})();
-let redeAba='zap',redeGrupo=null,redeImgPost='',redeImgMsg='',redeComo='',redeTimer=0,redeVistas=(()=>{try{return JSON.parse(localStorage.getItem('konfusao.redeVistas')||'{}')}catch(e){return {}}})();
+let redeAba='inicio',redeAbas=['inicio'],redeGrupo=null,redeImgPost='',redeImgMsg='',redeComo='',redeTimer=0,redeVistas=(()=>{try{return JSON.parse(localStorage.getItem('konfusao.redeVistas')||'{}')}catch(e){return {}}})();
 const redeQuem=()=>({id:EU()?.id||(ehMestre()?'mestre':''),mestre:ehMestre(),nome:EU()?.apelido||'Mestre'});
 const redeEuId=()=>redeQuem().id;
 const redeNuvem=()=>typeof nuvemOn!=='undefined'&&nuvemOn;
@@ -22,7 +22,7 @@ async function redeFaz(a){
   REDE=r.R;try{localStorage.setItem(REDE_LOCAL,JSON.stringify(REDE))}catch(e){toast('Sem espaço no aparelho: use fotos menores.')}
   return r;
 }
-const redeConta=id=>REDE.contas?.[id]||(id==='mestre'?{id:'mestre',nome:'Mestre',h:'mestre',av:''}:{id,nome:'Ninja',h:'ninja',av:''});
+const redeConta=id=>REDE.contas?.[id]||(id==='anon'?{id:'anon',nome:'Anônimo',h:'???',av:''}:id==='mestre'?{id:'mestre',nome:'Mestre',h:'mestre',av:''}:{id,nome:'Ninja',h:'ninja',av:''});
 const redeAv=(c,cls='')=>`<span class="rdAv ${cls}">${c.av?`<img src="${esc(c.av)}" alt="">`:`<b>${esc((c.nome||'?').slice(0,1).toUpperCase())}</b>`}</span>`;
 const redeQuando=t=>{const s=(Date.now()-t)/1000;if(s<60)return 'agora';if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';return new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
 const redeFmt=t=>esc(t||'').replace(/(#[\wÀ-ú]+|@[\w.]+)/g,'<span class="rdTag">$1</span>').replace(/\n/g,'<br>');
@@ -46,9 +46,10 @@ function redePinta(topo){
   const nomes=REDE.cfg||{insta:'Shinogram',zap:'Konohazap'};
   $('#rdAcoes').innerHTML=`${Q.id||M?`<button class="bt" id="rdPerfil">${eu?'Meu perfil':'Criar perfil'}</button>`:''}${M?'<button class="bt" id="rdNpcs">Perfis de NPC</button><button class="bt" id="rdNomes">Nomes</button>':''}`;
   if(!Q.id&&!M){B.innerHTML=`<div class="rdVazio"><b>${esc(nomes.zap)} · ${esc(nomes.insta)}</b><p>Entre na sua conta pra ver o seu time, as missões e as fotos da vila.</p><button class="bt pri" id="rdEntra">Entrar</button></div>`;$('#rdEntra').onclick=()=>login(()=>rRede());return}
-  B.innerHTML=`<nav class="rdApps" role="tablist"><button class="rdApp zap${redeAba==='zap'?' on':''}" data-rda="zap" role="tab"><i>話</i>${esc(nomes.zap)}</button><button class="rdApp insta${redeAba==='insta'?' on':''}" data-rda="insta" role="tab"><i>写</i>${esc(nomes.insta)}</button></nav><div id="rdApp"></div>`;
-  $$('[data-rda]',B).forEach(b=>b.onclick=()=>{redeAba=b.dataset.rda;redePinta(true)});
-  if(redeAba==='insta')redeInsta();else redeZap();
+  B.innerHTML=redeNavegador(nomes);
+  redeLigaNavegador(B);
+  const tela={insta:redeInsta,zap:redeZap,corvo:redeCorvo,boatos:redeBoatos,bingo:redeBingo}[redeAba];
+  if(tela)tela();else redeInicio(nomes);
   const pf=$('#rdPerfil');if(pf)pf.onclick=()=>redeEditaPerfil();
   const np=$('#rdNpcs');if(np)np.onclick=()=>redeNpcs();
   const nm=$('#rdNomes');if(nm)nm.onclick=()=>{const m=modal(`<h2>Nomes da rede</h2><div class="campos"><div class="campo"><label for="rnI">App de fotos</label><input id="rnI" maxlength="24" value="${esc(nomes.insta)}"></div><div class="campo"><label for="rnZ">App de conversa</label><input id="rnZ" maxlength="24" value="${esc(nomes.zap)}"></div></div><div class="loreAcoes"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
@@ -66,7 +67,7 @@ const redeLigaComo=R=>{const s=$('#rdComo',R);if(s)s.onchange=()=>{redeComo=s.va
 /* ---------- Shinogram ---------- */
 function redeInsta(){
   const A=$('#rdApp'),Q=redeQuem(),eu=REDE.contas?.[Q.id];
-  const P=REDE.posts||[];
+  const P=(REDE.posts||[]).filter(p=>!p.site||p.site==='insta');
   A.innerHTML=`<div class="rdInsta">
     ${eu||Q.mestre?`<div class="rdComp"><div class="rdCompL">${redeAv(redeConta(Q.mestre?redeComo||'mestre':Q.id))}<textarea id="rdTxt" rows="2" maxlength="600" placeholder="O que está rolando na vila? (Ctrl+V cola uma foto)"></textarea></div>
       <div id="rdPrevP">${redeImgPost?`<span class="rdAnx"><img src="${redeImgPost}" alt=""><button type="button" id="rdTiraP" aria-label="Tirar foto">✕</button></span>`:''}</div>

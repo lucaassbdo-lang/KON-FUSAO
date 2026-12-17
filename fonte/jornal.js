@@ -56,12 +56,19 @@ function editaMateria(e,M0){
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${M0?'EDITAR':'NOVA'} MATÉRIA</h2>
   <div class="campos"><div class="campo"><label for="jmS">Seção</label><select id="jmS">${Object.entries(JOR_SEC).map(([k,v])=>`<option value="${k}"${k===n.sec?' selected':''}>${v[0]}</option>`).join('')}</select></div>
   <label class="campo" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="jmD"${n.dest?' checked':''}> Manchete da edição</label></div>
+  ${M0?'':`<details class="jmPronta"><summary>Usar matéria pronta do arco</summary><div class="campo"><label for="jmP">Matéria</label><select id="jmP"><option value="">Escolha</option>${MISSOES_ARCO.filter(x=>x.noticia).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>
+    <div class="campo"><label>Quem aparece na matéria</label><div class="axPart">${fichas.filter(f=>!f.morto&&!f.teste).map(f=>`<label><input type="checkbox" data-jmq="${esc(f.id)}"> ${esc(f.nome)}</label>`).join('')}</div></div>
+    <button type="button" class="bt mini" id="jmUsa">Preencher</button></details>`}
   <div class="campo"><label for="jmT">Título</label><input id="jmT" value="${esc(n.tit)}"></div>
   <div class="campo"><label for="jmU">Linha fina (opcional)</label><input id="jmU" value="${esc(n.sub)}"></div>
   <div class="campo"><label for="jmX">Texto</label><textarea id="jmX" style="min-height:180px">${esc(n.txt)}</textarea><small class="trv">Linha em branco separa parágrafos.</small></div>
   ${campoImg('jmI',img)}
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${M0?'<button class="bt red" id="jmDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'jmI',u=>img=u);
+  {const u=$('#jmUsa',m);if(u)u.onclick=()=>{const x=MISSOES_ARCO.find(y=>y.id===$('#jmP',m).value);if(!x)return toast('Escolha a matéria.');
+    const nomes=$$('[data-jmq]',m).filter(c=>c.checked).map(c=>fichas.find(f=>f.id===c.dataset.jmq)?.nome).filter(Boolean),lista=nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes.at(-1):nomes[0]||'os genin da vila';
+    const sub=t=>String(t||'').replaceAll('{quem}',lista).replaceAll('{vila}','Konoha').replaceAll('{data}',new Date().toLocaleDateString('pt-BR'));
+    $('#jmS',m).value=x.noticia.sec||'vila';$('#jmT',m).value=sub(x.noticia.tit);$('#jmU',m).value=sub(x.noticia.sub);$('#jmX',m).value=sub(x.noticia.txt);toast('Preenchido. Ajuste o que quiser e ponha uma imagem.')}}
   $('#jmT',m).focus();
   $('[data-ok]',m).onclick=()=>{n.sec=$('#jmS',m).value;n.tit=$('#jmT',m).value.trim()||'Sem título';n.sub=$('#jmU',m).value.trim();n.txt=$('#jmX',m).value;n.img=img;n.dest=$('#jmD',m).checked;
     e.materias||=[];if(n.dest)e.materias.forEach(x=>{if(x!==n)x.dest=false});if(!M0)e.materias.push(n);salvaJornal();m.remove();sfx('ok');rJornal();rTituloExtra()};

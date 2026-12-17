@@ -47,8 +47,8 @@ const trilhasLinhagem = [
   ]},
   { id:'sharingan', nome:'Sharingan e Mangekyō', cla:'uchiha', nos:[
     ['tomoe1','Sharingan · um tomoe',1,10,[],'Despertar do Sharingan','Percepção ampliada de movimento e chakra.'],
-    ['tomoe2','Sharingan · dois tomoe',1,18,['tomoe1'],'','Melhora a leitura dos movimentos.'],
-    ['tomoe3','Sharingan · três tomoe',2,26,['tomoe2'],'','Leitura avançada e genjutsu ocular.'],
+    ['tomoe2','Sharingan · dois tomoe',1,18,['tomoe1'],'Evolução do Sharingan','Melhora a leitura dos movimentos.'],
+    ['tomoe3','Sharingan · três tomoe',2,26,['tomoe2'],'Sharingan completo','Leitura avançada e genjutsu ocular.'],
     ['mangekyo','Mangekyō Sharingan',2,45,['tomoe3'],'Despertar do Mangekyō','Desperta a técnica ocular do portador com o mestre.'],
     ['susanoo','Susanoo',2,65,['mangekyo'],'Mangekyō nos dois olhos','Materializa uma armadura de chakra.'],
   ]},

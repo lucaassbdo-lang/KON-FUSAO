@@ -45,7 +45,7 @@ function bancoGuardaFoto(id,u){cfg.bancoFotos=cfg.bancoFotos||{};if(u)cfg.bancoF
 function lutadorDoBanco(k,lado){const f=JSON.parse(JSON.stringify(BANCO_FICHAS[k]));f.ret=bancoFoto('f:'+k);const L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret||'';L.bancoId=k;return L}
 
 /* ---------- Cofre: na primeira vez que o mestre abre, entram os personagens, os modelos e as missões da sessão 1 ---------- */
-const SEMENTE_V=2;
+const SEMENTE_V=3;
 function sementeCofre(){
   const ind=(k,txt,seg,tags)=>{const f=BANCO_FICHAS[k];return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est.kanji,tags,ver:'nome',texto:txt,segredo:seg}};
   const canon=Object.entries(BANCO_CANON).map(([k,f])=>{const {grupo,texto,segredo,tags,...ficha}=JSON.parse(JSON.stringify(f));return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est?.kanji||'忍',tags:tags||grupo,ver:'oculto',texto:texto||'',segredo:segredo||'',ficha}});
@@ -68,9 +68,9 @@ function semeiaCofre(){
   if(typeof ARQ==='undefined'||!ehMestre()||typeof editaCofre!=='function'||!editaCofre())return;
   if((ARQ.semente||0)>=SEMENTE_V)return;
   const ids=new Set(ARQ.itens.map(x=>x.id));let n=0;
-  for(const x of sementeCofre())if(!ids.has(x.id)){ARQ.itens.push(x);n++}
+  for(const x of [...sementeCofre(),...(typeof sementeArco==='function'?sementeArco():[])])if(!ids.has(x.id)){ARQ.itens.push(x);n++}
   ARQ.semente=SEMENTE_V;const a=arqPasta;if(arqPasta==='meu')arqPasta='ind';salvaArq();arqPasta=a;
-  if(n)toast(n+' itens novos no Cofre: personagens, modelos de inimigo e as missões da sessão 1');
+  if(n)toast(n+' itens novos no Cofre: canônicos, modelos de inimigo e as missões do arco (escondidas dos players)');
 }
 setInterval(semeiaCofre,4000);
 
