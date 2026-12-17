@@ -3448,3 +3448,5 @@ html.calmo .trCard{animation:none}
 #titulo.v5 .menuExtra>div.mSub>.mItem{display:flex;align-items:center;min-width:0;padding:10px 16px}
 #titulo.v5 .menuExtra>div.mSub>.mItem small{display:none}
 .t5Cap{bottom:15%}
+#titulo.v5 .menu>.mItem,#titulo.v5 .menu>.menuExtra>summary{font-size:clamp(26px,3.6vw,48px);line-height:1.05}
+@media(max-width:820px){#titulo.v5 .menu>.mItem,#titulo.v5 .menu>.menuExtra>summary{font-size:clamp(26px,8vw,40px)}}
