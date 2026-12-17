@@ -3,7 +3,7 @@ import fs from 'fs';
 const dir = new URL('.', import.meta.url).pathname;
 let h = fs.readFileSync(dir + '_dev.html', 'utf8');
 const css = h.match(/<style>([\s\S]*?)<\/style>/);
-const js = h.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
+const js = h.match(/<script>((?:(?!<script>)[\s\S])*?)<\/script>\s*<\/body>/); /* o último <script> (o do <head> fica como está) */
 const c = await esbuild.transform(css[1], { loader: 'css', minify: true });
 const j = await esbuild.transform(js[1], { loader: 'js', minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' });
 h = h.replace(css[1], () => c.code).replace(js[1], () => j.code);

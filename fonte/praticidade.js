@@ -51,6 +51,9 @@ const temaMesa = () => {
   for (const k of VARS_AUREAS) R.style.removeProperty(k);
   if (pal === 'propria') for (const [k, x] of Object.entries(paletaAurea(cfg.palCor))) R.style.setProperty(k, x);
   if (fo === 'corte') delete R.dataset.fonte; else R.dataset.fonte = fo;
+  /* fonte de tema só baixa quando alguém escolhe o tema (deixa a primeira abertura mais leve) */
+  { const F = { pergaminho: 'Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500;700', terminal: 'Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono', recorte: 'Archivo+Black&family=Archivo+Narrow:wght@600;700&family=JetBrains+Mono:wght@500;700', pincel: 'Shojumaru&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700', arcade: 'Bebas+Neue&family=Barlow+Condensed:wght@600;700' }[fo];
+    if (F && !document.getElementById('fonteTema-' + fo)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'fonteTema-' + fo; l.href = 'https://fonts.googleapis.com/css2?family=' + F + '&display=swap'; document.head.append(l); } }
   R.classList.toggle('letraMaior', !!cfg.letraMaior);
 };
 temaMesa();

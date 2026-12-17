@@ -68,6 +68,52 @@ function arquivosPublicos(v) {
       : { ...item, ver: "tudo" }), ...(v.mural && typeof v.mural === "object" ? { mural: v.mural } : {}) };
 }
 
+/* ---------- backup diário ----------
+   Na primeira gravação de cada dia (horário de Brasília), antes de mexer em qualquer coisa, a mesa inteira é copiada
+   pra "backup:AAAA-MM-DD". Ficam os 14 últimos dias; o mestre lista, baixa e restaura. */
+const BACKUP_DIAS = 14;
+const diaBR = (t = Date.now()) => new Date(t - 3 * 36e5).toISOString().slice(0, 10);
+async function fotoDaMesa(store) {
+  const out = { em: Date.now() };
+  for (const c of CHAVES) {
+    if (c === "fichas") { const f = await lerFichas(store); out.fichas = f.v; out.apagadas = f.apagadas; }
+    else out[c] = (await store.get("dados:" + c, { type: "json" }))?.v ?? null;
+  }
+  return out;
+}
+async function listaBackups(store) { const L = await store.get("backup:lista", { type: "json" }); return Array.isArray(L) ? L : []; }
+export async function guardaBackup(store, chave, motivo = "diário") {
+  const foto = await fotoDaMesa(store);
+  if (!foto.fichas?.length && !foto.arquivos && !foto.cronica) return null; /* mesa vazia: nada a guardar */
+  await store.setJSON("backup:" + chave, foto);
+  let L = (await listaBackups(store)).filter((x) => x.k !== chave);
+  L.unshift({ k: chave, em: foto.em, motivo, fichas: foto.fichas?.length || 0, cofre: foto.arquivos?.itens?.length || 0, kb: Math.round(JSON.stringify(foto).length / 1024) });
+  L.sort((a, b) => b.em - a.em);
+  const diarios = L.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.k)), sobra = diarios.slice(BACKUP_DIAS);
+  const avulsos = L.filter((x) => !/^\d{4}-\d{2}-\d{2}$/.test(x.k)), sobraAv = avulsos.slice(10);
+  for (const x of [...sobra, ...sobraAv]) { try { await store.delete?.("backup:" + x.k); } catch (e) { /* segue */ } }
+  L = L.filter((x) => !sobra.includes(x) && !sobraAv.includes(x));
+  await store.setJSON("backup:lista", L);
+  return L[0];
+}
+async function backupDoDia(store) {
+  try { const d = diaBR(); if (!(await listaBackups(store)).some((x) => x.k === d)) await guardaBackup(store, d); }
+  catch (e) { console.error("backup", e); } /* backup nunca derruba o salvamento */
+}
+async function restauraBackup(store, chave) {
+  const foto = await store.get("backup:" + chave, { type: "json" });
+  if (!foto) return null;
+  await guardaBackup(store, "antes-de-restaurar-" + Date.now().toString(36), "antes de restaurar " + chave);
+  const agora = Date.now();
+  for (const c of CHAVES) {
+    if (c === "fichas") await store.setJSON("dados:fichas", { v: (foto.fichas || []).map((f) => ({ ...f, em: agora })), apagadas: {}, em: agora });
+    else if (c === "arquivos") { const rev = agora; await store.setJSON("dados:arquivos", { v: foto.arquivos, em: agora, rev }, { metadata: { rev } }); }
+    else await store.setJSON("dados:" + c, { v: foto[c], em: agora });
+    await store.set("rev:" + c, String(agora));
+  }
+  return { fichas: foto.fichas?.length || 0 };
+}
+
 /* compara fichas sem o carimbo de hora */
 const assinatura = (f) => { const { em, ...r } = f || {}; return JSON.stringify(r); };
 /* retrato em base64 pesa muito: no histórico fica só a marca de que tinha */
@@ -106,6 +152,12 @@ return async (req) => {
       const h = (await store.get("dados:historico", { type: "json" })) || {};
       return json({ v: id ? (h[id] || []) : Object.fromEntries(Object.entries(h).map(([i, L]) => [i, L.length])) });
     }
+    if (k === "backups") {
+      if (!(token && await aparelhoDoMestre(store, token))) return json({ erro: "Só o mestre vê os backups." }, 403);
+      const qual = new URL(req.url).searchParams.get("baixar");
+      if (qual) { const f = await store.get("backup:" + qual, { type: "json" }); return f ? json(f) : json({ erro: "Backup não encontrado." }, 404); }
+      return json({ v: await listaBackups(store), hoje: diaBR() });
+    }
     if (k === "lixeira") return mestre ? json({ v: await lerLixo(store) }) : json({ erro: "Só o mestre vê a lixeira." }, 403);
     if (!ok(k)) return json({ erro: "chave inválida" }, 400);
     if (k === "fichas") { const f = await lerFichas(store); const x = mestre ? { v: f.v, ocultas: [] } : fichasDaMesa(f.v, Q); return json({ ...f, v: x.v, ocultas: x.ocultas, rev: await lerRev(store, k) }); }
@@ -119,7 +171,14 @@ return async (req) => {
   if (req.method !== "POST") return new Response("Método não aceito", { status: 405 });
   let b;
   try { b = await req.json(); } catch { return json({ erro: "JSON inválido" }, 400); }
+  if (b && b.k === "backup") { /* {k:"backup", mestre, agora:true} ou {k:"backup", mestre, restaurar:"AAAA-MM-DD"} */
+    if (!(b.mestre && (await aparelhoDoMestre(store, b.mestre)))) return json({ erro: "Só o mestre mexe em backup." }, 403);
+    if (b.restaurar) { const r = await restauraBackup(store, String(b.restaurar)); return r ? json({ ok: true, ...r }) : json({ erro: "Backup não encontrado." }, 404); }
+    if (b.agora) { const x = await guardaBackup(store, "manual-" + Date.now().toString(36), "feito na mão"); return json({ ok: true, v: x }); }
+    return json({ erro: "Nada pedido." }, 400);
+  }
   if (!b || !ok(b.k)) return json({ erro: "chave inválida" }, 400);
+  await backupDoDia(store);
   const txt = JSON.stringify(b.fichas ?? b.v ?? null);
   if (txt.length > 4_500_000) return json({ erro: "grande demais (tire imagens pesadas)" }, 413);
 

@@ -3472,3 +3472,31 @@ html.calmo .trCard{animation:none}
 .mpHora i{position:absolute;width:26px;height:26px;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffd27acc 0,#ffb84a55 35%,transparent 70%);mix-blend-mode:screen}
 @media (prefers-reduced-motion:no-preference){.mpHora i{animation:lanterna 3s ease-in-out infinite alternate}.mpHora i:nth-child(3n){animation-delay:-1.2s}.mpHora i:nth-child(2n){animation-duration:2.3s}@keyframes lanterna{to{opacity:.55;transform:scale(.85)}}}
 #mpHoraSel{min-height:40px;max-width:12rem}
+/* ===================== backups ===================== */
+.bkModal .caixa{width:min(720px,100%)}
+.bkL{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}
+.bkL li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--ink3);border:1px solid var(--line);border-radius:4px}
+.bkL li div{display:grid;gap:2px}.bkL li small{color:var(--mut)}.bkL li span{display:flex;gap:6px}
+/* ===================== d20 da mesa ===================== */
+#d20Mesa{position:fixed;left:50%;top:18%;z-index:70;translate:-50% 0;cursor:pointer;animation:d20Entra .25s cubic-bezier(.2,1.4,.4,1) both}
+#d20Mesa.sai{animation:d20Sai .35s ease-in forwards}
+@keyframes d20Entra{from{opacity:0;transform:scale(.7)}}@keyframes d20Sai{to{opacity:0;transform:translateY(-14px)}}
+.d20Caixa{display:grid;justify-items:center;gap:8px;padding:14px 22px 16px;background:#0f0d12f2;border:1px solid #f3ede233;border-radius:10px;box-shadow:0 20px 60px #000c;color:#f3ede2;min-width:260px}
+.d20Cab{font:600 15px var(--body);text-align:center}.d20Cab span{color:#e8e0d0aa}
+.d20Linha{display:flex;align-items:center;gap:18px}
+.d20Bloco{display:grid;justify-items:center;gap:4px}
+.d20{position:relative;width:84px;height:84px;display:grid;place-items:center}
+.d20 svg{position:absolute;inset:0;filter:drop-shadow(0 4px 10px #000a)}
+.d20 b{position:relative;font:400 36px/1 var(--disp);color:#fff;text-shadow:0 2px 0 #0008}
+.d20.gira svg{animation:d20Gira .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes d20Gira{from{transform:rotate(-540deg) scale(.6)}}
+.d20Tot{font:600 14px var(--body);color:#e8e0d0cc}.d20Tot b{font:400 22px var(--disp);color:#fff}
+.d20Vs{font:400 20px var(--disp);color:#e8e0d088}
+.d20Def{margin:0;font-size:13px;color:#e8e0d0aa}
+.d20Res{margin:0;font:400 32px/1 var(--disp);letter-spacing:.04em;color:var(--c);opacity:0;transform:scale(1.6)}
+#d20Mesa.pousou .d20Res{opacity:1;transform:none;transition:.25s cubic-bezier(.2,1.6,.4,1)}
+@media (prefers-reduced-motion:reduce){#d20Mesa,#d20Mesa .d20 svg{animation:none}}
+/* ===================== espectador ===================== */
+#espectBanner{position:fixed;left:50%;bottom:12px;translate:-50% 0;z-index:90;display:flex;gap:8px;align-items:center;padding:8px 16px;background:#100c0af0;color:#f3ede2;border:1px solid var(--ora);border-radius:99px;font:700 14px var(--body);box-shadow:0 8px 24px #000a}
+#espectBanner b{font:400 18px var(--brush);color:var(--ora)}
+.espectador [data-ir="novo"],.espectador [data-ir="conta"],.espectador #sinoAvisos,.espectador .turnoRapido,.espectador #arFecha,.espectador .fichaEdita,.espectador input[type=file]{display:none!important}
