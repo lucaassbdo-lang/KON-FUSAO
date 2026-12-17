@@ -438,6 +438,7 @@ function rArena(){
   if(foco){const el=foco.id?document.getElementById(foco.id):(foco.sel?document.querySelector('#arCorpo '+foco.sel+',#arHudAvancado '+foco.sel):null);
     if(el){try{el.focus({preventScroll:true});if(foco.ini!=null&&el.setSelectionRange)el.setSelectionRange(foco.ini,foco.fim)}catch(x){}}}
   if(cena){cena.scrollTop=y;requestAnimationFrame(()=>{cena.scrollTop=y})}
+  setTimeout(()=>{try{arenaFx()}catch(e){}},40); /* depois que o mapa desenhou as peças */
 }
 /* vindo da nuvem: não atropela quem está digitando */
 function rArenaSuave(){if(atual==='arena')mostraRolagensQueda();const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#arCorpo,#arHudAvancado,#guiaTurno')&&/INPUT|TEXTAREA/.test(ae.tagName)){arPend=true;return}rArena()}

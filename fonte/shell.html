@@ -6,7 +6,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Shojumaru&family=Bebas+Neue&family=Barlow+Condensed:wght@600;700&family=Archivo+Narrow:wght@600;700&family=Anton&family=Archivo+Black&family=Bricolage+Grotesque:wght@800&family=Rajdhani:wght@500;600;700&family=Shippori+Mincho:wght@500;700&family=Yuji+Syuku&display=swap">
 <style>/*CSS*/</style></head><body>
 <div id="portao" class="cena pg" role="button" tabindex="0" aria-label="Entrar"><div class="pgFundo" aria-hidden="true"></div><figure class="pgArte"><img src="assets/portao.webp" alt="KON//FUSÃO: O início de tudo" width="1672" height="941" decoding="async" fetchpriority="high"></figure><div class="pgVeu" aria-hidden="true"></div><div class="pgFolhas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><i class="pgFaixa cima" aria-hidden="true"></i><i class="pgFaixa baixo" aria-hidden="true"></i><span class="pgSelo" aria-hidden="true"><b>混</b><b>融</b></span><span class="pgLado" aria-hidden="true">木ノ葉隠れ · 第一部 · 始まり</span><div class="pgBase"><span class="pgToque"><i aria-hidden="true">▶</i>TOQUE PRA ENTRAR<i aria-hidden="true">◀</i></span><small class="pgRod">SELO//SINAL · mesa ninja</small></div></div>
-<div id="boot" hidden aria-hidden="true"><div class="btTinta"></div><div class="btCentro"><div class="btSelo"><svg viewBox="0 0 120 120"><circle class="btAro" cx="60" cy="60" r="54"/><circle class="btAro b" cx="60" cy="60" r="46"/></svg><b>混</b></div><ol class="btLog" id="btLog"></ol><div class="btBarra"><i id="btBarra"></i></div></div><div class="btCortina"><i></i><i></i></div></div>
+<div id="boot" hidden aria-hidden="true"><div class="btArte"></div><div class="btTinta"></div><div class="btPincel" aria-hidden="true"></div>
+<div class="btCentro"><div class="btSelo"><svg viewBox="0 0 120 120"><circle class="btAro" cx="60" cy="60" r="54"/><circle class="btAro b" cx="60" cy="60" r="46"/></svg><b>混</b></div>
+<div class="btTexto"><small class="btSobre">KON//FUSÃO · mesa ninja</small><h2 class="btAgora" id="btAgora">Abrindo o portão…</h2>
+<div class="btBarra"><i id="btBarra"></i></div><div class="btPassos"><ol class="btLog" id="btLog"></ol><b class="btPct" id="btPct">0%</b></div></div></div>
+<aside class="btDica" id="btDica"><small>DICA NINJA</small><p></p></aside><div class="btVolta" id="btVolta" hidden></div>
+<p class="btPula">toque pra pular</p><div class="btCortina"><i></i><i></i></div></div>
 
 <section id="titulo" class="cena" hidden>
   <div class="tArte" aria-hidden="true"><img class="tPoster" src="assets/titulo.webp" alt=""><video id="tVid" muted playsinline preload="none"></video><canvas class="tAmb" width="36" height="48"></canvas><video id="tWind" muted playsinline preload="none"></video>
@@ -61,7 +66,7 @@
   <div class="fFundo" id="fFundo" aria-hidden="true"></div>
   <div class="topo"><button class="voltar" data-ir="fichas" aria-label="Voltar para fichas"><svg class="acaoIcone" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 3-5 5 5 5m-5-5h10"/></svg><span class="acaoRotulo">Ninjas</span></button>
     <div class="acoes" id="fAcoes">
-      <button class="bt" id="fEditaM">Editar</button><button class="bt" id="fCalc">Calculadora</button><button class="bt" id="fExp">Exportar</button>
+      <button class="bt" id="fEditaM">Editar</button><button class="bt" id="fHistM" hidden>Histórico</button><button class="bt" id="fCalc">Calculadora</button><button class="bt" id="fExp">Exportar</button>
       <details class="grupoAcoes"><summary class="bt" aria-label="Mais da ficha">Mais</summary><div class="grupoAcoesLista" id="fMais"><button class="bt" id="fHerancas" hidden>Gerenciar heranças</button><button class="bt" id="fMorto">Caído / vivo</button><button class="bt red" id="fApaga">Apagar</button></div></details>
     </div></div>
   <div class="wrap"><div class="fichaFixa" id="fichaFixa"><div class="fCab" id="fichaCab"></div><div class="abas" id="fichaAbas"></div></div><div id="fichaAjustes"></div><div class="rolo" id="rolo"><div class="rFim" aria-hidden="true"></div><div class="rPapel"><div id="fichaCorpo"></div></div><div class="rVara" aria-hidden="true"><i></i></div></div></div>

@@ -89,8 +89,7 @@ function montaMesaAR(){
   const marcaVez=daVez&&[AR.id,AR.rodada,AR.vez,daVez.id].join('|');
   if(!ehMestre()&&daVez&&podeAgir(daVez)&&marcaVez!==ultimaVezAvisada&&atual==='arena'){
     ultimaVezAvisada=marcaVez;
-    toast('Sua vez, '+daVez.nome);
-    if(comEfeitos())navigator.vibrate?.(45);
+    fxSuaVez(daVez,comEfeitos()&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
     toca('aba');
   }
   if(!mesaVisivel()&&ehMestre())return;

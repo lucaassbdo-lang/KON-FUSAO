@@ -260,15 +260,16 @@ function editaArq(x){
   ${n.pasta!=='meu'?`<div class="campo"><label for="xVer">Os players veem</label>${sel('xVer',VER_ARQ.map(([k,t,d])=>[k,t+' · '+d]),verDe(n))}</div>`:''}
   ${campoImg('xI',img)}<div class="campo"><label for="xTx">${mis?'Briefing (o que foi pedido)':'O que a mesa sabe'}</label><textarea id="xTx">${esc(n.texto)}</textarea></div>
   ${mis?`<div class="campo"><label for="xRel">Relatório (o que aconteceu)</label><textarea id="xRel" style="min-height:90px">${esc(n.relatorio||'')}</textarea></div>`:''}
+  ${mis?soloEditorHTML(n):''}
   <div class="campo"><label for="xS">Segredo (só o mestre vê)</label><textarea id="xS" style="min-height:70px">${esc(n.segredo||'')}</textarea></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${x?'<button class="bt red" id="xDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
-  ligaImg(m,'xI',u=>img=u);
+  ligaImg(m,'xI',u=>img=u);if(mis)ligaSoloEditor(m);
   const v=id=>$('#'+id,m)?.value;
   $('[data-ok]',m).onclick=()=>{n.nome=v('xN').trim()||'Sem nome';n.tags=v('xT').trim();if(v('xMesa'))n.mesa=v('xMesa');else delete n.mesa;n.texto=v('xTx');n.segredo=v('xS');n.img=img;
     if(n.pasta!=='meu'){n.ver=v('xVer')||'oculto';delete n.oculto}
     if(ini||mis)n.rank=v('xR');
     if(ini){n.nv=Math.max(1,Math.min(100,+v('xV')||30));n.estilo=v('xE');n.chefe=+v('xC')||0;n.qtd=Math.max(1,Math.min(20,+v('xQ')||1));n.vida=Math.max(0,+v('xHP')||0);n.kanji=(v('xK')||'').trim();n.rec=Math.max(0,+v('xRc')||0);n.tecs=v('xTc').trim()}
-    if(mis){n.st=v('xSt');n.data=v('xD').trim();n.part=$$('[data-xp]',m).filter(c=>c.checked).map(c=>c.dataset.xp);n.ryo=Math.max(0,+v('xRy')||0);n.niveis=Math.max(0,Math.min(10,+v('xNv')||0));n.itensRec=v('xIt').trim();n.relatorio=v('xRel')}
+    if(mis){n.st=v('xSt');n.data=v('xD').trim();n.part=$$('[data-xp]',m).filter(c=>c.checked).map(c=>c.dataset.xp);n.ryo=Math.max(0,+v('xRy')||0);n.niveis=Math.max(0,Math.min(10,+v('xNv')||0));n.itensRec=v('xIt').trim();n.relatorio=v('xRel');const so=leSoloEditor(m);if(so.length)n.solo=so;else delete n.solo}
     if(!x)arqFonte().push(n);salvaArq();m.remove();rCronica()};
   const d=$('#xDel',m);if(d)d.onclick=()=>{if(!confirm('Apagar '+(n.nome||'este arquivo')+'?'))return;if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
 }

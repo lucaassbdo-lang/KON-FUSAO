@@ -68,6 +68,11 @@ function arquivosPublicos(v) {
       : { ...item, ver: "tudo" }) };
 }
 
+/* compara fichas sem o carimbo de hora */
+const assinatura = (f) => { const { em, ...r } = f || {}; return JSON.stringify(r); };
+/* retrato em base64 pesa muito: no histórico fica só a marca de que tinha */
+const semImagemPesada = (f) => { const c = { ...f }; if (typeof c.ret === "string" && c.ret.startsWith("data:") && c.ret.length > 2000) c.ret = "(imagem)"; return c; };
+
 export function criar(abrir = () => getStore({ name: "konfusao", consistency: "strong" })) {
 return async (req) => {
   const store = abrir();
@@ -94,6 +99,12 @@ return async (req) => {
       }));
       if (!mestre) { out.arquivos = cofreDaMesa(arquivosPublicos(out.arquivos), Q); out.jornal = jornalPublico(out.jornal); }
       return json(out);
+    }
+    if (k === "historico") { /* versões antigas de uma ficha, só pro mestre */
+      if (!(token && await aparelhoDoMestre(store, token))) return json({ erro: "Só o mestre vê o histórico." }, 403);
+      const id = new URL(req.url).searchParams.get("id") || "";
+      const h = (await store.get("dados:historico", { type: "json" })) || {};
+      return json({ v: id ? (h[id] || []) : Object.fromEntries(Object.entries(h).map(([i, L]) => [i, L.length])) });
     }
     if (k === "lixeira") return mestre ? json({ v: await lerLixo(store) }) : json({ erro: "Só o mestre vê a lixeira." }, 403);
     if (!ok(k)) return json({ erro: "chave inválida" }, 400);
@@ -128,6 +139,7 @@ return async (req) => {
     const { v, apagadas } = await lerFichas(store);
     const mapa = new Map(v.map((f) => [f.id, f]));
     const agora = Date.now();
+    const versoes = []; /* fichas que mudaram: a versão anterior vai pro histórico */
     let lixo = null;
     for (const id of apagar) {
       if (typeof id !== "string" || !id) continue;
@@ -193,7 +205,9 @@ return async (req) => {
         if (!eMestre) {
           const eu = perfil;
           const podeEditar = !l?.dono || l.dono === eu?.id;
-          const protegidos = podeEditar ? [...camposBingo, "mesa"] : [...camposBingo, "mesa", "idade", "hist", "bio", "equipamento"];
+          /* campos que só o mestre mexe: liberação de treino/missão, pontos extras e ryō */
+          const soMestre = ["mesa", "treinoLib", "soloLib", "pkExtra", "ryo"];
+          const protegidos = podeEditar ? [...camposBingo, ...soMestre] : [...camposBingo, ...soMestre, "idade", "hist", "bio", "equipamento"];
           for (const campo of protegidos) {
             if (l?.[campo] === undefined) delete f[campo];
             else f[campo] = l[campo];
@@ -207,6 +221,7 @@ return async (req) => {
         /* o carimbo é sempre do relógio do servidor: relógio errado de PC ou celular não trava mais ninguém */
         f = { ...f, em: Math.max(agora, (l?.em || 0) + 1) };
         ems[f.id] = f.em;
+        if (l && assinatura(l) !== assinatura(f)) versoes.push({ id: f.id, em: l.em || 0, quem: eMestre ? "mestre" : String(perfil?.apelido || b.apelido || perfil?.id || "player").slice(0, 40), f: semImagemPesada(l) });
         mapa.set(f.id, f);
       }
     }
@@ -214,6 +229,14 @@ return async (req) => {
     for (const id in apagadas) if (agora - apagadas[id] > 180 * 864e5) delete apagadas[id];
     if (lixo) await store.setJSON("dados:lixeira", { v: lixo.slice(0, LIXO_MAX), em: agora });
     await store.setJSON("dados:fichas", { v: [...mapa.values()], apagadas, em: agora });
+    if (versoes.length) { /* guarda as 15 últimas de cada ficha; erro aqui não derruba o salvamento */
+      try {
+        const h = (await store.get("dados:historico", { type: "json" })) || {};
+        for (const x of versoes) { const L = h[x.id] || (h[x.id] = []); if (L[0]?.em === x.em) continue; L.unshift({ em: x.em, salvo: agora, quem: x.quem, f: x.f }); if (L.length > 15) L.length = 15; }
+        for (const id of Object.keys(h)) if (!mapa.has(id) && !(lixo || []).some((z) => z.f?.id === id) && h[id][0]?.salvo < agora - 90 * 864e5) delete h[id];
+        await store.setJSON("dados:historico", h);
+      } catch (e) { console.error("histórico", e); }
+    }
     return json({ ok: true, negado, jutsusBarrados, djBarrados, alheias, recusadas, ems, rev: await marcaRev(store, "fichas") });
   }
 

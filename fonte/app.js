@@ -697,6 +697,8 @@ let fAtual=null,aba='status',abrindo=false;
 const ABF=[['status','Status'],['bio','Biografia'],['pontos','Pontos'],['jutsus','Jutsus'],['perks','Perks'],['parc','Parceiros'],['alem','Além do Limite'],['dj','Dōjutsu'],['linhagem','Linhagem'],['inv','Inventário'],['diario','Diário'],['estilo','Estilo'],['cartao','Cartão'],['equip','Equipamento']];
 function statsHTML(k){return `<div class="stat r"><small>Vida</small><b>${fmt(k.vida)}</b></div><div class="stat b"><small>Chakra</small><b>${fmt(k.ck)}</b></div><div class="stat o"><small>Soco</small><b>${fmt(k.soco)}</b></div><div class="stat o"><small>Arma</small><b>${fmt(k.arma)}</b></div><div class="stat b"><small>Jutsu (rank C)</small><b>${fmt(k.jut)}</b><span>× rank</span></div><div class="stat"><small>Genjutsu (C)</small><b>${fmt(k.gen)}</b></div><div class="stat"><small>Cura (C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Resistência</small><b>${fmt(k.res)}</b><span>até metade do golpe</span></div><div class="stat"><small>Ações</small><b>${k.acoes}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div>`}
 let ultimaVidaFicha;
+/* cor e kanji da vila (vêm do mapa); try porque o mapa carrega depois */
+function vilaInfoF(v){try{return PAIS_INFO[VILA_PAIS[v]]||null}catch(e){return null}}
 function rFicha(){
   const f=fichas.find(x=>x.id===fAtual);if(!f)return ir('fichas');
   const k=calc(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?',at:[]};
@@ -706,13 +708,15 @@ function rFicha(){
   fichaCena.classList.toggle('fichaCaida',!!f.morto);
   fichaCena.dataset.elemento=elsDe(f)[0]||'';
   {const e=est(f);fichaCena.dataset.layout=e.layout||'registro';fichaCena.dataset.barra=e.barra||'segmentada';fichaCena.dataset.ret=e.retLado||'esq';fichaCena.style.setProperty('--fcCor',e.cor||'');fichaCena.dataset.esconde=(e.esconde||[]).join(' ')}
-  $('#fEditaM').hidden=!ehMestre();
+  $('#fEditaM').hidden=!ehMestre();{const hb=$('#fHistM');if(hb){hb.hidden=!ehMestre();hb.onclick=()=>abreHistorico(fichas.find(x=>x.id===fAtual))}}
   const kanjiF=est(f).kanji||'忍',pctV=Math.max(0,Math.min(100,f.vidaAt/k.vida*100)),pctC=Math.max(0,Math.min(100,f.ckAt/k.ck*100));
   const olhoF=typeof olhosDaFicha==='function'?olhosDaFicha(f).map(({d,n})=>{const md=typeof modoOlho==='function'?modoOlho(f,d,n):null;return md?`${md.nome} · ${md.est.split(' —')[0]} · ${md.maestria}`:d.n.split(' →')[0]}):[];
   const ctrlF=f.ctrl&&CONTROLE_CK[f.ctrl.ramo]?`${CONTROLE_CK[f.ctrl.ramo].n} · ${OLHO_MAESTRIA[f.ctrl.m]||''}`:'';
   const num=(n,v,cls='')=>`<div class="fcN ${cls}"><small>${n}</small><b>${v}</b></div>`;
   $('#fichaCab').className='fCab v3';
-  $('#fichaCab').innerHTML=`<div class="fcFaixa" aria-hidden="true"><span>忍 Registro ninja</span><span>${esc(f.vila||'')}</span><span class="fcId">Nº ${String([...String(f.id||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))%100000,7)).padStart(5,'0')}</span></div>
+  {const cab=$('#fichaCab'),pt=String(k.t?.[2]||f.patente||'Genin').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');cab.dataset.patente=pt;
+    const vp=vilaInfoF(f.vila);cab.style.setProperty('--vilaCor',vp?.cor||'transparent');cab.dataset.vilaKj=vp?.vk||''}
+  $('#fichaCab').innerHTML=`<span class="fcVilaKj" aria-hidden="true">${esc(vilaInfoF(f.vila)?.vk||'')}</span><div class="fcFaixa" aria-hidden="true"><span>忍 Registro ninja</span><span>${esc(f.vila||'')}</span><span class="fcId">Nº ${String([...String(f.id||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))%100000,7)).padStart(5,'0')}</span></div>
   <div class="ret">${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<span class="retK">${esc(kanjiF)}</span>`}<span class="fcHanko" aria-hidden="true">${esc(kanjiF)}</span><label>Trocar<input type="file" accept="image/*" hidden id="fRet"></label></div>
   <div class="fInfo"><span class="sub2">${esc(c.n)} · ${esc(cl.n)} · ${esc(f.vila)}</span><h1 class="placa">${esc(f.nome)}</h1>
   <div class="selosCab">${f.patente&&f.patente!==k.t[2]?`<span class="tag b">${esc(f.patente)}</span>`: ''}${selosFicha(f)}${olhoF.map(t=>`<span class="fcChip olho">👁 ${esc(t)}</span>`).join('')}${ctrlF?`<span class="fcChip ck">${esc(ctrlF)}</span>`:''}${f.morto?'<span class="seloEstado">Caído</span>':''}${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="iniAbre">Jutsus iniciais pendentes</button>':''}${teto?'<span class="tag r">Teto do tier: precisa de Rompimento</span>':''}</div></div>
@@ -736,7 +740,7 @@ function rFicha(){
   $$('[data-fa]',faixa).forEach(b=>b.onclick=()=>{if(aba===b.dataset.fa)return;aba=b.dataset.fa;toca('aba');rFicha();$('.aba.on',faixa)?.focus({preventScroll:true})});
   const B=$('#fichaCorpo');let h='';
   if(aba==='status'){
-    h=`<div class="radarBox"><div class="blocoRadar">${radar(k.a)}</div><div class="attrs" style="margin:0">${ATR.map(x=>`<div class="attr" style="--p:${Math.min(100,k.a[x.k])}%"><i class="attrK" aria-hidden="true">${({tai:'体',agi:'速',con:'耐',cha:'気',nin:'忍',gen:'幻',men:'心'})[x.k]||'力'}</i><small>${x.n}</small><b>${k.a[x.k]}</b><span>${k.a[x.k]>=50?'+'+Math.floor(k.a[x.k]/50)+' prof. ':''}</span><em class="attrBar" aria-hidden="true"></em></div>`).join('')}</div></div><div class="stats statsF"><div class="stat"><small>Cura (rank C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div><div class="stat"><small>Jutsu por rank</small><b>${['D','C','B','A','S'].map(r=>fmt(Math.round(k.jut*MOTOR.RKM[r][0]))).join(' · ')}</b><span>D · C · B · A · S</span></div></div>
+    h=treinoAvisoHTML(f)+`<div class="radarBox"><div class="blocoRadar">${radar(k.a)}</div><div class="attrs" style="margin:0">${ATR.map(x=>`<div class="attr" style="--p:${Math.min(100,k.a[x.k])}%"><i class="attrK" aria-hidden="true">${({tai:'体',agi:'速',con:'耐',cha:'気',nin:'忍',gen:'幻',men:'心'})[x.k]||'力'}</i><small>${x.n}</small><b>${k.a[x.k]}</b><span>${k.a[x.k]>=50?'+'+Math.floor(k.a[x.k]/50)+' prof. ':''}</span><em class="attrBar" aria-hidden="true"></em></div>`).join('')}</div></div><div class="stats statsF"><div class="stat"><small>Cura (rank C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div><div class="stat"><small>Jutsu por rank</small><b>${['D','C','B','A','S'].map(r=>fmt(Math.round(k.jut*MOTOR.RKM[r][0]))).join(' · ')}</b><span>D · C · B · A · S</span></div></div>
     <div class="bloco blocoDados"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl,k.acoes).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
     <div class="bloco"><h2>Jutsu por rank</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">Ninjutsu</th><th class="n">Genjutsu</th><th class="n">Físico</th><th class="n">Custo</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${fmt(k.jut*v[0])}</td><td class="n">${fmt(k.gen*v[0])}</td><td class="n">${fmt(k.soco*v[0])}</td><td class="n">${fmt(v[1])}</td></tr>`).join('')}</table></div></div>
     <div class="bloco"><h2>Classe: ${esc(cl.n)}</h2><p class="frase">${esc(cl.f||'')}</p>${cl.as?`<p><b>${cl.as[0]}:</b> ${cl.as[1]}</p><p><b>${cl.hb[0]}:</b> ${cl.hb[1]}</p><p><span class="tag r">${cl.fr[0]}</span> ${cl.fr[1]}</p>`:''}</div>
@@ -798,7 +802,7 @@ function rFicha(){
   B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);iniAuto(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
-  if(aba==='status'){EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
+  if(aba==='status'){ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
   const bioBtn=document.createElement('button');
   bioBtn.type='button';
   bioBtn.id='fDados';

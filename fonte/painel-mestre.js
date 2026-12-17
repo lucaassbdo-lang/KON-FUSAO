@@ -37,6 +37,8 @@ function abrePainelMestre(){
       <label class="aChk"><input type="checkbox" id="pmC" checked> Usar inimigos do Cofre</label> <label class="aChk"><input type="checkbox" id="pmE"> Mandar escondidos</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="bt pri" id="pmGera">Gerar encontro</button><button class="bt" id="pmManda" hidden>Mandar tudo pra arena</button></div>
       <div id="pmRes" class="pmRes" aria-live="polite"></div></section>
+    <section class="pmBloco"><h3>Visão da mesa</h3><p class="trv">Todas as fichas numa tela: vida, chakra, dono, o que está pendente e o histórico de cada uma (com botão de voltar versão).</p><div class="loreAcoes"><button class="bt pri" id="pmVisao">Abrir</button></div></section>
+    <section class="pmBloco"><h3>Treinos e missões solo</h3><p class="trv">Libera treino da semana ou missão solo pras fichas marcadas e aprova as recompensas. Nada aparece pros players sem tu liberar.</p><div class="loreAcoes"><button class="bt pri" id="pmTreinos">Abrir${(()=>{const n=fichas.filter(f=>esperaMestre(f).length).length;return n?` <b class="pmConta">${n}</b>`:''})()}</button></div></section>
     <section class="pmBloco"><h3>Criador rápido</h3><p class="trv">Ficha completa de NPC (clã, classe, perks e jutsus no rank do nível) ou invocação pra uma ficha, em um toque.</p><div class="loreAcoes"><button class="bt pri" id="pmCriaNpc">NPC</button><button class="bt" id="pmCriaInv">Invocação</button></div></section>
     <section class="pmBloco"><h3>Mesas</h3><p class="trv">Tag invisível por conta: quem é da Mesa 1 só vê ficha, Cofre e rede da Mesa 1. O que não tem mesa, todo mundo vê.</p><button class="bt pri" id="pmMesas">Organizar mesas</button></section>
     <section class="pmBloco larga"><h3>Notas da sessão</h3><textarea id="pmNotas" placeholder="O que rolou hoje, ganchos, quem deve o quê. Fica salvo neste aparelho.">${esc(cfg.notasSessao||'')}</textarea></section>
@@ -48,6 +50,8 @@ function abrePainelMestre(){
   const cf=$('[data-pm-cofre]',m);if(cf)cf.onclick=()=>{m.remove();crAba='arq';arqPasta='mis';ir('cronica')};
   $$('[data-pm-mis]',m).forEach(b=>b.onclick=()=>{const x=ARQ.itens.find(y=>y.id===b.dataset.pmMis);if(x){m.remove();verArq(x)}});
   $('#pmMesas',m).onclick=()=>abreMesas();
+  $('#pmVisao',m).onclick=()=>{m.remove();abreVisaoMesa()};
+  $('#pmTreinos',m).onclick=()=>{m.remove();abreTreinosMestre()};
   $('#pmCriaNpc',m).onclick=()=>abreCriadorRapido('npc');$('#pmCriaInv',m).onclick=()=>abreCriadorRapido('inv');
   const nt=$('#pmNotas',m);nt.oninput=()=>{clearTimeout(nt._t);nt._t=setTimeout(()=>{cfg.notasSessao=nt.value;salvaCfg()},400)};
   let ultimo=null;
