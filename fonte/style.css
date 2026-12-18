@@ -3534,9 +3534,9 @@ html.calmo .trCard{animation:none}
 @media (prefers-reduced-motion:reduce){.camVez{animation:none}}
 .camTag{display:block;font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#ffb072;margin-top:2px}.camTag.aqui{color:var(--paper2);opacity:.7}
 /* ===================== guia do arco (mestre) ===================== */
-#guiaArco{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);z-index:60;background:#100d0b;border-left:1px solid #ff6a1355;box-shadow:-18px 0 40px #0009;display:flex;flex-direction:column;color:var(--paper,#f3ede2)}
+#guiaArco{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);z-index:45;background:#100d0b;border-left:1px solid #ff6a1355;box-shadow:-18px 0 40px #0009;display:flex;flex-direction:column;color:var(--paper,#f3ede2)}
 #guiaArco[hidden]{display:none}
-@media (min-width:1180px){body.comGuia .cena{right:520px}body.comGuia #guiaBt{left:16px}}
+@media (min-width:1180px){body.comGuia .cena,body.comGuia>.modal{right:520px}body.comGuia>.modal>*{max-width:calc(100vw - 580px)!important;box-sizing:border-box}body.comGuia #guiaBt{left:16px}}
 .gaTopo{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;border-bottom:1px solid #f3ede21a}
 .gaTopo small{font:600 11px var(--mono);letter-spacing:.08em;color:var(--paper2);text-transform:uppercase}
 .gaTopo h2{font:400 26px var(--disp);margin:2px 0 0;letter-spacing:.03em;line-height:1}
@@ -3602,7 +3602,7 @@ html.calmo .trCard{animation:none}
 .gaSub{margin-top:18px!important}
 .gaPapel{background:#f3eedc;color:#2a2118;padding:22px 24px;border-radius:2px;box-shadow:inset 0 0 60px #c9b48a66}.gaPapel h2{font:400 26px var(--disp);margin:2px 0 12px;color:#2a2118}.gaPapel small{font:600 11px var(--mono);color:#7a6a50;text-transform:uppercase;letter-spacing:.08em}
 .gaPapel pre{white-space:pre-wrap;font:15px/1.55 'Shippori Mincho',serif;margin:0}
-#guiaBt{position:fixed;left:16px;bottom:16px;z-index:55;width:52px;height:52px;border-radius:50%;border:1px solid #ff6a13;background:#140d08;color:#ff6a13;font:24px 'Yuji Syuku',serif;cursor:pointer;box-shadow:0 6px 18px #000a;display:grid;place-items:center}
+#guiaBt{position:fixed;left:16px;bottom:16px;z-index:44;width:52px;height:52px;border-radius:50%;border:1px solid #ff6a13;background:#140d08;color:#ff6a13;font:24px 'Yuji Syuku',serif;cursor:pointer;box-shadow:0 6px 18px #000a;display:grid;place-items:center}
 #guiaBt:hover{background:#ff6a13;color:#140d08}
 body.comGuia #guiaBt{background:#ff6a13;color:#140d08}
 @media (max-width:700px){#guiaArco{width:100vw}.gaRel b{font-size:24px}}
