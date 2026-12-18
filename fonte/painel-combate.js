@@ -563,8 +563,8 @@ function iniciaGuia(tipo){
   bandeja.hidden=false;bandeja.innerHTML='<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Quem é o alvo?</h3>'+(!dicaTurnoVista?'<p>Toque numa peça do tabuleiro.</p>':'');
   dicaTurnoVista=true;
   cabeGuia();
-  const pos=AR.mesa?.pos||{},dist=c=>pos[a.id]&&pos[c.id]?Mesa.metros(AR.mesa,pos[a.id],pos[c.id]):Infinity;
-  const candidatos=AR.comb.filter(c=>!c.caido&&visivelArena(c)&&(tipo==='defesa'?c===a:tipo==='cura'?!MOTOR.hostil(a,c):MOTOR.hostil(a,c)));
+  const Ma=mesaDe(a)||AR.mesa,pos=Ma?.pos||{},dist=c=>camadaDe(c)===camadaDe(a)&&pos[a.id]&&pos[c.id]?Mesa.metros(Ma,pos[a.id],pos[c.id]):Infinity;
+  const candidatos=AR.comb.filter(c=>!c.caido&&visivelArena(c)&&camadaDe(c)===camadaDe(a)&&(tipo==='defesa'?c===a:tipo==='cura'?!MOTOR.hostil(a,c):MOTOR.hostil(a,c)));
   candidatos.sort((x,y)=>dist(x)-dist(y));
   if(candidatos.length){const alvo=candidatos[0],bt=document.createElement('button');bt.className='bt mini';bt.textContent='Selecionar '+alvo.nome;bt.onclick=()=>selecionaGuia(alvo.id);bandeja.append(bt)}
   if(tipo!=='defesa'){

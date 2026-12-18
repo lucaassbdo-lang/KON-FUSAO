@@ -3,20 +3,28 @@
    - combo: aliado que bate no mesmo alvo logo depois de outro aliado ganha bônus (+2 se for do mesmo time);
    - fadiga: o mesmo jutsu usado seguido fica mais caro (3º uso +25%, 4º +50%... até o dobro). */
 const TATICA = (() => {
-  const zonas = (A) => (A && A.mesa && Array.isArray(A.mesa.terreno) ? A.mesa.terreno : []);
-  const pos = (A, c) => (c && A && A.mesa && A.mesa.pos ? A.mesa.pos[c.id] : null);
+  /* a luta pode estar dividida em camadas (fonte/camadas.js): cada lutador usa a mesa do lugar onde está */
+  const mesaDe = (A, c) => {
+    if (!A) return null;
+    const dono = c && !c.camada && c.mestreDe && Array.isArray(A.comb) ? A.comb.find((x) => x.id === c.mestreDe) : null;
+    const id = c && (c.camada || (dono && dono.camada));
+    const L = id && Array.isArray(A.camadas) ? A.camadas.find((l) => l && l.id === id) : null;
+    return (L && L.mesa) || A.mesa;
+  };
+  const zonas = (A, c) => { const M = mesaDe(A, c); return M && Array.isArray(M.terreno) ? M.terreno : []; };
+  const pos = (A, c) => { const M = mesaDe(A, c); return c && M && M.pos ? M.pos[c.id] : null; };
   const dentro = (z, p) => !!p && Math.hypot(p.x - z.x, p.y - z.y) <= z.r;
-  const zonaDe = (A, c, k) => { const p = pos(A, c); return p ? zonas(A).find((z) => z.k === k && dentro(z, p)) : null; };
+  const zonaDe = (A, c, k) => { const p = pos(A, c); return p ? zonas(A, c).find((z) => z.k === k && dentro(z, p)) : null; };
   const distante = (tipo, o) => tipo === 'jutsu' || (!!(o && o.distancia) && ['arma', 'soco', 'tecnica'].includes(tipo));
   const lesao = (c, n) => Array.isArray(c && c.lesoes) && c.lesoes.includes(n);
   const FIS_OU_JUT = ['soco', 'arma', 'tecnica', 'jutsu'];
 
-  const climaDe = (A) => (A && A.mesa && A.mesa.clima) || {};
+  const climaDe = (A, c) => { const M = mesaDe(A, c); return (M && M.clima) || {}; };
   const ck = (autor, nomeTec) => (typeof ckEfeito === 'function' ? ckEfeito(autor && autor.st && autor.st.ctrl, nomeTec) : null);
   function atk(A, autor, alvo, tipo, nota, o) {
     if (!alvo || !autor || alvo.id === autor.id) return 0;
     let b = 0;
-    const cl = climaDe(A), longe = distante(tipo, o), olho = !!autor.olho;
+    const cl = climaDe(A, autor), longe = distante(tipo, o), olho = !!autor.olho;
     if (longe && cl.t === 'nevoa' && !olho) { b -= 2; nota.push('−2 névoa'); }
     if (longe && cl.t === 'tempestade') { b -= 1; nota.push('−1 tempestade'); }
     if (longe && cl.h === 'noite' && !olho) { b -= 1; nota.push('−1 noite'); }
@@ -49,7 +57,7 @@ const TATICA = (() => {
   /* dano extra: clima mexe nos elementos e o controle de chakra afinado bate mais */
   const CLIMA_EL = { chuva: { suiton: .15, raiton: .1, katon: -.15 }, tempestade: { raiton: .2, fuuton: .1, katon: -.2 }, neve: { suiton: .1, katon: -.1 } };
   function danoExtra(A, autor, acao, tipo) {
-    const R = [], cl = climaDe(A), el = acao && acao.elem, m = CLIMA_EL[cl.t];
+    const R = [], cl = climaDe(A, autor), el = acao && acao.elem, m = CLIMA_EL[cl.t];
     if (tipo === 'jutsu' && m && el && m[el]) R.push([({ chuva: 'chuva', tempestade: 'tempestade', neve: 'neve' })[cl.t], m[el]]);
     if (tipo === 'jutsu') { const e = ck(autor, acao && acao.nomeTec); if (e && e.dano) R.push([e.t, e.dano]); }
     return R;
@@ -72,6 +80,6 @@ const TATICA = (() => {
   }
   /* inimigo agiu: o combo do outro lado quebra */
   function quebraCombo(A, autor) { if (A && A.ultGolpe && autor && A.ultGolpe.lado !== autor.lado) delete A.ultGolpe; }
-  return { atk, def, fadiga, instavel, lesao, danoExtra, ckCusto, climaDe, registra, quebraCombo, zonaDe, zonas };
+  return { atk, def, fadiga, instavel, lesao, danoExtra, ckCusto, climaDe, registra, quebraCombo, zonaDe, zonas, mesaDe };
 })();
 if (typeof module !== 'undefined') module.exports = TATICA;

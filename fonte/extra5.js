@@ -6,7 +6,7 @@ const mesaVisivel=()=>cfg.arMesa!==0;
 function mesaDoAR(){if(!AR)return null;if(!AR.mesa)AR.mesa=Mesa.novo({w:32,h:20,fundo:MESA_FUNDOS[0].u,escuro:.15});return AR.mesa}
 async function enviaMovimentoMesa(id){
   if(!id||!AR||!podeAgir(MOTOR.achar(AR,id))||NUVEM.modo!=='netlify')return;
-  const atual=AR,luta=AR.id,pos=AR.mesa.pos[id],base=NUVEM.rev;
+  const atual=AR,luta=AR.id,pos=(mesaDe(MOTOR.achar(AR,id))||AR.mesa).pos[id],base=NUVEM.rev;
   try{
     const r=await fetch('/api/arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
       acao:'mover',luta,base,posicoes:{[id]:pos},...perfilMesa()
@@ -96,21 +96,21 @@ function montaMesaAR(){
   montaMesaAR();topo.after(arMesaHost);atualizaOrdemAtaque(arMesaHost,anterior,foco);arMesa.desenha();
 }}
 /* distância de quem age até cada alvo, na prévia da ação */
-{const _p=previa;previa=function(autor){let s=_p(autor);const M=AR?.mesa;if(!M||!arAcao.alvos.length)return s;const pa=M.pos[autor.id];if(!pa)return s;
-  const ds=arAcao.alvos.map(id=>{const a=MOTOR.achar(AR,id),pb=M.pos[id];if(!a||!pb||id===autor.id)return '';const d=Mesa.metros(M,pa,pb);return `${esc(a.nome)} a ${String(Math.round(d*10)/10).replace('.',',')} m (${esc(Mesa.faixa(M,d))})`}).filter(Boolean);
+{const _p=previa;previa=function(autor){let s=_p(autor);const M=AR&&mesaDe(autor);if(!M||!arAcao.alvos.length)return s;const pa=M.pos[autor.id];if(!pa)return s;
+  const ds=arAcao.alvos.map(id=>{const a=MOTOR.achar(AR,id),pb=M.pos[id];if(a&&camadaDe(a)!==camadaDe(autor))return `${esc(a.nome)} está em ${esc(nomeCamada(camadaDe(a)))}`;if(!a||!pb||id===autor.id)return '';const d=Mesa.metros(M,pa,pb);return `${esc(a.nome)} a ${String(Math.round(d*10)/10).replace('.',',')} m (${esc(Mesa.faixa(M,d))})`}).filter(Boolean);
   return ds.length?s+'<br><span class="aDist">📏 '+ds.join(' · ')+'</span>':s}}
 /* efeito na mesa quando uma ação resolve: projétil, impacto e número (todo mundo online vê) */
 {const _agir=MOTOR.agir;MOTOR.agir=function(A,o){
   const autor=MOTOR.achar(A,o.autor),chakra=autor?.ck;
   const ids=[...(o.alvos||[])],antes={};ids.forEach(id=>{const c=MOTOR.achar(A,id);if(c)antes[id]={v:c.vida,e:c.escudo.v,ck:c.ck}});
   const r=_agir(A,o);
-  try{if(r&&r.ok&&A.mesa&&ids.length){const t=o.tipo,cor=COR_ATQ[o.elem]||COR_ATQ[t]||'#ff6a13';
+  try{const AM=A===AR&&autor?mesaDe(autor):A.mesa;if(r&&r.ok&&AM&&ids.length){const t=o.tipo,cor=COR_ATQ[o.elem]||COR_ATQ[t]||'#ff6a13';
     const alvos=ids.map(id=>{const c=MOTOR.achar(A,id),b=antes[id];if(!c||!b)return null;
       if(t==='cura'){const g=c.vida-b.v;return {id,txt:g>0?'+'+fmt(g):'cheio',cor:'#7bd389'}}
       if(t==='escudo'){const g=c.escudo.v-b.e;return {id,txt:'⛨ '+fmt(Math.max(0,g)),cor:'#8fd8ff'}}
       const d=(b.v+b.e)-(c.vida+c.escudo.v);return {id,txt:d>0?'−'+fmt(d):o.confirmado==='erro'||o.dAtk===1?'Errou':'Defendeu',cor:d>0?(c.caido?'#ff4d4d':'#ffd2b0'):'#cfd8ff'}}).filter(Boolean);
     if(autor&&autor.ck<chakra)alvos.push({id:autor.id,txt:'−'+fmt(chakra-autor.ck)+' chakra',cor:'#6acaff'});
-    A.mesa.fx={t:Date.now(),de:o.autor,alvos,cor,elem:t==='jutsu'?(o.elem||'neutro'):t==='arma'?'arma':t==='genjutsu'?'gen':''}}}catch(e){}
+    AM.fx={t:Date.now(),de:o.autor,alvos,cor,elem:t==='jutsu'?(o.elem||'neutro'):t==='arma'?'arma':t==='genjutsu'?'gen':''}}}catch(e){}
   return r}}
 
 /* números de dano e cura flutuando sobre o lutador, sempre que a vida muda entre um desenho e outro */

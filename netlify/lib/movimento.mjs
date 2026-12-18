@@ -9,7 +9,7 @@ function movLivre(c, luta) {
   /* lesão Perna ferida (fonte/vila-rep.js): metade */
   const b2 = Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
   /* neve na mesa (clima): −2 m */
-  return luta?.mesa?.clima?.t === 'neve' ? Math.max(2, b2 - 2) : b2;
+  return (typeof TATICA!=="undefined"&&TATICA.mesaDe?TATICA.mesaDe(luta,c):luta?.mesa)?.clima?.t === "neve" ? Math.max(2, b2 - 2) : b2;
 }
 function movVez(luta, c) {
   if (!luta || !c || c.mestreDe || !Array.isArray(luta.ordem) || !luta.ordem.length) return false;

@@ -46,21 +46,24 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
       const itens=Object.entries(corpo.posicoes||{});
       if(!luta?.mesa?.pos || corpo.luta!==luta.id || itens.length<1 || itens.length>8)
         return json({erro:"Movimento inválido"},400);
-      const {w,h,cel}=luta.mesa;
+      /* a luta pode estar dividida em camadas (fonte/camadas.js): cada peça anda na mesa do lugar dela */
+      const mesaDe=c=>{const dono=c&&!c.camada&&c.mestreDe?luta.comb.find(x=>x.id===c.mestreDe):null,cid=c&&(c.camada||dono?.camada);
+        const L=cid&&Array.isArray(luta.camadas)?luta.camadas.find(l=>l&&l.id===cid):null;return L?.mesa?.pos?L.mesa:luta.mesa};
       for (const [id,pos] of itens) {
         const c=luta.comb.find(x=>x.id===id);
+        const M=mesaDe(c),{w,h,cel}=M;
         if(!mestre&&c?.cond?.some(k=>k.n==="Preso"))return json({erro:"Combatente preso."},403);
         if(!c||!mestre&&!podeJogarMesa(luta,c,perfil))return json({erro:"Aguarde a vez do combatente."},403);
         if(!Number.isFinite(pos?.x)||!Number.isFinite(pos?.y)||pos.x<0||pos.y<0||pos.x>w*cel||pos.y>h*cel)
           return json({erro:"Posição fora da mesa."},400);
-        const antes=luta.mesa.pos[id];
+        const antes=M.pos[id];
         if(antes&&!mestre){ /* andar além da Agilidade gasta ação (fonte/movimento.js) */
-          const metros=Math.hypot(pos.x-antes.x,pos.y-antes.y)/cel*(luta.mesa.m||1.5);
+          const metros=Math.hypot(pos.x-antes.x,pos.y-antes.y)/cel*(M.m||1.5);
           const r=movCobra(luta,c,metros);
           if(!r.ok)return json({erro:r.erro},409);
           if(r.acoes){(luta.log||(luta.log=[])).push({t:`🏃 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`,em:Date.now(),r:luta.rodada});if(luta.log.length>400)luta.log.splice(0,luta.log.length-400)}
         }
-        luta.mesa.pos[id]={x:pos.x,y:pos.y};
+        M.pos[id]={x:pos.x,y:pos.y};
       }
       serializada=JSON.stringify(luta);
     } else if (queda) {

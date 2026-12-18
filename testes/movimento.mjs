@@ -49,3 +49,21 @@ test('na arena local: ação gasta andando sai do total do turno, sem mexer no �
   M.proximo(A);while(M.daVez(A).id!=='p')M.proximo(A);assert.equal(p.movAcoes,0);assert.equal(M.acoesDe(p),3);
   assert.equal(movCusto(A,i,50).cobra,false,'fora da vez não cobra');
 });
+test('camadas: quem está em outro lugar anda na mesa daquele lugar (servidor)',async()=>{
+  const store=new Memoria(),token='mestre-token-de-teste-nao-real';
+  await store.setJSON('mestre:aparelhos',[{h:hashChave(token)}]);
+  const prova='3'.repeat(64),perfil='u'+prova.slice(0,16);
+  await store.setJSON('credencial:'+perfil,{hash:(await import('node:crypto')).createHash('sha256').update(prova).digest('hex')});
+  const arena=criarArena(()=>store),pessoa={perfil,prova,apelido:'Kyomi'};
+  const luta={id:'l',rodada:1,vez:0,ordem:['k','x'],lib:['k'],log:[],
+    comb:[{id:'k',nome:'Kyomi',dono:perfil,seq:0,acoesT:2,st:{agi:30,acoes:2},camada:'flo'},{id:'x',nome:'X',st:{}}],
+    mesa:{w:10,h:10,cel:50,m:1,pos:{x:{x:0,y:0}}},camadas:[{id:'flo',nome:'Floresta',mesa:{w:40,h:20,cel:50,m:1,pos:{k:{x:0,y:0}}}}]};
+  const req=(b,auth)=>new Request('https://kon.test/api',{method:'POST',headers:auth?{authorization:'Bearer '+token}:{},body:JSON.stringify(b)});
+  assert.equal((await arena(req({s:JSON.stringify(luta),base:0},true))).status,200);
+  /* x=900 cabe na floresta (40 células) mas não na principal (10 células) */
+  const r=await arena(req({acao:'mover',luta:'l',base:1,posicoes:{k:{x:300,y:0}},...pessoa}));
+  assert.equal(r.status,200);const s=JSON.parse((await r.json()).s);
+  assert.deepEqual(s.camadas[0].mesa.pos.k,{x:300,y:0});assert.equal(s.mesa.pos.k,undefined);
+  const r2=await arena(req({acao:'mover',luta:'l',base:1,posicoes:{k:{x:600,y:0}},...pessoa}));
+  assert.equal(r2.status,200,'600 px cabe na floresta (a principal só tem 500)');
+});

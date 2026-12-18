@@ -62,7 +62,7 @@ function tensao(k){
 }
 function somArena(){
   const naArena=atual==='arena'&&AR;
-  ambiente(naArena?(AR.mesa?.clima?.t&&AR.mesa.clima.t!=='limpo'?AR.mesa.clima.t:AR.mesa?.clima?.h==='noite'?'noite':''):'');
+  {const cm=naArena?mesaDoAR()?.clima:null;ambiente(naArena?(cm?.t&&cm.t!=='limpo'?cm.t:cm?.h==='noite'?'noite':''):'')}
   let k='';if(naArena&&AR.ordem?.length){const vivos=AR.comb.filter(c=>c.vida>0&&!c.caido);
     if(AR.comb.some(c=>c.fase2&&c.vida>0))k='fase2';else if(vivos.some(c=>c.lado==='i'&&c.chefe))k='chefe';else if(vivos.some(c=>c.fichaId&&c.lado==='a'&&c.vida<=c.st.vidaMax*.2))k='coracao'}
   tensao(k);
