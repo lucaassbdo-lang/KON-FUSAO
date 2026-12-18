@@ -3500,3 +3500,23 @@ html.calmo .trCard{animation:none}
 #espectBanner{position:fixed;left:50%;bottom:12px;translate:-50% 0;z-index:90;display:flex;gap:8px;align-items:center;padding:8px 16px;background:#100c0af0;color:#f3ede2;border:1px solid var(--ora);border-radius:99px;font:700 14px var(--body);box-shadow:0 8px 24px #000a}
 #espectBanner b{font:400 18px var(--brush);color:var(--ora)}
 .espectador [data-ir="novo"],.espectador [data-ir="conta"],.espectador #sinoAvisos,.espectador .turnoRapido,.espectador #arFecha,.espectador .fichaEdita,.espectador input[type=file]{display:none!important}
+/* ===================== dados: site ou Discord ===================== */
+.dzOrig{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.dzOrig>span{font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--paper2);margin-right:4px}
+.dzOrig button{font:600 13px var(--body);padding:6px 12px;border:1px solid #f3ede233;background:transparent;color:inherit;border-radius:6px;cursor:pointer}
+.dzOrig button.on{background:var(--laranja,#ff6a13);border-color:transparent;color:#140d08}
+.dzOrig small{flex-basis:100%;color:var(--paper2);font-size:12px}
+.dzCampo{display:flex;align-items:center;gap:6px}.dzCampo input{flex:1;min-width:0}
+.dzRola{width:40px;height:40px;flex:none;padding:4px;border:0;background:transparent;cursor:pointer;color:#ff6a13}
+.dzRola.mini{width:32px;height:32px;color:#3a9be6}
+.dzRola svg{width:100%;height:100%;fill:currentColor;transition:transform .15s}.dzRola:hover svg{transform:rotate(18deg) scale(1.08)}
+.dzRola.gira svg{animation:dzGira .45s linear infinite}@keyframes dzGira{to{transform:rotate(360deg)}}
+.dzTag{font:700 11px var(--mono);padding:4px 7px;border-radius:4px;background:#5865f2;color:#fff}
+.dzChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.dzChips button{font:700 12px var(--mono);min-width:34px;padding:5px 6px;border:1px solid #f3ede233;background:#ffffff0a;color:inherit;border-radius:5px;cursor:pointer}
+.dzChips button:hover{border-color:var(--laranja,#ff6a13)}
+.dzFalta{margin:0 0 6px;font-size:13px;color:#ffb38a}
+.d20Orig{font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#e8e0d099;margin-top:-4px}
+@media (prefers-reduced-motion:reduce){.dzRola.gira svg{animation:none}}
+#guiaTurno form .dzOrig,#guiaTurno form .dzChips{grid-column:1/-1}#guiaTurno form .dzChips{margin-top:-4px}
+.dzModal{display:grid;gap:10px;min-width:min(420px,80vw)}.dzModal h2{margin:0}.dzModal label{display:grid;gap:4px;font-size:13px;color:var(--paper2)}.dzModal input,.dzModal select{font:600 16px var(--body);padding:8px 10px}.dzModal .dzChips{margin-top:-4px}.dzModal .bt{justify-self:start}

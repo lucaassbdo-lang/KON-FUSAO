@@ -246,7 +246,7 @@ function pendenciaArena(valor){
   } catch {}
 }
 let AR=null,arHist=[],arAcao={autor:'',tipo:'soco',rank:'C',elem:'',alvos:[],extra:0,ignora:0,dAtk:'',def:{},conds:[],nomeTec:'',txt:'',custo:0,item:'',livre:false};
-try{Object.defineProperty(window,'__AR',{get(){return AR},set(v){AR=v},configurable:true})}catch(e){} /* gancho pros testes */
+try{Object.defineProperty(window,'__AR',{get(){return AR},set(v){AR=v},configurable:true})}catch(e){} /* gancho pros testes */ try{Object.defineProperty(window,'__ARA',{get(){return arAcao},configurable:true})}catch(e){}
 const EU=()=>cfg.perfil||null;
 const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
   async init(){

@@ -69,17 +69,17 @@ if(cfg.tutorial&&!(cfg.tours||{}).titulo){cfg.tours={...(cfg.tours||{}),titulo:1
   try{if(r?.ok&&A===AR){const L=(A.log||[]).filter(x=>x.em>=t0).map(x=>x.t),au=MOTOR.achar(A,acao.autor);
     const at=L.map(l=>/🎲 Ataque(?: em ([^:]+))?: d20=(\d+) ([+-]\d+) = (\d+)(.*)/.exec(l)).find(Boolean);
     if(at){const df=L.map(l=>/🛡 (.+?) — ([^:]+): d20=(\d+) ([+-]\d+) = (\d+)/.exec(l)).find(Boolean),crit=/CRÍTICO/.test(at[5]),falha=/FALHA/.test(at[5]);
-      const res=falha?'falha':crit?'critico':df?(+df[5]>+at[4]?'evitou':+df[5]===+at[4]?'raspao':'acertou'):'acertou';
+      const res=falha?'falha':crit?'critico':df?(+df[5]>+at[4]?'evitou':+df[5]===+at[4]?'raspao':/Defender|Bloque/i.test(df[2])?'bloqueou':'acertou'):'acertou';
       A.rolagem={t:Date.now(),quem:au?.nome||'',tec:acao.nomeTec||'',atk:{d:+at[2],b:+at[3],tot:+at[4]},def:df?{nome:df[1],tipo:df[2],d:+df[3],b:+df[4],tot:+df[5]}:null,alvo:at[1]||df?.[1]||'',res}}}}catch(e){}
   return r}}
 let rolagemVista=0;
 function mostraRolagem(R){
   document.getElementById('d20Mesa')?.remove();
-  const anima=comEfeitos()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RES={acertou:['ACERTOU','#ff6a13'],critico:['CRÍTICO!','#ffd166'],evitou:['DESVIOU','#8fd8ff'],raspao:['DE RASPÃO','#e0c27a'],falha:['FALHA','#ff4d4d']}[R.res]||['','#fff'];
+  const anima=R.origem!=='dc'&&comEfeitos()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RES={acertou:['ACERTOU','#ff6a13'],critico:['CRÍTICO!','#ffd166'],evitou:['DESVIOU','#8fd8ff'],raspao:['DE RASPÃO','#e0c27a'],falha:['FALHA','#ff4d4d'],bloqueou:['BLOQUEOU','#9fb6ff']}[R.res]||['','#fff'];
   const dado=(v,cor,lado)=>`<div class="d20Bloco ${lado}"><div class="d20${anima?' gira':''}" style="--c:${cor}"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,3 93,27 93,73 50,97 7,73 7,27" fill="${cor}"/><polygon points="50,18 79,66 21,66" fill="#0003" stroke="#0005" stroke-width="2"/><path d="M50 3 50 18M93 27 79 66M7 27 21 66M50 97 21 66M50 97 79 66M7 73 21 66M93 73 79 66M50 18 93 27M50 18 7 27" stroke="#0004" stroke-width="2"/></svg><b>${v.d}</b></div><span class="d20Tot">${v.b>=0?'+':''}${v.b} = <b>${v.tot}</b></span></div>`;
   const el=document.createElement('div');el.id='d20Mesa';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-  el.innerHTML=`<div class="d20Caixa"><div class="d20Cab"><b>${esc(R.quem)}</b>${R.tec?` · ${esc(R.tec)}`:''}${R.alvo?` <span>→ ${esc(R.alvo)}</span>`:''}</div>
+  el.innerHTML=`<div class="d20Caixa"><div class="d20Cab"><b>${esc(R.quem)}</b>${R.tec?` · ${esc(R.tec)}`:''}${R.alvo?` <span>→ ${esc(R.alvo)}</span>`:''}</div><span class="d20Orig">${R.origem==='dc'?'rolado no Discord':'rolado no site'}</span>
     <div class="d20Linha">${dado(R.atk,'#ff6a13','esq')}${R.def?`<span class="d20Vs">vs</span>${dado(R.def,'#3a9be6','dir')}`:''}</div>
     ${R.def?`<p class="d20Def">${esc(R.def.nome)} · ${esc(R.def.tipo)}</p>`:''}<p class="d20Res" style="--c:${RES[1]}">${RES[0]}</p></div>`;
   document.body.append(el);el.onclick=()=>el.remove();

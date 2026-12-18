@@ -428,15 +428,15 @@ painelCombate.onclick = (e) => {
   if('discord' in t){
     const {autor,alvo,acao}=parametrosCombate();if(!autor||!podeAgir(autor))return toast('Aguarde sua vez.');
     const completo=ehMestre()&&alvo&&['jutsu','soco','arma','tecnica','genjutsu'].includes(acao.tipo);
-    const m=modal(`<form><h2>Dados do Discord</h2><label>Atacante · d20<input name="ataque" type="number" required min="1" max="20"></label>
-      ${completo?`<label>Defesa<select name="defesa"><option value="nenhuma">Sem defesa</option><option value="bloqueio">Bloqueio</option><option value="esquiva">Esquiva</option></select></label><label>Defensor · d20<input name="d" type="number" min="1" max="20"></label>`:''}
+    const m=modal(`<form class="dzModal"><h2>Dados do Discord</h2><label>Atacante · d20<input name="ataque" type="number" required min="1" max="20"></label><label>Bônus extra do ataque<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}
+      ${completo?`<label>Defesa<select name="defesa"><option value="nenhuma">Sem defesa</option><option value="bloqueio">Bloqueio</option><option value="esquiva">Esquiva</option></select></label><label>Defensor · d20<input name="d" type="number" min="1" max="20"></label><label>Bônus extra da defesa<input name="dx" type="number" value="0"></label>`:''}
       <button class="bt pri">${completo?'Resolver no Kon Fusão':'Registrar dado'}</button><button type="button" class="bt" data-fecha>Cancelar</button></form>`);
-    const f=m.querySelector('form');f.onsubmit=async ev=>{
+    const f=m.querySelector('form');f.querySelectorAll('[data-dzb]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dzb;f.elements.bx.value=n?(+f.elements.bx.value||0)+n:0});f.onsubmit=async ev=>{
       ev.preventDefault();const dado=Number(f.elements.ataque.value);
       if(completo){const tipo=f.elements.defesa.value,d=Number(f.elements.d.value);
         if(tipo!=='nenhuma'&&!d)return toast('Informe o d20 do defensor.');
-        m.remove();terminaCombate({...acao,dAtk:dado,def:{[alvo.id]:{tipo,d}}},'Dados do Discord resolvidos.');
-      }else{try{await rolaDadoDaMesa(20,1,0,dado);m.remove()}catch(e){toast(e.message)}}
+        m.remove();const pd=AR&&AR.dadoOrigem;if(AR)AR.dadoOrigem='dc';terminaCombate({...acao,dAtk:dado,extra:(+acao.extra||0)+(+f.elements.bx.value||0),def:{[alvo.id]:{tipo,d,extra:+f.elements.dx.value||0}}},'Dados do Discord resolvidos.');if(AR)AR.dadoOrigem=pd||cfg.dadoOrigem||'site';
+      }else{try{await rolaDadoDaMesa(20,1,+f.elements.bx.value||0,dado);m.remove()}catch(e){toast(e.message)}}
     };return;
   }
   if('combTreino' in t)return treinoPerks();
@@ -583,10 +583,10 @@ function selecionaGuia(id){
   if(g.tipo==='cura'?MOTOR.hostil(a,b):g.tipo!=='defesa'&&!MOTOR.hostil(a,b)){toast(g.tipo==='cura'?'Escolha um aliado.':'Escolha um adversário.');return true}
   const cmd=g.cmd,acao={...cmd,autor:a.id,alvos:[id],rank:cmd.rank||'C',maestria:cmd.maestria||'Intermediário'};
   if(g.tipo!=='defesa'&&MOTOR.custo(cmd.tipo,acao.rank,a,acao.maestria)>a.ck&&!(Number(a.st.perks?.['Além da Reserva'])>0&&['jutsu','genjutsu'].includes(cmd.tipo))){toast('Sem chakra para essa técnica.');return true}
-  g.alvo=id;bandeja.innerHTML=`<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Qual o d20?</h3><small>${esc(b.nome)} · Vida ${fmt(b.vida)} · Chakra ${fmt(b.ck)} · ${esc(b.cond.map(c=>c.n).join(', ')||'Sem condições')}</small><form><label>Dado do Discord<input name="d" inputmode="numeric" type="number" min="1" max="20" required></label>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<label>Defesa (opcional)<input name="def" type="number" min="1" max="20"></label>':''}<button class="bt mini" type="button" name="rolar">Rolar d20</button><output aria-live="polite"></output><button class="bt pri">${ehMestre()?'Aplicar':'Confirmar'}</button>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<button class="bt" name="errou">Errou</button>':''}</form>`;
+  g.alvo=id;bandeja.innerHTML=`<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Qual o d20?</h3><small>${esc(b.nome)} · Vida ${fmt(b.vida)} · Chakra ${fmt(b.ck)} · ${esc(b.cond.map(c=>c.n).join(', ')||'Sem condições')}</small><form>${guiaOrigemHTML()}<label>${dadoOrigem()==='dc'?'d20 que saiu no Discord':'d20'}<input name="d" inputmode="numeric" type="number" min="1" max="20" required></label>${g.tipo!=='defesa'?`<label>Bônus extra<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}`:''}${ehMestre()&&!['cura','defesa'].includes(g.tipo)?`<label>Defesa ${dadoOrigem()==='dc'?'(d20 do Discord, opcional)':'(opcional)'}<input name="def" type="number" min="1" max="20"></label>`:''}${dadoOrigem()==='dc'?'':'<button class="bt mini" type="button" name="rolar">Rolar d20</button>'}<output aria-live="polite"></output><button class="bt pri">${ehMestre()?'Aplicar':'Confirmar'}</button>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<button class="bt" name="errou">Errou</button>':''}</form>`;
   cabeGuia();
   const form=$('form',bandeja),campo=form.elements.d;
-  const calcula=()=>{acao.dAtk=Number(campo.value);acao.def=form.elements.def?.value?{[id]:{tipo:'bloqueio',d:+form.elements.def.value}}:{};if(!campo.value){$('output',form).textContent='';return}
+  const calcula=()=>{acao.dAtk=Number(campo.value);acao.extra=+(form.elements.bx?.value)||0;acao.def=form.elements.def?.value?{[id]:{tipo:'bloqueio',d:+form.elements.def.value}}:{};if(!campo.value){$('output',form).textContent='';return}
     if(['soco','tecnica','arma','jutsu','genjutsu'].includes(cmd.tipo)&&g.tipo!=='defesa'){
       const p=MOTOR.previa(AR,a,acao,b),k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'critBloq':'bloq'):acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'crit':'acerto';
       const n=k?p.dano[k]:0,rot=k?{crit:'Crítico',critBloq:'Crítico bloqueado',bloq:'Bloqueado',raspao:'Raspão'}[k]||'':'Errou';
@@ -594,7 +594,8 @@ function selecionaGuia(id){
     }else if(g.tipo==='cura'){const pc=MOTOR.previaCura(a,b,acao.rank);$('output',form).innerHTML=`<b class="danoG cura">+${fmt(pc.v)}</b><span>de vida recuperada${pc.notas.length?' · '+esc(pc.notas.join(', ')):''}</span>`}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
   if(form.elements.def&&b.defesaPreparada)form.elements.def.value=b.defesaPreparada;
   const anterior=dadoMesaAtual(a);if(anterior){campo.value=anterior.valores[0];calcula()}
-  form.elements.rolar.onclick=async()=>{
+  ligaGuiaDados(form,()=>selecionaGuia(id),()=>form.oninput());
+  if(form.elements.rolar)form.elements.rolar.onclick=async()=>{
     const rolar=form.elements.rolar;rolar.disabled=true;
     try{
       estadoCombate.autor=a.id;
