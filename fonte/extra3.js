@@ -512,7 +512,7 @@ async function sobeCofre(manter){
 async function sobeOutra(k,v,manter){
   const nome=NUV_K[k];
   if(nome==='arquivos')return sobeCofre(manter);const body=JSON.stringify(v);const sg=nuvSig(body);if(nuvUlt[k]===sg){delete NUV.pend[nome];return}
-  try{const r=await nuvPost({k:nome,v,mestre:(nome==='doujutsus'||nome==='jornal')&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
+  try{const r=await nuvPost({k:nome,v,mestre:(nome==='doujutsus'||nome==='jornal'||nome==='loja')&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
   catch(e){NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
 }
 function nuvemSobe(k,v){
@@ -606,7 +606,7 @@ async function nuvemLiga(){
   try{
     const T=await r.json();nuvemOn=true;arqSessao=t;arqMestre=T.arquivosMestre;cacheArq();NUV.revs=Object.assign({},T.revs||{});
     if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);tiraOcultas(T.ocultas);fichasSessao=t}
-    for(const n of ['cronica','mapa','arquivos','doujutsus','jornal']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
+    for(const n of ['cronica','mapa','arquivos','doujutsus','jornal','loja']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
     sobeFichas();
     toast('Mesa sincronizada com a nuvem');if(t!==arqToken())atualizaCofre().catch(()=>{});
     nuvRedesenha({fichas:1,cronica:1,mapa:1,jornal:1},true);
@@ -616,7 +616,7 @@ nuvemLiga();
 setInterval(()=>nuvemPuxa(false),10000);
 
 /* ---------- backup completo ---------- */
-const BK_K=['konfusao.fichas','konfusao.cronica','konfusao.mapa','konfusao.jornal','konfusao.arquivos','konfusao.caderno','konfusao.arena','konfusao.cfg'];
+const BK_K=['konfusao.fichas','konfusao.cronica','konfusao.mapa','konfusao.jornal','konfusao.loja','konfusao.arquivos','konfusao.caderno','konfusao.arena','konfusao.cfg'];
 $('#bkExp').onclick=async()=>{const o={kf:1,em:new Date().toISOString()};for(const k of BK_K){try{o[k]=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}}if(o['konfusao.cfg']){delete o['konfusao.cfg'].pinM;delete o['konfusao.cfg'].perfil}
   if(!ehMestre()&&Array.isArray(o[KEY]))o[KEY]=o[KEY].map(fichaPublica);
   const t=JSON.stringify(o),nome=`konfusao-backup-${new Date().toISOString().slice(0,10)}.json`;

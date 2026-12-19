@@ -41,6 +41,7 @@ function abrePainelMestre(){
     <section class="pmBloco"><h3>Treinos e missões solo</h3><p class="trv">Libera treino da semana ou missão solo pras fichas marcadas e aprova as recompensas. Nada aparece pros players sem tu liberar.</p><div class="loreAcoes"><button class="bt pri" id="pmTreinos">Abrir${(()=>{const n=fichas.filter(f=>esperaMestre(f).length).length;return n?` <b class="pmConta">${n}</b>`:''})()}</button></div></section>
     <section class="pmBloco"><h3>Criador rápido</h3><p class="trv">Ficha completa de NPC (clã, classe, perks e jutsus no rank do nível) ou invocação pra uma ficha, em um toque.</p><div class="loreAcoes"><button class="bt pri" id="pmCriaNpc">NPC</button><button class="bt" id="pmCriaInv">Invocação</button></div></section>
     <section class="pmBloco"><h3>Mesas</h3><p class="trv">Tag invisível por conta: quem é da Mesa 1 só vê ficha, Cofre e rede da Mesa 1. O que não tem mesa, todo mundo vê.</p><button class="bt pri" id="pmMesas">Organizar mesas</button></section>
+    <section class="pmBloco"><h3>Loja ninja</h3><p class="trv">O que os players compram com ryō fora de luta: armas, armaduras, livros e pergaminhos. Preço, rank, texto e estoque são seus.</p><div class="loreAcoes"><button class="bt pri" id="pmLoja">Editar a loja</button></div></section>
     <section class="pmBloco"><h3>Guia do arco</h3><p class="trv">O roteiro da missão aberto do lado enquanto tu mestra: cenas, falas prontas, contadores, documentos pra disparar e lutas montadas.</p><div class="loreAcoes"><button class="bt pri" id="pmArco">Abrir guia</button><button class="bt" id="pmArcoImp">Importar arco</button></div></section>
     <section class="pmBloco"><h3>Backups e espectadores</h3><p class="trv">A mesa inteira é copiada todo dia (14 dias guardados). Daqui tu baixa, restaura ou faz um na hora. E pega o link de espectador: quem abre só olha, não mexe.</p><div class="loreAcoes"><button class="bt pri" id="pmBackup">Backups</button><button class="bt" id="pmEspect">Copiar link de espectador</button></div></section>
     <section class="pmBloco larga"><h3>Notas da sessão</h3><textarea id="pmNotas" placeholder="O que rolou hoje, ganchos, quem deve o quê. Fica salvo neste aparelho.">${esc(cfg.notasSessao||'')}</textarea></section>
@@ -53,6 +54,7 @@ function abrePainelMestre(){
   $$('[data-pm-mis]',m).forEach(b=>b.onclick=()=>{const x=ARQ.itens.find(y=>y.id===b.dataset.pmMis);if(x){m.remove();verArq(x)}});
   $('#pmMesas',m).onclick=()=>abreMesas();
   $('#pmBackup',m).onclick=()=>{m.remove();abreBackups()};
+  $('#pmLoja',m).onclick=()=>{m.remove();abreLoja(null,true)};
   $('#pmArco',m).onclick=()=>{m.remove();abreGuiaArco()};$('#pmArcoImp',m).onclick=()=>{m.remove();importaArco()};
   $('#pmEspect',m).onclick=async()=>{const u=location.origin+location.pathname+'?espectador';try{await navigator.clipboard.writeText(u);toast('Link copiado: '+u)}catch(e){prompt('Copie o link de espectador:',u)}};
   $('#pmVisao',m).onclick=()=>{m.remove();abreVisaoMesa()};

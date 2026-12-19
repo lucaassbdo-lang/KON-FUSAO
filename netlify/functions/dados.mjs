@@ -14,12 +14,12 @@
 import { getStore } from "@netlify/blobs";
 import { aparelhoDoMestre } from "../lib/mestre.mjs";
 import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
-import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica } from "../lib/catalogo-inicial.mjs";
+import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica, lojaItens, motivoCompra, aplicaCompra, itensDoPlayer } from "../lib/catalogo-inicial.mjs";
 import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
 import { lerMesas, fichaVisivel, itemVisivel } from "../lib/mesas.mjs";
 
-const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus", "jornal"];
-const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal"]); /* só aparelho do mestre grava */
+const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus", "jornal", "loja"];
+const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal", "loja"]); /* só aparelho do mestre grava */
 const AVULSAS = new Set(["mesa"]);
 const TESTE_ID = "ficha-teste"; /* a ficha de teste (Ryuu) não vai mais pra nuvem */
 const ok = (k) => CHAVES.includes(k) || AVULSAS.has(k);
@@ -177,6 +177,30 @@ return async (req) => {
     if (b.agora) { const x = await guardaBackup(store, "manual-" + Date.now().toString(36), "feito na mão"); return json({ ok: true, v: x }); }
     return json({ erro: "Nada pedido." }, 400);
   }
+  if (b && b.k === "compra") { /* {k:"compra", ficha, item, qtd, mestre | perfil+prova}: o servidor confere preço, ryō e dono */
+    const eMestre = b.mestre ? !!(await aparelhoDoMestre(store, b.mestre)) : false;
+    const perfil = eMestre ? null : await perfilDaMesa(store, b);
+    if (!eMestre && !perfil) return json({ erro: "Entre na sua conta pra comprar." }, 403);
+    const lojaDoc = await store.get("dados:loja", { type: "json" });
+    const it = lojaItens(lojaDoc?.v).find((x) => x && x.id === b.item);
+    const qtd = Math.trunc(+b.qtd || 1);
+    const { v, apagadas } = await lerFichas(store);
+    const f = v.find((x) => x.id === b.ficha);
+    if (!f) return json({ erro: "Ficha não encontrada." }, 404);
+    if (!eMestre && f.dono !== perfil.id) return json({ erro: "Só o dono da ficha compra com o ryō dela." }, 403);
+    const motivo = motivoCompra(f, it, qtd);
+    if (motivo) return json({ erro: motivo }, 400);
+    const agora = Date.now();
+    const nova = { ...aplicaCompra(f, it, qtd, agora), em: Math.max(agora, (f.em || 0) + 1) };
+    await backupDoDia(store);
+    await store.setJSON("dados:fichas", { v: v.map((x) => (x.id === f.id ? nova : x)), apagadas, em: agora });
+    if (typeof it.estoque === "number" && Array.isArray(lojaDoc?.v?.itens)) {
+      const itens = lojaDoc.v.itens.map((x) => (x.id === it.id ? { ...x, estoque: x.estoque - qtd } : x));
+      await store.setJSON("dados:loja", { v: { ...lojaDoc.v, itens }, em: agora });
+      await marcaRev(store, "loja");
+    }
+    return json({ ok: true, ficha: nova, rev: await marcaRev(store, "fichas") });
+  }
   if (!b || !ok(b.k)) return json({ erro: "chave inválida" }, 400);
   await backupDoDia(store);
   const txt = JSON.stringify(b.fichas ?? b.v ?? null);
@@ -271,6 +295,9 @@ return async (req) => {
             if (l?.[campo] === undefined) delete f[campo];
             else f[campo] = l[campo];
           }
+          /* bolsa: com ficha já salva, o player só gasta (usa) item; ficha nova não traz item de loja */
+          if (l) f = { ...f, itens: itensDoPlayer(l.itens, f.itens) };
+          else if (Array.isArray(f.itens)) f = { ...f, itens: f.itens.map((x) => { if (!x || typeof x !== "object") return x; const { loja, ...resto } = x; return resto; }) };
         }
         if (f.equipamento) {
           const e = validaEquipamento(f, f.equipamento);

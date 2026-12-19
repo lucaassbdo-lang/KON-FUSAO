@@ -29,10 +29,15 @@ const ARV_MIN={D:{at:0,nv:1},C:{at:8,nv:5},B:{at:20,nv:15},A:{at:40,nv:30},S:{at
 const ARV_ATR={corpo:['tai','Taijutsu'],gen:['gen','Genjutsu']};
 /* f: ficha; a: atributos calculados; retorna [{t, ok, mestre?}] */
 function arvoreReq(j,f,a){
-  const r=j[2],min=ARV_MIN[r]||ARV_MIN.C,[ak,an]=ARV_ATR[j[0]]||['nin','Ninjutsu'],R=[];
+  /* técnica de clã cobra o atributo do jeito que ela é usada: golpe físico pede Taijutsu, ilusão pede Genjutsu (antes tudo pedia Ninjutsu) */
+  /* clãs de luta corporal (Hyūga, Kaguya, Akimichi, Inuzuka): o que não é jutsu nem ilusão sai do corpo, então pede Taijutsu */
+  const CORPO_CLA={hyuuga:1,kaguya:1,akimichi:1,inuzuka:1};
+  let papel=j[0]==='cla'&&typeof presetJutsu==='function'?presetJutsu({n:j[1]}).tipo:'';
+  if(papel&&CORPO_CLA[j[4]]&&!['jutsu','genjutsu'].includes(papel))papel='tecnica';
+  const r=j[2],min=ARV_MIN[r]||ARV_MIN.C,[ak,an]=papel==='tecnica'?['tai','Taijutsu']:papel==='genjutsu'?['gen','Genjutsu']:ARV_ATR[j[0]]||['nin','Ninjutsu'],R=[];
   if(min.at)R.push({t:`${an} ${min.at}`,ok:(a[ak]||0)>=min.at});
   if(min.nv>1)R.push({t:`Nível ${min.nv}`,ok:(+f.nivel||1)>=min.nv});
-  if(j[0]!=='corpo'){
+  if(j[0]!=='corpo'&&papel!=='tecnica'){
     const c=f.ctrl||{},af=ckAfinado(j[1]);
     if(r==='B')R.push({t:'Controle de chakra escolhido ou '+an+' '+(min.at+10),ok:!!c.ramo||(a[ak]||0)>=min.at+10});
     if(r==='A'||r==='S'){

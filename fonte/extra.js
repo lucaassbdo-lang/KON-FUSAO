@@ -371,7 +371,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
 const modoTxt=()=>({local:'Neste aparelho',artefato:'Online (Claude)',netlify:'Online (servidor)'}[NUVEM.modo]);
 function numerosDeFicha(f,k=calc(f)){
   return Object.fromEntries(Object.entries({
-    ...k.a,genA:k.a.gen,acoes:k.acoes,soco:k.soco,arma:k.arma,jut:k.jut,gen:k.gen,cura:k.cura,res:k.res,vidaMax:k.vida,ckMax:k.ck,juken:k.juken||0,nivel:+f.nivel||0
+    ...k.a,genA:k.a.gen,acoes:k.acoes,soco:k.soco,arma:k.arma,jut:k.jut,gen:k.gen,cura:k.cura,res:k.res,vidaMax:k.vida,ckMax:k.ck,juken:k.juken||0,nivel:+f.nivel||0,esqPen:k.esqPen||0
   }).map(([campo,valor])=>[campo,Math.round(valor)]));
 }
 function estadoDeFicha(f){
@@ -400,7 +400,7 @@ function lutadorDeFicha(f,lado){
   const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:f.ret||''});
   if(f.bijuu)try{L0.st.regen=bijuuRegen(f);L0.bijuu=bijuuDe(f)?.n||''}catch(e){}
   L0.baseFicha=numerosDeFicha(f);L0.time=f.time||'';L0.lesoes=(f.lesoes||[]).map(l=>l.n);
-  L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q}));return L0;
+  L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q,...(i.loja?.dano?{dano:i.loja.dano,rank:i.loja.rank,cond:i.loja.cond||''}:{})}));return L0;
 }
 const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachim',{agi:.4,tai:.2,con:.25,cha:.15}],nin:['Ninjutsu',{nin:.4,cha:.3,con:.2,agi:.1}],gen:['Genjutsu',{gen:.4,cha:.3,men:.15,con:.15}],shi:['Tanque',{con:.5,tai:.2,cha:.2,agi:.1}]};
 function npc(nome,nv,tipo,lado,chefe,jt){
@@ -650,7 +650,11 @@ function habsDe(c){
     if(lv)add('hab',{tipo:'habil',perkNome:nm,nomeTec:nm,n:nm,ic:'✨',sub:'perk · nível '+lv,txt:e.slice(2,2+lv).join(' / '),livre:true});
   }
   for(const j of (c.habs||[]).filter(h=>h.tipo==='habil'&&!JT_RETIRADOS.has(h.n)))add('hab',{tipo:'habil',nomeTec:j.n,n:j.n,ic:'✨',sub:j.custo?j.custo+' chakra':'habilidade',txt:j.e||'',custo:+j.custo||0,livre:!!j.livre});
-  for(const it of (c.itens||[]))add('hab',{tipo:'habil',nomeTec:it.n,n:it.n,ic:'🎒',sub:'item · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:it.nota||'',item:it.id,livre:false});
+  for(const it of (c.itens||[])){
+    /* pergaminho selado da loja: ataque de dano fixo, sem chakra, gasta 1 uso */
+    if(it.dano>0){if(+it.usos>0||it.usos===''||it.usos==null)add('atq',{tipo:'arma',rank:it.rank||'C',fixo:it.dano,distancia:true,nomeTec:it.n,n:it.n,ic:'巻',sub:'pergaminho · dano '+it.dano+' · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:(it.cond?it.cond+' se acertar. ':'')+'Dano fixo de quem selou: não soma o seu atributo.',item:it.id,conds:it.cond?[it.cond]:[]});continue}
+    add('hab',{tipo:'habil',nomeTec:it.n,n:it.n,ic:'🎒',sub:'item · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:it.nota||'',item:it.id,livre:false});
+  }
   add('hab',{tipo:'habil',nomeTec:'',n:'Habilidade livre',ic:'＋',sub:'anuncia no registro',txt:''});
   return out;
 }
@@ -672,7 +676,7 @@ function marcaAlvoArena(id) {
 function aplicaPreset(p){
   const A=arAcao;A.tipo=p.tipo;if(p.rank)A.rank=p.rank;A.elem=p.elem||'';A.maestria=p.maestria||'Intermediário';A.ignora=p.ignora||0;A.conds=[...(p.conds||[])];A.nomeTec=p.nomeTec||'';
   if(['apoio','controle'].includes(p.tipo))A.alvos=A.alvos.filter(id=>podeMirar(MOTOR.achar(AR,A.autor),MOTOR.achar(AR,id))).slice(0,1);
-  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.livre=!!p.livre;A.olho=p.olho||null;A.clanHab=p.clanHab||'';if(p.est)A.est=p.est;
+  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.fixo=+p.fixo||0;A.condsItem=p.fixo?[...(p.conds||[])]:[];A.livre=!!p.livre;A.olho=p.olho||null;A.clanHab=p.clanHab||'';if(p.est)A.est=p.est;
 }
 const presetOn=p=>{const A=arAcao;return A.tipo===p.tipo&&!!A.assinatura===!!p.assinatura&&!!A.distancia===!!p.distancia&&(A.nomeTec||'')===(p.nomeTec||'')&&(p.tipo!=='alem'||A.est===p.est)&&(A.item||'')===(p.item||'')};
 function listaComandos(autor){
@@ -785,10 +789,10 @@ function bindArena(){
     if(A.perkNome&&!PERKS_CALCULADOS[A.perkNome])return abreResolucaoPerk({...A,alvos:[...A.alvos]});
     snapshot();
     const marca=autor.st.cls==='kag'&&A.alvos.length&&A.alvos.every(id=>(autor.marcas?.[id]||0)>=3);
-    const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,perkNome:A.perkNome,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca,custo:+A.custo||0,txt:A.txt||'',livre:!!A.livre,item:A.item||'',assinatura:!!A.assinatura,distancia:!!A.distancia,olho:A.olho||null,clanHab:A.clanHab||''});
+    const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,perkNome:A.perkNome,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca,custo:+A.custo||0,txt:A.txt||'',livre:!!A.livre,item:A.item||'',fixo:+A.fixo||0,assinatura:!!A.assinatura,distancia:!!A.distancia,olho:A.olho||null,clanHab:A.clanHab||''});
     if(!r.ok){arHist.pop();return toast(r.erro)}
     const ult=r.linhas.join(' ');if(/CRÍTICO/.test(ult))sfx('gongo');else if(/✔|◐|▣/.test(ult))toca('entra');else toca('aba');
-    A.dAtk='';A.def={};A.conds=[];A.folha=false;A.bisturi=false;if(Object.hasOwn(JT_TATICOS,A.nomeTec))A.conds=[...(JT_TATICOS[A.nomeTec].conds||[])];if(A.tipo==='habil'&&A.item){A.item=''}
+    A.dAtk='';A.def={};A.conds=[];A.folha=false;A.bisturi=false;if(Object.hasOwn(JT_TATICOS,A.nomeTec))A.conds=[...(JT_TATICOS[A.nomeTec].conds||[])];if(A.fixo)A.conds=[...(A.condsItem||[])];if(A.tipo==='habil'&&A.item){A.item=''}
     if(r.fimTurno&&MOTOR.daVez(AR)?.id===A.autor){toast(r.quebra?'Sequência quebrada: a vez passa.':'Acabaram as ações: a vez passa.');passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];aplicaPreset({tipo:'soco'})}
     salvaAR();re();
   });

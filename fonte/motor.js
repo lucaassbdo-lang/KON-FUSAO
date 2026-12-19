@@ -480,6 +480,7 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   const velocidade=perk(atk,'Velocidade Cegante');
   if(tipo==='esquiva'&&velocidade&&atk.st.agi>0&&2*alvo.st.agi<=atk.st.agi){b-=velocidade;nota.push('−'+velocidade+' Velocidade Cegante')}
   if(alvo.st.cls==='tai'&&['jutsu','genjutsu'].includes(o?.tipoAtaque)){b-=1;nota.push('−1 Corpo sem Chakra')}
+  if(tipo==='esquiva'&&alvo.st.esqPen){b-=alvo.st.esqPen;nota.push('−'+alvo.st.esqPen+' armadura pesada')}
   if(temC(alvo,'Exposto')){b-=2;nota.push('−2 Exposto')}
   if(tipo==='esquiva'&&temC(alvo,'Agarrado')){b-=2;nota.push('−2 Agarrado')}
   if(o?.tipoAtaque==='genjutsu'){const g=olhoV(alvo,'defGen');if(g){b+=g;nota.push('+'+g+' '+alvo.olho.nome+' contra genjutsu')}}
@@ -491,7 +492,8 @@ function bonusDefesa(A,alvo,tipo,extra,atk,o){
   b+=penal(alvo,nota)+dadoEfeito(alvo,nota)+usaBuff(alvo,nota,o?.previa);
   return {b,nota};
 }
-function danoBase(autor,tipo,rank,{distancia=false,nomeTec=''}={}){
+function danoBase(autor,tipo,rank,{distancia=false,nomeTec='',fixo=0}={}){
+  if(fixo>0)return fixo; /* pergaminho selado: o dano é de quem selou */
   const m=RKM[rank]?.[0]??1,s=autor.st;
   if(tipo==='soco')return s.soco;if(tipo==='arma')return s.arma+(distancia?[0,0,3,5][perk(autor,'Mira de Agulha')]*(s.agi||0):0);
   if(tipo==='tecnica')return (Math.max(s.soco,s.arma||0)+(s.juken&&typeof TENKETSU!=='undefined'&&TENKETSU.golpes[nomeTec]?s.juken:0))*Math.max(1,m); /* técnica física usa o maior entre soco e arma, e nunca bate menos que ele (rank D = soco) */if(tipo==='jutsu')return s.jut*m;if(tipo==='genjutsu')return s.gen*m;
@@ -1109,11 +1111,16 @@ function fecha(A,autor,res,L){
 }
 /* ações livres (sem gastar ação) */
 function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
-function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
+function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d+2>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} +2 (classe, furtividade) contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
 function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
 /* combo e fadiga (fonte/taticas.js) são anotados depois de cada ação que deu certo */
 const agirBase=agir;
-function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);const r=agirBase(A,acao);if(r&&r.ok&&au&&typeof TATICA!=='undefined')TATICA.registra(A,au,acao);return r}
+function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);
+  if(acao?.item&&acao.tipo!=='habil'&&au){const it=(au.itens||[]).find(x=>x.id===acao.item);if(it&&it.usos!==''&&it.usos!=null&&+it.usos<=0)return {ok:false,erro:`${it.n}: sem usos.`}}
+  const r=agirBase(A,acao);if(r&&r.ok&&au&&typeof TATICA!=='undefined')TATICA.registra(A,au,acao);
+  /* item de ataque (pergaminho selado) gasta 1 uso */
+  if(r&&r.ok&&au&&acao?.item&&acao.tipo!=='habil'){const it=(au.itens||[]).find(x=>x.id===acao.item);if(it&&it.usos!==''&&it.usos!=null){it.usos=Math.max(0,+it.usos-1);log(A,`   ↳ ${it.n}: restam ${it.usos} uso(s).`)}}
+  return r}
 return {custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir:agirComTatica,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;

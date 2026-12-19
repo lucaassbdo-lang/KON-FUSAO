@@ -94,7 +94,9 @@ const jutsusKit = f => JT.filter(j=>['D','C'].includes(j[2])&&j[1]!=='Kawarimi'&
 /* Kit inicial: 1 apoio + 1 ofensivo do elemento do ninja (+1 apoio opcional).
    Assim quem não é focado em ninjutsu ainda sai com a natureza que rolou. */
 const KIT_PAPEIS = ['apoio','elemental','apoio'];
-const cabeNoKit = (j,papel,f) => papel==='elemental' ? papelKit(j)==='ofensivo'&&elementoDoKit(j,f) : papelKit(j)==='apoio';
+/* Genjutsu de classe não tem natureza: sem isso, o ninja de Genjutsu saía da criação sem nenhum ataque da própria classe. */
+const genDeClasse = (j,f) => f?.cls==='gen' && j?.[0]==='gen' && j?.[1]!=='Kai';
+const cabeNoKit = (j,papel,f) => papel==='elemental' ? papelKit(j)==='ofensivo'&&(elementoDoKit(j,f)||genDeClasse(j,f)) : papelKit(j)==='apoio';
 function selecaoKit(f) {
   const principal='apoio';
   const papeis=KIT_PAPEIS;
