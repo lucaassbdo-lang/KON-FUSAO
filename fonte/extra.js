@@ -460,7 +460,7 @@ function rArena0(){
   const meus=eu?AR.comb.filter(c=>!c.caido&&c.dono&&c.dono===eu.id):[],travado=!ehMestre()&&meus.length&&!meus.some(podeAgir);
   const card=c=>{const v=Math.max(0,c.vida/c.st.vidaMax*100),k=c.st.ckMax?Math.max(0,c.ck/c.st.ckMax*100):0,eu2=EU();
     const tp=tipoLutador(c);return `<div class="luta${c.caido?' caido':''}${vez&&vez.id===c.id?' vez':''}${arAcao.alvos.includes(c.id)?' alvo':''}${arFiltroEsconde(c)?' arFora':''}" data-lc="${c.id}" data-tipo="${tp[0]}" style="--c:${esc(c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'))}">
-      <div class="lTopo">${c.ret?`<img class="lFoto" src="${esc(c.ret)}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b><span class="tag lt-${tp[0]}">${tp[1]}</span>${c.escondido?'<span class="tag esc" title="Os players não veem">ESCONDIDO</span>':''}${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">🔒</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
+      <div class="lTopo">${c.ret?`<img class="lFoto" src="${esc(c.ret)}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b><span class="tag lt-${tp[0]}">${tp[1]}</span>${c.escondido?'<span class="tag esc" title="Os players não veem">ESCONDIDO</span>':''}${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">封</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
       <div class="lBar"><span class="v" style="width:${v}%"></span>${c.escudo.v?`<span class="e" style="width:${Math.min(100,c.escudo.v/c.st.vidaMax*100)}%"></span>`:''}</div><small>${fmt(c.vida)} / ${fmt(c.st.vidaMax)}${c.escudo.v?` · ⛨ ${fmt(c.escudo.v)}`:''}</small>
       <div class="lBar ck"><span class="v" style="width:${k}%"></span></div><small>${fmt(c.ck)} / ${fmt(c.st.ckMax)} chakra · ${MOTOR.acoesDe(c)-(vez&&vez.id===c.id?c.seq:0)} ação(ões)</small>
       ${c.cond.length||(c.ferida||0)>=2?`<div class="lCond">${(c.ferida||0)>=2?`<span class="fer f${c.ferida}" title="${esc(feridaTxt(c))}">Ferimento ${esc(MOTOR.feridaDe(c).n)}</span>`:''}${c.cond.map(k=>`<span>${esc(k.n)}${k.c?' ×'+k.c:''}${k.t<90?' '+k.t:''}</span>`).join('')}</div>`:''}
@@ -500,8 +500,8 @@ function rArena0(){
    <section class="arLado ini${ini.length?'':' vz'}"><h3>Inimigos</h3><div class="arTira">${ini.map(card).join('')||'<p class="trv">Ninguém.</p>'}</div></section>
   </div>`;
   hud.innerHTML=`<div class="arHud">
-   <section class="aJan aVoce">${travado?'<div class="arTrava">🔒 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):'<p class="trv">Escolha quem age.</p>'}
-     <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(visivelArena).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 🔒':''}</option>`).join('')}</select></div></section>
+   <section class="aJan aVoce">${travado?'<div class="arTrava">封 Aguardando o mestre liberar o seu movimento.</div>':''}${autor?cabecaAutor(autor,vez):'<p class="trv">Escolha quem age.</p>'}
+     <div class="campo"><label for="aAutor">Quem age</label><select id="aAutor">${AR.comb.filter(visivelArena).map(c=>`<option value="${c.id}"${c.id===A.autor?' selected':''}${podeAgir(c)?'':' disabled'}>${esc(c.nome)}${!ehMestre()&&podeMexer(c)&&!liberado(c)?' 封':''}</option>`).join('')}</select></div></section>
    <section class="aJan aCmd"${podeAgir(autor)?'':' inert'}>${listaComandos(autor)}
      <div class="aRodape">${ehMestre() ? `<details class="grupoAcoes aRodapeMenu"><summary class="bt">Ajustes</summary><div class="grupoAcoesLista">
          <button type="button" id="aMestreVC">Dano / cura</button><button type="button" id="aMestreCd">Efeitos</button><button type="button" id="aMestreCheio">Vida e chakra cheios (time)</button><button type="button" id="aMestreClima">Clima e hora</button><button type="button" id="aMestreXp">Experiência guardada</button><button type="button" id="aMestreFalas">Falas dos NPCs</button><button type="button" id="aMestreCen">Trocar cenário</button><button type="button" id="aMestrePr">Prompt de mapa visto de cima</button>
@@ -537,11 +537,11 @@ function rArena0(){
   </div>`;
   bindArena();
 }
-const TIPO_IC={soco:'✊',arma:'⚔',tecnica:'💥',jutsu:'🔥',genjutsu:'👁',cura:'✚',escudo:'⛨',plano:'📜',leitura:'🔎',alem:'✸'};
+const TIPO_IC={soco:'拳',arma:'刃',tecnica:'撃',jutsu:'術',genjutsu:'眼',cura:'✚',escudo:'⛨',plano:'巻',leitura:'読',alem:'✸'};
 /* ---------- comandos da arena: tudo que o ninja sabe fazer, direto da ficha ---------- */
 let arAba='atq',arHabs={};
 const ELEM_K=['katon','fuuton','raiton','doton','suiton'];
-const ABAS_AR=[['atq','Ataque','⚔'],['jut','Jutsus','🔥'],['apo','Apoio','✚'],['alem','Além','✸','Além do Limite'],['hab','Habil.','✨','Habilidades, perks e itens']];
+const ABAS_AR=[['atq','Ataque','撃'],['jut','Jutsus','術'],['apo','Apoio','✚'],['alem','Além','✸','Além do Limite'],['hab','Habil.','技','Habilidades, perks e itens']];
 function presetJutsu(j){
   const nome=nomeJutsu(j.n);
   const d=JT.find(x=>x[1]===nome);
@@ -607,16 +607,16 @@ function habsDe(c){
   const f=(c.fichaId&&fichas.find(x=>x.id===c.fichaId))||c.fichaNpc,G={soco:'atq',arma:'atq',tecnica:'atq',jutsu:'jut',genjutsu:'jut',controle:'jut',cura:'apo',escudo:'apo',apoio:'apo',habil:'hab'};
   const add=(g,o)=>{const k=o.k||'h'+(n++);arHabs[k]=o;out[g].push({k,...o})};
   const gen=(tipo,nome,ic,sub)=>({tipo,nomeTec:'',n:nome,ic,sub});
-  add('atq',gen('soco','Soco','✊','corpo a corpo'));add('atq',gen('arma','Arma','⚔','golpe com arma'));add('atq',gen('tecnica','Técnica física','💥','golpe especial'));
+  add('atq',gen('soco','Soco','拳','corpo a corpo'));add('atq',gen('arma','Arma','刃','golpe com arma'));add('atq',gen('tecnica','Técnica física','撃','golpe especial'));
   add('atq',{k:'arremesso',...gen('arma','Arremesso','➶','ataque à distância'),distancia:true});
   if(MOTOR.propriedadeAssinatura(c,'arma',true)){
     const e=c.st.equipamento;
-    add('atq',{k:'assinatura',...gen('arma',e.tipo==='arma'?e.nome:'Ataque de '+e.nome,'⚔',propriedadesEquipamento[e.propriedade][0]),assinatura:true});
+    add('atq',{k:'assinatura',...gen('arma',e.tipo==='arma'?e.nome:'Ataque de '+e.nome,'刃',propriedadesEquipamento[e.propriedade][0]),assinatura:true});
   }
-  add('jut',gen('jutsu','Jutsu livre','🔥','você escolhe rank e elemento'));add('jut',gen('genjutsu','Genjutsu livre','👁','ilusão'));
+  add('jut',gen('jutsu','Jutsu livre','術','você escolhe rank e elemento'));add('jut',gen('genjutsu','Genjutsu livre','眼','ilusão'));
   add('apo',gen('cura','Cura','✚','recupera vida'));add('apo',gen('escudo','Escudo','⛨','absorve dano'));
-  if(c.st.cls==='gen')add('apo',{tipo:'habil',nomeTec:'Olhar Atento',n:'Olhar Atento',ic:'👁',sub:'tira o genjutsu de um aliado (1 ação)',txt:''});
-  if(c.st.cls==='chi'){add('apo',gen('plano','Preparar plano','📜','+2 / −2 no próximo dado'));add('apo',gen('leitura','Leitura de combate','🔎','vida, chakra e condições'))}
+  if(c.st.cls==='gen')add('apo',{tipo:'habil',nomeTec:'Olhar Atento',n:'Olhar Atento',ic:'眼',sub:'tira o genjutsu de um aliado (1 ação)',txt:''});
+  if(c.st.cls==='chi'){add('apo',gen('plano','Preparar plano','巻','+2 / −2 no próximo dado'));add('apo',gen('leitura','Leitura de combate','読','vida, chakra e condições'))}
   const lista=f?[...(f.jutsus||[]),...jutsusLinhagem(f)]:(c.habs||[]).filter(h=>h.tipo!=='habil');
   const nomes = new Set();
   for(const j of lista){
@@ -627,7 +627,7 @@ function habsDe(c){
     const tipoCusto=['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo;
     const cu=MOTOR.custo(tipoCusto,p.rank,c,p.maestria),rc=rotuloRecarga(c,p);
     add(G[p.tipo]||'jut',{...p,n:p.nomeTec,custo:p.tipo==='habil'?cu:0,
-      ic:({genjutsu:'👁',cura:'✚',escudo:'⛨',apoio:'✧',tecnica:'💥',habil:'✦'})[p.tipo]||'🔥',
+      ic:({genjutsu:'眼',cura:'✚',escudo:'⛨',apoio:'✧',tecnica:'撃',habil:'✦'})[p.tipo]||'術',
       cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria):''});
   }
   for(const modo of f?modosDaLinhagem(f):[]){
@@ -636,24 +636,24 @@ function habsDe(c){
   }
   if(f){
     for(const h of usoNarrativoLinhagem(f))add('alem',{tipo:'habil',n:h.n,nomeTec:h.n,ic:'✦',sub:h.trilha,txt:h.txt});
-    if(f.cla==='akimichi')add('alem',{tipo:'habil',nomeTec:'Reserva Calórica',n:'Reserva Calórica',clanHab:'calorias',ic:'🍖',sub:'clã · 1 ação · 2x por luta',txt:'Come e recupera 20% do chakra máximo.'});
+    if(f.cla==='akimichi')add('alem',{tipo:'habil',nomeTec:'Reserva Calórica',n:'Reserva Calórica',clanHab:'calorias',ic:'肉',sub:'clã · 1 ação · 2x por luta',txt:'Come e recupera 20% do chakra máximo.'});
     if(f.cla==='nara')add('alem',{tipo:'habil',nomeTec:'Gênio Tático',n:'Gênio Tático',clanHab:'tatico',livre:true,ic:'♟',sub:'clã · 1x por luta · sem ação',txt:'Um aliado que ainda não agiu age logo depois de você. Escolha o aliado como alvo.'});
     for(const {d,n} of olhosDaFicha(f)){
       const modo=modoOlho(f,d,n);
-      if(modo)add('alem',{tipo:'habil',nomeTec:modo.nome+' · ligar/desligar',n:modo.nome+(c.olho?.id===modo.id?' (ligado)':''),ic:'👁',sub:`${modo.est} · ${modo.maestria} · ${modo.custo?modo.custo+' chakra':Math.round(modo.custoVida*100)+'% vida'}/turno`,txt:modo.txt,livre:true,olho:modo});
-      d.est.slice(olhoTab(d.id)?.length||0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'👁',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
+      if(modo)add('alem',{tipo:'habil',nomeTec:modo.nome+' · ligar/desligar',n:modo.nome+(c.olho?.id===modo.id?' (ligado)':''),ic:'眼',sub:`${modo.est} · ${modo.maestria} · ${modo.custo?modo.custo+' chakra':Math.round(modo.custoVida*100)+'% vida'}/turno`,txt:modo.txt,livre:true,olho:modo});
+      d.est.slice(olhoTab(d.id)?.length||0,n).forEach(e=>{add('alem',{tipo:'habil',nomeTec:`${d.n}: ${e.n}`,n:e.n,ic:'眼',sub:`${d.n}${e.c?' · '+e.c:''}`,txt:e.ef||'',livre:true})});
     }
     const r=ramoDe(f);if(r)(r.p||[]).forEach(p=>add('hab',{tipo:'habil',nomeTec:p[0],n:p[0],ic:'⛩',sub:r.n,txt:p[1],livre:true}));
   }
   for(const e of PK){
     const nm=e[1],lv=MOTOR.perk(c,nm);
-    if(lv)add('hab',{tipo:'habil',perkNome:nm,nomeTec:nm,n:nm,ic:'✨',sub:'perk · nível '+lv,txt:e.slice(2,2+lv).join(' / '),livre:true});
+    if(lv)add('hab',{tipo:'habil',perkNome:nm,nomeTec:nm,n:nm,ic:'技',sub:'perk · nível '+lv,txt:e.slice(2,2+lv).join(' / '),livre:true});
   }
-  for(const j of (c.habs||[]).filter(h=>h.tipo==='habil'&&!JT_RETIRADOS.has(h.n)))add('hab',{tipo:'habil',nomeTec:j.n,n:j.n,ic:'✨',sub:j.custo?j.custo+' chakra':'habilidade',txt:j.e||'',custo:+j.custo||0,livre:!!j.livre});
+  for(const j of (c.habs||[]).filter(h=>h.tipo==='habil'&&!JT_RETIRADOS.has(h.n)))add('hab',{tipo:'habil',nomeTec:j.n,n:j.n,ic:'技',sub:j.custo?j.custo+' chakra':'habilidade',txt:j.e||'',custo:+j.custo||0,livre:!!j.livre});
   for(const it of (c.itens||[])){
     /* pergaminho selado da loja: ataque de dano fixo, sem chakra, gasta 1 uso */
     if(it.dano>0){if(+it.usos>0||it.usos===''||it.usos==null)add('atq',{tipo:'arma',rank:it.rank||'C',fixo:it.dano,distancia:true,nomeTec:it.n,n:it.n,ic:'巻',sub:'pergaminho · dano '+it.dano+' · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:(it.cond?it.cond+' se acertar. ':'')+'Dano fixo de quem selou: não soma o seu atributo.',item:it.id,conds:it.cond?[it.cond]:[]});continue}
-    add('hab',{tipo:'habil',nomeTec:it.n,n:it.n,ic:'🎒',sub:'item · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:it.nota||'',item:it.id,livre:false});
+    add('hab',{tipo:'habil',nomeTec:it.n,n:it.n,ic:'具',sub:'item · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:it.nota||'',item:it.id,livre:false});
   }
   add('hab',{tipo:'habil',nomeTec:'',n:'Habilidade livre',ic:'＋',sub:'anuncia no registro',txt:''});
   return out;
@@ -777,7 +777,7 @@ function bindArena(){
   $$('[data-oc]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.oc);snapshot();const e=MOTOR.entraOculto(AR,c);if(e){arHist.pop();return toast(e)}salvaAR();re()});
   $$('[data-pl]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.pl);const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">USAR PLANO</h2><p style="color:var(--mut)">Aliado ganha +2 no próximo dado. Inimigo leva −2.</p><div class="aAlvos">${AR.comb.filter(x=>!x.caido).map(x=>`<button data-pv="${x.id}">${esc(x.nome)} ${x.lado===c.lado?'(+2)':'(−2)'}</button>`).join('')}</div><button class="bt" data-fecha style="margin-top:10px">Cancelar</button>`);
     $$('[data-pv]',m).forEach(x=>x.onclick=()=>{const al=MOTOR.achar(AR,x.dataset.pv);snapshot();const e=MOTOR.usaPlano(AR,c,al,al.lado===c.lado?2:-2);if(e)return toast(e);salvaAR();m.remove();re()})});
-  $$('[data-dsa]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.dsa);snapshot();if(MOTOR.temC(c,'Desarmado'))c.cond=c.cond.filter(k=>k.n!=='Desarmado');else MOTOR.poeCond(c,'Desarmado',99);MOTOR.log(AR,`🗡 ${c.nome} ${MOTOR.temC(c,'Desarmado')?'perdeu a arma':'pegou a arma de volta'}.`);salvaAR();re()});
+  $$('[data-dsa]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.dsa);snapshot();if(MOTOR.temC(c,'Desarmado'))c.cond=c.cond.filter(k=>k.n!=='Desarmado');else MOTOR.poeCond(c,'Desarmado',99);MOTOR.log(AR,`刃 ${c.nome} ${MOTOR.temC(c,'Desarmado')?'perdeu a arma':'pegou a arma de volta'}.`);salvaAR();re()});
   on('#arLibTodos','onclick',()=>{snapshot();AR.lib=AR.comb.filter(c=>c.lado==='a'&&!c.caido).map(c=>c.id);toast('Aliados liberados');salvaAR();re()});
   on('#arTravaTodos','onclick',()=>{snapshot();AR.lib=[];toast('Todos travados');salvaAR();re()});
   on('#arAuto','onchange',e=>{AR.auto=e.target.checked;if(AR.auto)ajustaLib();salvaAR();re()});
@@ -849,7 +849,7 @@ function addLutador(){
   <h3 style="font:400 20px var(--disp);margin:14px 0 6px">Bestiário <small style="font:12px var(--corpo,inherit);opacity:.7">(toque pra chamar pra luta)</small></h3><div class="aAlvos" id="nBest"></div>`);
   $$('[data-ip]',m).forEach(b=>b.onclick=()=>{const [cid,pid]=b.dataset.ip.split('|'),c=MOTOR.achar(AR,cid),f=fichas.find(x=>x.id===c.fichaId),p=parceirosDaFicha(f).find(x=>x.id===pid);
     if(!ehMestre()||!p||pid==='assinatura'&&AR.comb.some(x=>x.mestreDe===c.id&&x.st.equipamento?.tipo==='marionete'))return;
-    snapshot();const L=lutadorDeParceiro(f,p,c);AR.comb.push(L);MOTOR.log(AR,`💨 ${c.nome} invoca ${p.nome}.`);poofSom();b.disabled=true;salvaAR();rArena()});
+    snapshot();const L=lutadorDeParceiro(f,p,c);AR.comb.push(L);MOTOR.log(AR,`煙 ${c.nome} invoca ${p.nome}.`);poofSom();b.disabled=true;salvaAR();rArena()});
   {const lt=$('#lTodas',m);if(lt)lt.onclick=()=>{snapshot();let n=0;for(const f of fichas.filter(f=>f.dono&&!f.morto&&!f.teste&&!AR.comb.some(c=>c.fichaId===f.id))){const L=lutadorDeFicha(f,'a');if($('#lCheio',m)?.checked!==false){L.vida=L.st.vidaMax;L.ck=L.st.ckMax}AR.comb.push(L);n++}salvaAR();rArena();toast(n?n+' player(s) na luta.':'Todos os players já estão na luta.');$$('[data-af]',m).forEach(b=>{if(AR.comb.some(c=>c.fichaId===b.dataset.af))b.disabled=true})}}
   {let pasta='todos';const filtra=()=>{const q=semAcento($('#lBusca',m).value.trim());
       for(const b of $$('[data-af],[data-ip],[data-lcx],#nBest button',m)){const t=b.dataset.busca||semAcento(b.textContent);b.hidden=!!(q&&!t.includes(q))||(b.dataset.lcx&&pasta!=='todos'&&b.dataset.pasta!==pasta)}};
@@ -1060,7 +1060,7 @@ function opcoesAcao(autor){if(!autor)return '';const A=arAcao,cl=autor.st.cls,o=
   if(cl==='iya'&&['soco','arma','tecnica'].includes(A.tipo)&&!autor.usos?.bisturi)chk.push(`<label class="aChk"><input type="checkbox" id="aBist"${A.bisturi?' checked':''}> Bisturi de Chakra (1x por luta)</label>`);
   if(cl==='iya'&&A.tipo==='cura'&&(autor.st.assin||0)>=1)chk.push(`<label class="aChk"><input type="checkbox" id="aLimpa"${A.limpa?' checked':''}> Tirar veneno e condições</label>`);
   const ocM=cl==='kag'&&A.alvos.length&&A.alvos.every(id=>(autor.marcas?.[id]||0)>=3);
-  if(autor.oculto||ocM)chk.push(`<p class="aNota">🌑 ${autor.oculto?'Saindo do Oculto':'3 marcas: conta como Oculto'}: o alvo só defende com Kawarimi e o crítico vem no 18–20.</p>`);
+  if(autor.oculto||ocM)chk.push(`<p class="aNota">影 ${autor.oculto?'Saindo do Oculto':'3 marcas: conta como Oculto'}: o alvo só defende com Kawarimi e o crítico vem no 18–20.</p>`);
   if(cl==='iya'&&['soco','arma','tecnica'].includes(A.tipo))chk.push('<p class="aNota">Golpes físicos do Iyashino ignoram a resistência.</p>');
   return (o.length?`<div class="campos">${o.join('')}</div>`:'')+(chk.length?`<div class="aChks">${chk.join('')}</div>`:'')}
 
@@ -1089,7 +1089,7 @@ function editaLutador(c){
   <div class="eTopo"><div class="campo"><label>Foto</label><div class="crImg"><span class="crPrev eFoto" id="eFP" ${ret?`style="background-image:url('${esc(ret)}')"`:''}></span><label class="bt">Escolher<input type="file" accept="image/*" id="eF" hidden></label><button type="button" class="bt" id="eFx">Tirar</button></div></div>
    <div class="campos"><div class="campo"><label for="eN">Nome</label><input id="eN" value="${esc(c.nome)}"></div><div class="campo"><label for="eK">Símbolo</label><input id="eK" maxlength="2" value="${esc(c.kanji||'')}" placeholder="忍"></div><div class="campo"><label for="eCor">Cor</label><input id="eCor" type="color" value="${/^#[0-9a-f]{6}$/i.test(c.cor||'')?c.cor:(c.lado==='a'?'#4cc3ff':'#d7263d')}"></div><div class="campo"><label for="eL">Lado</label><select id="eL"><option value="a"${c.lado==='a'?' selected':''}>Aliados</option><option value="i"${c.lado==='i'?' selected':''}>Inimigos</option></select></div></div></div>
   <h3 class="eH">Gerador automático</h3><div class="campos"><div class="campo"><label for="eNv">Nível</label><input id="eNv" type="number" min="1" max="100" value="${nv0}"></div><div class="campo"><label for="eT">Estilo</label><select id="eT">${Object.entries(NPC_TIPO).map(([k,v])=>`<option value="${k}"${k===tipo0?' selected':''}>${v[0]}</option>`).join('')}</select></div></div>
-  <div class="eBts"><button type="button" class="bt" id="eGA">⚙ Gerar atributos e status</button><button type="button" class="bt" id="eGH">⚙ Sugerir habilidades</button><button type="button" class="bt" id="eGI">⚙ Sugerir itens</button></div>
+  <div class="eBts"><button type="button" class="bt" id="eGA">Gerar atributos e status</button><button type="button" class="bt" id="eGH">Sugerir habilidades</button><button type="button" class="bt" id="eGI">Sugerir itens</button></div>
   <h3 class="eH">Atributos</h3><div class="eAtr">${ATR.map(x=>`<label><span>${esc(x.n)}</span><input type="number" min="0" data-ea="${x.k}" value="${Math.round(+c.st[x.k]||0)}"></label>`).join('')}</div>
   <div class="eBts"><button type="button" class="bt" id="eRec">↻ Recalcular status pelos atributos</button></div>
   <h3 class="eH">Status finais <small>(edite à vontade)</small></h3><div class="eAtr">${ST_FINAL.map(([k,n])=>`<label><span>${n}</span><input type="number" min="0" data-ef="${k}" value="${Math.round(+c.st[k]||0)}"></label>`).join('')}</div>
@@ -1129,7 +1129,7 @@ function editaLutador(c){
     itens:qa('[data-i]').map(r=>{const u=$('.u',r).value;return {id:r.dataset.id||'it'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:$('.n',r).value.trim(),nota:$('.e',r).value.trim(),usos:u===''?'':Math.max(0,+u)}}).filter(i=>i.n)});
   const aplica=(alvo)=>{
     const {habs,itens}=ler(),antV=alvo.st.vidaMax,antC=alvo.st.ckMax;
-    alvo.nome=q('#eN').value.trim()||alvo.nome;alvo.kanji=q('#eK').value.trim();alvo.cor=q('#eCor').value;alvo.lado=q('#eL').value;alvo.ret=ret;alvo.chefe=q('#eC').checked;{const e=q('#eEsc');if(e){if(e.checked)alvo.escondido=true;else if(alvo.escondido){delete alvo.escondido;MOTOR.log(AR,`👁 ${alvo.nome} aparece!`)}}}alvo.nv=Math.max(1,+q('#eNv').value||1);
+    alvo.nome=q('#eN').value.trim()||alvo.nome;alvo.kanji=q('#eK').value.trim();alvo.cor=q('#eCor').value;alvo.lado=q('#eL').value;alvo.ret=ret;alvo.chefe=q('#eC').checked;{const e=q('#eEsc');if(e){if(e.checked)alvo.escondido=true;else if(alvo.escondido){delete alvo.escondido;MOTOR.log(AR,`眼 ${alvo.nome} aparece!`)}}}alvo.nv=Math.max(1,+q('#eNv').value||1);
     alvo.meta={tipo:q('#eT').value};alvo.habs=habs;alvo.itens=itens;alvo.notas=q('#eNo').value;
     const a=pAtr();for(const k in a)alvo.st[k]=a[k];
     qa('[data-ef]').forEach(i=>{alvo.st[i.dataset.ef]=Math.max(i.dataset.ef==='acoes'?1:0,Math.round(+i.value||0))});

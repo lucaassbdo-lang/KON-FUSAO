@@ -208,7 +208,7 @@ input,textarea,select{padding-inline:var(--s2);box-sizing:border-box}
 const Mesa=(()=>{
 const NS='http://www.w3.org/2000/svg';
 const CORES=['#ff6a13','#4cc3ff','#d7263d','#7bd389','#f5d76e','#c08cff','#f4efe6'];
-const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','📏','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['terreno','⛰','Terreno: cobertura e lugar alto (T)'],['apaga','⌫','Apagar desenho, área ou terreno (E)']];
+const FERR=[['mover','✥','Mover e selecionar (V)'],['mira','◎','Mirar: toque nas peças pra marcar alvos (M)'],['regua','距','Régua (R)'],['caneta','✎','Desenhar (P)'],['seta','➚','Seta de trajetória (S)'],['area','◯','Área de efeito (A)'],['ping','✺','Ping: chama atenção pra um ponto (G)'],['terreno','⛰','Terreno: cobertura e lugar alto (T)'],['apaga','⌫','Apagar desenho, área ou terreno (E)']];
 /* rastro do golpe por elemento (fonte/extra5.js manda fx.elem) */
 function rastroSVG(el,a,b,c,cor){
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,P=(t,o)=>`${(a.x+dx*t+nx*o).toFixed(1)},${(a.y+dy*t+ny*o).toFixed(1)}`;
@@ -399,7 +399,7 @@ function monta(host,op){
       +(ferr==='area'?`<span class="sep"></span>${AREAS.map(([k,n])=>`<button class="txt sempre${k===areaK?' on':''}" data-ak="${k}">${n}</button>`).join('')}`:'')
       +`<span class="sep"></span><button class="${VIS.lin?'on':''}" data-v="lin" title="${VIS.lin?'Esconder':'Mostrar'} linhas de alcance, medidas e rastros" aria-label="Linhas de alcance e rastros">〰</button><button class="${VIS.des?'on':''}" data-v="des" title="${VIS.des?'Esconder':'Mostrar'} desenhos e áreas" aria-label="Desenhos e áreas">✎</button>`
       +`<span class="dir"><button data-z="1.25" aria-label="Afastar">−</button><button data-z=".8" aria-label="Aproximar">+</button><button data-z="0" title="Enquadrar a mesa" aria-label="Enquadrar">⛶</button>`
-      +(m?`<button data-p="formacao" title="Formação">⚑ <span class="txt">Formação</span></button><button data-p="config" title="Ajustes da mesa">⚙ <span class="txt">Mesa</span></button>`:'')+`</span>`;
+      +(m?`<button data-p="formacao" title="Formação">⚑ <span class="txt">Formação</span></button><button data-p="config" title="Ajustes da mesa">設 <span class="txt">Mesa</span></button>`:'')+`</span>`;
     if(O.turnoGuiado){
       const secundarios=[...barra.children].filter(el=>!['mover','mira','regua'].includes(el.dataset.f));
       if(m){const menu=document.createElement('details');menu.className='msMais';menu.innerHTML='<summary>Mais</summary><div></div>';barra.append(menu);menu.lastChild.append(...secundarios)}

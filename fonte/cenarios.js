@@ -95,7 +95,7 @@ function aplicaCenario(id){
   /* inimigos do lado direito, em linha */
   const ids=AR.comb.filter(c=>c.lado==='i').map(c=>c.id);const cel=M.cel||50;
   ids.forEach((id,i)=>{M.pos[id]={x:Math.round(C.w*cel*.75),y:Math.round(C.h*cel*(i+1)/(ids.length+1))}});
-  MOTOR.log(AR,`🗺 Cenário: ${C.n}. ${C.nota}`);
+  MOTOR.log(AR,`地 Cenário: ${C.n}. ${C.nota}`);
   salvaAR();
 }
 /* janela das falas (mestre): anunciar no registro da luta ou copiar */
@@ -108,7 +108,7 @@ function abreFalas(){
     <div class="flGr">${grupos.map(([g,L])=>`<details${C&&g===C.n?' open':''}><summary>${esc(g)}</summary>${L.map(([q,t])=>`<div class="flL"><p><b>${esc(q)}:</b> “${esc(t)}”</p><span><button class="bt mini" data-flan="${esc(q)}|${esc(t)}"${AR?'':' disabled'}>Anunciar</button><button class="bt mini" data-flcp="${esc(q)}: “${esc(t)}”">Copiar</button></span></div>`).join('')}</details>`).join('')}</div>
     <div style="margin-top:10px"><button class="bt" data-fecha>Fechar</button></div>`);
   m.firstElementChild.classList.add('larga');
-  $$('[data-flan]',m).forEach(b=>b.onclick=()=>{const [q,t]=b.dataset.flan.split('|');MOTOR.log(AR,`💬 ${q}: “${t}”`);salvaAR();rArena();toast('Anunciado no registro.')});
+  $$('[data-flan]',m).forEach(b=>b.onclick=()=>{const [q,t]=b.dataset.flan.split('|');MOTOR.log(AR,`言 ${q}: “${t}”`);salvaAR();rArena();toast('Anunciado no registro.')});
   $$('[data-flcp]',m).forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.flcp).then(()=>toast('Copiado.'),()=>toast('Não deu pra copiar.'))});
 }
 /* colar imagem (Ctrl+V) na arena vira o fundo da mesa, já na proporção da imagem */

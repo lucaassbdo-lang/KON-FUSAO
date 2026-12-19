@@ -14,7 +14,7 @@ function aplicaDonoFicha(f){
   $('#fichaDono')?.remove();
   if(!alheia)return;
   const eu=EU();
-  A.insertAdjacentHTML('afterbegin',`<div class="aviso fichaDono" id="fichaDono"><b>🔒 Só leitura.</b> ${f.dono?`Essa ficha é de <b>${esc(f.donoNome||'outro player')}</b>: só o dono edita.`:eu?'Essa ficha ainda não tem dono.':'Entre na sua conta pra editar os seus ninjas.'}${!f.dono?`<button class="bt pri" id="fdVincula">${eu?'É minha: vincular':'Entrar'}</button>`:''}</div>`);
+  A.insertAdjacentHTML('afterbegin',`<div class="aviso fichaDono" id="fichaDono"><b>封 Só leitura.</b> ${f.dono?`Essa ficha é de <b>${esc(f.donoNome||'outro player')}</b>: só o dono edita.`:eu?'Essa ficha ainda não tem dono.':'Entre na sua conta pra editar os seus ninjas.'}${!f.dono?`<button class="bt pri" id="fdVincula">${eu?'É minha: vincular':'Entrar'}</button>`:''}</div>`);
   const b=$('#fdVincula');if(b)b.onclick=()=>{if(eu){vinculaFicha(f);rFicha()}else login(()=>rFicha())};
 }
 function rConta(){

@@ -98,8 +98,8 @@ function sorteiaImprevisto(x){
   $('[data-ip="ok"]',m).onclick=()=>{
     (x.imprevistos=x.imprevistos||[]).push({t,txt,em:Date.now()});salvaArq();
     if(ini&&AR){snapshot();ini.forEach(n=>AR.comb.push(npc(n,nv,n.includes('Assassino')||n.includes('ANBU')?'ken':n.includes('Akatsuki')?'nin':'tai','i',n.includes('Akatsuki')?2:0)));
-      MOTOR.log(AR,`⚠ Imprevisto: ${t}. ${txt}`);salvaAR();if(atual==='arena')rArena()}
-    else if(AR){MOTOR.log(AR,`⚠ Imprevisto: ${t}. ${txt}`);salvaAR()}
+      MOTOR.log(AR,`警 Imprevisto: ${t}. ${txt}`);salvaAR();if(atual==='arena')rArena()}
+    else if(AR){MOTOR.log(AR,`警 Imprevisto: ${t}. ${txt}`);salvaAR()}
     m.remove();toast(ini&&!AR?'Anotado na missão. Abra uma luta pra mandar os inimigos.':'Imprevisto aprovado');
   };
 }

@@ -55,7 +55,7 @@ function poeNaCamada(ids,dest,{log=true}={}){
     if(dest===CAM_BASE)delete c.camada;else c.camada=dest;
     if(de!==dest)quem.push(c.nome);
   }
-  if(log&&quem.length)MOTOR.log(AR,`🧭 ${quem.join(', ')} ${quem.length>1?'foram':'foi'} pra ${nomeCamada(dest)}.`);
+  if(log&&quem.length)MOTOR.log(AR,`場 ${quem.join(', ')} ${quem.length>1?'foram':'foi'} pra ${nomeCamada(dest)}.`);
   salvaAR();
 }
 function criaCamada({nome,fundo,w,h,escuro,clima,terreno}){
@@ -72,7 +72,7 @@ function fechaCamada(id){
   const L=camadas().find(l=>l.id===id);if(!L)return;
   poeNaCamada(AR.comb.filter(c=>c.camada===id).map(c=>c.id),CAM_BASE,{log:false});
   AR.camadas=camadas().filter(l=>l.id!==id);
-  MOTOR.log(AR,`🧭 ${L.nome} foi fechada. Quem estava lá voltou pra ${nomeCamada(CAM_BASE)}.`);
+  MOTOR.log(AR,`場 ${L.nome} foi fechada. Quem estava lá voltou pra ${nomeCamada(CAM_BASE)}.`);
   if(camVista===id)camVista=null;salvaAR();rArena();
 }
 /* fundos que dá pra escolher: os prontos, os dos cenários e os que um arco do guia trouxer */
@@ -100,7 +100,7 @@ function abreNovaCamada(pre=[]){
     const cl=$('#cmC',m).value,clima=cl?{t:cl,h:Mv.clima?.h||'dia'}:Mv.clima;
     const id=criaCamada({nome:$('#cmN',m).value.trim()||'Outro lugar',fundo:f.u,w:f.w,h:f.h,escuro:f.escuro,clima});
     const ids=$$('.cmQuem input:checked',m).map(i=>i.value);
-    if(ids.length)poeNaCamada(ids,id);else{MOTOR.log(AR,`🧭 Novo lugar na luta: ${nomeCamada(id)}.`);salvaAR()}
+    if(ids.length)poeNaCamada(ids,id);else{MOTOR.log(AR,`場 Novo lugar na luta: ${nomeCamada(id)}.`);salvaAR()}
     m.remove();vaiPraCamada(id);
   };
 }

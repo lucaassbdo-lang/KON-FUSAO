@@ -101,12 +101,12 @@ function abreFimLuta(){
       <textarea data-k="nota" maxlength="600" placeholder="Nota do mestre (ex.: ganhou a confiança do Zabuza; perdeu a bandana na ponte)"></textarea>
       <div class="fmLin"><label>Ryō <input type="number" min="0" data-k="ryo" placeholder="0"></label><label>Item <input data-k="item" maxlength="80" placeholder="Espada do Haku"></label></div>
       <div class="fmLes">${LESOES.map(([n])=>`<label><input type="checkbox" value="${esc(n)}"${n===s?' checked':''}> ${esc(n)}</label>`).join('')}</div></section>`}).join('')}</div>`:''}
-    <div class="fmAcoes">${M?`<button class="bt pri" id="fmFecha">Fechar a luta</button><button class="bt" data-fecha>Continuar a luta</button><button class="bt red" id="fmFase">Segunda fase 😈</button>`:'<button class="bt" data-fecha>Voltar</button>'}</div>`);
+    <div class="fmAcoes">${M?`<button class="bt pri" id="fmFecha">Fechar a luta</button><button class="bt" data-fecha>Continuar a luta</button><button class="bt red" id="fmFase">Segunda fase 鬼</button>`:'<button class="bt" data-fecha>Voltar</button>'}</div>`);
   m.classList.add('fmModal');
   $$('[data-fmres]',m).forEach(b=>b.onclick=()=>{res=b.dataset.fmres;$('#fmTit',m).textContent=T[res][0];$('.fmKj',m).textContent=T[res][1];$('.fmCab',m).className='fmCab fm-'+res;$$('[data-fmres]',m).forEach(x=>x.classList.toggle('on',x===b))});
   const fs=$('#fmFase',m);if(fs)fs.onclick=()=>{snapshot();let n=0;for(const c of luta.comb)if(c.lado==='i'&&!c.mestreDe&&(c.caido||c.vida<=0)){c.caido=false;c.vida=Math.round(c.st.vidaMax*.4);c.cond=[];n++}
     for(const c of luta.comb)if(c.lado==='i'&&c.chefe&&!c.fase2){c.fase2=true;c.st.acoes=Math.min(4,(c.st.acoes||1)+1)}
-    MOTOR.log(luta,`😈 SEGUNDA FASE! ${n?n+' inimigo'+(n>1?'s':'')+' se levanta'+(n>1?'m':'')+' com 40% da vida':'Os inimigos se reerguem'}${luta.comb.some(c=>c.fase2)?' e os chefes ganham +1 ação':''}.`);
+    MOTOR.log(luta,`鬼 SEGUNDA FASE! ${n?n+' inimigo'+(n>1?'s':'')+' se levanta'+(n>1?'m':'')+' com 40% da vida':'Os inimigos se reerguem'}${luta.comb.some(c=>c.fase2)?' e os chefes ganham +1 ação':''}.`);
     salvaAR();m.remove();if(typeof fxLetreiro==='function')fxLetreiro('A luta não acabou','SEGUNDA FASE','');rArena()};
   const fc=$('#fmFecha',m);if(fc)fc.onclick=async()=>{fc.disabled=true;const ex={};
     $$('[data-fmf]',m).forEach(s=>{const g=k=>$(`[data-k="${k}"]`,s)?.value?.trim()||'';ex[s.dataset.fmf]={nota:g('nota'),ryo:Math.max(0,Math.round(+g('ryo')||0)),item:g('item'),lesoes:$$('.fmLes input:checked',s).map(c=>c.value)}});

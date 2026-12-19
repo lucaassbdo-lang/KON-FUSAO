@@ -41,7 +41,7 @@ function montaMesaAR(){
       return k.acoes===0?` · livre (sobram ${String(Math.floor(k.sobra*10)/10).replace(".",",")} m)`:k.acoes>k.restam?' · sem ação pra isso':` · gasta ${k.acoes} ação`},
     aoMover:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return false;
       if(ehMestre()){const r=movCobra(AR,c,d);if(!r.ok){toast(r.erro);return false}
-        if(r.acoes){MOTOR.log(AR,`🏃 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`);toast(`${c.nome} gastou ${r.acoes} ação andando.`);setTimeout(()=>rArena(),0)}return true}
+        if(r.acoes){MOTOR.log(AR,`走 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`);toast(`${c.nome} gastou ${r.acoes} ação andando.`);setTimeout(()=>rArena(),0)}return true}
       const k=movCusto(AR,c,d);if(k.cobra&&k.acoes>k.restam){toast(`Sem ação sobrando pra andar tanto (livre: ${k.livre} m por ação).`);return false}
       if(k.cobra&&k.acoes)toast(`Andar isso gasta ${k.acoes} ação.`);return true},
     podeMover:id=>podeAgir(MOTOR.achar(AR,id))&&(ehMestre()||!MOTOR.temC(MOTOR.achar(AR,id),'Preso')),
@@ -98,7 +98,7 @@ function montaMesaAR(){
 /* distância de quem age até cada alvo, na prévia da ação */
 {const _p=previa;previa=function(autor){let s=_p(autor);const M=AR&&mesaDe(autor);if(!M||!arAcao.alvos.length)return s;const pa=M.pos[autor.id];if(!pa)return s;
   const ds=arAcao.alvos.map(id=>{const a=MOTOR.achar(AR,id),pb=M.pos[id];if(a&&camadaDe(a)!==camadaDe(autor))return `${esc(a.nome)} está em ${esc(nomeCamada(camadaDe(a)))}`;if(!a||!pb||id===autor.id)return '';const d=Mesa.metros(M,pa,pb);return `${esc(a.nome)} a ${String(Math.round(d*10)/10).replace('.',',')} m (${esc(Mesa.faixa(M,d))})`}).filter(Boolean);
-  return ds.length?s+'<br><span class="aDist">📏 '+ds.join(' · ')+'</span>':s}}
+  return ds.length?s+'<br><span class="aDist">距 '+ds.join(' · ')+'</span>':s}}
 /* efeito na mesa quando uma ação resolve: projétil, impacto e número (todo mundo online vê) */
 {const _agir=MOTOR.agir;MOTOR.agir=function(A,o){
   const autor=MOTOR.achar(A,o.autor),chakra=autor?.ck;
@@ -135,4 +135,4 @@ function montaMesaAR(){
 }}
 
 /* quem estava escondido aparece quando age */
-{const _ag=MOTOR.agir;MOTOR.agir=function(A,acao){const au=acao&&MOTOR.achar(A,acao.autor);const r=_ag.apply(this,arguments);if(r?.ok&&au?.escondido){delete au.escondido;MOTOR.log(A,`👁 ${au.nome} aparece!`)}return r}}
+{const _ag=MOTOR.agir;MOTOR.agir=function(A,acao){const au=acao&&MOTOR.achar(A,acao.autor);const r=_ag.apply(this,arguments);if(r?.ok&&au?.escondido){delete au.escondido;MOTOR.log(A,`眼 ${au.nome} aparece!`)}return r}}

@@ -60,7 +60,7 @@ const painelLinhagem = {
       const colunas=[...Array(cols)].map((_,c)=>`<div class="lhCol">${nos.filter(x=>x.d===c).map(({n:[id,nome,custo,nivel]})=>{
         const st=lhEstado(f,t,id);
         return `<button type="button" class="lhNo lh-${st}${lhSel[t.id]===id?' sel':''}" data-lh="${id}" data-tr="${t.id}" aria-pressed="${lhSel[t.id]===id}">
-          <span class="lhHex"><i>${st==='off'?'🔒':kan}</i></span><b>${esc(nome)}</b><small>Nv ${nivel} · ${custo} pt</small></button>`}).join('')}</div>`).join('');
+          <span class="lhHex"><i>${st==='off'?'封':kan}</i></span><b>${esc(nome)}</b><small>Nv ${nivel} · ${custo} pt</small></button>`}).join('')}</div>`).join('');
       return `<section class="lhTrilha" style="--lh:${cor}" data-trilha="${t.id}">
         <header><span class="lhKan" aria-hidden="true">${kan}</span><div><h3>${esc(t.nome)}</h3><small>${feitos} de ${t.nos.length} etapas</small></div>
           <div class="lhProg" aria-hidden="true"><i style="width:${Math.round(feitos/t.nos.length*100)}%"></i></div></header>

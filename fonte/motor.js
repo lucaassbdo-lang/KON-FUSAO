@@ -196,7 +196,7 @@ function comecaTurno(A,c){
   for(const aliado of A.comb) if(aliado.mestreDe===c.id && vivo(aliado))contaRecargas(aliado);
   c.passoTurno=c.passoProx?1:0;delete c.passoProx;
   c.mov=0;c.movAcoes=0;c.acoesT=acoesDe(c); /* deslocamento do turno (movimento.js) */
-  if(c.st?.regen>0&&!c.caido&&c.vida<c.st.vidaMax){const v=Math.round(c.st.vidaMax*c.st.regen/100);const ganhou=recuperaVida(c,v);if(ganhou)log(A,`🜂 Chakra da bijū regenera ${c.nome}: +${ganhou} vida.`)}
+  if(c.st?.regen>0&&!c.caido&&c.vida<c.st.vidaMax){const v=Math.round(c.st.vidaMax*c.st.regen/100);const ganhou=recuperaVida(c,v);if(ganhou)log(A,`尾 Chakra da bijū regenera ${c.nome}: +${ganhou} vida.`)}
   c.seq=0;c.usos.folha=false;c.usos.shunshin=false;const msgs=[];const L=t=>log(A,t);
   if(c.perdeAcao){c.seq=Math.min(acoesDe(c),c.perdeAcao);msgs.push('perde '+c.perdeAcao+' ação neste turno (Ferida na Mente)');delete c.perdeAcao}
   /* dano por turno em % da vida: soma tudo, para no teto DOT.teto e vale DOT.chefe contra chefe */
@@ -232,14 +232,14 @@ function comecaTurno(A,c){
   if(mk){const ab=A.comb.find(x=>x.id===mk.por&&vivo(x));
     if(ab&&!(ab.colmeiaOff>0)){const g=Math.min(c.ck,mk.dreno||100);c.ck-=g;ab.ck=Math.min(ab.st.ckMax,ab.ck+g);msgs.push(`Marcado: os insetos drenam ${g} chakra (vão pra ${ab.nome})`)}
     else msgs.push('Marcado, mas a colmeia está fora de combate')}
-  if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)L(`🐛 A colmeia de ${c.nome} se recupera.`)}
+  if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)L(`蟲 A colmeia de ${c.nome} se recupera.`)}
   /* marionetes custam chakra pra manter */
   const fios=A.comb.filter(m=>m.mestreDe===c.id&&vivo(m)&&m.parceiro==='marionete');
   if(fios.length){const g=30*fios.length;c.ck=Math.max(0,c.ck-g);msgs.push(`fios −${g} chakra`)}
   if(c.modo){const [,,,dt]=ESTAGIOS[c.modo.est];const d=d20();msgs.push(`Controle do estágio ${c.modo.est}: d20=${d} contra DT ${dt}${d>=dt?' (no controle)':' (FALHOU: o poder escapa, mestre decide)'}`)}
   if(msgs.length)L(`⏱ ${c.nome}: ${msgs.join(', ')}.`);
   if(c.vida<=0){const ls=[];zerou(A,c,t=>ls.push(t));ls.forEach(L)}
-  if(temC(c,'Atordoado')&&!furia(c).imune)L(`💫 ${c.nome} está Atordoado: perde as ações deste turno (ainda se defende).`);
+  if(temC(c,'Atordoado')&&!furia(c).imune)L(`眩 ${c.nome} está Atordoado: perde as ações deste turno (ainda se defende).`);
   if(temC(c,'Paralisado (Raiton)'))L(`⚡ ${c.nome} está Paralisado: perde 1 ação neste turno.`);
 }
 /* fim do turno: as durações contam aqui, depois do efeito valer */
@@ -250,7 +250,7 @@ function fimTurno(A,c){
   tick(c);A.comb.filter(m=>m.mestreDe===c.id).forEach(tick);
   if(c.modo){c.modo.t--;if(c.modo.t<=0){log(A,`⇣ ${c.nome} sai do estágio ${c.modo.est} e fica Exausto.`);c.modo=null;poeCond(c,'Exausto',2)}}
 }
-function iniciar(A){A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`⚔ Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
+function iniciar(A){A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`戦 Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
 function proximo(A){
   if(!A.ordem.length)return iniciar(A);
   contaPrazoQueda(A);
@@ -549,7 +549,7 @@ function marca(A,ab,alvo,acao,L){
 function queimaColmeia(A,ab,L){
   let n=0;for(const c of A.comb)for(const k of c.cond)if(k.n==='Marcado'&&k.por===ab.id)n++;
   for(const c of A.comb)c.cond=c.cond.filter(k=>!(k.n==='Marcado'&&k.por===ab.id));
-  ab.colmeiaOff=1;L(`   🔥 O Katon queima a colmeia de ${ab.nome}: ${n} Marca(s) somem e a drenagem fica bloqueada por 1 turno.`)}
+  ab.colmeiaOff=1;L(`   火 O Katon queima a colmeia de ${ab.nome}: ${n} Marca(s) somem e a drenagem fica bloqueada por 1 turno.`)}
 
 /* O mesmo cálculo de redução para a mesa e para o painel de combate. */
 function multBloqueio(autor,alvo,fisico){
@@ -737,7 +737,7 @@ function apoio(A,autor,acao,L){
       if(autor.st.cla!=='akimichi')return 'Só Akimichi.';
       if((autor.calorias||0)>=2)return 'Já comeu 2 vezes nesta luta.';
       const v=Math.round(autor.st.ckMax*.2);autor.ck=Math.min(autor.st.ckMax,autor.ck+v);autor.calorias=(autor.calorias||0)+1;
-      L(`🍖 Reserva Calórica: ${autor.nome} come e recupera ${v} de chakra (${autor.calorias}/2).`);return '';
+      L(`肉 Reserva Calórica: ${autor.nome} come e recupera ${v} de chakra (${autor.calorias}/2).`);return '';
     }
     if(acao.clanHab==='tatico'){
       if(autor.st.cla!=='nara')return 'Só Nara.';
@@ -750,10 +750,10 @@ function apoio(A,autor,acao,L){
       L(`♟ Gênio Tático: ${alvo.nome} age logo depois de ${autor.nome}.`);return '';
     }
     if(acao.olho){
-      if(autor.olho&&autor.olho.id===acao.olho.id){L(`👁 ${autor.nome} desliga o ${autor.olho.nome}.`);autor.olho=null;return ''}
+      if(autor.olho&&autor.olho.id===acao.olho.id){L(`眼 ${autor.nome} desliga o ${autor.olho.nome}.`);autor.olho=null;return ''}
       const o=acao.olho,ck=Math.round(o.custo||0);if(ck>autor.ck)return `Chakra insuficiente pra ligar (${autor.ck} de ${ck}).`;
       autor.ck-=ck;autor.olho={...o};
-      L(`👁 ${autor.nome} ativa o ${o.nome} (${o.est}, ${o.maestria})${ck?` −${ck} chakra`:''}: ${[o.def?'+'+o.def+' na defesa':'',o.atk?'+'+o.atk+' no ataque':'',o.gen?'+'+o.gen+' no genjutsu':'',o.ign?'golpes físicos ignoram '+Math.round(o.ign*100)+'% da resistência':'',o.antiOculto?'enxerga o Oculto':''].filter(Boolean).join(', ')}.`);
+      L(`眼 ${autor.nome} ativa o ${o.nome} (${o.est}, ${o.maestria})${ck?` −${ck} chakra`:''}: ${[o.def?'+'+o.def+' na defesa':'',o.atk?'+'+o.atk+' no ataque':'',o.gen?'+'+o.gen+' no genjutsu':'',o.ign?'golpes físicos ignoram '+Math.round(o.ign*100)+'% da resistência':'',o.antiOculto?'enxerga o Oculto':''].filter(Boolean).join(', ')}.`);
       return '';
     }
     if(acao.nomeTec==='Olhar Atento'&&!acao.perkNome){
@@ -762,7 +762,7 @@ function apoio(A,autor,acao,L){
       if(!vivo(alvo)||hostil(autor,alvo))return 'Escolha um aliado.';
       if(!camadas(alvo))return alvo.nome+' não está em genjutsu.';
       alvo.cond=alvo.cond.filter(k=>k.n!=='Em genjutsu');
-      L(`👁 Olhar Atento: ${autor.nome} toca ${alvo.nome} e quebra o genjutsu.`);
+      L(`眼 Olhar Atento: ${autor.nome} toca ${alvo.nome} e quebra o genjutsu.`);
       return '';
     }
     if(acao.perkNome && acao.arbitragem){
@@ -801,12 +801,12 @@ function apoio(A,autor,acao,L){
     }
     if(acao.deslocamento)autor.usos.shunshin=autor.st.cla==='namikaze'?(+autor.usos.shunshin||0)+1:true;
     autor.ck-=g;const al=(acao.alvos||[]).map(id=>achar(A,id)).filter(Boolean);
-    L(`✨ ${autor.nome} usa ${acao.nomeTec||'uma habilidade'}${g?` (−${g} chakra)`:''}${al.length?' em '+al.map(a=>a.nome).join(', '):''}${acao.livre?' (não gasta ação)':''}.`);
+    L(`技 ${autor.nome} usa ${acao.nomeTec||'uma habilidade'}${g?` (−${g} chakra)`:''}${al.length?' em '+al.map(a=>a.nome).join(', '):''}${acao.livre?' (não gasta ação)':''}.`);
     if(acao.txt)L(`   ↳ ${acao.txt}`);
     if(it&&it.usos!=null&&it.usos!==''){it.usos=+it.usos-1;L(`   ↳ ${it.n}: restam ${it.usos} uso(s).`)}
     return ''}
-  if(acao.tipo==='plano'){if(autor.st.cls!=='chi')return 'Só o Chisei prepara planos.';const mx=1+(autor.st.assin||0);if(autor.planos>=mx)return `Já tem ${mx} plano(s) pronto(s).`;autor.planos++;L(`📜 ${autor.nome} prepara um plano (${autor.planos}/${mx}).`);return ''}
-  if(acao.tipo==='alem'){const est=acao.est||'I';if(!ESTAGIOS[est])return 'Estágio inválido.';const [,esc]=ESTAGIOS[est];autor.modo={est,t:acao.dur||4};const v=Math.round(autor.st.vidaMax*esc);autor.escudo={v:Math.max(autor.escudo.v,v),t:acao.dur||4};L(`🔥 ${autor.nome} libera o estágio ${est}${acao.nomeTec?' ('+acao.nomeTec+')':''}: +${String(ESTAGIOS[est][0]).replace('.',',')}x de dano e escudo de ${v}. Testa Controle a cada turno.`);return ''}
+  if(acao.tipo==='plano'){if(autor.st.cls!=='chi')return 'Só o Chisei prepara planos.';const mx=1+(autor.st.assin||0);if(autor.planos>=mx)return `Já tem ${mx} plano(s) pronto(s).`;autor.planos++;L(`巻 ${autor.nome} prepara um plano (${autor.planos}/${mx}).`);return ''}
+  if(acao.tipo==='alem'){const est=acao.est||'I';if(!ESTAGIOS[est])return 'Estágio inválido.';const [,esc]=ESTAGIOS[est];autor.modo={est,t:acao.dur||4};const v=Math.round(autor.st.vidaMax*esc);autor.escudo={v:Math.max(autor.escudo.v,v),t:acao.dur||4};L(`力 ${autor.nome} libera o estágio ${est}${acao.nomeTec?' ('+acao.nomeTec+')':''}: +${String(ESTAGIOS[est][0]).replace('.',',')}x de dano e escudo de ${v}. Testa Controle a cada turno.`);return ''}
   return null;
 }
 
@@ -814,51 +814,51 @@ function apoio(A,autor,acao,L){
 function testeContra(dt){const d=d20();return {d,passou:d>=dt}}
 function perkAtivo(A,autor,nome,nivel,alvo,L){
   const inimigo=()=>vivo(alvo)&&hostil(autor,alvo);
-  if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`💥 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 em todos os dados dele por 3 turnos)':''}.`);return ''}
+  if(nome==='Jutsu Supremo'){autor.supremo=nivel>=2?3:2;L(`撃 Jutsu Supremo: o próximo jutsu de ${autor.nome} causa ×${autor.supremo}${nivel===3?' (depois −2 em todos os dados dele por 3 turnos)':''}.`);return ''}
   if(nome==='Mão Dupla'){
     const u=autor.ultimaCura;
     if(!u)return 'Mão Dupla repete a última cura de jutsu: cure alguém antes.';
     if(!vivo(alvo)||hostil(autor,alvo))return 'Escolha um aliado.';
     if(alvo.id===u.alvo)return 'Mão Dupla vai em outro alvo, não em quem recebeu a última cura.';
     const cv=curaVida(alvo,Math.round(u.v*[0,.5,.75,1][nivel]),{cirurgiao:cirurgiaoDe(autor),limpa:perk(autor,'Mãos de Cura')});
-    L(`🤲 Mão Dupla: ${autor.nome} repete a cura em ${alvo.nome} com ${[0,50,75,100][nivel]}%: +${cv.v} de vida (${alvo.vida}/${alvo.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
+    L(`癒 Mão Dupla: ${autor.nome} repete a cura em ${alvo.nome} com ${[0,50,75,100][nivel]}%: +${cv.v} de vida (${alvo.vida}/${alvo.st.vidaMax})${cv.notas.length?' · '+cv.notas.join(', '):''}.`);
     return ''}
   if(nome==='Olho Analítico'){
     if(!inimigo())return 'Escolha um inimigo.';
     (alvo.analise||={})[autor.lado]=Math.max(alvo.analise[autor.lado]||0,nivel);
-    L(`🔎 Olho Analítico: ${autor.nome} estuda ${alvo.nome}. O mestre conta uma fraqueza e uma afinidade dele.${nivel>=2?' O lado de '+autor.nome+' ganha +1 no dado de ataque contra ele':''}${nivel===3?' e causa +20% de dano nele':''}${nivel>=2?' até o fim da luta.':''}`);
+    L(`読 Olho Analítico: ${autor.nome} estuda ${alvo.nome}. O mestre conta uma fraqueza e uma afinidade dele.${nivel>=2?' O lado de '+autor.nome+' ganha +1 no dado de ataque contra ele':''}${nivel===3?' e causa +20% de dano nele':''}${nivel>=2?' até o fim da luta.':''}`);
     return ''}
-  if(nome==='Pesos de Treino'){autor.acaoComando=true;L(`🏋 ${autor.nome} tira os pesos: +1 ação neste turno.`);return ''}
-  if(nome==='Moeda Viciada'){L(`🪙 Moeda Viciada: ${autor.nome} inverte um dado (21 − valor)${nivel===3?', pode ser de inimigo':''}. Digite o valor invertido.`);return ''}
+  if(nome==='Pesos de Treino'){autor.acaoComando=true;L(`重 ${autor.nome} tira os pesos: +1 ação neste turno.`);return ''}
+  if(nome==='Moeda Viciada'){L(`銭 Moeda Viciada: ${autor.nome} inverte um dado (21 − valor)${nivel===3?', pode ser de inimigo':''}. Digite o valor invertido.`);return ''}
   if(nome==='Provocação'){
     if(!inimigo())return 'Escolha um inimigo.';
     const t=testeContra(13);
-    if(t.passou){L(`😤 Provocação: ${alvo.nome} resiste (d20=${t.d} contra DT 13).`);return ''}
+    if(t.passou){L(`挑 Provocação: ${alvo.nome} resiste (d20=${t.d} contra DT 13).`);return ''}
     poeCond(alvo,'Provocado',2,{por:autor.id,mult:nivel===3?.2:0,inimigo:true});
     if(nivel>=2)(alvo.efeitos||=[]).push({n:'Provocação',de:autor.id,t:2,dado:nivel===3?-2:-1});
-    L(`😤 Provocação: ${alvo.nome} falha (d20=${t.d} contra DT 13) e tem que atacar ${autor.nome} no próximo turno${nivel>=2?`, com ${nivel===3?'−2':'−1'} nos dados`:''}${nivel===3?' e recebe +20% de dano do grupo':''}.`);
+    L(`挑 Provocação: ${alvo.nome} falha (d20=${t.d} contra DT 13) e tem que atacar ${autor.nome} no próximo turno${nivel>=2?`, com ${nivel===3?'−2':'−1'} nos dados`:''}${nivel===3?' e recebe +20% de dano do grupo':''}.`);
     return ''}
   if(nome==='Presença Esmagadora'){
     const alvos=A.comb.filter(c=>vivo(c)&&hostil(autor,c));const caiu=[];
     for(const c of alvos){const t=testeContra(13);if(!t.passou){(c.efeitos||=[]).push({n:'Presença Esmagadora',de:autor.id,t:2,dado:-2});caiu.push(`${c.nome} (${t.d})`)}}
-    L(`👁 Presença Esmagadora: ${caiu.length?caiu.join(', ')+' falham e levam −2 por 2 turnos':'ninguém se abala'}.${nivel===3&&caiu.length?' Os fracos podem fugir ou se render (mestre decide).':''}`);
+    L(`眼 Presença Esmagadora: ${caiu.length?caiu.join(', ')+' falham e levam −2 por 2 turnos':'ninguém se abala'}.${nivel===3&&caiu.length?' Os fracos podem fugir ou se render (mestre decide).':''}`);
     return ''}
-  if(nome==='Falsa Imagem'){autor.copias={n:nivel>=2?2:1,ate:A.rodada+(nivel===3?3:1)};L(`🪞 Falsa Imagem: ${autor.nome} cria ${autor.copias.n} cópia(s) ilusória(s).`);return ''}
+  if(nome==='Falsa Imagem'){autor.copias={n:nivel>=2?2:1,ate:A.rodada+(nivel===3?3:1)};L(`鏡 Falsa Imagem: ${autor.nome} cria ${autor.copias.n} cópia(s) ilusória(s).`);return ''}
   if(nome==='Agarrão'){
     if(!inimigo())return 'Escolha um inimigo.';
     poeCond(alvo,'Agarrado',2,{por:autor.id,dano:nivel>=2,inimigo:true});
     if(nivel===3)poeCond(alvo,'Atordoado',1,{inimigo:true});
-    L(`🤼 Agarrão: ${alvo.nome} fica Agarrado (−2 na esquiva${nivel>=2?', dano de técnica por turno':''}${nivel===3?', Atordoado 1 turno':''}).`);
+    L(`組 Agarrão: ${alvo.nome} fica Agarrado (−2 na esquiva${nivel>=2?', dano de técnica por turno':''}${nivel===3?', Atordoado 1 turno':''}).`);
     return ''}
   if(nome==='Fio de Aço'){
     if(!inimigo())return 'Escolha um inimigo.';
     poeCond(alvo,'Preso',1,{inimigo:true});if(nivel>=2)poeCond(alvo,'Enrolado no fio',1,{inimigo:true});
-    L(`🧵 Fio de Aço: ${alvo.nome} fica Preso${nivel>=2?' e perde 1 ação':''}${nivel===3?'. O fio conduz o elemento da sua afinidade (mestre aplica)':''}.`);
+    L(`糸 Fio de Aço: ${alvo.nome} fica Preso${nivel>=2?' e perde 1 ação':''}${nivel===3?'. O fio conduz o elemento da sua afinidade (mestre aplica)':''}.`);
     return ''}
   if(nome==='Muralha Viva'){
     if(!vivo(alvo)||hostil(autor,alvo)||alvo.id===autor.id)return 'Escolha um aliado.';
     alvo.muralha={por:autor.id,ate:A.rodada+1,reduz:nivel>=2?.3:0};
-    L(`🛡 Muralha Viva: ${autor.nome} vai tomar o próximo golpe destinado a ${alvo.nome}${nivel>=2?' com 30% menos dano':''}.${nivel===3?' Inimigos testam DT 14 ou atacam '+autor.nome+' (mestre decide).':''}`);
+    L(`盾 Muralha Viva: ${autor.nome} vai tomar o próximo golpe destinado a ${alvo.nome}${nivel>=2?' com 30% menos dano':''}.${nivel===3?' Inimigos testam DT 14 ou atacam '+autor.nome+' (mestre decide).':''}`);
     return ''}
   return '';
 }
@@ -910,7 +910,7 @@ function agir(A,acao){
   if(!alvos.length)return {ok:false,erro:'Escolha pelo menos um alvo.'};
   if(tipo==='cura'&&alvos.length>1&&!acao.area)return {ok:false,erro:'Cura é em 1 alvo por ação.'};
   if(acao.tipo==='leitura'){if(autor.st.cls!=='chi')return {ok:false,erro:'Leitura de Combate é do Chisei.'};
-    for(const a of alvos){poeCond(a,'Lido',2);L(`🔍 ${autor.nome} lê ${a.nome}: ${Math.round(a.vida/a.st.vidaMax*100)}% de vida, ${a.ck} de chakra${a.cond.length?', '+a.cond.map(k=>k.n).join(', '):''}. Aliados +1 contra ele.`)}
+    for(const a of alvos){poeCond(a,'Lido',2);L(`読 ${autor.nome} lê ${a.nome}: ${Math.round(a.vida/a.st.vidaMax*100)}% de vida, ${a.ck} de chakra${a.cond.length?', '+a.cond.map(k=>k.n).join(', '):''}. Aliados +1 contra ele.`)}
     autor.seq++;fecha(A,autor,res,L);return res}
   if (acao.apiImpacto && !['soco','arma','tecnica','jutsu','genjutsu'].includes(tipo))
     return { ok:false, erro:'Esse comando usa as regras do Kon Fusão.' };
@@ -918,7 +918,7 @@ function agir(A,acao){
   if(acao.folha&&autor.usos.folha)return {ok:false,erro:'A Folha Rodopiante já foi usada neste turno.'};
   if(acao.nomeTec==='Hijutsu: Mushidama'&&autor.st.cla==='aburame'){
     const g0=custo(tipo,rank,autor,acao.maestria);if(g0>autor.ck)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${g0}).`};autor.ck-=g0;
-    L(`🐛 ${autor.nome} usa Hijutsu: Mushidama${g0?` (−${g0} chakra)`:''} em ${alvos.map(a=>a.nome).join(', ')}.`);
+    L(`蟲 ${autor.nome} usa Hijutsu: Mushidama${g0?` (−${g0} chakra)`:''} em ${alvos.map(a=>a.nome).join(', ')}.`);
     if(autor.colmeiaOff>0)L(`   ↳ A colmeia está queimada por mais ${autor.colmeiaOff} turno(s). Nada acontece.`);
     else for(const a of alvos){marca(A,autor,a,acao,L);const g=Math.min(a.ck,ABURAME.dreno);a.ck-=g;autor.ck=Math.min(autor.st.ckMax,autor.ck+g);L(`   ↳ Drena ${g} de chakra de ${a.nome} na hora.`)}
     autor.seq++;fecha(A,autor,res,L);return res}
@@ -928,7 +928,7 @@ function agir(A,acao){
     const vidaCusto=Math.ceil((gasto-autor.ck)*[0,2,1,1][reserva]);
     if(!reserva||!['jutsu','genjutsu'].includes(tipo)||vidaCusto>=autor.vida)return {ok:false,erro:`Chakra insuficiente (${autor.ck} de ${gasto}).`};
     {const fer=autor.ferida;perdeVida(autor,vidaCusto);if(reserva===3)autor.ferida=fer}autor.ck=0;
-    L(`🩸 Além da Reserva: ${autor.nome} paga ${vidaCusto} de vida pelo chakra que faltava.`);
+    L(`血 Além da Reserva: ${autor.nome} paga ${vidaCusto} de vida pelo chakra que faltava.`);
   }else autor.ck-=gasto;
   const carga=tipo==='jutsu'?(autor.sobrecarga||0):0;
   if(carga){delete autor.sobrecarga;L('Sobrecarga consumida: +'+carga+'% neste jutsu.')}
@@ -938,7 +938,7 @@ function agir(A,acao){
     const alvo = alvos[0];
     const dado=validaD20(acao.dAtk)||d20();
     const ba=bonusAtaque(A,autor,tipo,acao.extra||0,alvo,acao);
-    L('🎲 Ataque: d20='+dado+' '+(ba.b>=0?'+':'')+ba.b+' = '+Math.max(0,dado+ba.b)+' ('+ba.nota.join(', ')+')'+(acao.criticoConfirmado?' · crítico confirmado':''));
+    L('賽 Ataque: d20='+dado+' '+(ba.b>=0?'+':'')+ba.b+' = '+Math.max(0,dado+ba.b)+' ('+ba.nota.join(', ')+')'+(acao.criticoConfirmado?' · crítico confirmado':''));
     if (acao.confirmado === 'erro') {
       autor.impeto = 0; autor.apiImpeto = 0; autor.apiCritico = false;
       res.quebra = true;
@@ -963,7 +963,7 @@ function agir(A,acao){
   }
 
   const rotulo=`${TIPOS[tipo]}${['jutsu','genjutsu','tecnica','cura','escudo'].includes(tipo)?' '+rank:''}${acao.nomeTec?' ('+acao.nomeTec+')':''}${acao.elem?' · '+acao.elem:''}${acao.estilo?' · estilo '+ESTILO_KEN[acao.estilo]:''}${acao.maestria&&acao.maestria!=='Intermediário'?' · '+acao.maestria:''}`;
-  L(`🗡 ${autor.nome} usa ${rotulo}${gasto?` (−${gasto} chakra)`:''} em ${alvos.map(a=>a.nome).join(', ')}.`);
+  L(`刃 ${autor.nome} usa ${rotulo}${gasto?` (−${gasto} chakra)`:''} em ${alvos.map(a=>a.nome).join(', ')}.`);
   if(tipo==='cura'||tipo==='escudo'){
     let v=Math.round(danoBase(autor,tipo,rank));
     for(const a of alvos){
@@ -981,13 +981,13 @@ function agir(A,acao){
     const oculto=autor.oculto||(acao.ocultoMarca);
     const atk=validaD20(acao.dAtk)||d20();
     const critMin=criticoMinimo(autor,oculto);
-    if(oculto)L(`   🌑 Sai do Oculto: só Kawarimi defende${critMin<20?', crítico no 18–20':''}.`);
-    if(acao.folha){autor.usos.folha=true;for(const a of alvos){poeCond(a,'Guarda quebrada',1);}L(`   🍃 Folha Rodopiante: ${alvos.map(a=>a.nome).join(', ')} perde o bônus de defesa.`)}
+    if(oculto)L(`   影 Sai do Oculto: só Kawarimi defende${critMin<20?', crítico no 18–20':''}.`);
+    if(acao.folha){autor.usos.folha=true;for(const a of alvos){poeCond(a,'Guarda quebrada',1);}L(`   葉 Folha Rodopiante: ${alvos.map(a=>a.nome).join(', ')} perde o bônus de defesa.`)}
     const base0=danoBase(autor,tipo,rank,acao);
     for(const a of alvos){
       const crit=atk>=criticoMinimo(autor,oculto,a)||acao.criticoConfirmado===true;
       const ba=bonusAtaque(A,autor,tipo,acao.extra||0,a,{maestria:acao.maestria,assinatura:acao.assinatura,previa:true,nomeTec:acao.nomeTec,distancia:!!acao.distancia}),totA=Math.max(0,atk+ba.b);
-      L(`   🎲 Ataque${alvos.length>1?' em '+a.nome:''}: d20=${atk} ${ba.b>=0?'+':''}${ba.b} = ${totA}${ba.nota.length?' ('+ba.nota.join(', ')+')':''}${crit?' · CRÍTICO':''}${acao.confirmado?' · resultado confirmado':atk===1?' · FALHA':''}`);
+      L(`   賽 Ataque${alvos.length>1?' em '+a.nome:''}: d20=${atk} ${ba.b>=0?'+':''}${ba.b} = ${totA}${ba.nota.length?' ('+ba.nota.join(', ')+')':''}${crit?' · CRÍTICO':''}${acao.confirmado?' · resultado confirmado':atk===1?' · FALHA':''}`);
       const df=(acao.def||{})[a.id]||(a.defesaPreparada?{tipo:'bloqueio',d:a.defesaPreparada}:{tipo:'nenhuma'});
       delete a.defesaPreparada;
       let dt=df.tipo||'nenhuma',alvoDano=a;
@@ -1011,7 +1011,7 @@ function agir(A,acao){
           a.passoProx=true;
           L('   ↳ Passo Fantasma: '+a.nome+' ganha uma ação no próximo turno.');
         }
-        L(`   🛡 ${a.nome} — ${DEFS[dt]}: d20=${dd} ${bd.b>=0?'+':''}${bd.b} = ${totD}${bd.nota.length?' ('+bd.nota.join(', ')+')':''}`);
+        L(`   盾 ${a.nome} — ${DEFS[dt]}: d20=${dd} ${bd.b>=0?'+':''}${bd.b} = ${totD}${bd.nota.length?' ('+bd.nota.join(', ')+')':''}`);
         if(crit)resultado=dt==='bloqueio'?'bloqueado':'acerto';
         else if(totD>totA)resultado=dt==='bloqueio'?'bloqueio-quebra':'evitou';
         else if(totD===totA)resultado='raspao';
@@ -1032,10 +1032,10 @@ function agir(A,acao){
         continue}
       if(imuneAoGolpe(a,tipo,rank)){L(a.nome+' resistiu ao genjutsu com Mente Fortaleza III.');continue}
       if(a.copias&&a.copias.n>0&&A.rodada<=a.copias.ate&&(resultado==='acerto'||resultado==='raspao')){
-        const t=d20();if(t>=11){a.copias.n--;L(`   🪞 O golpe acerta uma cópia de ${a.nome} (d20=${t}). Restam ${a.copias.n}.`);continue}
-        L(`   🪞 ${autor.nome} acha o verdadeiro ${a.nome} (d20=${t}).`)}
+        const t=d20();if(t>=11){a.copias.n--;L(`   鏡 O golpe acerta uma cópia de ${a.nome} (d20=${t}). Restam ${a.copias.n}.`);continue}
+        L(`   鏡 ${autor.nome} acha o verdadeiro ${a.nome} (d20=${t}).`)}
       let reducaoMuralha=0;
-      if(a.muralha&&A.rodada<=a.muralha.ate&&alvoDano===a){const m=achar(A,a.muralha.por);if(vivo(m)){alvoDano=m;reducaoMuralha=a.muralha.reduz;L(`   🛡 Muralha Viva: ${m.nome} entra na frente de ${a.nome}.`)}delete a.muralha}
+      if(a.muralha&&A.rodada<=a.muralha.ate&&alvoDano===a){const m=achar(A,a.muralha.por);if(vivo(m)){alvoDano=m;reducaoMuralha=a.muralha.reduz;L(`   盾 Muralha Viva: ${m.nome} entra na frente de ${a.nome}.`)}delete a.muralha}
       /* dano */
       let d=base0;const passo=[`base ${Math.round(base0)}`];
       const fis=FISICO.includes(tipo);
@@ -1110,9 +1110,9 @@ function fecha(A,autor,res,L){
   res.linhas.forEach(t=>log(A,t));
 }
 /* ações livres (sem gastar ação) */
-function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`🛡 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
-function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d+2>=10;log(A,`🌑 ${c.nome} tenta sumir: d20=${d} +2 (classe, furtividade) contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
-function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`📜 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
+function postura(A,c,p){if(c.st.cls!=='shi')return 'Só o Shīrudoāto troca de postura.';if(c.usos.postura===A.rodada+':'+A.vez)return 'Já trocou de postura neste turno.';c.postura=p;c.usos.postura=A.rodada+':'+A.vez;log(A,`盾 ${c.nome} assume a postura ${p==='muralha'?'Muralha':p==='contra'?'Contra-golpe':'neutra'}.`);return ''}
+function entraOculto(A,c,dado){if(c.st.cls!=='kag')return 'Só o Kage entra no Oculto.';if(c.oculto)return 'Já está no Oculto.';const d=dado||d20(),ok=d+2>=10;log(A,`影 ${c.nome} tenta sumir: d20=${d} +2 (classe, furtividade) contra 10 → ${ok?'entrou no Oculto':'foi visto'}.`);if(ok)c.oculto=true;return ''}
+function usaPlano(A,c,alvo,v){if(c.st.cls!=='chi'||!c.planos)return 'Nenhum plano pronto.';c.planos--;(alvo.buffs=alvo.buffs||[]).push({v,de:c.id});log(A,`巻 Plano de ${c.nome} dispara: ${alvo.nome} ${v>0?'+2':'−2'} no próximo dado.`);return ''}
 /* combo e fadiga (fonte/taticas.js) são anotados depois de cada ação que deu certo */
 const agirBase=agir;
 function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);

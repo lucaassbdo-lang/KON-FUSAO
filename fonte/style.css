@@ -3790,3 +3790,21 @@ fieldset.fichaCampos:disabled :is(input,textarea):placeholder-shown{display:none
 .item .ljItEf{grid-column:1/-1;color:var(--ora2);font-size:12px}
 @media (max-width:560px){.ljForm .ljCampos{grid-template-columns:1fr}.ljSaldo{margin-left:0;justify-items:start;width:100%}}
 .item .ljEq{grid-column:1/-1;justify-self:start;margin-top:4px}
+
+/* ===== Abertura: o selo bate no papel e a marca entra (1,5 s, toque pula) ===== */
+#abertura{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:22px;background:#0c0b0f;cursor:pointer;
+  clip-path:inset(0 0 0 0);transition:clip-path .4s cubic-bezier(.7,0,.3,1)}
+#abertura.sai{clip-path:inset(0 0 100% 0)}
+.abSelo{position:relative;width:min(34vw,150px);aspect-ratio:1;display:grid;place-items:center;background:#ff6a1f;border-radius:8px;
+  transform:scale(1.9) rotate(-14deg);opacity:0;animation:abBate .42s cubic-bezier(.2,1.6,.4,1) .12s forwards}
+.abSelo::before{content:"";position:absolute;inset:8%;border:3px solid #0c0b0f;border-radius:4px}
+.abSelo::after{content:"";position:absolute;inset:-6px;border:2px solid #ff6a1f;border-radius:12px;opacity:0;animation:abOnda .55s ease-out .42s forwards}
+.abSelo i{font:700 min(20vw,92px)/1 "Shippori Mincho",serif;font-style:normal;color:#0c0b0f}
+.abMarca{display:flex;align-items:baseline;gap:.08em;font:400 min(12vw,64px)/1 "Anton",Impact,sans-serif;letter-spacing:.04em;color:#efe5cf}
+.abMarca span{opacity:0;transform:translateY(14px);animation:abSobe .32s ease-out forwards}
+.abMarca span:first-child{animation-delay:.62s}.abMarca span:last-child{animation-delay:.74s}
+.abMarca b{color:#ff6a1f;font-weight:400;clip-path:inset(0 100% 0 0);animation:abCorta .22s ease-in .86s forwards}
+@keyframes abBate{60%{opacity:1}to{opacity:1;transform:scale(1) rotate(-4deg)}}
+@keyframes abOnda{30%{opacity:.8}to{opacity:0;transform:scale(1.45)}}
+@keyframes abSobe{to{opacity:1;transform:none}}
+@keyframes abCorta{to{clip-path:inset(0 0 0 0)}}

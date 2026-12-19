@@ -21,7 +21,7 @@ function enfeitaDados(){
   const dc=dadoOrigem()==='dc',campos=dado.closest('.campos'),extra=document.getElementById('aExtra');
   /* origem */
   const orig=document.createElement('div');orig.className='dzOrig';orig.setAttribute('role','group');orig.setAttribute('aria-label','De onde sai o dado');
-  orig.innerHTML=`<span>Dados</span><button type="button" data-dzo="site" class="${dc?'':'on'}" aria-pressed="${!dc}">🎲 Pelo site</button><button type="button" data-dzo="dc" class="${dc?'on':''}" aria-pressed="${dc}">Pelo Discord</button>
+  orig.innerHTML=`<span>Dados</span><button type="button" data-dzo="site" class="${dc?'':'on'}" aria-pressed="${!dc}">賽 Pelo site</button><button type="button" data-dzo="dc" class="${dc?'on':''}" aria-pressed="${dc}">Pelo Discord</button>
     <small>${dc?'Rola no Discord e digita aqui o que saiu. O bônus o site soma.':'Toca no dado pra rolar agora, digita um valor ou deixa vazio que rola ao resolver.'}</small>`;
   campos.before(orig);
   orig.querySelectorAll('[data-dzo]').forEach(b=>b.onclick=()=>poeOrigem(b.dataset.dzo));
@@ -48,7 +48,7 @@ function enfeitaDados(){
 /* a rolagem que a mesa vê leva de onde veio o dado */
 {const ag=MOTOR.agir;MOTOR.agir=function(A){const t=A&&A.rolagem&&A.rolagem.t,r=ag.apply(this,arguments);try{if(A===AR&&A.rolagem&&A.rolagem.t!==t)A.rolagem.origem=dadoOrigem()}catch(e){}return r}}
 /* mesma coisa na bandeja do turno (Atacar/Jutsu → alvo → "Qual o d20?") */
-function guiaOrigemHTML(){const dc=dadoOrigem()==='dc';return `<div class="dzOrig dzGuia" role="group" aria-label="De onde sai o dado"><button type="button" data-dzo="site" class="${dc?'':'on'}" aria-pressed="${!dc}">🎲 Site</button><button type="button" data-dzo="dc" class="${dc?'on':''}" aria-pressed="${dc}">Discord</button></div>`}
+function guiaOrigemHTML(){const dc=dadoOrigem()==='dc';return `<div class="dzOrig dzGuia" role="group" aria-label="De onde sai o dado"><button type="button" data-dzo="site" class="${dc?'':'on'}" aria-pressed="${!dc}">賽 Site</button><button type="button" data-dzo="dc" class="${dc?'on':''}" aria-pressed="${dc}">Discord</button></div>`}
 function guiaChipsHTML(){return `<div class="dzChips" aria-label="Bônus rápido">${[-2,-1,1,2,3].map(n=>`<button type="button" data-dzb="${n}">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}<button type="button" data-dzb="0" title="Zerar bônus">0</button></div>`}
 function ligaGuiaDados(form,refaz,conta){
   form.querySelectorAll('[data-dzo]').forEach(b=>b.onclick=()=>{const d=form.elements.d.value,bx=form.elements.bx?.value;cfg.dadoOrigem=b.dataset.dzo;salvaCfg();if(AR){AR.dadoOrigem=b.dataset.dzo;try{salvaAR()}catch(e){}}

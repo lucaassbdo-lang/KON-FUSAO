@@ -133,7 +133,7 @@ function cenaHTML(a,s){
   </article>`;
 }
 function lutaBtHTML(a,lid){const L=(a.c.lutas||[]).find(x=>x.id===lid);if(!L)return '';
-  return `<div class="gaLutaBt"><span>⚔ <b>${esc(L.n)}</b></span>${AR?`<button class="bt mini pri" data-galuta="${esc(lid)}" data-gacam="1">Abrir como lugar nesta luta</button>`:`<button class="bt mini pri" data-galuta="${esc(lid)}">Montar luta</button>`}</div>`}
+  return `<div class="gaLutaBt"><span>戦 <b>${esc(L.n)}</b></span>${AR?`<button class="bt mini pri" data-galuta="${esc(lid)}" data-gacam="1">Abrir como lugar nesta luta</button>`:`<button class="bt mini pri" data-galuta="${esc(lid)}">Montar luta</button>`}</div>`}
 function todasCenas(a){return (a.c.atos||[]).flatMap(t=>t.cenas.map(s=>({...s,ato:t})))}
 const ABA_GUIA={
   agora(a){
@@ -236,7 +236,7 @@ function montaLutaArco(a,lid,emCamada){
   for(const s of L.civis||[])poe({...s},'a');
   const novos=AR.comb.filter(c=>!antes.has(c.id));
   if(cam)novos.forEach(c=>{if(!c.mestreDe)c.camada=cam});
-  MOTOR.log(AR,`🗺 ${L.n}${cam?' (lugar novo na luta)':''}. ${L.nota||''}`);
+  MOTOR.log(AR,`地 ${L.n}${cam?' (lugar novo na luta)':''}. ${L.nota||''}`);
   marcaArco(a,`Luta montada: ${L.n}${cam?' (como lugar novo)':''}`);salvaArco();
   salvaAR();
   if(atual!=='arena')ir('arena',true);
@@ -260,11 +260,11 @@ function leDoc(a,id){
 }
 function disparaDoc(a,id){const d=(a.c.docs||[]).find(x=>x.id===id),x=itemDoArco(a,'d',id);if(!d)return;
   if(!x)return toast('Esse documento não está no Cofre. Importe o arco de novo.');
-  disparaItem(a,x,`📜 Novo documento no Cofre: ${d.n}`);a.e.disp[id]=Date.now();marcaArco(a,`Documento disparado: ${d.n}`);salvaArco();toast(`${d.n}: agora os players veem no Cofre.`);desenhaGuia()}
+  disparaItem(a,x,`巻 Novo documento no Cofre: ${d.n}`);a.e.disp[id]=Date.now();marcaArco(a,`Documento disparado: ${d.n}`);salvaArco();toast(`${d.n}: agora os players veem no Cofre.`);desenhaGuia()}
 function ligaGuia(g,a){
   const e=a.e,re=()=>{salvaArco();desenhaGuia()};
   $$('[data-gacp]',g).forEach(b=>b.onclick=()=>cop(b.dataset.gacp));
-  $$('[data-gaan]',g).forEach(b=>b.onclick=()=>{if(!AR)return;const [q,t]=b.dataset.gaan.split('|');MOTOR.log(AR,`💬 ${q}: “${t}”`);salvaAR();rArena();toast('Anunciado no registro da luta.')});
+  $$('[data-gaan]',g).forEach(b=>b.onclick=()=>{if(!AR)return;const [q,t]=b.dataset.gaan.split('|');MOTOR.log(AR,`言 ${q}: “${t}”`);salvaAR();rArena();toast('Anunciado no registro da luta.')});
   $$('[data-gack]',g).forEach(i=>i.onchange=()=>{e.check=e.check||{};if(i.checked)e.check[i.dataset.gack]=1;else delete e.check[i.dataset.gack];salvaArco()});
   $$('[data-gaaqui]',g).forEach(b=>b.onclick=()=>{e.cena=e.cena===b.dataset.gaaqui?'':b.dataset.gaaqui;if(e.cena)marcaArco(a,'Cena: '+(todasCenas(a).find(s=>s.id===e.cena)?.n||''));re()});
   $$('[data-gad6]',g).forEach(b=>b.onclick=()=>{const n=1+Math.floor(Math.random()*6),ol=b.closest('.gaCena').querySelector('.gaEv');ol.querySelectorAll('li').forEach(li=>li.classList.toggle('on',+li.dataset.d6===n));toast('d6: '+n);sfx('dado')});
@@ -282,17 +282,17 @@ function ligaGuia(g,a){
   $$('[data-gaircena]',g).forEach(b=>b.onclick=()=>{guiaAba='roteiro';desenhaGuia();const el=$('#ga-'+CSS.escape(b.dataset.gaircena));if(el)el.scrollIntoView({block:'start'})});
   $$('[data-gadisp]',g).forEach(b=>b.onclick=()=>disparaDoc(a,b.dataset.gadisp));
   $$('[data-gadoc]',g).forEach(b=>b.onclick=()=>leDoc(a,b.dataset.gadoc));
-  $$('[data-galug]',g).forEach(b=>b.onclick=()=>{const l=a.c.lugares.find(x=>x.id===b.dataset.galug);disparaItem(a,itemDoArco(a,'l',l.id),`🗺 Novo lugar no Cofre: ${l.n}`);marcaArco(a,'Lugar mostrado: '+l.n);re()});
+  $$('[data-galug]',g).forEach(b=>b.onclick=()=>{const l=a.c.lugares.find(x=>x.id===b.dataset.galug);disparaItem(a,itemDoArco(a,'l',l.id),`地 Novo lugar no Cofre: ${l.n}`);marcaArco(a,'Lugar mostrado: '+l.n);re()});
   $$('[data-gapes]',g).forEach(b=>b.onclick=()=>{guiaAba='pessoas';desenhaGuia();$('#gp-'+CSS.escape(b.dataset.gapes))?.scrollIntoView({block:'start'})});
   $$('[data-gaver]',g).forEach(b=>b.onclick=()=>{const [id,v]=b.dataset.gaver.split('|'),x=itemDoArco(a,'p',id);if(!x)return;x.ver=v;delete x.oculto;salvaArco(true);
-    if(v!=='oculto')enviaFeedMesa('chat',{canal:'avisos',texto:`👤 Novo no Cofre: ${x.nome}`}).catch(()=>{});marcaArco(a,`${x.nome}: players veem ${v==='oculto'?'nada':v==='nome'?'só o nome':'a ficha'}`);re()});
+    if(v!=='oculto')enviaFeedMesa('chat',{canal:'avisos',texto:`人 Novo no Cofre: ${x.nome}`}).catch(()=>{});marcaArco(a,`${x.nome}: players veem ${v==='oculto'?'nada':v==='nome'?'só o nome':'a ficha'}`);re()});
   $$('[data-gapl]',g).forEach(b=>b.onclick=()=>{const x=itemDoArco(a,'p',b.dataset.gapl);if(!x||!AR)return;snapshot();const antes=new Set(AR.comb.map(c=>c.id));
     if(x.pasta==='ini')inimigoPraArena(x,{lado:'i'});else{const p=a.c.pessoas.find(y=>y.id===b.dataset.gapl);const c=npc(x.nome,+(x.nv||5),'shi','a');c.kanji=p?.kanji||'人';AR.comb.push(c);MOTOR.log(AR,`＋ ${x.nome} entrou na luta.`)}
     const v=camadaVista();if(v!==CAM_BASE)AR.comb.filter(c=>!antes.has(c.id)).forEach(c=>c.camada=v);salvaAR();rArena();toast(x.nome+' na luta.')});
   $$('[data-galuta]',g).forEach(b=>b.onclick=()=>montaLutaArco(a,b.dataset.galuta,!!b.dataset.gacam));
   $$('[data-gafinal]',g).forEach(b=>b.onclick=()=>{e.final=e.final===b.dataset.gafinal?'':b.dataset.gafinal;marcaArco(a,'Final: '+(e.final||'nenhum'));if(e.final&&typeof festeja==='function')festeja(b);re()});
   const mis=$('[data-gamis]',g);if(mis)mis.onclick=()=>{const x=itemDoArco(a,'mis','missao');if(!x)return toast('A missão não está no Cofre. Importe o arco de novo.');
-    const novo=(x.ver||'tudo')==='oculto';disparaItem(a,x,novo?`📜 Nova missão: ${x.nome} (rank ${x.rank})`:'');if(novo&&typeof festeja==='function')festeja(mis);marcaArco(a,'Missão disparada');desenhaGuia();
+    const novo=(x.ver||'tudo')==='oculto';disparaItem(a,x,novo?`巻 Nova missão: ${x.nome} (rank ${x.rank})`:'');if(novo&&typeof festeja==='function')festeja(mis);marcaArco(a,'Missão disparada');desenhaGuia();
     if(typeof REDE!=='undefined'&&(REDE?.grupos||[]).length)redeMandaMissao(null,x);else toast('A missão já aparece no Cofre dos players.')};
   const bx=$('[data-gabaixa]',g);if(bx)bx.onclick=()=>{const blob=new Blob([JSON.stringify({...a.c,andamento:a.e},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=a.c.id+'.konfusao.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
   const zr=$('[data-gazera]',g);if(zr)zr.onclick=()=>{if(!confirm('Zerar contadores, relógio, checklists e notas deste arco? O Cofre não muda.'))return;ARQ.arcos[a.id].e=estadoInicial(a.c);salvaArco(true);desenhaGuia()};
