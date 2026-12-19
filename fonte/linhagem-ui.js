@@ -23,7 +23,8 @@ const usoNarrativoLinhagem=f=>trilhasLinhagem
 const LH_VISUAL={sharingan:['写','#e0383e'],byakugan:['白','#b9c7ff'],ketsuryugan:['血','#c22a45'],mokuton:['木','#79c26a'],
   hyoton:['氷','#9fe3ff'],jiton:['磁','#b49a7a'],ossos:['骨','#efe5cf'],rinnegan:['輪','#a58cff'],portoes:['門','#4fd17f'],
   sabio:['仙','#f0a83a'],jinchuriki:['獣','#ff7a1a'],yoton:['熔','#ff8a3d'],futton:['沸','#d6d0c2'],bakuton:['爆','#ffcf3d'],
-  ranton:['嵐','#7fd6ff'],shakuton:['灼','#ff5a3d']};
+  ranton:['嵐','#7fd6ff'],shakuton:['灼','#ff5a3d'],fuin:['封','#e0574f'],senju:['千','#79c26a'],hiraishin:['閃','#ffd23d'],byakugo:['桜','#ff8fb1'],
+  kikai:['蟲','#8fbf6a'],ninken:['牙','#d9a35b'],sombra:['影','#9aa0bb'],baika:['蝶','#ff9e4a'],mente:['心','#c79bff'],tubarao:['鮫','#4fa3d1'],sarutobi:['猿','#ff7a3d']};
 const lhSel={};
 function lhProfundidade(t){
   const memo={},por=new Map(t.nos.map(n=>[n[0],n]));

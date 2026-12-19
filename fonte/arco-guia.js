@@ -86,7 +86,7 @@ function desenhaGuia(){
     <nav class="gaAbas" role="tablist">${ARCO_ABAS.map(([k,n])=>`<button role="tab" aria-selected="${k===guiaAba}" class="${k===guiaAba?'on':''}" data-gaaba="${k}">${n}</button>`).join('')}</nav>
     <div class="gaCorpo">${ABA_GUIA[guiaAba](a)}</div>`;
   g.dataset.aba=guiaAba;
-  if(mesmaAba)$('.gaCorpo',g).scrollTop=sc;
+  if(mesmaAba)$('.gaCorpo',g).scrollTop=sc;else if(!(typeof calmo==='function'&&calmo())){const cp=$('.gaCorpo',g);cp.classList.add('entrando');setTimeout(()=>cp.classList.remove('entrando'),900)}
   $('[data-gafecha]',g).onclick=fechaGuiaArco;$('[data-gaimp]',g).onclick=importaArco;
   const q=$('#gaQual',g);if(q)q.onchange=()=>{guiaArcoId=q.value;cfg.arcoAtual=q.value;salvaCfg();desenhaGuia()};
   $$('[data-gaaba]',g).forEach(b=>b.onclick=()=>{guiaAba=b.dataset.gaaba;desenhaGuia();$('.gaCorpo',g).scrollTop=0});
@@ -290,9 +290,9 @@ function ligaGuia(g,a){
     if(x.pasta==='ini')inimigoPraArena(x,{lado:'i'});else{const p=a.c.pessoas.find(y=>y.id===b.dataset.gapl);const c=npc(x.nome,+(x.nv||5),'shi','a');c.kanji=p?.kanji||'人';AR.comb.push(c);MOTOR.log(AR,`＋ ${x.nome} entrou na luta.`)}
     const v=camadaVista();if(v!==CAM_BASE)AR.comb.filter(c=>!antes.has(c.id)).forEach(c=>c.camada=v);salvaAR();rArena();toast(x.nome+' na luta.')});
   $$('[data-galuta]',g).forEach(b=>b.onclick=()=>montaLutaArco(a,b.dataset.galuta,!!b.dataset.gacam));
-  $$('[data-gafinal]',g).forEach(b=>b.onclick=()=>{e.final=e.final===b.dataset.gafinal?'':b.dataset.gafinal;marcaArco(a,'Final: '+(e.final||'nenhum'));re()});
+  $$('[data-gafinal]',g).forEach(b=>b.onclick=()=>{e.final=e.final===b.dataset.gafinal?'':b.dataset.gafinal;marcaArco(a,'Final: '+(e.final||'nenhum'));if(e.final&&typeof festeja==='function')festeja(b);re()});
   const mis=$('[data-gamis]',g);if(mis)mis.onclick=()=>{const x=itemDoArco(a,'mis','missao');if(!x)return toast('A missão não está no Cofre. Importe o arco de novo.');
-    const novo=(x.ver||'tudo')==='oculto';disparaItem(a,x,novo?`📜 Nova missão: ${x.nome} (rank ${x.rank})`:'');marcaArco(a,'Missão disparada');desenhaGuia();
+    const novo=(x.ver||'tudo')==='oculto';disparaItem(a,x,novo?`📜 Nova missão: ${x.nome} (rank ${x.rank})`:'');if(novo&&typeof festeja==='function')festeja(mis);marcaArco(a,'Missão disparada');desenhaGuia();
     if(typeof REDE!=='undefined'&&(REDE?.grupos||[]).length)redeMandaMissao(null,x);else toast('A missão já aparece no Cofre dos players.')};
   const bx=$('[data-gabaixa]',g);if(bx)bx.onclick=()=>{const blob=new Blob([JSON.stringify({...a.c,andamento:a.e},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=a.c.id+'.konfusao.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
   const zr=$('[data-gazera]',g);if(zr)zr.onclick=()=>{if(!confirm('Zerar contadores, relógio, checklists e notas deste arco? O Cofre não muda.'))return;ARQ.arcos[a.id].e=estadoInicial(a.c);salvaArco(true);desenhaGuia()};

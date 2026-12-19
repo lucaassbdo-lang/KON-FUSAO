@@ -3607,3 +3607,78 @@ html.calmo .trCard{animation:none}
 body.comGuia #guiaBt{background:#ff6a13;color:#140d08}
 @media (max-width:700px){#guiaArco{width:100vw}.gaRel b{font-size:24px}}
 #guiaArco .gaCk{margin:0;padding:2px 0;min-height:0;font:400 14px/1.4 var(--body);text-transform:none;letter-spacing:0;color:inherit;display:flex}#guiaArco .gaCk input{width:16px;height:16px;flex:none;margin:2px 0 0}
+/* ===================== movimento da interface (os 19 princípios, 19/12) ===================== */
+:root{--t-rapido:.12s;--t-medio:.22s;--t-lento:.36s;--ease-sai:cubic-bezier(.2,.8,.2,1);--ease-entra:cubic-bezier(.4,0,1,1);--ease-mola:cubic-bezier(.3,1.5,.5,1)}
+/* resposta rápida: o botão afunda na hora, e volta com mola */
+.bt{transition:transform var(--t-medio) var(--ease-mola),background-color var(--t-rapido),filter var(--t-rapido)}
+.bt:active{transform:scale(.96);transition-duration:40ms}
+.bt:disabled{transform:none}
+.bt.carregando{filter:brightness(.85);cursor:progress}
+/* origem do toque: a janela nasce de onde você tocou */
+.modal .caixa.doToque{animation:mdToque .28s var(--ease-sai) both}
+@keyframes mdToque{from{opacity:0;transform:scale(.86)}}
+/* entrada e saída suaves */
+.modalSaindo{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:var(--s4);background:#000c;pointer-events:none;animation:mdSaiFundo .17s var(--ease-entra) both}
+.modalSaindo .caixa{animation:mdSai .17s var(--ease-entra) both}
+@keyframes mdSaiFundo{to{opacity:0}}@keyframes mdSai{to{opacity:0;transform:scale(.96) translateY(6px)}}
+/* profundidade: o que está atrás da janela recua */
+.cena{transition:transform var(--t-lento) var(--ease-sai),filter var(--t-lento) var(--ease-sai)}
+body.temModal .cena:not([hidden]){transform:scale(.985);filter:brightness(.72) saturate(.85)}
+/* escalonamento: listas entram uma por uma, só quando a tela abre */
+.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade)>*,.gaCorpo.entrando>*{animation:stgIn .34s var(--ease-sai) both}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(2){animation-delay:30ms}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(3){animation-delay:60ms}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(4){animation-delay:90ms}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(5){animation-delay:120ms}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(6){animation-delay:150ms}
+:is(.cena.entrando :is(#selGrade,.mfGrade,.axGrade,.ctLista,.bbGrade,.glGrade,.arvGrade),.gaCorpo.entrando)>:nth-child(n+7){animation-delay:180ms}
+@keyframes stgIn{from{opacity:0;transform:translateY(10px)}}
+/* efeito elástico: marcar passa do ponto e volta */
+input[type=checkbox]{transition:transform var(--t-medio) var(--ease-mola)}
+input[type=checkbox]:checked{animation:mola .3s var(--ease-mola)}
+@keyframes mola{40%{transform:scale(1.3)}}
+.gaPips button{transition:transform var(--t-medio) var(--ease-mola),background-color var(--t-rapido)}.gaPips button.at{transform:scale(1.06)}
+/* antecipação: o dado recua antes de girar */
+.dzRola.gira svg{animation:antecipa .1s ease-in,dzGira .45s linear .1s infinite}
+@keyframes antecipa{to{transform:rotate(-24deg) scale(.9)}}
+/* movimento em curva: o dado da mesa chega fazendo arco; exagero no crítico */
+#d20Mesa .d20Bloco.esq{animation:arcoEsq .42s var(--ease-sai) both}#d20Mesa .d20Bloco.dir{animation:arcoDir .42s var(--ease-sai) .05s both}
+@keyframes arcoEsq{0%{opacity:0;transform:translate(-140px,80px) rotate(-60deg)}55%{opacity:1;transform:translate(-30px,-26px) rotate(-10deg)}}
+@keyframes arcoDir{0%{opacity:0;transform:translate(140px,80px) rotate(60deg)}55%{opacity:1;transform:translate(30px,-26px) rotate(10deg)}}
+#d20Mesa.r-critico.pousou .d20Res{animation:exagera .55s var(--ease-mola) both}
+#d20Mesa.r-critico.pousou .d20Caixa{animation:treme .4s ease-out .05s}
+@keyframes exagera{0%{transform:scale(.4)}60%{transform:scale(1.45) rotate(-4deg)}100%{transform:scale(1.15)}}
+@keyframes treme{20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+/* gaveta do guia: entra com transição (dá pra interromper no meio) */
+#guiaArco{transition:transform var(--t-lento) var(--ease-sai),opacity var(--t-medio)}
+@starting-style{#guiaArco{transform:translateX(40px);opacity:0}}
+/* destaque do diferente: o que é novo brilha uma vez */
+.gaDoc:not(.vis) .bt.pri{box-shadow:0 0 0 0 #ff6a1366;animation:chama 2.4s ease-out 1}
+@keyframes chama{20%{box-shadow:0 0 0 6px #ff6a1333}100%{box-shadow:0 0 0 12px #ff6a1300}}
+/* regra do pico e do fim */
+.festa{position:fixed;inset:0;pointer-events:none;z-index:90}
+.festa i{position:absolute;width:8px;height:14px;margin:-7px 0 0 -4px;background:var(--c);border-radius:2px;animation:festa .85s var(--ease-sai) both;transform:rotate(var(--r))}
+@keyframes festa{0%{opacity:1;translate:0 0;scale:.4}70%{opacity:1}100%{opacity:0;translate:var(--dx) calc(var(--dy) + 60px);scale:1}}
+/* lei de Fitts: no toque, nada menor que 40 px */
+@media (pointer:coarse){.bt.mini,.gaAbas button,.camAba,.dzChips button{min-height:40px;min-width:40px}.gaCk{padding:6px 0}}
+/* menos movimento */
+html.calmo .cena,html.calmo body.temModal .cena:not([hidden]){transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){body.temModal .cena:not([hidden]){transform:none}.cena.entrando *,.gaCorpo.entrando>*,#d20Mesa *{animation:none!important}.modal .caixa.doToque{animation:mdFundo .15s both}}
+/* ===================== login (redesenho 19/12) ===================== */
+.lgModal .caixa{width:min(420px,100%);padding:0;overflow:hidden;border-color:#ff6a1355}
+.lgArte{position:relative;height:190px;background:url(assets/titulo.webp) center 28%/cover;transition:transform .6s var(--ease-sai)}
+.lgArte::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,var(--ink2) 96%)}
+.lgArte span{position:absolute;left:22px;bottom:10px;z-index:1;font:400 30px var(--disp);letter-spacing:.06em;color:#fff4df;text-shadow:0 2px 0 #000,0 0 18px #ff6a1366}
+.lgModal:has(.lgOk.carregando) .lgArte{transform:scale(1.05)}
+.lgCorpo{padding:6px 22px 16px}
+.lgCorpo h2{font:400 26px var(--disp);letter-spacing:.04em;margin:0 0 4px}
+.lgCorpo #lgDica{color:var(--mut);margin:0 0 12px;font-size:14px;line-height:1.45}
+.lgCampos{display:grid;gap:10px}.lgCampos .campo{margin:0}.lgCampos input{min-height:46px;font-size:16px}
+.lgCampos label{display:flex;align-items:center;gap:8px}
+.lgUlt{font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#140d08;background:#ff6a13;padding:2px 7px;border-radius:999px}
+.lgP2{animation:stgIn .28s var(--ease-sai) both}
+.lgOk{width:100%;min-height:50px;margin-top:14px;font-size:17px}
+.lgEu{display:flex;gap:12px;align-items:center;margin:4px 0 12px}.lgEu b{width:46px;height:46px;display:grid;place-items:center;background:#ff6a13;color:#140d08;font:400 26px var(--disp)}.lgEu span{display:grid;font:400 22px var(--disp)}.lgEu small{font:600 10px var(--mono);letter-spacing:.1em;color:var(--mut)}
+.lgBts{display:flex;gap:8px}.lgBts .bt{flex:1}
+.lgPe{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:14px 0 0;font-size:12px;color:var(--mut)}
+.lgAgora{background:none;border:0;color:var(--paper);font:600 13px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0}

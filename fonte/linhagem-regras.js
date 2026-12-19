@@ -3,19 +3,22 @@ const trilhasLinhagem = [
   { id:'hyoton', nome:'Hyōton', cla:'yuki', nos:[
     ['agulhas','Sensatsu Suishō',1,10,[], '', 'Treino de agulhas de água de Haku.'],
     ['espelhos','Makyō Hyōshō',2,25,['agulhas'], '', 'Forma os espelhos de gelo usados por Haku.'],
+    ['tigre','Hyōton: Haryū Mōko',2,45,['espelhos'], 'Domínio do Hyōton', 'Um tigre de gelo gigante. Pede um marco do mestre: anos de treino ou uma luta que puxou o gelo até o limite.'],
   ]},
   { id:'jiton', nome:'Jiton', cla:'kazekage', nos:[
     ['areia','Satetsu Shigure',1,10,[], '', 'Dispara a Areia de Ferro em projéteis.'],
+    ['kesshu','Satetsu Kesshū',1,18,['areia'], '', 'Junta a Areia de Ferro em lanças e cubos sólidos.'],
     ['monumento','Satetsu Kaihō',2,25,['areia'], '', 'Espalha a Areia de Ferro numa formação ramificada.'],
   ]},
   { id:'ossos', nome:'Shikotsumyaku', cla:'kaguya', nos:[
     ['camelia','Tsubaki no Mai',1,10,[],'','Dança da Camélia com uma lâmina de osso.'],
     ['larico','Karamatsu no Mai',2,25,['camelia'],'','Dança do Lariço com ossos projetados em defesa.'],
     ['samambaias','Sawarabi no Mai',3,55,['larico'],'','Dança das Samambaias com crescimento de ossos no campo.'],
+    ['tessenka','Tessenka no Mai',2,40,['larico'],'Ossos no limite','Dança da Clematite: espinha vira chicote, braço vira broca. Pede um marco: o corpo do Kaguya passou do ponto numa luta.'],
   ]},
   { id:'ketsuryugan', nome:'Ketsuryūgan', cla:'chinoike', nos:[
     ['sangue1','Genjutsu do Ketsuryūgan',1,10,[],'Despertar do Ketsuryūgan','Aplica genjutsu pelo contato visual.'],
-    ['sangue2','Manipulação de líquido rico em ferro',2,25,['sangue1'],'','Controla líquidos ricos em ferro.'],
+    ['sangue2','Técnica de Transformação de Sangue',2,25,['sangue1'],'','Controla líquidos ricos em ferro, inclusive o sangue do alvo.'],
   ]},
   { id:'mokuton', nome:'Mokuton', natureza:true, nos:[
     ['mokujin','Moku Bunshin',1,20,[],'','Cria um clone de madeira.'],
@@ -25,19 +28,79 @@ const trilhasLinhagem = [
     ['mokuryu','Mokuton: Mokuryū no Jutsu',3,70,['jukai'],'Domínio do Mokuton','Dragão de madeira que suga chakra.'],
   ]},
   { id:'yoton', nome:'Yōton', natureza:true, nos:[
-    ['yokai','Yōkai no Jutsu',2,25,[],'','Libera material vulcânico que corrói a área atingida.'],
+    ['kakogan','Yōton: Kakōgan no Jutsu',1,10,[],'','Bolas de lava que grudam no alvo.'],
+    ['yokai','Yōton: Yōkai no Jutsu',2,25,['kakogan'],'','Libera material vulcânico que corrói a área atingida.'],
   ]},
   { id:'futton', nome:'Futton', natureza:true, nos:[
-    ['komu','Kōmu no Jutsu',2,25,[],'','Cria uma névoa ácida de Liberação de Vapor.'],
+    ['komu','Futton: Kōmu no Jutsu',2,25,[],'','Cria uma névoa ácida de Liberação de Vapor.'],
+    ['joki','Futton: Jōki Bōi',2,40,['komu'],'','O vapor do corpo empurra os golpes, como o Han.'],
   ]},
   { id:'bakuton', nome:'Bakuton', natureza:true, nos:[
-    ['jiraiken','Jiraiken',2,25,[],'','Produz uma explosão no ponto de contato do golpe.'],
+    ['c1','Bakuton: C1',1,10,[],'','Argila moldada em bichinhos que explodem.'],
+    ['jiraiken','Bakuton: Jiraiken',2,25,['c1'],'','Produz uma explosão no ponto de contato do golpe.'],
   ]},
   { id:'ranton', nome:'Ranton', natureza:true, nos:[
-    ['laser','Reizā Sākasu',2,25,[],'','Dispara feixes de luz que seguem o alvo.'],
+    ['laser','Ranton: Reizā Sākasu',2,25,[],'','Dispara feixes de luz que seguem o alvo.'],
   ]},
   { id:'shakuton', nome:'Shakuton', natureza:true, nos:[
-    ['kajo','Kajōsatsu',2,25,[],'','Usa esferas de calor para desidratar o alvo.'],
+    ['kajo','Shakuton: Kajōsatsu',2,30,[],'','Usa esferas de calor para desidratar o alvo.'],
+  ]},
+  /* ===== trilhas dos clãs que não tinham (pente fino 19/12) ===== */
+  { id:'fuin', nome:'Fuuinjutsu Uzumaki', cla:'uzumaki', nos:[
+    ['fuunyu','Fūnyū no Jutsu',1,1,[],'','Selamento básico que todo Uzumaki aprende em casa.'],
+    ['correntes','Kongō Fūsa',2,25,['fuunyu'],'','Correntes de chakra do sangue Uzumaki.'],
+    ['shishien','Shishienjin',2,45,['correntes'],'','Barreira de quatro pilares que prende quem está dentro.'],
+  ]},
+  { id:'senju', nome:'Vontade Senju', cla:'senju', nos:[
+    ['mokudesp','Despertar do Mokuton',2,35,[],'Despertar do Mokuton','O mestre confirma o despertar e coloca Mokuton nas afinidades. Aí a trilha do Mokuton abre.'],
+  ]},
+  { id:'hiraishin', nome:'Relâmpago Amarelo', cla:'namikaze', nos:[
+    ['rasengan','Rasengan',1,25,[],'','A esfera de chakra que o Quarto criou.'],
+    ['hiraishin','Hiraishin no Jutsu',2,35,[],'Treino da marca','Teleporte até a marca do kunai.'],
+    ['hgiri','Hiraishin Giri',2,55,['hiraishin'],'Domínio do Hiraishin','Some até a marca e corta antes do alvo virar.'],
+  ]},
+  { id:'byakugo', nome:'Força de Tsunade', cla:'haruno', nos:[
+    ['okasho','Ōkashō',1,10,[],'','Soco com chakra concentrado no ponto de impacto.'],
+    ['tsutenkyaku','Tsūtenkyaku',1,20,['okasho'],'','Calcanhar que racha o chão.'],
+    ['byakugo','Byakugō no Jutsu',3,55,['tsutenkyaku'],'Selo do Byakugō cheio','Anos guardando chakra na testa. Pede um marco do mestre.'],
+  ]},
+  { id:'kikai', nome:'Colmeia Kikaichū', cla:'aburame', nos:[
+    ['yose','Mushi Yose no Jutsu',1,1,[],'','Chama os insetos de volta pro corpo.'],
+    ['mbunshin','Mushi Bunshin',1,10,['yose'],'','Clone feito de insetos.'],
+    ['kame','Mushi Kame no Jutsu',1,15,['yose'],'','Cúpula de insetos que segura golpes.'],
+    ['mushidama','Hijutsu: Mushidama',1,18,['mbunshin'],'','Esfera de insetos que drena chakra.'],
+    ['kidaichu','Kidaichū: Mushikui',2,35,['mushidama'],'Colônia de Kidaichū','Insetos que comem carne. Precisa criar a colônia antes.'],
+  ]},
+  { id:'ninken', nome:'Dupla com o ninken', cla:'inuzuka', nos:[
+    ['jujin','Jūjin Bunshin',1,1,[],'','O cão vira uma cópia do dono.'],
+    ['tsuga','Tsūga',1,10,['jujin'],'','Giro perfurante.'],
+    ['gatsuga','Gatsūga',1,18,['tsuga'],'','Giro em dupla com o cão.'],
+    ['garoga','Garōga',2,45,['gatsuga'],'Fusão com o ninken','O cão e o dono viram uma fera só. Pede um marco: os dois passaram por algo grande juntos.'],
+  ]},
+  { id:'sombra', nome:'Sombras Nara', cla:'nara', nos:[
+    ['kagemane','Kagemane no Jutsu',1,10,[],'','Prende a sombra do alvo na sua.'],
+    ['kubishibari','Kage Kubishibari no Jutsu',1,25,['kagemane'],'','A sombra sobe e aperta o pescoço.'],
+    ['kagenui','Kage Nui no Jutsu',2,35,['kagemane'],'','Agulhas de sombra que costuram o alvo.'],
+  ]},
+  { id:'baika', nome:'Expansão Akimichi', cla:'akimichi', nos:[
+    ['bubun','Bubun Baika no Jutsu',1,10,[],'','Aumenta só uma parte do corpo.'],
+    ['nikudan','Nikudan Sensha',1,15,['bubun'],'','Vira uma bola de carne que atropela.'],
+    ['chodan','Chōdan Bakugeki',1,30,['nikudan'],'','Cai do alto como bala de canhão.'],
+    ['chobaika','Chō Baika no Jutsu',2,50,['chodan'],'Pílulas do clã','O corpo inteiro vira gigante. Pede um marco: o mestre libera o uso das pílulas.'],
+  ]},
+  { id:'mente', nome:'Técnicas da Mente', cla:'yamanaka', nos:[
+    ['shintenshin','Shintenshin no Jutsu',1,10,[],'','Entra na mente do alvo.'],
+    ['shindenshin','Shindenshin no Jutsu',1,15,['shintenshin'],'','Liga a mente dos aliados pra falar sem som.'],
+    ['shinranshin','Shinranshin no Jutsu',2,30,['shintenshin'],'','Controla o corpo do alvo por um instante.'],
+  ]},
+  { id:'tubarao', nome:'Sangue de Tubarão', cla:'hoshigaki', nos:[
+    ['goshoku','Suiton: Goshokuzame',1,20,[],'','Cinco tubarões que comem chakra.'],
+    ['bakusui','Dai Bakusui Shōha',2,40,['goshoku'],'','Uma onda que vira mar.'],
+    ['senshoku','Suiton: Senshokukō',2,55,['bakusui'],'Mar a favor','Mil tubarões. Pede um marco: luta com muita água por perto ou um mar criado antes.'],
+  ]},
+  { id:'sarutobi', nome:'Fogo dos Sarutobi', cla:'sarutobi', nos:[
+    ['goen','Gōen no Jutsu',1,15,[],'','Sopra o fogo que alimenta o vento.'],
+    ['sksb','Shuriken Kage Bunshin no Jutsu',2,40,['goen'],'','Uma shuriken vira centenas.'],
   ]},
   { id:'byakugan', nome:'Byakugan', cla:'hyuuga', nos:[
     ['visao','Visão do Byakugan',1,1,[],'','Enxerga a rede de chakra e amplia o campo de visão.'],
@@ -49,6 +112,7 @@ const trilhasLinhagem = [
     ['tomoe1','Sharingan · um tomoe',1,10,[],'Despertar do Sharingan','Percepção ampliada de movimento e chakra.'],
     ['tomoe2','Sharingan · dois tomoe',1,18,['tomoe1'],'Evolução do Sharingan','Melhora a leitura dos movimentos.'],
     ['tomoe3','Sharingan · três tomoe',2,26,['tomoe2'],'Sharingan completo','Leitura avançada e genjutsu ocular.'],
+    ['kasegui','Magen: Kasegui no Jutsu',1,28,['tomoe3'],'','Genjutsu pelo Sharingan que prende o alvo no lugar.'],
     ['mangekyo','Mangekyō Sharingan',2,45,['tomoe3'],'Despertar do Mangekyō','Desperta a técnica ocular do portador com o mestre.'],
     ['susanoo','Susanoo',2,65,['mangekyo'],'Mangekyō nos dois olhos','Materializa uma armadura de chakra.'],
   ]},
@@ -107,7 +171,10 @@ function etapasDaLinhagem(f,t){
   const olho=f?.dj||{hyuuga:'byakugan',uchiha:'sharingan',chinoike:'ketsuryugan'}[f?.cla];
   const nivel=olho===t.id?Math.max(0,Math.trunc(+f.djEst||0)):0;
   const concedidas=(etapasOculares[t.id]||[]).slice(0,t.id==='rinnegan'&&nivel===2?1:nivel);
-  return new Set([...compradas,...concedidas]);
+  /* técnica que a ficha já sabe conta como etapa liberada: não paga de novo e destrava a próxima */
+  const sabe=(t.cla||t.natureza)?habilidadeDeLinhagem(f):new Set();
+  const jaSabe=t.nos.filter(([,n])=>sabe.has(n)).map(([id])=>id);
+  return new Set([...compradas,...concedidas,...jaSabe]);
 }
 function motivoLinhagem(f,id) {
   const no=nosLinhagem.get(id);

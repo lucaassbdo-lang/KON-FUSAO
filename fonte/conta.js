@@ -21,10 +21,10 @@ function rConta(){
   const B=$('#ctCorpo'),eu=EU(),M=ehMestre();
   const mn=$('#mConta');if(mn)mn.textContent=eu?eu.apelido:'';
   if(!eu){
-    B.innerHTML=`<div class="ctCartao"><b class="ctKanji" aria-hidden="true">名</b><h2>Quem é você na mesa?</h2><p>Crie uma conta com apelido e senha. Ela grava quem você é e quais ninjas são seus. Só o dono edita a própria ficha.</p>
-    <div class="ctBts"><button class="bt pri" id="ctCria">Criar conta</button><button class="bt" id="ctEntra">Já tenho conta</button></div></div>${M?'<section class="bloco"><h2>Mestre</h2><p class="trv">Jogador da conta antiga travou pedindo código? Gere aqui.</p><button class="bt" id="ctCodM">Código de vínculo</button></section>':''}`;
+    B.innerHTML=`<div class="ctCartao"><b class="ctKanji" aria-hidden="true">名</b><h2>Quem é você na mesa?</h2><p>Apelido e senha. Se o apelido ainda não existir, a conta é criada na hora. Ela grava quem você é e quais ninjas são seus: só o dono edita a própria ficha.</p>
+    <div class="ctBts"><button class="bt pri" id="ctEntra">Entrar</button></div></div>${M?'<section class="bloco"><h2>Mestre</h2><p class="trv">Jogador da conta antiga travou pedindo código? Gere aqui.</p><button class="bt" id="ctCodM">Código de vínculo</button></section>':''}`;
     if(M)$('#ctCodM').onclick=()=>abreVinculo();
-    $('#ctCria').onclick=()=>login(null,'cria');$('#ctEntra').onclick=()=>login();
+    $('#ctEntra').onclick=()=>login();
     return;
   }
   const minhas=fichas.filter(f=>f.dono===eu.id&&!f.teste),livres=fichas.filter(f=>!f.dono&&!f.teste),outras=fichas.filter(f=>f.dono&&f.dono!==eu.id&&!f.teste);

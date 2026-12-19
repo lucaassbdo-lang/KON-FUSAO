@@ -27,7 +27,7 @@ function ckPainelBind(f,re){
 
 /* ======================= ÁRVORE DE JUTSUS ======================= */
 let arvCat=null;
-const ARV_CAT_KJ={cla:'家',mokuton:'木',katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',neutro:'忍',corpo:'体',gen:'幻',med:'医',fuu:'封',yy:'陰'};
+const ARV_CAT_KJ={cla:'家',mokuton:'木',yoton:'熔',futton:'沸',bakuton:'爆',ranton:'嵐',shakuton:'灼',katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',neutro:'忍',corpo:'体',gen:'幻',med:'医',fuu:'封',yy:'陰'};
 function arvJutsus(f){
   return JT.filter(j=>j[0]==='cla'?j[4]===f.cla:jtLiberado(j,f));
 }

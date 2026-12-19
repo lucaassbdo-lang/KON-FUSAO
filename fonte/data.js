@@ -2,7 +2,7 @@
 /* teto da soma de bônus de dano (+%). 1 = no máximo +100%. Crítico, Jutsu Supremo e ajuste do mestre ficam fora. */
 const DANO_TETO=1;
 /* jutsus que drenam % do chakra máximo do alvo quando acertam */
-const JT_DRENA={'Mokuton: Mokuryū no Jutsu':.1,'Suiton: Daikōdan no Jutsu':.1};
+const JT_DRENA={'Mokuton: Mokuryū no Jutsu':.1,'Suiton: Daikōdan no Jutsu':.1,'Suiton: Goshokuzame':.1};
 /* Chefe contra um grupo de 3 do mesmo nível (simulação: ferramentas/balanco.mjs chefe2) */
 const CHEFE_NIVEIS=[
  {n:'Normal',vida:2,acao:0,dica:'o grupo vence 6 a 9 em 10'},
@@ -174,7 +174,7 @@ const EL_KG=['Hyōton','Mokuton','Jiton','Yōton','Futton','Bakuton','Ranton','S
 const PKCAT={tai:'Taijutsu',con:'Constituição',agi:'Agilidade',nin:'Ninjutsu',cha:'Chakra',gen:'Genjutsu',men:'Mente',ger:'Gerais'};
 
 const RK={D:[.7,50,'Academia'],C:[1,150,'Genin'],B:[1.2,300,'Chunin'],A:[1.5,600,'Jounin'],S:[2,1000,'Elite/Kage']};
-const EL={cla:'Jutsus de clã',mokuton:'Mokuton',katon:'Katon',fuuton:'Fūton',raiton:'Raiton',doton:'Doton',suiton:'Suiton',neutro:'Sem elemento',corpo:'Taijutsu e Kenjutsu',gen:'Genjutsu',med:'Medicina',fuu:'Fuuinjutsu',yy:'Yin e Yang'};
+const EL={cla:'Jutsus de clã',mokuton:'Mokuton',yoton:'Yōton',futton:'Futton',bakuton:'Bakuton',ranton:'Ranton',shakuton:'Shakuton',katon:'Katon',fuuton:'Fūton',raiton:'Raiton',doton:'Doton',suiton:'Suiton',neutro:'Sem elemento',corpo:'Taijutsu e Kenjutsu',gen:'Genjutsu',med:'Medicina',fuu:'Fuuinjutsu',yy:'Yin e Yang'};
 const JT = [
   ["cla","Mushi Bunshin","C","1 clone de insetos. Quem o acerta corpo a corpo fica Marcado.","aburame"],
   ["cla","Kikaichū no Jutsu","C","Enxame em área pequena. Dano de ninjutsu e Marca todos os alvos.","aburame"],
@@ -321,7 +321,32 @@ const JT = [
   ["fuu","Shiki Fuin","A","Invoca o Shinigami para selar uma alma ao custo da vida do usuário."],
   ["fuu","Fūnyū no Jutsu","D","Sela objetos em suportes como pergaminhos. Efeito resolvido na mesa."],
   ["fuu","Fūka Hōin","B","Sela chamas em um pergaminho. Efeito resolvido na mesa."],
-  ["fuu","Shishienjin","B","Barreira violeta erguida por quatro shinobi. Efeito resolvido na mesa."]
+  ["fuu","Shishienjin","B","Barreira violeta erguida por quatro shinobi. Efeito resolvido na mesa."],
+  /* ===== pente fino 19/12: kekkei genkai de natureza que só existiam no texto da trilha, e clãs com pouca técnica ===== */
+  ["yoton","Yōton: Kakōgan no Jutsu","C","Cospe bolas de lava que grudam no alvo. Na arena, dano de fogo à distância e Queimado se acertar."],
+  ["yoton","Yōton: Yōkai no Jutsu","B","Onda de lava ácida que derrete pedra e metal. Na arena, ignora 25% da resistência do alvo. Recarga de 2 turnos."],
+  ["futton","Futton: Kōmu no Jutsu","B","Névoa ácida que corrói tudo o que respira dentro dela. Na arena, dano à distância e Envenenado se acertar. Recarga de 2 turnos."],
+  ["futton","Futton: Jōki Bōi","A","O vapor das caldeiras do corpo empurra cada golpe. Na arena, você ganha +25% de dano físico por 2 turnos. Recarga de 3 turnos."],
+  ["bakuton","Bakuton: C1","C","Bichinhos de argila moldada que voam até o alvo e explodem. Na arena, dano de ninjutsu à distância."],
+  ["bakuton","Bakuton: Jiraiken","B","Cada soco explode no ponto de contato. Na arena, golpe corpo a corpo que Derruba se acertar. Recarga de 1 turno."],
+  ["ranton","Ranton: Reizā Sākasu","B","Feixes de luz que fazem curva no ar e perseguem o alvo. Na arena, ignora 25% da resistência. Recarga de 2 turnos."],
+  ["shakuton","Shakuton: Kajōsatsu","A","Esferas de calor que secam o alvo por dentro. Na arena, dano de fogo alto e Queimado se acertar. Recarga de 2 turnos."],
+  ["cla","Garōga","A","Gatsūga em dupla com o ninken já fundido: duas espirais que viram presas de lobo. Na arena, golpe corpo a corpo com o cão do lado, Sangrando se acertar. Recarga de 2 turnos.","inuzuka"],
+  ["cla","Kage Kubishibari no Jutsu","B","A sombra que já prende o alvo sobe pelo corpo e aperta o pescoço. Na arena, dano de ninjutsu e mantém Preso se acertar. Recarga de 2 turnos.","nara"],
+  ["cla","Chōdan Bakugeki","B","Infla a barriga e cai do alto como uma bala de canhão. Na arena, golpe físico que Derruba se acertar. Recarga de 2 turnos.","akimichi"],
+  ["cla","Chō Baika no Jutsu","A","O corpo inteiro cresce até virar um gigante. Na arena, +40% de dano físico por 2 turnos. Recarga de 4 turnos.","akimichi"],
+  ["cla","Suiton: Goshokuzame","B","Cinco tubarões de água que mordem e comem chakra. Na arena, drena 10% do chakra do alvo que for atingido.","hoshigaki"],
+  ["cla","Suiton: Senshokukō","A","Mil tubarões de água atacam de todos os lados ao mesmo tempo. Na arena, dano de água alto. Recarga de 2 turnos.","hoshigaki"],
+  ["cla","Hiraishin Giri","A","Some até a marca do kunai e corta antes do alvo virar. Na arena, ignora 25% da resistência. Recarga de 2 turnos.","namikaze"],
+  ["cla","Tsūtenkyaku","B","Calcanhar com chakra concentrado que racha o chão. Na arena, golpe físico que Derruba se acertar. Recarga de 1 turno.","haruno"],
+  ["cla","Hyōton: Haryū Mōko","A","Um tigre de gelo gigante que congela o que morde. Na arena, dano de água alto e Preso se acertar. Recarga de 3 turnos.","yuki"],
+  ["cla","Magen: Kasegui no Jutsu","B","Genjutsu pelo Sharingan: estacas atravessam o alvo e prendem ele no lugar. Precisa do Sharingan desperto. Na arena, Preso se acertar. Recarga de 2 turnos.","uchiha"],
+  ["cla","Tessenka no Mai","A","Dança da Clematite: o osso da espinha vira chicote e o braço vira broca. Na arena, ignora 30% da resistência e Sangrando se acertar. Recarga de 2 turnos.","kaguya"],
+  ["gen","Kanashibari no Jutsu","C","O olhar paralisa o corpo de quem não resiste. Na arena, Preso por 1 turno se acertar. Recarga de 2 turnos."],
+  ["gen","Mateki: Mugen Onsa","B","Uma melodia de flauta prende quem escuta numa ilusão. Na arena, Atordoado se acertar. Recarga de 2 turnos."],
+  ["med","Dokugiri","C","Sopra uma névoa venenosa. Na arena, dano leve e Envenenado se acertar. Recarga de 1 turno."],
+  ["med","Inyu Shōmetsu","B","Fecha os próprios cortes enquanto ainda está apanhando. Na arena, cura você."],
+  ["corpo","Iai","B","Saque e corte num movimento só, do jeito dos samurais do País do Ferro. Na arena, ignora 25% da resistência. Recarga de 1 turno."]
 ];
 
 /* Os nomes antigos continuam legíveis em fichas salvas. Só aliases equivalentes ganham o comando novo. */
@@ -430,26 +455,27 @@ const NATUREZAS_HIDEN = {
 
 /* como cada jutsu de clã entra na calculadora da arena */
 const GUIA_TECNICAS_CLA={
-  uchiha:['Gōkakyū','Uchiha Kaenjin'],
+  uchiha:['Gōkakyū','Uchiha Kaenjin','Magen: Kasegui no Jutsu'],
   uzumaki:['Fūnyū no Jutsu','Kongō Fūsa'],
   senju:['Doryūheki','Suiton: Suidanha','Hiraishin no Jutsu'],
-  kaguya:['Tsubaki no Mai','Karamatsu no Mai','Sawarabi no Mai'],
-  yuki:['Sensatsu Suishō','Hyōton: Hyōgan Dōmu','Makyō Hyōshō'],
+  kaguya:['Tsubaki no Mai','Karamatsu no Mai','Sawarabi no Mai','Tessenka no Mai'],
+  yuki:['Sensatsu Suishō','Hyōton: Hyōgan Dōmu','Makyō Hyōshō','Hyōton: Haryū Mōko'],
   chinoike:['Genjutsu do Ketsuryūgan','Técnica de Transformação de Sangue'],
   hyuuga:['Jūken','Hakkeshō Kaiten','Hakke Kūshō','Hakke Rokujūyon Shō','Hakke Hyaku Nijūhachi Shō','Jūho Sōshiken'],
-  namikaze:['Shunshin','Hiraishin no Jutsu','Rasengan'],
+  namikaze:['Shunshin','Hiraishin no Jutsu','Rasengan','Hiraishin Giri'],
   sarutobi:['Gōkakyū','Gōen no Jutsu','Shuriken Kage Bunshin no Jutsu'],
-  haruno:['Shōsen','Ōkashō','Byakugō no Jutsu'],
+  haruno:['Shōsen','Ōkashō','Byakugō no Jutsu','Tsūtenkyaku'],
   aburame:['Mushi Yose no Jutsu','Mushi Bunshin','Hijutsu: Mushidama','Kikaichū no Jutsu','Mushi Kame no Jutsu','Kidaichū: Mushikui'],
-  inuzuka:['Tsūga','Jūjin Bunshin','Gatsūga'],
-  nara:['Kagemane no Jutsu','Kage Nui no Jutsu'],
-  akimichi:['Nikudan Sensha','Bubun Baika no Jutsu'],
+  inuzuka:['Tsūga','Jūjin Bunshin','Gatsūga','Garōga'],
+  nara:['Kagemane no Jutsu','Kage Nui no Jutsu','Kage Kubishibari no Jutsu'],
+  akimichi:['Nikudan Sensha','Bubun Baika no Jutsu','Chōdan Bakugeki','Chō Baika no Jutsu'],
   yamanaka:['Shintenshin no Jutsu','Shindenshin no Jutsu','Shinranshin no Jutsu'],
   kazekage:['Satetsu Shigure','Satetsu Kesshū','Satetsu Kaihō'],
-  hoshigaki:['Suirō','Suikōdan','Dai Bakusui Shōha'],
+  hoshigaki:['Suirō','Suikōdan','Dai Bakusui Shōha','Suiton: Goshokuzame','Suiton: Senshokukō'],
   semcla:['Bunshin','Henge','Shunshin','Konoha Reppu'],
 };
 const TECNICAS_COM_MARCO={
+  'Garōga':'garoga','Chō Baika no Jutsu':'chobaika','Suiton: Senshokukō':'senshoku','Tessenka no Mai':'tessenka','Byakugō no Jutsu':'byakugo','Hiraishin Giri':'hgiri','Hyōton: Haryū Mōko':'tigre',
   'Karamatsu no Mai':'larico',
   'Sawarabi no Mai':'samambaias',
   'Genjutsu do Ketsuryūgan':'sangue1',
@@ -563,6 +589,30 @@ const JT_TATICOS = {
   'Mokuton: Shichūrō no Jutsu': { tipo: 'controle', recarga: 4, controle: ['Preso',2], tiraAcao: 1 },
   'Doton: Ganchūrō no Jutsu': { tipo: 'controle', recarga: 3, controle: ['Preso',2] },
   'Katon: Gōka Messhitsu': { tipo: 'jutsu', elem: 'katon', recarga: 3 },
+  /* pente fino 19/12 */
+  'Yōton: Kakōgan no Jutsu': { tipo: 'jutsu', elem: 'katon', recarga: 0, conds: ['Queimado (Katon)'], aoAcertar: true },
+  'Yōton: Yōkai no Jutsu': { tipo: 'jutsu', elem: 'katon', ignora: .25, recarga: 2 },
+  'Futton: Kōmu no Jutsu': { tipo: 'jutsu', elem: 'suiton', recarga: 2, conds: ['Envenenado'], aoAcertar: true },
+  'Futton: Jōki Bōi': { recarga: 3, soProprio: true, efeito: { danoFisico: 25, t: 2 } },
+  'Bakuton: C1': { tipo: 'jutsu', elem: 'doton', recarga: 0 },
+  'Bakuton: Jiraiken': { tipo: 'tecnica', recarga: 1, conds: ['Derrubado'], aoAcertar: true },
+  'Ranton: Reizā Sākasu': { tipo: 'jutsu', elem: 'raiton', ignora: .25, recarga: 2 },
+  'Shakuton: Kajōsatsu': { tipo: 'jutsu', elem: 'katon', recarga: 2, conds: ['Queimado (Katon)'], aoAcertar: true },
+  'Garōga': { tipo: 'tecnica', recarga: 2, requerNinken: true, conds: ['Sangrando'], aoAcertar: true },
+  'Kage Kubishibari no Jutsu': { tipo: 'jutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
+  'Chōdan Bakugeki': { tipo: 'tecnica', recarga: 2, conds: ['Derrubado'], aoAcertar: true },
+  'Chō Baika no Jutsu': { recarga: 4, soProprio: true, efeito: { danoFisico: 40, t: 2 } },
+  'Suiton: Goshokuzame': { tipo: 'jutsu', elem: 'suiton', recarga: 1 },
+  'Suiton: Senshokukō': { tipo: 'jutsu', elem: 'suiton', recarga: 2 },
+  'Hiraishin Giri': { tipo: 'tecnica', ignora: .25, recarga: 2 },
+  'Tsūtenkyaku': { tipo: 'tecnica', recarga: 1, conds: ['Derrubado'], aoAcertar: true },
+  'Hyōton: Haryū Mōko': { tipo: 'jutsu', elem: 'suiton', recarga: 3, conds: ['Preso'], aoAcertar: true },
+  'Magen: Kasegui no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
+  'Tessenka no Mai': { tipo: 'tecnica', ignora: .3, recarga: 2, conds: ['Sangrando'], aoAcertar: true },
+  'Kanashibari no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
+  'Mateki: Mugen Onsa': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
+  'Dokugiri': { tipo: 'jutsu', recarga: 1, conds: ['Envenenado'], aoAcertar: true },
+  'Iai': { tipo: 'tecnica', ignora: .25, recarga: 1 },
 };
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
 /* Punho Suave: quantos tenketsu cada golpe fecha no alvo quando acerta (ou raspa) */

@@ -553,7 +553,7 @@ function presetJutsu(j){
   return {tipo,rank,elem,maestria,ignora,conds,deslocamento:!!fx?.deslocamento,livre:!!fx?.deslocamento,nomeTec:nome,txt:j.e||d?.[3]||''};
 }
 /* ---------- carta de jutsu: dano, custo e efeito num relance ---------- */
-const JT_KAN={katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',mokuton:'木',hyoton:'氷',jiton:'磁',neutro:'術',corpo:'体',gen:'幻',med:'医',fuu:'封',cla:'家',yy:'陰'};
+const JT_KAN={yoton:'熔',futton:'沸',bakuton:'爆',ranton:'嵐',shakuton:'灼',katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',mokuton:'木',hyoton:'氷',jiton:'磁',neutro:'術',corpo:'体',gen:'幻',med:'医',fuu:'封',cla:'家',yy:'陰'};
 const JT_PAPEL={jutsu:'Ataque',genjutsu:'Ilusão',tecnica:'Golpe',cura:'Cura',escudo:'Defesa',apoio:'Apoio',controle:'Controle',habil:'Utilidade'};
 function dadosCartaJutsu(f,j){
   const nome=nomeJutsu(j.n),d=infoJutsu(nome),p=presetJutsu(j);
@@ -885,38 +885,51 @@ const PERFIL_KEY='konfusao.perfil';
 (function restauraPerfil(){try{if(!cfg.perfil){const p=JSON.parse(localStorage.getItem(PERFIL_KEY)||'null');if(p&&p.id){cfg.perfil=p;salvaCfg()}}}catch(e){}})();
 function gravaPerfil(p){try{if(p)localStorage.setItem(PERFIL_KEY,JSON.stringify(p));else localStorage.removeItem(PERFIL_KEY)}catch(e){}}
 function mudouPerfil(){const e=$('#arQuem');if(e)e.textContent=EU()?.apelido||'Entrar';atualizaControlesChat();if(atual==='arena')puxaFeedMesa()}
+/* login (redesenho 19/12): um caminho só. Apelido + senha → Entrar. Se o apelido ainda não existe,
+   o próprio formulário vira "criar conta" e pede a senha de novo. Arte em cima, "último usado" no apelido. */
+const ULTIMO_APELIDO='konfusao.ultimoApelido';
+const ultimoApelido=()=>{try{return localStorage.getItem(ULTIMO_APELIDO)||''}catch{return ''}};
 function login(depois,modo){
   const eu=EU()||{};
   const art=NUVEM.modo==='artefato';
   let cria=modo==='cria';
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px" id="lgTit"></h2>
-  ${art?'':`<div class="lgAbas" role="tablist"><button class="aba" data-lgm="entra" role="tab">Entrar</button><button class="aba" data-lgm="cria" role="tab">Criar conta</button></div>`}
-  <p style="color:var(--mut)" id="lgDica"></p>
-  <div class="campos"><div class="campo"><label for="lgA">Apelido</label><input id="lgA" value="${esc(eu.apelido||'')}" maxlength="20" autocomplete="username"></div>${art?'':`<div class="campo"><label for="lgP">Senha</label><input id="lgP" maxlength="32" type="password" autocomplete="current-password"></div><div class="campo" id="lgCampoP2" hidden><label for="lgP2">Repita a senha</label><input id="lgP2" maxlength="32" type="password" autocomplete="new-password"></div>`}</div>
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok id="lgOk"></button>${eu.apelido?'<button class="bt" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button>':''}<button class="bt" data-fecha>${eu.apelido?'Fechar':'Agora não'}</button></div>`);
+  const ult=!eu.apelido?ultimoApelido():'';
+  const m=modal(`<div class="lgArte" aria-hidden="true"><span>KON//FUSÃO</span></div>
+  <div class="lgCorpo"><h2 id="lgTit"></h2><p id="lgDica"></p>
+  ${eu.apelido?`<div class="lgEu"><b>${esc(eu.apelido.slice(0,1).toUpperCase())}</b><span><small>Conectado como</small>${esc(eu.apelido)}</span></div>
+  <div class="lgBts"><button class="bt pri" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button></div>`:`
+  <div class="campos lgCampos"><div class="campo"><label for="lgA">Apelido${ult?' <span class="lgUlt">último usado</span>':''}</label><input id="lgA" value="${esc(eu.apelido||ult)}" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></div>${art?'':`<div class="campo"><label for="lgP">Senha</label><input id="lgP" maxlength="32" type="password" autocomplete="current-password"></div><div class="campo lgP2" id="lgCampoP2" hidden><label for="lgP2">Repita a senha pra criar a conta</label><input id="lgP2" maxlength="32" type="password" autocomplete="new-password"></div>`}</div>
+  <button class="bt pri lgOk" data-ok id="lgOk"></button>`}
+  <p class="lgPe">${eu.apelido?'':'<button class="lgAgora" data-fecha>Agora não</button>'}<span>Teu apelido aparece pra mesa toda. Só tu edita os teus ninjas.</span></p></div>`);
+  m.classList.add('lgModal');
   const modoUI=()=>{
-    $('#lgTit',m).textContent=art?(eu.apelido?'SUA CONTA':'ENTRAR'):cria?'CRIAR CONTA':(eu.apelido?'SUA CONTA':'ENTRAR');
-    $('#lgDica',m).textContent=art?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':cria?'Escolha um apelido que ninguém da mesa use e uma senha de 4 a 32 caracteres. Com a conta, só você edita os seus ninjas.':'Apelido e senha da sua conta. Fica salvo neste aparelho.';
-    $('#lgOk',m).textContent=cria?'Criar conta':'Entrar';
-    const c2=$('#lgCampoP2',m);if(c2)c2.hidden=!cria;
-    $$('[data-lgm]',m).forEach(b=>{b.classList.toggle('on',(b.dataset.lgm==='cria')===cria);b.setAttribute('aria-selected',(b.dataset.lgm==='cria')===cria)});
+    $('#lgTit',m).textContent=eu.apelido?'SUA CONTA':cria?'CRIAR CONTA':'ENTRAR NA MESA';
+    $('#lgDica',m).textContent=eu.apelido?'':art?'Você já entrou com a sua conta do Claude. Escolha só como quer aparecer.':cria?'Esse apelido ainda não existe. Repete a senha e a conta é criada na hora.':'Primeira vez? É só escolher um apelido e uma senha: se ele não existir, a gente cria a conta.';
+    const ok=$('#lgOk',m);if(ok)ok.textContent=cria?'Criar conta e entrar':'Entrar';
+    const c2=$('#lgCampoP2',m);if(c2){c2.hidden=!cria;if(cria)setTimeout(()=>$('#lgP2',m)?.focus(),30)}
   };
-  $$('[data-lgm]',m).forEach(b=>b.onclick=()=>{cria=b.dataset.lgm==='cria';modoUI()});
   modoUI();
+  setTimeout(()=>{const a=$('#lgA',m),p=$('#lgP',m);if(a&&a.value&&p)p.focus();else a?.focus()},60);
+  m.querySelectorAll('.lgCampos input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#lgOk',m)?.click()}}));
   const fecha=m.querySelector('[data-fecha]');if(fecha&&!eu.apelido)fecha.addEventListener('click',()=>{cfg.loginAdiado=1;salvaCfg()});
-  $('[data-ok]',m).onclick=async()=>{const a=$('#lgA',m).value.trim();if(!a)return toast('Escolha um apelido');let id=eu.id,nomeVisto=a;
+  const ok=$('[data-ok]',m);
+  if(ok)ok.onclick=async()=>{const a=$('#lgA',m).value.trim();if(!a)return toast('Escolha um apelido');let id=eu.id,nomeVisto=a;
     if(!art){const p=$('#lgP',m).value;if(p.length<4)return toast('A senha tem pelo menos 4 caracteres');
       if(cria&&p!==$('#lgP2',m).value)return toast('As duas senhas não batem');let h;
+      ok.disabled=true;ok.classList.add('carregando');
+      try{
       if(location.protocol!=='file:'&&!window.__loreDemo){
         try{const r=await fetch('/api/perfil',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({apelido:a,pin:p,acao:cria?'cadastra':'entra',perfilAnterior:eu.id,codigo:m.querySelector('[name=codigo]')?.value.trim()})});
           const v=await r.json();
           if(v.vinculo&&!m.querySelector('[name=codigo]'))m.querySelector('.campos').insertAdjacentHTML('beforeend','<label class="campo">Código entregue pelo mestre<input name="codigo" maxlength="32"></label>');
-          if(v.novo){cria=true;modoUI();return toast(v.erro)}
+          if(v.novo){cria=true;modoUI();return}
           if(!r.ok)return toast(v.erro||'Falha ao entrar.');id=v.perfil;h=v.prova;nomeVisto=v.apelido||a;
         }catch{return toast('Servidor de login indisponível.')}
       }else{h=await hash(a.toLowerCase()+':'+p);id='u'+h.slice(0,16)}
+      }finally{ok.disabled=false;ok.classList.remove('carregando')}
       try{localStorage.setItem(PROVA_MESA,h)}catch{}}
-    cfg.perfil={id,apelido:nomeVisto,online:art};delete cfg.loginAdiado;salvaCfg();gravaPerfil(cfg.perfil);m.remove();mudouPerfil();toast((cria?'Conta criada. ':'')+'Bem-vindo, '+nomeVisto);
+    cfg.perfil={id,apelido:nomeVisto,online:art};delete cfg.loginAdiado;salvaCfg();gravaPerfil(cfg.perfil);try{localStorage.setItem(ULTIMO_APELIDO,nomeVisto)}catch{}
+    m.remove();mudouPerfil();toast((cria?'Conta criada. ':'')+'Bem-vindo, '+nomeVisto);try{sfx('entra');if(cria&&typeof festeja==='function')festeja(document.getElementById('toast'))}catch{}
     if(atual==='arena')rArena();if(atual==='fichas')rFichas();if(atual==='conta')rConta();if(atual==='ficha')rFicha();
     if(typeof depois==='function')depois();
     if(!ehMestre())setTimeout(()=>perguntaFichas(),250)};

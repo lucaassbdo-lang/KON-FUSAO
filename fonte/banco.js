@@ -31,7 +31,7 @@ const BANCO_NPC=[
     {id:'cobra',nome:'Cobra gigante',rank:'B',nv:26,tipo:'shi',qtd:1,chefe:2,kanji:'蛇',tecs:'Bote, constrição, veneno',texto:'Vive nas ruínas do lado de fora da vila. Só come uma vez por mês.'},
   ]],
 ];
-BANCO_NPC.push(...BANCO_NPC_MAIS);
+BANCO_NPC.push(...BANCO_NPC_MAIS,...BANCO_NPC_MAIS2);
 Object.assign(BANCO_FICHAS,BANCO_CANON);
 const bancoTodos=()=>BANCO_NPC.flatMap(([,L])=>L);
 function bancoOpcoes(){
@@ -45,7 +45,7 @@ function bancoGuardaFoto(id,u){cfg.bancoFotos=cfg.bancoFotos||{};if(u)cfg.bancoF
 function lutadorDoBanco(k,lado){const f=JSON.parse(JSON.stringify(BANCO_FICHAS[k]));f.ret=bancoFoto('f:'+k);const L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret||'';L.bancoId=k;return L}
 
 /* ---------- Cofre: na primeira vez que o mestre abre, entram os personagens, os modelos e as missões da sessão 1 ---------- */
-const SEMENTE_V=3;
+const SEMENTE_V=4;
 function sementeCofre(){
   const ind=(k,txt,seg,tags)=>{const f=BANCO_FICHAS[k];return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est.kanji,tags,ver:'nome',texto:txt,segredo:seg}};
   const canon=Object.entries(BANCO_CANON).map(([k,f])=>{const {grupo,texto,segredo,tags,...ficha}=JSON.parse(JSON.stringify(f));return {id:'sem-'+k,pasta:'ind',nome:f.nome,img:'',kanji:f.est?.kanji||'忍',tags:tags||grupo,ver:'oculto',texto:texto||'',segredo:segredo||'',ficha}});
@@ -55,7 +55,7 @@ function sementeCofre(){
     ind('arthur','Jounin de Konoha, nível 50, sem clã · Kenjutsu. Educado, cansado e muito observador. Aceito na vila há poucos anos por ordem direta do Hiruzen. Mestre do time de Luan, Tsubaki e Shiori.\n\nVida 7.000 · Chakra 5.000 · Arma 850 · Soco 600 · 2 ações · Fuuton\nPerks: Dança das Lâminas 2, Passo Fantasma 2, Saque Relâmpago 1, Reflexo de Gato 1\nJutsus: Kaze no Yaiba, Kazekiri no Jutsu, Fūton: Kazekiri Senpū, Shunshin, Kawarimi, Bunshin','É o Arthur do Termure. O chakra dele é uma imitação, e perto dele a energia em volta se apaga devagar. O círculo de grama seca da sessão 1B é ele.','sensei · Time Arthur · sem clã'),
     ind('hayato','Genin de 12 anos, Inuzuka · Taijutsu, Doton. Barulhento, competitivo e mais à vontade falando com o cachorro (Kogane) do que com gente. Último aprovado da turma, jura que vira chunin antes de todo mundo.\n\nVida 4.108 · Chakra 1.500 · Soco 297 · 1½ ação\nJutsus: Dynamic Entry, Tsūga, Doton: Iwa Tsubute','Na toca do menino da missão, o Kogane rosna pra um “cheiro de osso velho”.','genin · Time Reina · Inuzuka'),
     ind('shiori','Genin de 12 anos, Nara · Genjutsu, Suiton. Preguiçosa, reclama de tudo e dorme em qualquer canto, mas é a primeira a notar o detalhe errado na cena.\n\nVida 3.300 · Chakra 2.300 · Genjutsu 288 · Jutsu 216\nJutsus: Bunshin, Kagemane no Jutsu, Narakumi','O Kagemane dela não pega direito a sombra do Arthur. No círculo de grama seca, ela nota que lá dentro não tem sombra nenhuma.','genin · Time Arthur · Nara'),
-    ...bancoTodos().map(x=>({id:'sem-'+x.id,pasta:'ini',nome:x.nome,img:'',kanji:x.kanji,tags:'modelo pronto · rank '+x.rank,ver:'oculto',texto:x.texto,segredo:'',rank:x.rank,nv:x.nv,estilo:x.tipo,chefe:x.chefe||0,qtd:x.qtd||1,vida:0,tecs:x.tecs})),
+    ...bancoTodos().map(x=>({id:'sem-'+x.id,pasta:'ini',nome:x.nome,img:'',kanji:x.kanji,tags:'modelo pronto · rank '+x.rank,ver:'oculto',texto:x.texto,segredo:x.segredo||'',rank:x.rank,nv:x.nv,estilo:x.tipo,chefe:x.chefe||0,qtd:x.qtd||1,vida:0,tecs:x.tecs})),
     {id:'sem-mis-1a',pasta:'mis',nome:'O filho do comerciante',rank:'D',st:'aberta',data:'Sessão 1A',img:'',tags:'Time Reina',ver:'nome',ryo:2000,niveis:0,part:[],
       texto:'Um comerciante de ervas da vila pede ajuda: o filho dele foi colher ervas na beira da floresta de manhã e não voltou. O time precisa achar o menino e trazer ele de volta antes de anoitecer.',
       segredo:'O menino está escondido numa toca, com medo. 2 ou 3 bandidos de estrada rondam a área (use o modelo Bandido de estrada). Depois da luta ele conta que viu “olhos brancos como ossos” na floresta.'},

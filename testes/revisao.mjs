@@ -4,9 +4,10 @@ import { Script, runInNewContext } from 'node:vm';
 
 const ler = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const js = (...nomes) => nomes.map(n => ler('fonte/' + n + '.js')).join('\n');
-const { MOTOR, JT, jtLiberado, INI, JT_RETIRADOS, nomeJutsu } = runInNewContext(
-  js('data', 'criacao-regras', 'motor') + '\n;({MOTOR, JT, jtLiberado, INI, JT_RETIRADOS, nomeJutsu})'
+const { MOTOR, JT, jtLiberado, INI, JT_RETIRADOS, nomeJutsu, CLAS, TECNICAS_COM_MARCO } = runInNewContext(
+  js('data', 'criacao-regras', 'motor') + '\n;({MOTOR, JT, jtLiberado, INI, JT_RETIRADOS, nomeJutsu, CLAS, TECNICAS_COM_MARCO})'
 );
+const { trilhasLinhagem, nosLinhagem } = runInNewContext(js('linhagem-regras') + '\n;({trilhasLinhagem, nosLinhagem})', { afinidadesEscritas: () => [], chaveElemento: x => x, nomeJutsu: x => x });
 let total = 0;
 function caso(nome, testar) {
   testar();
@@ -32,9 +33,9 @@ const cura = 'Saikan Chūshutsu';
 const golpe = (autor, alvo) => ({ autor: autor.id, alvos: [alvo.id], tipo: 'soco', dAtk: 10 });
 const resumo = o => JSON.parse(JSON.stringify(o));
 
-caso('Catálogo do anime tem 146 nomes únicos e todos os iniciais existem', () => {
+caso('Catálogo do anime tem 170 nomes únicos e todos os iniciais existem', () => {
   const nomes = new Set(JT.map(j => j[1]));
-  assert.equal(nomes.size, 146);
+  assert.equal(nomes.size, 170);
   assert.equal(JT.length, nomes.size);
   for (const n of Object.values(INI).flat()) assert(nomes.has(n), n);
   for (const n of ['Raijū Tsuiga','Reppūshō','Mizurappa','Jūho Sōshiken','Hakke Kūshō']) assert(nomes.has(n), n);
@@ -225,3 +226,13 @@ caso('Páginas do pacote compilam e seus assets diretos existem', () => {
 });
 
 console.log(total + ' casos passaram.');
+
+caso('Pente fino 19/12: toda trilha de clã aponta pra jutsu de verdade e todo clã com herança tem trilha', () => {
+  const nomes = new Set(JT.map(j => j[1]));
+  const narrativos = new Set(['Despertar do Mokuton']);
+  for (const t of trilhasLinhagem) if (t.cla || t.natureza) for (const n of t.nos)
+    if (!['sharingan', 'byakugan', 'rinnegan', 'ketsuryugan'].includes(t.id) || !/·|Mangekyō|Susanoo|Visão|Rinnegan|Caminho|Chibaku/.test(n[1]))
+      assert(nomes.has(n[1]) || narrativos.has(n[1]), t.id + ': ' + n[1]);
+  for (const c of CLAS) if (c.id !== 'semcla') assert(trilhasLinhagem.some(t => t.cla === c.id), 'clã sem trilha: ' + c.id);
+  for (const n of Object.keys(TECNICAS_COM_MARCO)) assert(nosLinhagem.has(TECNICAS_COM_MARCO[n]), 'marco sem nó: ' + n);
+});

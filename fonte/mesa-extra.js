@@ -78,7 +78,7 @@ function mostraRolagem(R){
   const anima=R.origem!=='dc'&&comEfeitos()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const RES={acertou:['ACERTOU','#ff6a13'],critico:['CRÍTICO!','#ffd166'],evitou:['DESVIOU','#8fd8ff'],raspao:['DE RASPÃO','#e0c27a'],falha:['FALHA','#ff4d4d'],bloqueou:['BLOQUEOU','#9fb6ff']}[R.res]||['','#fff'];
   const dado=(v,cor,lado)=>`<div class="d20Bloco ${lado}"><div class="d20${anima?' gira':''}" style="--c:${cor}"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,3 93,27 93,73 50,97 7,73 7,27" fill="${cor}"/><polygon points="50,18 79,66 21,66" fill="#0003" stroke="#0005" stroke-width="2"/><path d="M50 3 50 18M93 27 79 66M7 27 21 66M50 97 21 66M50 97 79 66M7 73 21 66M93 73 79 66M50 18 93 27M50 18 7 27" stroke="#0004" stroke-width="2"/></svg><b>${v.d}</b></div><span class="d20Tot">${v.b>=0?'+':''}${v.b} = <b>${v.tot}</b></span></div>`;
-  const el=document.createElement('div');el.id='d20Mesa';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  const el=document.createElement('div');el.id='d20Mesa';el.className='r-'+(R.res||'');el.setAttribute('role','status');el.setAttribute('aria-live','polite');
   el.innerHTML=`<div class="d20Caixa"><div class="d20Cab"><b>${esc(R.quem)}</b>${R.tec?` · ${esc(R.tec)}`:''}${R.alvo?` <span>→ ${esc(R.alvo)}</span>`:''}</div><span class="d20Orig">${R.origem==='dc'?'rolado no Discord':'rolado no site'}</span>
     <div class="d20Linha">${dado(R.atk,'#ff6a13','esq')}${R.def?`<span class="d20Vs">vs</span>${dado(R.def,'#3a9be6','dir')}`:''}</div>
     ${R.def?`<p class="d20Def">${esc(R.def.nome)} · ${esc(R.def.tipo)}</p>`:''}<p class="d20Res" style="--c:${RES[1]}">${RES[0]}</p></div>`;
