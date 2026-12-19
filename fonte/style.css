@@ -2772,7 +2772,7 @@ html.rolaBaixo .mesaAtalhos,html.rolaBaixo #dadoR{translate:0 140%;opacity:0;poi
 /* ferimento no card da arena */
 .lCond .fer{background:#c9a22733;color:#e8c766}.lCond .fer.f3{background:#e07a2e33;color:#f0a060}.lCond .fer.f4{background:#d7263d55;color:#ff8a98}
 
-.ctConta{font-size:12px;opacity:.8;margin:4px 0 0;line-height:1.35}.ctConta b{font-weight:600;margin-right:4px}
+.ctConta{margin:6px 0 0}.ctConta .ckLinha1{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:13px}.ctConta .ckLinha1 span{color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700}.ctConta .ckLinha1 b{font:700 18px var(--mono,monospace)}
 .jCusto{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0 8px;font-size:12.5px;line-height:1.35;opacity:.9}.jCusto span{white-space:nowrap}.jCusto .menos{color:#7bd389}.jCusto .mais{color:#ff8a5c}.jCusto .tot{font-weight:600}
 
 /* ---------- pente fino dez/2026 ---------- */
@@ -3682,3 +3682,37 @@ html.calmo .cena,html.calmo body.temModal .cena:not([hidden]){transform:none;fil
 .lgBts{display:flex;gap:8px}.lgBts .bt{flex:1}
 .lgPe{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:14px 0 0;font-size:12px;color:var(--mut)}
 .lgAgora{background:none;border:0;color:var(--paper);font:600 13px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0}
+/* ===================== conta do custo de chakra (19/12) ===================== */
+.ckConta{margin:2px 0 4px;font-size:13px;--ck-menos:#7bd389;--ck-mais:#ff8a5c}
+.ckConta>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:4px 0;color:var(--mut);font-size:12px;font-weight:600}
+.ckConta>summary::-webkit-details-marker{display:none}
+.ckConta>summary::before{content:'';width:0;height:0;border:4px solid transparent;border-left:6px solid currentColor;transition:transform var(--t-rapido,.12s)}
+.ckConta[open]>summary::before{transform:rotate(90deg) translateX(2px)}
+.ckConta>summary em{font-style:normal;margin-left:auto;font:700 11px var(--mono,monospace);padding:2px 7px;border-radius:999px;background:#ffffff10}
+.ckConta>summary em.menos{color:var(--ck-menos);background:color-mix(in srgb,var(--ck-menos) 14%,transparent)}
+.ckConta>summary em.mais{color:var(--ck-mais);background:color-mix(in srgb,var(--ck-mais) 14%,transparent)}
+.ckBarra{position:relative;height:6px;margin:6px 0 8px;border-radius:3px;overflow:hidden}
+.ckBarra i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.ckBarra .ckBase{background:repeating-linear-gradient(135deg,#ffffff22 0 4px,#ffffff0d 4px 8px)}
+.ckBarra .ckFim{background:#4cc3ff}.ckBarra .ckFim.menos{background:var(--ck-menos)}.ckBarra .ckFim.mais{background:var(--ck-mais)}
+.ckLinhas{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.ckLinhas li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed #ffffff14}
+.ckLinhas li span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ckLinhas li b{font:600 13px var(--mono,monospace);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ckLinhas li.menos b{color:var(--ck-menos)}.ckLinhas li.mais b{color:var(--ck-mais)}
+.ckLinhas li.ckTot{border-bottom:0;border-top:1px solid #ffffff33;margin-top:2px;padding-top:5px;font-weight:700}
+.ckLinhas li.ckTot b{font-size:14px}
+/* no papel (linhagem, tema papel) as cores escurecem pra dar leitura */
+.rPapel .ckConta,.lhDet .ckConta,html[data-tema="papel"] .ckConta{--ck-menos:#2f7d45;--ck-mais:#b3471c}
+.rPapel .ckLinhas li,.lhDet .ckLinhas li{border-bottom-color:#00000018}.rPapel .ckLinhas li.ckTot,.lhDet .ckLinhas li.ckTot{border-top-color:#0000003a}
+.rPapel .ckBarra .ckBase,.lhDet .ckBarra .ckBase{background:repeating-linear-gradient(135deg,#00000022 0 4px,#0000000d 4px 8px)}
+/* árvore: custo por maestria */
+.ckNiveis{display:flex;align-items:center;gap:8px;margin:8px 0 4px}
+.ckNiveis>div{display:grid;flex:1;padding:6px 10px;border:1px solid #ffffff1f;border-radius:4px;text-align:center}
+.ckNiveis>div small{font:700 10px var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.ckNiveis>div b{font:700 18px var(--mono,monospace);font-variant-numeric:tabular-nums}
+.ckNiveis>div.on{border-color:#4cc3ff88;background:#4cc3ff12}
+.ckNiveis>span{color:var(--mut)}
+/* carta do jutsu: números alinhados e iguais */
+.jNums b{font-variant-numeric:tabular-nums}
+.rPapel .jChips .jc-al,.lhDet .jChips .jc-al{background:#1f6f9a1f;color:#1a5d82;border-color:#1f6f9a66}

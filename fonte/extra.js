@@ -583,11 +583,22 @@ function dadosCartaJutsu(f,j){
   return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
     papel:ehApoio&&!ta?.controle?'Apoio':JT_PAPEL[p.tipo]||'Técnica',maestria:p.maestria,ck,ckConta:ck&&au?MOTOR.custoDetalhe(tipoC,p.rank,au,p.maestria,p.nomeTec||nome):null,num,numL,chips,txt:j.e||d?.[3]||''};
 }
+/* conta do custo de chakra, igual em todo lugar (19/12): o número grande aparece uma vez só, no topo;
+   a conta abre embaixo, uma linha por desconto, com uma barra que mostra o quanto saiu do preço base. */
+function contaCustoHTML(d,{aberto=false,titulo='De onde vem esse custo'}={}){
+  if(!d||!d.bruto)return '';
+  const dif=d.final-d.bruto,lado=dif<0?'menos':dif>0?'mais':'',max=Math.max(d.bruto,d.final),pct=x=>Math.max(3,Math.round(x/max*100));
+  const rot=dif<0?`${Math.round(-dif/d.bruto*100)}% mais barato`:dif>0?`${Math.round(dif/d.bruto*100)}% mais caro`:'preço base';
+  const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
+  return `<details class="ckConta"${aberto?' open':''}><summary><span>${esc(titulo)}</span><em class="${lado}">${rot}</em></summary>
+    <div class="ckBarra" aria-hidden="true"><i class="ckBase" style="width:${pct(d.bruto)}%"></i><i class="ckFim ${lado}" style="width:${pct(d.final)}%"></i></div>
+    <ol class="ckLinhas"><li><span>Base do rank</span><b>${fmt(d.bruto)}</b></li>${d.passos.map(([t,x])=>`<li class="${x>0?'mais':'menos'}"><span>${esc(cap(t))}</span><b>${x>0?'+':'−'}${fmt(Math.abs(x))}</b></li>`).join('')}<li class="ckTot"><span>Você paga</span><b>${fmt(d.final)}</b></li></ol></details>`;
+}
 function cartaJutsu(f,j,extra=''){
   const c=dadosCartaJutsu(f,j);
   return `<article class="jCarta" style="${c.cor?'--el:'+c.cor:''}">
     <header><span class="jKan" aria-hidden="true">${c.kan}</span><div class="jTit"><b>${esc(c.nome)}</b><small>${esc(c.natN)} · ${esc(c.papel)} · ${esc(c.maestria)}</small></div><span class="jRank" aria-label="Rank ${c.rank}">${c.rank}</span></header>
-    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?`<div class="jCusto"><span>bruto ${fmt(c.ckConta.bruto)}</span>${c.ckConta.passos.map(([t,x])=>`<span class="${x>0?'mais':'menos'}">${x>0?'+':'−'}${fmt(Math.abs(x))} ${esc(t)}</span>`).join('')}<span class="tot">= ${fmt(c.ckConta.final)} de chakra</span></div>`:''}
+    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?contaCustoHTML(c.ckConta):''}
     ${c.chips.length?`<div class="jChips">${c.chips.map(([k,t])=>`<span class="jc-${k}">${esc(t)}</span>`).join('')}</div>`:''}
     <p>${esc(c.txt)}</p>${extra}</article>`;
 }
@@ -709,7 +720,7 @@ function contaCustoArena(autor){
   const A=arAcao,t=['apoio','controle'].includes(A.tipo)?'jutsu':A.tipo;
   if(!['jutsu','genjutsu','cura','escudo','tecnica'].includes(t))return '';
   const d=MOTOR.custoDetalhe(t,A.rank,autor,A.maestria,A.nomeTec);if(!d.bruto)return '';
-  return `<p class="ctConta"><b>Custo de chakra</b> ${esc(MOTOR.custoTexto(t,A.rank,autor,A.maestria,A.nomeTec))}${d.descontado||d.adicionado?` <small>(descontou ${fmt(d.descontado)}${d.adicionado?', somou '+fmt(d.adicionado):''})</small>`:''}</p>`;
+  return `<div class="ctConta"><p class="ckLinha1"><span>Custo de chakra</span><b>${fmt(d.final)}</b></p>${d.passos.length?contaCustoHTML(d):''}</div>`;
 }
 function previa(autor){
   const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
