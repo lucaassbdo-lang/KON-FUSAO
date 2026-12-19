@@ -3716,3 +3716,42 @@ html.calmo .cena,html.calmo body.temModal .cena:not([hidden]){transform:none;fil
 /* carta do jutsu: números alinhados e iguais */
 .jNums b{font-variant-numeric:tabular-nums}
 .rPapel .jChips .jc-al,.lhDet .jChips .jc-al{background:#1f6f9a1f;color:#1a5d82;border-color:#1f6f9a66}
+/* ===================== progresso do jutsu (player vê bonito, mestre ajusta) 19/12 ===================== */
+.jt.jtV2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+.jtLado{display:grid;align-content:center;gap:12px;min-width:0;padding:4px 4px 4px 0}
+.jtVer{display:grid;gap:12px}
+.jtDegraus{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+.jtDegraus::before{content:'';position:absolute;left:10%;right:10%;top:7px;height:2px;background:var(--risco,#ffffff26)}
+.jtDegraus li{position:relative;display:grid;justify-items:center;gap:5px;text-align:center}
+.jtDegraus li i{width:16px;height:16px;transform:rotate(45deg);background:var(--ink2,#1a1614);border:2px solid var(--risco,#ffffff33);transition:background var(--t-medio,.22s),border-color var(--t-medio,.22s)}
+.jtDegraus li span{font:700 9.5px/1.15 var(--mono,monospace);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.jtDegraus li.feito i{background:var(--ora);border-color:var(--ora)}
+.jtDegraus li.aqui i{background:var(--ora);border-color:var(--ora);box-shadow:0 0 0 4px color-mix(in srgb,var(--ora) 22%,transparent)}
+.jtDegraus li.aqui span{color:var(--ora);font-size:10.5px}
+.jtDegraus li.oculto:not(.feito):not(.aqui) span{opacity:.55}
+.jtBarra p{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px}
+.jtBarra p span{font:700 11px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.jtBarra p b{font:700 15px var(--mono,monospace);font-variant-numeric:tabular-nums}
+.jtBarra>div{height:8px;background:color-mix(in srgb,var(--tinta,#fff) 10%,transparent);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);overflow:hidden}
+.jtBarra>div i{display:block;height:100%;transition:width var(--t-lento,.36s) var(--ease-sai,ease-out)}
+.jtBarra.apr>div i{background:var(--ora)}.jtBarra.mae>div i{background:var(--blue,#3a9be6)}
+.jtBarra small{display:block;margin-top:4px;font-size:12px;color:var(--mut)}
+.jtMestre{border-top:1px dashed var(--risco,#ffffff26);padding-top:8px}
+.jtMestre>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font:700 12px var(--mono,monospace);letter-spacing:.06em;text-transform:uppercase}
+.jtMestre>summary::-webkit-details-marker{display:none}
+.jtMestre>summary em{font-style:normal;margin-left:auto;font-size:10px;padding:2px 8px;border-radius:999px;background:#b48cff22;color:#7e57c2}
+.jtMestre[open]{display:grid;gap:8px}.jtMestre .campo{margin:0}
+.jtMestre input[type=range]{width:100%;accent-color:var(--ora)}.jtMestre input.azul{accent-color:var(--blue)}
+@media(max-width:700px){.jt.jtV2{grid-template-columns:1fr}.jtDegraus li span{font-size:8.5px}}
+/* aba Pontos: o player vê cartões no lugar dos campos travados */
+.ptInfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;grid-column:1/-1}
+.ptInfo>div{display:grid;gap:4px;padding:10px 12px;background:var(--ink2);border:1px solid var(--line);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.ptInfo small{font:700 10.5px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.ptInfo b{font:400 22px var(--disp);letter-spacing:.03em}
+.ptAfin span{display:flex;flex-wrap:wrap;gap:5px}.ptAfin i{font-style:normal;font:700 12px var(--body);padding:3px 9px;border:1px solid color-mix(in srgb,var(--ora) 55%,transparent);background:color-mix(in srgb,var(--ora) 12%,transparent)}
+.ptAfin em{font-style:normal;color:var(--mut);font-size:13px}
+/* ficha dos outros (só leitura): campo vira texto, sem cara de formulário quebrado */
+fieldset.fichaCampos:disabled{border:0;padding:0;margin:0;min-width:0}
+fieldset.fichaCampos:disabled :is(input,textarea,select){background:transparent!important;border-color:transparent!important;box-shadow:none;padding-left:0;color:inherit;opacity:1;resize:none;appearance:none;-webkit-text-fill-color:currentColor;cursor:default}
+fieldset.fichaCampos:disabled :is(input,textarea):placeholder-shown{display:none}
+.jt.jtV2{align-items:start}.jtMestre [data-jx]{justify-self:start;color:#b3241b}
