@@ -20,7 +20,7 @@ function comandosCombate(c) {
   const grupos = habsDe(c);
   arHabs = anteriores;
   return baseCombate.concat(Object.values(grupos).flat()
-    .filter((p) => (p.assinatura||p.distancia||!['soco','arma'].includes(p.tipo)) && (p.tipo !== 'jutsu' || p.nomeTec))
+    .filter((p) => (p.assinatura||p.distancia||p.estilo||p.folha||p.bisturi||p.armadilha||!['soco','arma'].includes(p.tipo)) && (p.tipo !== 'jutsu' || p.nomeTec))
     .map((p) => ({ ...p, id: p.k })));
 }
 
@@ -51,13 +51,13 @@ function parametrosCombate() {
   const autor = personagemCombate(s.autor), alvo = personagemCombate(s.alvo);
   const comando = comandosCombate(autor).find((p) => p.id === s.acao) || baseCombate[0];
   const rank = comando.rank || d.rank || 'C';
-  const oculto=autor?.oculto||autor?.st.cls==='kag'&&!!alvo&&(autor.marcas?.[alvo.id]||0)>=3;
-  const critica = !!d.critico || +d.d20 >= MOTOR.criticoMinimo(autor,oculto);
+  const oculto=!!autor&&MOTOR.contaOculto(autor,{alvos:alvo?[alvo.id]:[]});
+  const critica = !!d.critico || +d.d20 >= MOTOR.criticoMinimo(autor,oculto,alvo);
   const ataque = ['soco', 'arma', 'tecnica', 'jutsu', 'genjutsu'].includes(comando.tipo);
   const absorve = s.modo === 'kon' && comando.nomeTec === 'Hijutsu: Mushidama' && autor?.st.cla === 'aburame';
   const apoio = absorve || !ataque && !['cura','escudo'].includes(comando.tipo);
   const acao = {
-    ...comando, ocultoMarca: autor?.st.cls === 'kag' && !!alvo && (autor.marcas?.[alvo.id] || 0) >= 3, autor: autor?.id || '', rank, alvos: alvo ? [alvo.id] : [],
+    ...comando, ocultoMarca: oculto, autor: autor?.id || '', rank, alvos: alvo ? [alvo.id] : [],
     maestria: comando.maestria || 'Intermediário',
     dAtk: nCombate(d.d20, 10), criticoConfirmado: !!d.critico,
     def: alvo && d.defende ? { [alvo.id]: { tipo: 'bloqueio' } } : {},
@@ -73,14 +73,15 @@ function parametrosCombate() {
       base: nCombate(d.base, autor ? MOTOR.danoBase(autor, comando.tipo, rank,acao) : 0)
         *(1+(['soco','arma','tecnica'].includes(comando.tipo)?MOTOR.furia(autor).dano:0))
         *(comando.tipo==='jutsu'?1+(autor?.sobrecarga||0)/100:1)
-        *(1+MOTOR.adaptacao(autor,alvo)/100)
+        *(1+(MOTOR.adaptacao(autor,alvo)?MOTOR.adaptacao(autor,alvo)/100+baransuNivel(autor.st.nivel):0))
+        *(autor?MOTOR.corteClasse(autor,acao)[0]:1)
         *(1+MOTOR.bonusEfeito(autor,'dano')/100+(['soco','arma','tecnica'].includes(comando.tipo)?MOTOR.bonusEfeito(autor,'danoFisico')/100:0)),
       fixo: nCombate(d.fixo), bonus: nCombate(d.bonus), critico: critica,
       criticoFixo: nCombate(d.criticoFixo), multCritico: nCombate(d.multCritico, 2),
       chuva: MOTOR.extrasArremesso(autor,acao)>0, acertos: nCombate(d.hits, 1+MOTOR.extrasArremesso(autor,acao)), corpo, impetoNivel: nCombate(d.impetoNivel),
       impeto: nCombate(d.impeto, autor?.apiImpeto), armado: !!autor?.apiCritico && d.impeto === undefined,
       executor: d.executor ?? (['soco','arma','tecnica'].includes(comando.tipo)?String(Math.min(2,MOTOR.perk(autor,'Golpe Executor'))):'0'), vidaPct: nCombate(d.vidaPct, alvo ? (alvo.vida / (alvo.st.vidaMax || 1)) * 100 : 100),
-      resistencia, reducao: nCombate(d.redAlvo), defendendo: d.defende,
+      resistencia, reducao: nCombate(d.redAlvo, alvo?.st.cls==='shi'?20:0), defendendo: d.defende,
       multDefesa: nCombate(d.multDefesa, MOTOR.multBloqueio(autor,alvo,['soco','arma','tecnica'].includes(comando.tipo))), ignora: Math.max(nCombate(d.ignora),MOTOR.ignoraResistencia(autor,acao)*100),
     });
     if(MOTOR.imuneAoGolpe(alvo,comando.tipo,rank)){
@@ -103,7 +104,8 @@ function parametrosCombate() {
       if(['soco','tecnica'].includes(comando.tipo)&&MOTOR.perk(autor,'Punho de Aço')&&d.base==null)
         fontes.push(['Punho de Aço · incluído na base','+'+fmt(MOTOR.bonusPunho(autor.st.tai,MOTOR.perk(autor,'Punho de Aço'))*(comando.tipo==='tecnica'?MOTOR.RKM[rank][0]:1))]);
       if(comando.tipo==='jutsu'&&autor.sobrecarga)fontes.push(['Sobrecarga · aplicada à base','+'+autor.sobrecarga+'%']);
-      if(MOTOR.adaptacao(autor,alvo))fontes.push(['Adaptação · aplicada à base','+'+MOTOR.adaptacao(autor,alvo)+'%']);
+      if(MOTOR.adaptacao(autor,alvo))fontes.push(['Adaptação · aplicada à base','+'+(MOTOR.adaptacao(autor,alvo)+Math.round(baransuNivel(autor.st.nivel)*100))+'%']);
+      {const [x,t]=MOTOR.corteClasse(autor,acao);if(x!==1)fontes.push([t+' · aplicado à base','×'+String(x).replace('.',',')])}
       if(['soco','arma','tecnica'].includes(comando.tipo)&&MOTOR.furia(autor).dano)fontes.push(['Fúria da Juventude · aplicada à base','+'+Math.round(100*MOTOR.furia(autor).dano)+'%']);
       for(const e of autor.efeitos||[])if(e.t>0&&e.dano)fontes.push([e.n+' · aplicado à base',e.dano+'%']);
       for(const h of resultado.acertos)h.passos.splice(1,0,...fontes);
@@ -150,7 +152,7 @@ function refazResultadosCombate() {
     <span>${apoio ? esc(comando.n) : titulo}</span>
     ${resultado ? `<strong data-comb-total>${fmt(resultado.total)}</strong>` : `<p>${apoio ? esc(comando.txt || 'Efeito registrado na luta.') : 'Escolha um combatente ou use a conta API com valores manuais.'}</p>`}
     ${resumo}${ataque&&autor&&AR&&d.d20?(()=>{
-      const {b,nota}=MOTOR.bonusAtaque(AR,autor,acao.tipo,0,alvo,{previa:true,maestria:acao.maestria,assinatura:acao.assinatura});
+      const {b,nota}=MOTOR.bonusAtaque(AR,autor,acao.tipo,0,alvo,{previa:true,maestria:acao.maestria,assinatura:acao.assinatura,armadilha:acao.armadilha});
       return `<p>Rolagem da mesa · d20 ${d.d20} ${b<0?'−':'+'} ${Math.abs(b)} = <b>${Math.max(0,+d.d20+b)}</b>${dadoFalhou?' · falha natural':''}</p><small>${esc(nota.join(' · '))}</small>`;
     })():''}${autor ? `<p>${fmt(custo)} chakra · ${Math.max(0, MOTOR.acoesDe(autor) - autor.seq)} ação(ões) restantes</p>` : ''}
   </div><div class="combBotoes">
@@ -213,7 +215,7 @@ function apresentaCombate() {
   const marcado = (k) => d[k] ? ' checked' : '';
   const passivas = autor ? [
     ['Classe', CLSF(autor.st.cls)?.n || 'Sem classe'],
-    ...(autor.st.cls==='bar'?[['Adaptação · alvo selecionado',MOTOR.adaptacao(autor,alvo)?'+1 no ataque e na defesa · +'+MOTOR.adaptacao(autor,alvo)+'% de dano':'Inativa']]:[]),
+    ...(autor.st.cls==='bar'?[['Adaptação · alvo selecionado',MOTOR.adaptacao(autor,alvo)?'+1 no ataque e na defesa · +'+(MOTOR.adaptacao(autor,alvo)+Math.round(baransuNivel(autor.st.nivel)*100))+'% de dano':'Inativa']]:[]),
     ...(autor.sobrecarga?[['Sobrecarga','+'+autor.sobrecarga+'% no próximo jutsu ofensivo']]:[]),
     ['Ímpeto Kon Fusão', autor.impeto || 0],
     ['Planos ativos', (autor.buffs || []).map(({v}) => (v >= 0 ? '+' : '') + v).join(', ') || '—'],
@@ -235,7 +237,7 @@ function apresentaCombate() {
       ${s.aba === 'comandos' ? `<div class="combAtaques">${baseCombate.map((p) => `<button type="button" class="combAtq" data-comb-ataque="${p.id}" aria-pressed="${s.acao === p.id}"><b>${p.n}</b><span>${autor ? fmt(MOTOR.danoBase(autor,p.tipo,acao.rank,p)) : '—'}</span></button>`).join('')}</div>
         ${selectCombate('acao', 'Ataque ou habilidade', lista.map((p) => [p.id, p.n + (p.rank ? ' · ' + p.rank : '') + (MOTOR.recargaDe(autor,p) ? ' · Em recarga' : '')]), s.acao)}
         ${!comando.rank && ['tecnica','jutsu','genjutsu','cura','escudo'].includes(comando.tipo) ? selectCombate('rank','Rank',Object.keys(MOTOR.RKM).map((r)=>[r,r]),d.rank || 'C') : ''}`
-        : linhaContaCombate(passivas)+listaPerksCalculadora(autor?.st.perks,autor)}
+        : (autor&&botoesDeClasse(autor)?`<div class="combBotoes">${botoesDeClasse(autor)}</div>`:'')+linhaContaCombate(passivas)+lembretesDeClasse(autor).map(t=>`<p class="trv">${esc(t)}</p>`).join('')+listaPerksCalculadora(autor?.st.perks,autor)}
       ${api ? `<details class="combOpcoes"${s.opcoes ? ' open' : ''}><summary>Acertos, bônus e Ímpeto</summary>
         <div class="combCampos">${campoCombate(d,'base','Dano base',autor ? Math.round(MOTOR.danoBase(autor,comando.tipo,acao.rank,acao) || 0) : 0)}
         ${campoCombate(d,'hits','Acertos',1+MOTOR.extrasArremesso(autor,acao),1,20)}${campoCombate(d,'fixo','Dano fixo extra',0,-1e9)}
@@ -250,7 +252,7 @@ function apresentaCombate() {
       ${selectCombate('alvo', 'Alvo', [['','Alvo livre · simular'], ...ativos.map(({id,nome})=>[id,nome])], s.alvo)}
       ${ataque ? `<div class="combCampos">
       ${(api || !alvo) ? campoCombate(d,'resAlvo','Resistência',resistencia) : `<p class="trv">Resistência do alvo <b>${fmt(resistencia)}</b></p>`}
-      ${api ? campoCombate(d,'redAlvo','Redução %',0,0,100,.1)
+      ${api ? campoCombate(d,'redAlvo','Redução %',alvo?.st.cls==='shi'?20:0,0,100,.1)
         + campoCombate(d,'vidaPct','Vida do alvo %',alvo ? Math.round(alvo.vida/(alvo.st.vidaMax||1)*100) : 100,0,100,.1)
         + campoCombate(d,'ignora','Ignorar resistência %',MOTOR.ignoraResistencia(autor,acao)*100,0,100,.1)
         + campoCombate(d,'multDefesa','Multiplicador ao defender',MOTOR.multBloqueio(autor,alvo,['soco','arma','tecnica'].includes(comando.tipo)),1,10,.1) : ''}
@@ -429,12 +431,12 @@ painelCombate.onclick = (e) => {
     const {autor,alvo,acao}=parametrosCombate();if(!autor||!podeAgir(autor))return toast('Aguarde sua vez.');
     const completo=ehMestre()&&alvo&&['jutsu','soco','arma','tecnica','genjutsu'].includes(acao.tipo);
     const m=modal(`<form class="dzModal"><h2>Dados do Discord</h2><label>Atacante · d20<input name="ataque" type="number" required min="1" max="20"></label><label>Bônus extra do ataque<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}
-      ${completo?`<label>Defesa<select name="defesa"><option value="nenhuma">Sem defesa</option><option value="bloqueio">Bloqueio</option><option value="esquiva">Esquiva</option></select></label><label>Defensor · d20<input name="d" type="number" min="1" max="20"></label><label>Bônus extra da defesa<input name="dx" type="number" value="0"></label>`:''}
+      ${completo?`<label>Defesa<select name="defesa">${opcoesDefesa(alvo,acao,autor)}</select></label><label>Defensor · d20<input name="d" type="number" min="1" max="20"></label><label>Bônus extra da defesa<input name="dx" type="number" value="0"></label>`:''}
       <button class="bt pri">${completo?'Resolver no Kon Fusão':'Registrar dado'}</button><button type="button" class="bt" data-fecha>Cancelar</button></form>`);
     const f=m.querySelector('form');f.querySelectorAll('[data-dzb]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dzb;f.elements.bx.value=n?(+f.elements.bx.value||0)+n:0});f.onsubmit=async ev=>{
       ev.preventDefault();const dado=Number(f.elements.ataque.value);
       if(completo){const tipo=f.elements.defesa.value,d=Number(f.elements.d.value);
-        if(tipo!=='nenhuma'&&!d)return toast('Informe o d20 do defensor.');
+        if(!['nenhuma','madeira','muralha'].includes(tipo)&&!d)return toast('Informe o d20 do defensor.');
         m.remove();const pd=AR&&AR.dadoOrigem;if(AR)AR.dadoOrigem='dc';terminaCombate({...acao,dAtk:dado,extra:(+acao.extra||0)+(+f.elements.bx.value||0),def:{[alvo.id]:{tipo,d,extra:+f.elements.dx.value||0}}},'Dados do Discord resolvidos.');if(AR)AR.dadoOrigem=pd||cfg.dadoOrigem||'site';
       }else{try{await rolaDadoDaMesa(20,1,+f.elements.bx.value||0,dado);m.remove()}catch(e){toast(e.message)}}
     };return;
@@ -551,6 +553,8 @@ function cabeGuia(){
 bandeja.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();fechaGuia()}});
 let dicaTurnoVista=false;
 
+/* só as defesas que este alvo pode usar contra este golpe */
+const opcoesDefesa=(alvo,acao,autor)=>MOTOR.defesasDe(AR,alvo,acao,autor).map(k=>`<option value="${k}">${esc(MOTOR.DEFS[k])}</option>`).join('');
 function iniciaGuia(tipo){
   fechaGuia();
   const a=AR&&MOTOR.daVez(AR);
@@ -583,16 +587,16 @@ function selecionaGuia(id){
   if(g.tipo==='cura'?MOTOR.hostil(a,b):g.tipo!=='defesa'&&!MOTOR.hostil(a,b)){toast(g.tipo==='cura'?'Escolha um aliado.':'Escolha um adversário.');return true}
   const cmd=g.cmd,acao={...cmd,autor:a.id,alvos:[id],rank:cmd.rank||'C',maestria:cmd.maestria||'Intermediário'};
   if(g.tipo!=='defesa'&&MOTOR.custo(cmd.tipo,acao.rank,a,acao.maestria)>a.ck&&!(Number(a.st.perks?.['Além da Reserva'])>0&&['jutsu','genjutsu'].includes(cmd.tipo))){toast('Sem chakra para essa técnica.');return true}
-  g.alvo=id;bandeja.innerHTML=`<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Qual o d20?</h3><small>${esc(b.nome)} · Vida ${fmt(b.vida)} · Chakra ${fmt(b.ck)} · ${esc(b.cond.map(c=>c.n).join(', ')||'Sem condições')}</small><form>${guiaOrigemHTML()}<label>${dadoOrigem()==='dc'?'d20 que saiu no Discord':'d20'}<input name="d" inputmode="numeric" type="number" min="1" max="20" required></label>${g.tipo!=='defesa'?`<label>Bônus extra<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}`:''}${ehMestre()&&!['cura','defesa'].includes(g.tipo)?`<label>Defesa ${dadoOrigem()==='dc'?'(d20 do Discord, opcional)':'(opcional)'}<input name="def" type="number" min="1" max="20"></label>`:''}${dadoOrigem()==='dc'?'':'<button class="bt mini" type="button" name="rolar">Rolar d20</button>'}<output aria-live="polite"></output><button class="bt pri">${ehMestre()?'Aplicar':'Confirmar'}</button>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<button class="bt" name="errou">Errou</button>':''}</form>`;
+  g.alvo=id;bandeja.innerHTML=`<button class="bt mini sairGuia" aria-label="Fechar">×</button><h3>Qual o d20?</h3><small>${esc(b.nome)} · Vida ${fmt(b.vida)} · Chakra ${fmt(b.ck)} · ${esc(b.cond.map(c=>c.n).join(', ')||'Sem condições')}</small><form>${guiaOrigemHTML()}<label>${dadoOrigem()==='dc'?'d20 que saiu no Discord':'d20'}<input name="d" inputmode="numeric" type="number" min="1" max="20" required></label>${g.tipo!=='defesa'?`<label>Bônus extra<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}`:''}${ehMestre()&&!['cura','defesa'].includes(g.tipo)?`<label>Defesa do alvo<select name="deft">${opcoesDefesa(b,acao,a)}</select></label><label>d20 da defesa ${dadoOrigem()==='dc'?'(do Discord)':'(vazio: o site rola)'}<input name="def" type="number" min="1" max="20"></label>`:''}${dadoOrigem()==='dc'?'':'<button class="bt mini" type="button" name="rolar">Rolar d20</button>'}<output aria-live="polite"></output><button class="bt pri">${ehMestre()?'Aplicar':'Confirmar'}</button>${ehMestre()&&!['cura','defesa'].includes(g.tipo)?'<button class="bt" name="errou">Errou</button>':''}</form>`;
   cabeGuia();
   const form=$('form',bandeja),campo=form.elements.d;
-  const calcula=()=>{acao.dAtk=Number(campo.value);acao.extra=+(form.elements.bx?.value)||0;acao.def=form.elements.def?.value?{[id]:{tipo:'bloqueio',d:+form.elements.def.value}}:{};if(!campo.value){$('output',form).textContent='';return}
+  const calcula=()=>{acao.dAtk=Number(campo.value);acao.extra=+(form.elements.bx?.value)||0;{const t=form.elements.deft?.value||'nenhuma',dd=+(form.elements.def?.value)||0;acao.def=t!=='nenhuma'?{[id]:{tipo:t,d:dd}}:{}}if(!campo.value){$('output',form).textContent='';return}
     if(['soco','tecnica','arma','jutsu','genjutsu'].includes(cmd.tipo)&&g.tipo!=='defesa'){
-      const p=MOTOR.previa(AR,a,acao,b),k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'critBloq':'bloq'):acao.dAtk>=MOTOR.criticoMinimo(a,false,b)?'crit':'acerto';
+      const p=MOTOR.previa(AR,a,acao,b),cr=acao.dAtk>=MOTOR.criticoMinimo(a,MOTOR.contaOculto(a,acao),b),k=p.pr.erro===100||p.pr.evitou===100?'':p.pr.raspao===100?'raspao':p.pr.bloq?(cr?'critBloq':'bloq'):cr?'crit':'acerto';
       const n=k?p.dano[k]:0,rot=k?{crit:'Crítico',critBloq:'Crítico bloqueado',bloq:'Bloqueado',raspao:'Raspão'}[k]||'':'Errou';
       $('output',form).innerHTML=`<b class="danoG">${fmt(n)}</b><span>${rot?`<i class="seloD${k==='crit'?' crit':''}">${rot}</i>`:''}dano previsto · sobra ${fmt(Math.max(0,b.vida-n))} de vida</span>`;
     }else if(g.tipo==='cura'){const pc=MOTOR.previaCura(a,b,acao.rank);$('output',form).innerHTML=`<b class="danoG cura">+${fmt(pc.v)}</b><span>de vida recuperada${pc.notas.length?' · '+esc(pc.notas.join(', ')):''}</span>`}else{$('output',form).textContent='Bloqueio · d20 '+acao.dAtk}};
-  if(form.elements.def&&b.defesaPreparada)form.elements.def.value=b.defesaPreparada;
+  if(form.elements.def&&b.defesaPreparada){form.elements.deft.value='bloqueio';form.elements.def.value=b.defesaPreparada}
   const anterior=dadoMesaAtual(a);if(anterior){campo.value=anterior.valores[0];calcula()}
   ligaGuiaDados(form,()=>selecionaGuia(id),()=>form.oninput());
   if(form.elements.rolar)form.elements.rolar.onclick=async()=>{
