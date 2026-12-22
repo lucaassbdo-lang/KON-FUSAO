@@ -162,10 +162,12 @@ function monta(host,op){
   host.innerHTML=`<div class="ms"><div class="msBarra"></div><div class="msVista ferr-mover"><svg class="msSvg" xmlns="${NS}"><defs></defs><g class="msCena"></g><g class="msTmp"></g><g class="msEf"></g></svg><div class="msDica"></div></div><div class="msInfo"></div></div>`;
   const R=host.firstElementChild,barra=R.querySelector('.msBarra'),vista=R.querySelector('.msVista'),svg=R.querySelector('.msSvg'),defs=svg.querySelector('defs'),cena=svg.querySelector('.msCena'),tmp=svg.querySelector('.msTmp'),ef=svg.querySelector('.msEf'),dica=R.querySelector('.msDica'),info=R.querySelector('.msInfo');
   let ferr='mover',cor=CORES[0],areaK='circ',terK='cob',sel=null,vb=null,ultPing=0,ultFx=0,ultArea=null,painel=null,regua=null,vivo=true;
-  const E=()=>O.estado();
+  /* o que vem de fora passa pela limpeza uma vez por objeto (fonte/arena-limpa.js) */
+  const limpos=new WeakSet(),E=()=>{const e=O.estado();if(e&&!limpos.has(e)){if(typeof limpaMesa==='function')limpaMesa(e);limpos.add(e)}return e};
+  const antes=()=>O.antes?.();
   /* uma ponta de seta por cor (context-stroke não funciona em todo navegador) */
   const ponta=c=>{c=String(c||'#fff');const id='msP'+c.replace(/[^a-z0-9]/gi,'');if(!defs.querySelector('#'+id)){const m=document.createElementNS(NS,'marker');m.id=id;['viewBox','0 0 10 10','refX','6','refY','5','markerWidth','4.5','markerHeight','4.5','orient','auto-start-reverse'].reduce((a,v,i,arr)=>{if(i%2===0)m.setAttribute(v,arr[i+1]);return a},0);m.innerHTML=`<path d="M0 0L10 5L0 10Z" fill="${c}"/>`;defs.append(m)}return `url(#${id})`};
-  const tokens=()=>{const e=E();return O.tokens().map(t=>({...t,p:e.pos[t.id]})).filter(t=>t.p)};
+  const tokens=()=>{const e=E();return O.tokens().map(t=>({...t,...(typeof alCor==='function'?{cor:alCor(t.cor),img:alImg(t.img)}:{}),p:e.pos[t.id]})).filter(t=>t.p)};
   /* a peça nunca fica menor que 34 px na tela, em qualquer zoom (até o tamanho da própria casa, pra não cobrir a vizinha) */
   const raio=t=>{const e=e0(),px=vb&&svg.clientWidth?Math.max(vb.w/svg.clientWidth,vb.h/(svg.clientHeight||1)):0;return Math.max(e.cel*.42,Math.min(e.cel*.72,17*px))*(t.tam||1)};
   const e0=()=>E()||novo();
@@ -361,7 +363,7 @@ function monta(host,op){
     else if(ferr==='terreno')G={k:'terreno',a:w,b:w};
     else if(ferr==='ping'){fazPing(w);G={k:'nada'}}
     else if(ferr==='apaga'){const tr=ev.target.closest?.('[data-tr]'),ar=ev.target.closest?.('[data-ar]'),te=ev.target.closest?.('[data-te]');
-      if(te){e.terreno.splice(+te.dataset.te,1);O.salvar();O.som('tic');desenha()}else if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
+      if(te||tr||ar)antes();if(te){e.terreno.splice(+te.dataset.te,1);O.salvar();O.som('tic');desenha()}else if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
   });
   svg.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId)||!G)return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const e=E();if(!e)return;
     if(G.k==='pinca'){if(pts.size<2)return;auto=false;const [p1,p2]=[...pts.values()],d=Math.hypot(p1.x-p2.x,p1.y-p2.y);const W=e.w*e.cel,nw=Math.min(W*3,Math.max(W*.12,G.vb0.w*G.d0/d)),k=nw/G.vb0.w;
@@ -385,10 +387,10 @@ function monta(host,op){
     if(g.k==='tk'){tmp.innerHTML='';if(!O.podeMover(g.id)){desenha();return}if(g.mexeu&&g.p&&O.aoMover&&O.aoMover(g.id,metros(e,g.ini,g.p))===false){desenha();return}if(g.mexeu&&g.p){const r=e.rastro[g.id]||(e.rastro[g.id]=[]);r.push([Math.round(g.ini.x),Math.round(g.ini.y)]);if(r.length>8)r.shift();e.pos[g.id]={x:Math.round(g.p.x),y:Math.round(g.p.y)};O.som('solta');O.salvar(g.id);desenha()}else seleciona(g.id)}
     else if(g.k==='toque')seleciona(g.id);
     else if(g.k==='pan'&&!g.mexeu){const ag=Date.now();if(ag-ultToque<320&&O.podeUsar('ping'))fazPing(mundo(ev.clientX,ev.clientY));else if(sel||ultArea){sel=null;ultArea=null;O.aoSelecionar&&O.aoSelecionar(null);desenha()}ultToque=ag}
-    else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}
-    else if(g.k==='seta'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.4){e.tracos.push({k:'s',c:cor,p:[g.a.x,g.a.y,g.b.x,g.b.y].map(Math.round)});O.salvar();desenha()}}
-    else if(g.k==='terreno'){tmp.innerHTML='';const r=Math.round(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y));if(r>e.cel*.4){(e.terreno=e.terreno||[]).push({k:terK,x:Math.round(g.a.x),y:Math.round(g.a.y),r});if(e.terreno.length>24)e.terreno.shift();O.salvar();desenha()}}
-    else if(g.k==='area'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.3){const A=fazArea(g.a,g.b);e.areas.push(A);if(e.areas.length>30)e.areas.shift();ultArea={i:e.areas.length-1,A};O.salvar();desenha()}}
+    else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){antes();e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}
+    else if(g.k==='seta'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.4){antes();e.tracos.push({k:'s',c:cor,p:[g.a.x,g.a.y,g.b.x,g.b.y].map(Math.round)});O.salvar();desenha()}}
+    else if(g.k==='terreno'){tmp.innerHTML='';const r=Math.round(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y));if(r>e.cel*.4){antes();(e.terreno=e.terreno||[]).push({k:terK,x:Math.round(g.a.x),y:Math.round(g.a.y),r});if(e.terreno.length>24)e.terreno.shift();O.salvar();desenha()}}
+    else if(g.k==='area'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.3){antes();const A=fazArea(g.a,g.b);e.areas.push(A);if(e.areas.length>30)e.areas.shift();ultArea={i:e.areas.length-1,A};O.salvar();desenha()}}
   };
   svg.addEventListener('pointerup',solta);svg.addEventListener('pointercancel',solta);
   svg.addEventListener('wheel',ev=>{ev.preventDefault();zoom(ev.deltaY>0?1.12:1/1.12,ev.clientX,ev.clientY)},{passive:false});
@@ -403,8 +405,10 @@ function monta(host,op){
 
   /* --- painéis: ajustes e formação --- */
   function fechaPainel(){if(painel){painel.remove();painel=null}}
-  function abrePainel(qual){fechaPainel();const e=E();if(!e)return;O.som('tic');painel=document.createElement('div');painel.className='msPainel';vista.append(painel);
+  function abrePainel(qual){fechaPainel();let e=E();if(!e)return;O.som('tic');painel=document.createElement('div');painel.className='msPainel';vista.append(painel);
     painel.addEventListener('pointerdown',ev=>ev.stopPropagation());
+    /* a luta pode ter sido trocada pela nuvem com o painel aberto: mexe sempre no estado de agora */
+    for(const tp of ['click','input'])painel.addEventListener(tp,()=>{e=E()||e},true);
     if(qual==='formacao'){const lados=[...new Set(O.tokens().filter(t=>!t.dono).map(t=>t.lado||'a'))];const F=[['linha','Linha'],['cunha','Cunha'],['coluna','Coluna'],['escudo','Frente e retaguarda'],['circulo','Círculo'],['solto','Espalhado']];const esc_={};lados.forEach(l=>esc_[l]=l==='a'?'cunha':'linha');
       const r=()=>{painel.innerHTML=`<h3>FORMAÇÃO</h3><p>Monta cada lado de frente pro outro, no meio da mesa. Depois é só arrastar quem quiser ajustar.</p>
         ${lados.map(l=>`<label>${esc(O.lados[l]||l)}</label><div class="esc">${F.map(([k,n])=>`<button data-fl="${l}" data-fk="${k}" class="${esc_[l]===k?'on':''}">${n}</button>`).join('')}</div>`).join('')}
@@ -413,7 +417,7 @@ function monta(host,op){
         <div class="bts"><button class="pri" id="msFok">Aplicar</button><button id="msFx">Fechar</button></div>`;
         painel.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{esc_[b.dataset.fl]=b.dataset.fk;O.som('tic');r()});
         painel.querySelector('#msFx').onclick=fechaPainel;
-        painel.querySelector('#msFok').onclick=()=>{const D=Math.max(1,+painel.querySelector('#msFd').value)/e.m*e.cel,P=Math.max(.5,+painel.querySelector('#msFe').value)/e.m*e.cel,cx=e.w*e.cel/2,cy=e.h*e.cel/2;
+        painel.querySelector('#msFok').onclick=()=>{const D=Math.max(1,+painel.querySelector('#msFd').value)/e.m*e.cel,P=Math.max(.5,+painel.querySelector('#msFe').value)/e.m*e.cel,cx=e.w*e.cel/2,cy=e.h*e.cel/2;antes();
           lados.forEach((l,k)=>{const ts=O.tokens().filter(t=>(t.lado||'a')===l&&!t.dono&&!t.caido),dir=k===0?1:-1;const pos=formacao(esc_[l],ts.length,cx-dir*D/2,cy,dir,Math.max(P,e.cel*1.25)*Math.max(1,...ts.map(t=>+t.tam||1)));
             ts.forEach((t,i)=>{const p=pos[i];e.pos[t.id]={x:Math.max(e.cel/2,Math.min(e.w*e.cel-e.cel/2,p.x)),y:Math.max(e.cel/2,Math.min(e.h*e.cel-e.cel/2,p.y))}})});
           /* parceiros colam no dono */
@@ -427,14 +431,14 @@ function monta(host,op){
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="msEn"${e.enc?' checked':''}> Encaixar as peças na grade</label>
       <label>Faixas de alcance (metros e nome, uma por linha)<textarea id="msFa" rows="4" style="width:100%;padding:6px 9px;border-radius:8px;border:1px solid var(--msLin);background:#0d0c11;color:var(--msTx);font:500 14px var(--body,system-ui)">${e.faixas.map(([m,n])=>m+' '+n).join('\n')}</textarea></label>
       <div class="bts"><button class="pri" id="msOk">Salvar</button><button id="msLd">Limpar desenhos</button><button id="msLt">Limpar terreno</button><button id="msLr">Limpar rastros</button><button id="msXx">Fechar</button></div>`;
-      painel.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const u=b.dataset.fu;if(u!=='?'){e.fundo=u;O.salvar();desenha();r();return}
+      painel.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const u=b.dataset.fu;if(u!=='?'){antes();e.fundo=u;O.salvar();desenha();r();return}
         const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let url;try{url=O.encolhe?await O.encolhe(f):await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)})}catch(_){return}
-          e.fundo=url;/* ajusta a proporção da mesa à imagem */const im=new Image();im.onload=()=>{const q=im.naturalWidth/im.naturalHeight;e.h=Math.max(6,Math.round(e.w/q));vb=null;O.salvar();desenha();r()};im.src=url};inp.click()});
+          e=E()||e;antes();e.fundo=url;/* ajusta a proporção da mesa à imagem */const im=new Image();im.onload=()=>{e=E()||e;const q=im.naturalWidth/im.naturalHeight;e.h=Math.max(6,Math.round(e.w/q));vb=null;O.salvar();desenha();r()};im.src=url};inp.click()});
       painel.querySelector('#msXx').onclick=fechaPainel;
-      painel.querySelector('#msLt').onclick=()=>{e.terreno=[];O.salvar();desenha()};
-      painel.querySelector('#msLd').onclick=()=>{e.tracos=[];e.areas=[];ultArea=null;O.salvar();desenha()};
+      painel.querySelector('#msLt').onclick=()=>{antes();e.terreno=[];O.salvar();desenha()};
+      painel.querySelector('#msLd').onclick=()=>{antes();e.tracos=[];e.areas=[];ultArea=null;O.salvar();desenha()};
       painel.querySelector('#msLr').onclick=()=>{e.rastro={};O.salvar();desenha()};
-      painel.querySelector('#msOk').onclick=()=>{const q=s=>painel.querySelector(s);const ow=e.w,oh=e.h;
+      painel.querySelector('#msOk').onclick=()=>{antes();const q=s=>painel.querySelector(s);const ow=e.w,oh=e.h;
         e.fundoCor=q('#msCo').value;e.escuro=+q('#msEs').value;e.grade=q('#msGr').value;e.m=Math.max(.1,+q('#msM').value||1.5);e.w=Math.max(6,Math.min(200,+q('#msW').value|0));e.h=Math.max(6,Math.min(200,+q('#msH').value|0));e.enc=q('#msEn').checked;
         const fa=q('#msFa').value.split('\n').map(l=>l.trim().match(/^([\d.,]+)\s+(.+)$/)).filter(Boolean).map(m=>[+m[1].replace(',','.'),m[2].trim()]).filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);if(fa.length)e.faixas=fa;
         if(ow!==e.w||oh!==e.h){for(const p of Object.values(e.pos)){p.x=Math.min(p.x,e.w*e.cel-e.cel/2);p.y=Math.min(p.y,e.h*e.cel-e.cel/2)}vb=null}

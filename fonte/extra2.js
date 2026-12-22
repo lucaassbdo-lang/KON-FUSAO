@@ -123,14 +123,14 @@ function rCronica(){
   cronSes=null;
   B.innerHTML=`<div class="crTrilha">${CRON.arcos.map((a,i)=>`<button class="crArco${a.id===cronArco?' on':''}" data-carco="${esc(a.id)}" style="--c:${esc(a.cor||'#ff6a13')}">${a.capa?`<img src="${esc(a.capa)}" alt="">`:''}<span class="crN">ARCO ${String(i).padStart(2,'0')}</span><b>${esc(a.titulo)}</b><small>${esc(a.sub||'')} · ${a.sessoes.length} sessão(ões)</small></button>`).join('')||'<p class="trv">Nenhum arco ainda.</p>'}</div>
   ${A?`<section class="crBanner" style="--c:${esc(A.cor||'#ff6a13')}">${A.capa?`<img src="${esc(A.capa)}" alt="">`:''}<div><small>${esc(A.sub||'')}</small><h2>${esc(A.titulo)}</h2>${M?`<div class="crEd"><button class="bt mini" data-eda>Editar arco</button><button class="bt mini" data-mva="-1" aria-label="Mover pra esquerda">◀</button><button class="bt mini" data-mva="1" aria-label="Mover pra direita">▶</button><button class="bt mini" data-nova>+ Sessão</button></div>`:''}</div></section>
-  <ol class="crSes">${A.sessoes.slice().sort((x,y)=>x.num-y.num).map(s=>`<li><button data-cs="${esc(s.id)}"><span class="num">${String(s.num).padStart(2,'0')}</span>${s.capa?`<img src="${esc(s.capa)}" alt="">`:'<i class="semCapa"></i>'}<div><b>${esc(s.titulo||'Sem título')}</b><small>${s.data?`<time class="seloData">${esc(s.data)}</time>`:''}</small><p>${esc(s.resumo||'')}</p></div></button></li>`).join('')||'<li class="trv">Nenhuma sessão registrada neste arco.</li>'}</ol>`:''}`;
+  <ol class="crSes">${A.sessoes.slice().sort((x,y)=>x.num-y.num).map(s=>`<li><button data-cs="${esc(s.id)}"><span class="num">${String(+s.num||0).padStart(2,'0')}</span>${s.capa?`<img src="${esc(s.capa)}" alt="">`:'<i class="semCapa"></i>'}<div><b>${esc(s.titulo||'Sem título')}</b><small>${s.data?`<time class="seloData">${esc(s.data)}</time>`:''}</small><p>${esc(s.resumo||'')}</p></div></button></li>`).join('')||'<li class="trv">Nenhuma sessão registrada neste arco.</li>'}</ol>`:''}`;
   bindCron(A);
 }
 function leitor(A,S){
   const B=$('#crCorpo'),M=ehMestre(),i=CRON.arcos.indexOf(A);
   B.innerHTML=`<article class="crLog" style="--c:${esc(A.cor||'#ff6a13')}"><button class="bt" id="crVolta">← ${esc(A.titulo)}</button>
-  <div class="crLogCapa">${S.capa||A.capa?`<img src="${esc(S.capa||A.capa)}" alt="">`:''}<div><em>${esc(A.titulo)} · sessão ${String(S.num).padStart(2,'0')}</em><h2>${esc(S.titulo||'Sem título')}</h2></div></div>
-  <header class="crLogCab"><span class="selo">registro</span><div><small>arquivo</small><b>LOG-${String(S.num).padStart(3,'0')}/A${String(i).padStart(2,'0')}</b></div><div><small>data</small><b>${esc(S.data||'—')}</b></div><div><small>redigido por</small><b>mestre</b></div>
+  <div class="crLogCapa">${S.capa||A.capa?`<img src="${esc(S.capa||A.capa)}" alt="">`:''}<div><em>${esc(A.titulo)} · sessão ${String(+S.num||0).padStart(2,'0')}</em><h2>${esc(S.titulo||'Sem título')}</h2></div></div>
+  <header class="crLogCab"><span class="selo">registro</span><div><small>arquivo</small><b>LOG-${String(+S.num||0).padStart(3,'0')}/A${String(i).padStart(2,'0')}</b></div><div><small>data</small><b>${esc(S.data||'—')}</b></div><div><small>redigido por</small><b>mestre</b></div>
   <button class="bt pri" id="crPlay">▶ Assistir a cena</button>${M?'<button class="bt" id="crEdS">Editar</button>':''}</header>
   ${S.resumo?`<p class="crRes">${esc(S.resumo)}</p>`:''}<div class="crTxt">${logHTML(S.log)||'<p class="trv">Log em branco.</p>'}</div></article>`;
   $('#crVolta').onclick=()=>{cronSes=null;toca('aba');rCronica()};

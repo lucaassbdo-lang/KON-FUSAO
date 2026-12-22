@@ -137,6 +137,10 @@ function numeraFicha(f){
   troca(f,FICHA_NUM);for(const k of FICHA_NUM_OBJ){mapa(f[k]);if(f.trava&&typeof f.trava==='object')mapa(f.trava[k])}
   for(const x of Array.isArray(f.itens)?f.itens:[])if(x&&typeof x==='object')troca(x,['q','custo','dano','nvMin']);
   for(const x of Array.isArray(f.jutsus)?f.jutsus:[])if(x&&typeof x==='object')troca(x,['a','ma']);
+  for(const x of Array.isArray(f.lesoes)?f.lesoes:[])if(x&&typeof x==='object')troca(x,['desc','em']);
+  for(const x of Array.isArray(f.parceiros)?f.parceiros:[])if(x&&typeof x==='object'){troca(x,['nv']);mapa(x.at);for(const k of ['tipo','cls','molde'])if(k in x&&!/^[\w-]{0,30}$/.test(x[k]??''))x[k]=k==='tipo'?'companheiro':k==='cls'?'tai':''}
+  /* pedido ao mestre: situação e tipo viram classe e etiqueta na tela, então só aceitam uma palavra */
+  for(const x of Array.isArray(f.pedidos)?f.pedidos:[])if(x&&typeof x==='object'){troca(x,['em']);for(const k of ['st','tipo'])if(k in x&&!/^[\w-]{1,20}$/.test(x[k]))x[k]=k==='st'?'pendente':'outro'}
   return f;
 }
 function fichaPublica(f){
