@@ -10,7 +10,7 @@ const PERKS_CALCULADOS={
   'Corpo Endurecido':'Reflete 5%, 10% ou 15% da vida perdida em golpe inimigo corpo a corpo como dano verdadeiro.',
   'Dor Fantasma':'O alvo perde 5%, 8% ou 10% de vida por turno enquanto a condição de genjutsu do usuário durar.',
   'Selo de Domínio':'Na resolução Kon, as condições de jutsu duram um turno extra. Nos níveis II e III, o alvo sofre −1 ou −3 para negar o jutsu.',
-  'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. O mestre arbitra reforçar a mente e a quebra livre.',
+  'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. Negar genjutsu custa metade do chakra. No III, 1x por luta quebra um genjutsu sem teste.',
   'Mente Fortaleza':'Na defesa Negar contra genjutsu soma +2 ou +4. No nível III, genjutsus D e C não causam dano nem ilusão.',
   'Inquebrável':'Cada acerto tira no máximo 50%, 40% ou 30% da vida máxima após o escudo. No III, quando o limite segura um golpe, você ganha +1 em todos os seus dados (ataque e defesa) no seu próximo turno.',
   'Sobrecarga':'Preparar custa 10% da vida máxima e gasta 1 ação. O próximo jutsu de dano consome o bônus mesmo se errar. Cura, escudo e genjutsu não gastam.',
@@ -39,7 +39,7 @@ const PERKS_CALCULADOS={
   'Fio da Navalha':'Faixa de crítico.',
   'Quebra-Guarda':'Bloqueio do alvo não dobra a resistência. Nível 2: −1 no próximo dado de quem bloqueou; nível 3: −2.',
   'Postura de Montanha':'Resistência ao defender e imunidade a Derrubado. O mestre arbitra empurrões.',
-  'Golpe Executor':'Bônus de dano contra alvo com vida baixa. No nível 3, o mestre resolve o teste de queda.',
+  'Golpe Executor':'Bônus de dano contra alvo com vida baixa. No nível 3, contra alvo abaixo de 10% da vida, a arena rola o d20 no acerto e o mestre confirma a queda no cartão.',
   'Fúria da Juventude':'Dano físico, dado e imunidade conforme a vida perdida para inimigos.',
 };
 function listaPerksCalculadora(perks,combatente){

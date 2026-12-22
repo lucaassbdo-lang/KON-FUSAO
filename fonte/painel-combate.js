@@ -484,13 +484,14 @@ function abreResolucaoPerk(acao){
   if(!autor||!MOTOR.perk(autor,acao.perkNome))return;
   const m=modal(`<form><h2>${esc(acao.perkNome)}</h2><p>${esc(acao.txt)}</p>
     <p>${esc(autor.nome)} → ${esc(alvo.nome)}</p>
-    <label>Chakra gasto<input type="number" name="custo" value="0" min="0" max="${autor.ck}" required></label>
-    <label><input type="checkbox" name="acao"> Consome uma ação do usuário</label>
-    ${golpe?'<label>Dano do golpe em cada um (passa pela defesa)<input type="number" name="golpe" value="0" min="0" max="100000"></label><label><input type="checkbox" name="todos"> Pega todos os inimigos em volta</label>':''}
-    <label>Decisão do mestre<input name="nota" maxlength="240" placeholder="Descreva o que aconteceu na cena"></label>
-    <label>Modificador nos dados do alvo<input type="number" name="dado" value="0" min="-20" max="20" required></label>
-    <label>Dano causado pelo alvo (%)<input type="number" name="dano" value="0" min="-100" max="1000" required></label>
-    <label>Turnos do alvo<input type="number" name="t" value="1" min="1" max="99" required></label>
+    <div class="campos">${golpe?'<label class="campo">Dano do golpe em cada um <small>(passa pela defesa)</small><input type="number" name="golpe" value="0" min="0" max="100000"></label>':''}
+    <label class="campo">Chakra gasto<input type="number" name="custo" value="0" min="0" max="${autor.ck}" required></label>
+    <label class="campo">Modificador nos dados do alvo<input type="number" name="dado" value="0" min="-20" max="20" required></label>
+    <label class="campo">Dano causado pelo alvo (%)<input type="number" name="dano" value="0" min="-100" max="1000" required></label>
+    <label class="campo">Turnos do alvo<input type="number" name="t" value="1" min="1" max="99" required></label></div>
+    ${golpe?'<label class="aChk"><input type="checkbox" name="todos"> Pega todos os inimigos em volta</label>':''}
+    <label class="aChk"><input type="checkbox" name="acao"> Consome uma ação do usuário</label>
+    <label class="campo">Decisão do mestre<input name="nota" maxlength="240" placeholder="Descreva o que aconteceu na cena"></label>
     <button type="submit" class="bt pri">Confirmar na mesa</button> <button type="button" data-fecha class="bt">Cancelar</button></form>`);
   const f=m.querySelector('form');
   f.onsubmit=e=>{

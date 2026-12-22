@@ -753,6 +753,7 @@ function previa(autor){
   if(A.tipo==='soltar')return 'Teste de d20 contra d20 de quem prendeu. Gasta 1 ação.';
   if(A.tipo==='tratar')return 'Tira a condição do aliado marcado (ou a sua). Gasta 1 ação.';
   if(A.perkNome&&usoPerk(A.perkNome,MOTOR.perk(autor,A.perkNome))==='p')return 'Passiva: já vale sozinha quando a situação acontece.';
+  if(A.perkNome&&!perkNoMestre(autor,A.perkNome))return `Usa ${esc(A.perkNome)}: o efeito entra na hora e vai pro registro.${A.livre?' Não gasta ação.':' Gasta 1 ação.'}`;
   if(A.tipo==='habil')return `Anuncia ${esc(A.nomeTec||'a habilidade')} no registro${+A.custo?` e gasta ${+A.custo} chakra (tem ${fmt(autor.ck)})`:''}${A.livre?'. Não gasta ação.':'. Gasta 1 ação.'}`;
   if(A.tipo==='cura')return `Cura ${fmt(b)} por alvo · custa ${cu} chakra (tem ${fmt(autor.ck)}).`;
   if(A.tipo==='escudo')return `Escudo de ${fmt(b)} por alvo, dura 3 turnos · custa ${cu} chakra.`;
