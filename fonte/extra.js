@@ -241,9 +241,14 @@ async function bingoBook(f,cv){
 const ARENA_KEY='konfusao.arena', ARENA_PENDENTE='konfusao.arenaPendente', ARENA_ONLINE='konfusao.arenaOnline';
 function pendenciaArena(valor){
   try {
-    if (arguments.length===0) return JSON.parse(sessionStorage.getItem(ARENA_PENDENTE)||'null');
-    if (valor) sessionStorage.setItem(ARENA_PENDENTE,JSON.stringify(valor));
-    else sessionStorage.removeItem(ARENA_PENDENTE);
+    if (arguments.length===0) {
+      const desta=JSON.parse(sessionStorage.getItem(ARENA_PENDENTE)||'null');if(desta)return desta;
+      /* a aba fechou (ou caiu) antes de subir: a cópia do aparelho vale por um dia. Uma aba viva regrava a cada jogada, por isso a folga de 20 s. */
+      const v=JSON.parse(localStorage.getItem(ARENA_PENDENTE)||'null'),idade=Date.now()-(v?.em||0);
+      return v&&idade>20000&&idade<864e5?v:null;
+    }
+    if (valor) {const t=JSON.stringify({...valor,em:Date.now()});sessionStorage.setItem(ARENA_PENDENTE,t);localStorage.setItem(ARENA_PENDENTE,t)}
+    else {sessionStorage.removeItem(ARENA_PENDENTE);localStorage.removeItem(ARENA_PENDENTE)}
   } catch {}
 }
 let AR=null,arHist=[],arAcao={autor:'',tipo:'soco',rank:'C',elem:'',alvos:[],extra:0,ignora:0,dAtk:'',def:{},conds:[],nomeTec:'',txt:'',custo:0,item:'',livre:false};
@@ -263,11 +268,11 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
     }catch(e){}
     if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json',...arqHeaders(arqToken())}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const v=await r.json();this.mascarada=!!v.mascarada;
       this.modo='netlify';this.esperando=false;
-      if(v&&v.s){AR=JSON.parse(v.s);this.rev=v.rev;this.baseS=v.s}
+      if(v&&v.s){AR=leArena(v.s);this.rev=v.rev;this.baseS=v.s}
       try{localStorage.setItem(ARENA_ONLINE,'1');localStorage.setItem(ARENA_KEY,this.baseS||'null')}catch(e){}
       const p=pendenciaArena();
       if(ehMestre()&&p?.luta&&(AR?.id===p.luta.id||!AR&&!p.base)){
-        AR=fundeAR(p.base,p.luta,AR);
+        AR=fundeAR(leArena(p.base),leArena(p.luta),AR);
         this.sujo=true;this.iniciaEnvio();
       }else if(p)toast('A arena mudou. A cópia pendente está no backup desta aba.');
       this.pollar();return}}catch(e){}
@@ -275,7 +280,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
     const p=pendenciaArena();
     try{
       this.esperando=location.protocol!=='file:'&&localStorage.getItem(ARENA_ONLINE)==='1';
-      AR=p?.luta||JSON.parse(localStorage.getItem(ARENA_KEY)||'null');
+      AR=leArena(p?.luta||localStorage.getItem(ARENA_KEY)||'null');
       this.baseS=p?JSON.stringify(p.base):JSON.stringify(AR);
     }catch(e){AR=null}
     if(this.esperando){clearTimeout(this.retoma);this.retoma=setTimeout(()=>this.reconecta(),10000)}
@@ -286,14 +291,15 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
     try{await this.init();if(atual==='arena')rArenaSuave()}finally{this.reconectando=false}
   },
   ouve(){if(this.ouvindo||!this.db)return;this.ouvindo=true;
-    try{this.db.doc('arena/mesa').onSnapshot(snap=>{const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));if(v&&v.s){try{const novo=JSON.parse(v.s);if(!novo){AR=null;if(atual==='arena')rArena()}else if(!AR||novo.rev>=(AR.rev||0)){AR=novo;if(atual==='arena')rArena()}}catch(e){}}})}catch(e){}},
+    try{this.db.doc('arena/mesa').onSnapshot(snap=>{const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));if(v&&v.s){try{const novo=leArena(v.s);if(!novo){AR=null;if(atual==='arena')rArena()}else if(!AR||novo.rev>=(AR.rev||0)){AR=novo;if(atual==='arena')rArena()}}catch(e){}}})}catch(e){}},
   /* consulta adaptativa: rápida quando a luta mexe, devagar quando parada, nada com a aba escondida */
-  pollar(){let espera=1500,quietos=0,buscando=false;const vai=async()=>{
-      if(buscando)return;buscando=true;
+  pollar(){let espera=1500,quietos=0,buscando=null;
+    const vai=()=>buscando||(buscando=busca().finally(()=>{buscando=null}));const busca=async()=>{clearTimeout(this.timer);
       /* não busca enquanto há jogada nossa por salvar: senão a versão velha do servidor atropela a jogada */
-      if(!document.hidden&&atual==='arena'&&!this.sujo&&!this.salvando&&!this.encerrando){try{const base=this.rev;const r=await fetch('/api/arena?rev='+encodeURIComponent(base),{headers:arqHeaders(arqToken())});if(!r.ok)throw new Error();const v=await r.json();if(!v.igual)this.mascarada=!!v.mascarada;
-        if(!this.sujo&&!this.salvando&&!this.encerrando&&base===this.rev&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';AR=JSON.parse(v.s||'null');rArenaSuave();quietos=0}else quietos++}catch(e){quietos++}}
-      buscando=false;espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
+      if(!document.hidden&&['arena','mapa'].includes(atual)&&!this.sujo&&!this.salvando&&!this.encerrando){try{const base=this.rev;const r=await fetch('/api/arena?rev='+encodeURIComponent(base),{headers:arqHeaders(arqToken())});if(!r.ok)throw new Error();const v=await r.json();if(!v.igual)this.mascarada=!!v.mascarada;
+        if(!this.sujo&&!this.salvando&&!this.encerrando&&base===this.rev&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';const eraS=AR&&JSON.stringify(AR);AR=leArena(v.s);anotaRemoto(eraS);if(atual==='arena')rArenaSuave();else{$('#entrarBatalha').hidden=!AR;$('#arNova').hidden=!ehMestre()||!!AR}quietos=0}else quietos++}catch(e){quietos++}}
+      espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
+    this.busca=vai;
     this.acorda=()=>{quietos=0;clearTimeout(this.timer);this.timer=setTimeout(vai,400)};
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.acorda()});
     this.timer=setTimeout(vai,espera)},
@@ -308,7 +314,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         const [r,v]=await this.post('null',true);
         if(r.ok){this.rev=v.rev;this.baseS='null';this.sujo=false;pendenciaArena(null);try{localStorage.removeItem(ARENA_KEY)}catch(e){}return}
         if(r.status!==409||!v.atual)throw new Error(v.erro||'Não deu para encerrar a luta.');
-        const base=JSON.parse(this.baseS||'null'),rem=JSON.parse(v.atual.s);
+        const base=leArena(this.baseS),rem=leArena(v.atual.s);
         this.rev=v.atual.rev;this.baseS=v.atual.s;
         if(rem?.id!==id){AR=rem;this.sujo=false;throw new Error('A luta já mudou no servidor.')}
         AR=fundeAR(base,AR,rem);
@@ -336,12 +342,12 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         let r,v;
         try{[r,v]=await this.post(s)}catch(e){this.sujo=true;if(/guardado como do mestre/.test(e.message))toast(e.message);break}
         if(r.status===409&&v.atual){
-          const base=JSON.parse(this.baseS||'null'),rem=JSON.parse(v.atual.s||'null');
+          const base=leArena(this.baseS),rem=leArena(v.atual.s),eraS=JSON.stringify(AR);
           this.rev=v.atual.rev;this.baseS=v.atual.s;
           if((base||rem)&&rem?.id!==AR.id){
             AR=rem;this.sujo=false;toast('A luta mudou no servidor.');
           }else{
-            AR=fundeAR(base,AR,rem);this.sujo=true;
+            AR=fundeAR(base,AR,rem);anotaRemoto(eraS);this.sujo=true;
           }
           rArenaSuave();
         }else if(r.ok&&v.rev!=null){
@@ -389,14 +395,17 @@ function atualizaNumerosFicha(c,f){
   for(const [campo,valor] of Object.entries(novo)){
     if(!base||!Object.hasOwn(base,campo)||c.st[campo]===base[campo])c.st[campo]=valor;
   }
+  /* perk que o mestre mudou só nesta luta (editaLutador) fica; se a ficha mudar depois disso, vale a ficha */
+  const pkF=JSON.stringify(f.perks||{});
+  if(c.basePerks!==pkF){c.st.perks={...f.perks};c.basePerks=pkF}
   c.baseFicha=novo;
   const cn=classeDeFicha(f),cb=c.baseClasse;
   for(const k of Object.keys(cn))if(!cb||JSON.stringify(c.st[k])===JSON.stringify(cb[k]))c.st[k]=cn[k]; /* o que o mestre trocou na luta fica */
   c.baseClasse=cn;
-  c.st.perks={...f.perks};Object.assign(c.st,herancaDeFicha(f));
-  c.st.passo=pl(f,'Passo Fantasma');
+  Object.assign(c.st,herancaDeFicha(f));
+  c.st.passo=+c.st.perks['Passo Fantasma']||0;
   c.st.armaProp=(typeof equipLoja==='function'&&equipLoja(f,'arma')?.prop)||'';
-  c.lesoes=(f.lesoes||[]).map(l=>l.n); /* o mestre deu ou tirou lesão no meio da luta */
+  {const les=(f.lesoes||[]).map(l=>l.n);if(JSON.stringify(les)!==JSON.stringify(c.lesoes||[]))c.lesoes=les} /* o mestre deu ou tirou lesão no meio da luta */
   if(c.st.vidaMax!==vida){
     if(c.vida>=vida)MOTOR.recuperaVida(c,c.st.vidaMax-c.vida);
     c.vida=Math.min(c.vida,c.st.vidaMax);
@@ -409,7 +418,7 @@ function lutadorDeFicha(f,lado){
   if(assinatura?.tipo==='arma')st.equipamento=assinatura;
   const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:f.ret||''});
   if(st.bijuu)L0.bijuu=st.bijuu.n;
-  L0.baseFicha=numerosDeFicha(f);L0.baseClasse=classeDeFicha(f);L0.time=f.time||'';L0.lesoes=(f.lesoes||[]).map(l=>l.n);
+  L0.baseFicha=numerosDeFicha(f);L0.basePerks=JSON.stringify(f.perks||{});L0.baseClasse=classeDeFicha(f);L0.time=f.time||'';L0.lesoes=(f.lesoes||[]).map(l=>l.n);
   /* ferimento que não foi tratado continua; quem está com 0 de vida entra caído e estável */
   L0.ferida=Math.max(L0.ferida||0,Math.min(MOTOR.FER.length-1,+f.ferida||0));
   if(L0.vida<=0){L0.vida=0;L0.caido=true;L0.queda={estado:'estavel',turnos:0}}
@@ -426,10 +435,16 @@ function npc(nome,nv,tipo,lado,chefe,jt){
 function podeMexer(c){if(!c)return false;if(ehMestre())return true;const eu=EU();return !!(eu&&c.dono&&c.dono===eu.id)}
 /* controle do mestre: só age quem ele liberou (AR.lib). A liberação zera quando a vez passa, a menos que "liberar a vez sozinho" esteja ligado. */
 const liberado=c=>!!(AR&&c&&((AR.lib||[]).includes(c.id)||(c.mestreDe&&(AR.lib||[]).includes(c.mestreDe))));
-function podeAgir(c){if(!c||c.caido)return false;if(ehMestre())return true;return !!AR&&podeMexer(c)&&liberado(c)&&MOTOR.turnoDe(AR,c)}
+function podeAgir(c){if(!c||c.caido)return false;if(ehMestre())return true;return !!AR&&!AR.pausa&&podeMexer(c)&&liberado(c)&&MOTOR.turnoDe(AR,c)}
 function ajustaLib(){const v=MOTOR.daVez(AR);AR.lib=AR.auto&&v&&v.lado==='a'?[v.id]:[]}
 function passaVez(){const anterior=MOTOR.daVez(AR)?.id;MOTOR.proximo(AR);ajustaLib();segueVezCombate(anterior)}
-function snapshot(){if(AR){arHist.push(JSON.stringify(AR));if(arHist.length>25)arHist.shift()}}
+/* desfazer: 25 passos. Cada passo guarda a luta antes da ação; o que chegou de outro aparelho depois (um player andou, rolou a queda)
+   fica anotado em arRemotos e não se perde quando o mestre desfaz (fonte/arena-merge.js). */
+let arRemotos=[],arRemotoN=0;
+function snapshot(){if(AR){arHist.push({s:JSON.stringify(AR),n:arRemotoN});if(arHist.length>25)arHist.shift();const b=$('#aDesfaz');if(b)b.disabled=false}}
+function anotaRemoto(antes){if(!AR)arHist=[];if(!antes||!AR||!arHist.length){arRemotos=[];return}
+  if(JSON.parse(antes)?.id!==AR.id){arHist=[];arRemotos=[];return}
+  arRemotos.push({n:++arRemotoN,de:antes,pra:JSON.stringify(AR)});if(arRemotos.length>30)arRemotos.shift()}
 function salvaAR(){NUVEM.salva()}
 
 /* redesenha sem voltar ao topo: guarda a rolagem da cena e o campo em foco */
@@ -494,7 +509,7 @@ function rArena0(){
   ferramentasArena=$('#arFerramentas')?.open??false;
   const meuNaArena=!ehMestre()&&(vez&&podeMexer(vez)?vez:visiveis.find(podeMexer));
   B.innerHTML=`<div class="arTopoInfo" data-perfil="${ehMestre()?'mestre':'jogador'}">
-    <button type="button" class="bt mini" data-ir="titulo" aria-label="Voltar ao menu">←</button><div class="arIdentidade"><b>${esc(AR.nome)}</b><span>${vez?'Vez de '+esc(vePlayer(vez)?vez.nome:'???')+' · '+Math.max(0,MOTOR.acoesDe(vez)-vez.seq)+' ações':'Luta não iniciada'}</span>${meuNaArena?`<small class="arMinhaFicha">Vida ${fmt(meuNaArena.vida)} · Chakra ${fmt(meuNaArena.ck)}${meuNaArena!==vez?' · 0 ações':''}</small>`:''}</div>
+    <button type="button" class="bt mini" data-ir="titulo" aria-label="Voltar ao menu">←</button><div class="arIdentidade"><b>${esc(AR.nome)}</b><span>${vez?'Vez de '+esc(vePlayer(vez)?vez.nome:'???')+' · '+Math.max(0,MOTOR.acoesDe(vez)-vez.seq)+' ações':'Luta não iniciada'}${AR.pausa?' · PAUSADA':''}</span>${meuNaArena?`<small class="arMinhaFicha">Vida ${fmt(meuNaArena.vida)} · Chakra ${fmt(meuNaArena.ck)}${meuNaArena!==vez?' · 0 ações':''}</small>`:''}</div>
     ${!vez&&ehMestre()?'<button class="bt pri" id="arIniciarAgora">Iniciar</button>':''}<div class="arAcoesLuta">
 
       
@@ -503,7 +518,7 @@ function rArena0(){
         <button class="bt" type="button" id="arLogBt">Registro</button>
         ${ehMestre()?'<button class="bt" type="button" data-mesa-hist>Rolagens</button>':''}
         <button class="bt" id="arCalc">Calculadora de expressões</button>
-        ${ehMestre() ? `<button class="bt" id="arIni">${AR.ordem.length ? 'Reiniciar ordem' : 'Começar luta'}</button>
+        ${ehMestre() ? `<button class="bt" type="button" id="arOrdem">Ordem e turno</button><button class="bt" type="button" id="arPausa" aria-pressed="${!!AR.pausa}">${AR.pausa?'Continuar a luta':'Pausar a luta'}</button><button class="bt" id="arIni">${AR.ordem.length ? 'Reiniciar ordem' : 'Começar luta'}</button>
           <button type="button" class="bt" id="aDesfaz"${arHist.length?'':' disabled'}>Desfazer</button>
           <button class="bt" id="arLibTodos">Liberar aliados</button><button class="bt" id="arTravaTodos">Travar todos</button>
           <label class="arAuto"><input type="checkbox" id="arAuto"${AR.auto ? ' checked' : ''}> Liberar a vez automaticamente</label>
@@ -798,7 +813,7 @@ function previa(autor){
   if(A.tipo==='habil')return `Anuncia ${esc(A.nomeTec||'a habilidade')} no registro${cu?` e gasta ${fmt(cu)} chakra (tem ${fmt(autor.ck)})`:''}${A.livre?'. Não gasta ação.':`. Gasta ${ac} ação(ões).`}${vp?` Custa ${fmt(vp)} da sua vida.`:''}`;
   if(A.tipo==='cura')return `Cura de base ${fmt(b)} em 1 alvo · custa ${fmt(cu)} chakra (tem ${fmt(autor.ck)}).${extraTx}`;
   if(A.tipo==='escudo')return `Escudo de ${fmt(b)} por alvo, dura 3 turnos · custa ${fmt(cu)} chakra.${extraTx}`;
-  return `Ataque d20 ${ba.b>=0?'+':''}${ba.b}${ba.nota.length?' ('+ba.nota.join(', ')+')':''} · dano base ${fmt(b)}${MOTOR.efeitoJutsu(A).mult?' por projétil':''}${cu?` · custa ${fmt(cu)} chakra (tem ${fmt(autor.ck)})`:''}.${extraTx}`;
+  return `Ataque d20 ${ba.b>=0?'+':''}${ba.b}${ba.nota.length?' ('+esc(ba.nota.join(', '))+')':''} · dano base ${fmt(b)}${MOTOR.efeitoJutsu(A).mult?' por projétil':''}${cu?` · custa ${fmt(cu)} chakra (tem ${fmt(autor.ck)})`:''}.${extraTx}`;
 }
 function bindArena(){
   const A=arAcao,re=()=>rArena();
@@ -842,8 +857,8 @@ function bindArena(){
   $$('[data-lev]').forEach(b=>b.onclick=()=>{snapshot();const e=MOTOR.levanta(AR,MOTOR.achar(AR,b.dataset.lev));if(e){arHist.pop();return toast(e)}salvaAR();re()});
   on('#arLibTodos','onclick',()=>{snapshot();AR.lib=AR.comb.filter(c=>c.lado==='a'&&!c.caido).map(c=>c.id);toast('Aliados liberados');salvaAR();re()});
   on('#arTravaTodos','onclick',()=>{snapshot();AR.lib=[];toast('Todos travados');salvaAR();re()});
-  on('#arAuto','onchange',e=>{AR.auto=e.target.checked;if(AR.auto)ajustaLib();salvaAR();re()});
-  $$('[data-lb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.lb;AR.lib=(AR.lib||[]).includes(id)?AR.lib.filter(x=>x!==id):[...(AR.lib||[]),id];salvaAR();re()});
+  on('#arAuto','onchange',e=>{snapshot();AR.auto=e.target.checked;if(AR.auto)ajustaLib();salvaAR();re()});
+  $$('[data-lb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.lb;snapshot();AR.lib=(AR.lib||[]).includes(id)?AR.lib.filter(x=>x!==id):[...(AR.lib||[]),id];salvaAR();re()});
   const vai=forca=>{
     if(!ehMestre())return toast('Só o mestre resolve.');
     const autor=MOTOR.achar(AR,A.autor);if(!podeMexer(autor))return toast('Esse ninja não é seu.');if(!podeAgir(autor))return toast('O mestre ainda não liberou o seu movimento.');
@@ -859,12 +874,12 @@ function bindArena(){
     salvaAR();re();
   };on('#aVai','onclick',()=>vai());
   on('#aProx','onclick',()=>{if(!ehMestre())return; if(!AR)return;snapshot();passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];A.def={};aplicaPreset({tipo:'soco'});toca('aba');salvaAR();re()});
-  on('#aDesfaz','onclick',()=>{const s=arHist.pop();if(s){const antes=AR;AR=JSON.parse(s);try{xpDesfaz(antes,AR)}catch(e){}salvaAR();toast('Desfeito');re()}});
+  on('#aDesfaz','onclick',()=>{if(desfazArena()){salvaAR();toast('Desfeito'+(arHist.length?' · dá pra voltar mais '+arHist.length:''));re()}});
   on('#arLogBt','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">REGISTRO</h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')||'<p>Nada ainda.</p>'}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" id="arCopia">Copiar pro Discord</button><button class="bt" data-fecha>Fechar</button></div>`);
     $('#arCopia',m).onclick=async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){const x=$('#arLogTx',m);if(x){const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}}}});
   on('#arCopia','onclick',async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
-  $$('[data-lx]').forEach(b=>b.onclick=()=>{snapshot();AR.comb=AR.comb.filter(c=>c.id!==b.dataset.lx);AR.ordem=AR.ordem.filter(x=>x!==b.dataset.lx);if(AR.vez>=AR.ordem.length)AR.vez=0;A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
-  $$('[data-lm]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lm),eu=EU();if(!eu)return login();if(c.dono&&!ehMestre())return;c.dono=eu.id;salvaAR();toast(`${c.nome} agora é seu.`);re()});
+  $$('[data-lx]').forEach(b=>b.onclick=()=>{if(!MOTOR.achar(AR,b.dataset.lx))return re();snapshot();tiraDaLuta(AR,b.dataset.lx);A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
+  $$('[data-lm]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lm),eu=EU();if(!eu)return login();if(!ehMestre())return;snapshot();c.dono=eu.id;salvaAR();toast(`${c.nome} agora é seu.`);re()});
   {const bu=$('#arBusca');if(bu)bu.oninput=()=>{AR_FILTRO.q=bu.value;aplicaFiltroArena()};$$('[data-arf]').forEach(b=>b.onclick=()=>{AR_FILTRO.t=b.dataset.arf;aplicaFiltroArena()})}
   $$('details.arGestao[data-gid]').forEach(d=>d.ontoggle=()=>{const S=window.__gestAberta||(window.__gestAberta=new Set());d.open?S.add(d.dataset.gid):S.delete(d.dataset.gid)});
   $$('[data-lv]').forEach(b=>b.onclick=()=>{const idL=b.dataset.lv;let c=MOTOR.achar(AR,idL);if(!c)return;const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${esc(c.nome)}</h2><div class="campos"><div class="campo"><label for="mV">Vida</label><input id="mV" type="number" min="0" value="${c.vida}"></div><div class="campo"><label for="mVM">Vida máxima</label><input id="mVM" type="number" min="1" value="${c.st.vidaMax}"></div><div class="campo"><label for="mC">Chakra</label><input id="mC" type="number" min="0" value="${c.ck}"></div><div class="campo"><label for="mCM">Chakra máximo</label><input id="mCM" type="number" min="0" value="${c.st.ckMax}"></div></div><div class="eBts"><button type="button" class="bt mini" id="mVC">Vida cheia</button><button type="button" class="bt mini" id="mCC">Chakra cheio</button><button type="button" class="bt mini" id="mTudo">Tudo cheio e sem ferimento</button></div><div class="campos"><div class="campo"><label for="mE">Escudo</label><input id="mE" type="number" value="${c.escudo.v}"></div><div class="campo"><label for="mS">Ações usadas neste turno</label><input id="mS" type="number" min="0" max="9" value="${c.seq||0}"></div><div class="campo"><label for="mF">Ferimento</label><select id="mF">${MOTOR.FER.map((x,i)=>`<option value="${i}"${(c.ferida||0)===i?' selected':''}>${x.n}</option>`).join('')}</select></div></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCh"${c.chefe?' checked':''}> Chefe (turnos intercalados)</label><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="mCa"${c.caido?' checked':''}> Caído</label><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
@@ -874,7 +889,7 @@ function bindArena(){
       snapshot();const vm=Math.max(1,Math.round(+$('#mVM',m).value||c.st.vidaMax)),cm=Math.max(0,Math.round(+$('#mCM',m).value||0));
       c.st.vidaMax=vm;c.st.ckMax=cm;if(c.baseFicha){c.baseFicha.vidaMax=-1;c.baseFicha.ckMax=-1} /* ajuste do mestre: a ficha não passa por cima */
       const vida=Math.max(0,Math.min(c.st.vidaMax,Math.round(+$('#mV',m).value||0)));
-      if(vida>c.vida)MOTOR.recuperaVida(c,vida-c.vida);else c.vida=vida;c.ck=Math.max(0,Math.min(c.st.ckMax,Math.round(+$('#mC',m).value||0)));c.escudo={v:Math.max(0,+$('#mE',m).value),t:c.escudo.t||3};c.chefe=$('#mCh',m).checked;c.ferida=Math.max(0,Math.min(MOTOR.FER.length-1,+$('#mF',m).value||0));c.seq=Math.max(0,Math.round(+$('#mS',m).value||0));if(c.vida===0){
+      if(vida>c.vida)MOTOR.recuperaVida(c,vida-c.vida);else c.vida=vida;c.ck=Math.max(0,Math.min(c.st.ckMax,Math.round(+$('#mC',m).value||0)));c.escudo={v:Math.max(0,+$('#mE',m).value),t:c.escudo.t||3};c.chefe=$('#mCh',m).checked;c.ferida=Math.max(0,Math.min(MOTOR.FER.length-1,+$('#mF',m).value||0));{const sq=Math.max(0,Math.round(+$('#mS',m).value||0));if(sq!==(c.seq||0)){c.seq=sq;if(!sq){c.mov=0;c.movAcoes=0}}}if(c.vida===0){
       if(!c.caido)MOTOR.zerou(AR,c,t=>MOTOR.log(AR,t));
     }else{
       c.caido=$('#mCa',m).checked;
@@ -1053,6 +1068,8 @@ $('#arNova').onclick=novaLuta;
 let nuvemPronta=null,arenaPronta=false;
 function abreArena(painel='arena'){
   if(!nuvemPronta)nuvemPronta=NUVEM.init();
+  /* já conectado: confere o servidor antes de decidir se tem luta (o mestre pode ter aberto outra enquanto a pessoa estava fora) */
+  else if(arenaPronta&&NUVEM.busca&&!AR){arenaPronta=false;nuvemPronta=NUVEM.busca().catch(()=>{})}
   mostraPainelMesa(painel);
   rArena();
   agendaFeedMesa();
@@ -1111,7 +1128,7 @@ function estadoClasse(c){const t=[];
   if(c.copias?.n>0&&(AR?.rodada||1)<=c.copias.ate)t.push(c.copias.n+' cópia(s) ilusória(s)');if(c.muralha)t.push('Protegido por '+esc(MOTOR.achar(AR,c.muralha.por)?.nome||'?'));
   if((c.lesoes||[]).length)t.push('Lesão: '+c.lesoes.map(esc).join(', '));if(c.quedas)t.push(`${c.quedas} queda(s)`);
   if(c.olho)t.push(`眼 ${esc(c.olho.nome)}`);if(c.naAgua)t.push('Na água');if(c.casco)t.push('Casco de Coral');if(c.colmeiaOff>0)t.push('Colmeia queimada');if(MOTOR.odioUchiha(AR,c))t.push('Maldição do Ódio +1');
-  if(c.mestreDe)t.push(`${c.parceiro||'parceiro'} de ${esc(MOTOR.achar(AR,c.mestreDe)?.nome||'?')}`);
+  if(c.mestreDe)t.push(`${esc(c.parceiro||'parceiro')} de ${esc(MOTOR.achar(AR,c.mestreDe)?.nome||'?')}`);
   return t.length?`<div class="lEst">${t.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
 function livres(c){if(!podeAgir(c)||c.caido)return '';const b=[];
   if(ehMestre()&&c.execucao)b.push(`<button class="bt mini red" data-exe="${c.id}">Confirmar queda (Golpe Executor)</button>`);
@@ -1207,11 +1224,11 @@ function editaLutador(c){
     const num=(id,min,max,pad=0)=>{const v=Math.round(+q(id).value);return Number.isFinite(v)?Math.max(min,Math.min(max,v)):pad};
     alvo.aj={dano:num('#ajDano',-90,500),reduz:num('#ajReduz',0,100),atk:num('#ajAtk',-20,20),def:num('#ajDef',-20,20),crit:num('#ajCrit',2,20,20),imune:qa('[data-im].on').map(b=>b.dataset.im)};
     if(alvo.aj.crit===20)delete alvo.aj.crit;
-    alvo.st.perks={};qa('[data-pk]').forEach(r=>{alvo.st.perks[$('.pn',r).value]=+$('.pv',r).value});
+    alvo.st.perks={};qa('[data-pk]').forEach(r=>{alvo.st.perks[$('.pn',r).value]=+$('.pv',r).value});alvo.st.passo=+alvo.st.perks['Passo Fantasma']||0;
     alvo.vida=alvo.vida>=antV?alvo.st.vidaMax:Math.min(alvo.vida,alvo.st.vidaMax);alvo.ck=alvo.ck>=antC?alvo.st.ckMax:Math.min(alvo.ck,alvo.st.ckMax);
   };
   q('[data-ok]').onclick=()=>{const atual=MOTOR.achar(AR,c.id);if(!atual){m.remove();return toast('Esse lutador saiu da luta.')}c=atual;snapshot();aplica(c);MOTOR.log(AR,`✎ Mestre editou a ficha de ${c.nome}.`);salvaAR();m.remove();rArena()};
-  q('#eDup').onclick=()=>{snapshot();const d=JSON.parse(JSON.stringify(c));d.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);d.cond=[];d.efeitos=[];d.recargas={};d.escudo={v:0,t:0};d.seq=0;d.caido=false;delete d.queda;delete d.vidaPerdidaInimigos;d.ferida=0;d.fichaId=null;d.dono=null;aplica(d);d.nome=d.nome+' 2';d.vida=d.st.vidaMax;d.ck=d.st.ckMax;AR.comb.push(d);MOTOR.log(AR,`＋ ${d.nome} entrou na luta (cópia).`);salvaAR();m.remove();rArena()};
+  q('#eDup').onclick=()=>{c=MOTOR.achar(AR,c.id)||c;snapshot();const d=JSON.parse(JSON.stringify(c));d.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);d.cond=[];d.efeitos=[];d.recargas={};d.escudo={v:0,t:0};d.seq=0;d.caido=false;delete d.queda;delete d.vidaPerdidaInimigos;d.ferida=0;d.fichaId=null;d.dono=null;aplica(d);d.nome=d.nome+' 2';d.vida=d.st.vidaMax;d.ck=d.st.ckMax;AR.comb.push(d);MOTOR.log(AR,`＋ ${d.nome} entrou na luta (cópia).`);salvaAR();m.remove();rArena()};
   q('#eBest').onclick=()=>{const d=JSON.parse(JSON.stringify(c));aplica(d);d.id=undefined;d.cond=[];d.escudo={v:0,t:0};d.seq=0;d.caido=false;delete d.queda;delete d.vidaPerdidaInimigos;d.ferida=0;d.fichaId=null;d.dono=null;d.vida=d.st.vidaMax;d.ck=d.st.ckMax;
     cfg.bestiario=(cfg.bestiario||[]).filter(y=>y.nome!==d.nome);cfg.bestiario.push({id:'b'+Date.now().toString(36),nome:d.nome,nv:d.nv,tipo:d.meta.tipo,chefe:d.chefe,qtd:1,vida:0,full:d});salvaCfg();toast(d.nome+' salvo no bestiário (com foto, status, habilidades e itens)')};
 }

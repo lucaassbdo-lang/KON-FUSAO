@@ -10,7 +10,7 @@ const trecho=(t,a,b)=>{const i=t.indexOf(a),j=t.indexOf(b,i);assert(i>=0&&j>i,a)
 const fonte=['data','bijuu-dados','clas-regras','criacao-regras','loja-regras','linhagem-regras','conta-combate','queda','movimento','balanco-dados','controle-ck','taticas','motor'].map(ler).join('\n')
   +'\nconst pl=(f,n)=>Math.max(0,Math.min(3,Number(f.perks?.[n])||0)),attrs=f=>f.a,CLSF=i=>CLS.find(c=>c.id===i),CLA=i=>CLAS.find(c=>c.id===i),tierDe=()=>0;\n'
   +trecho(app,'function calc(f){','const livresTot=')+trecho(app,'function dados(f,cl,acoes){','function bindFicha(')
-  +trecho(fim,'function devolveFicha(','function encerraLuta(');
+  +trecho(fim,'function gastaItensDaLuta(','function encerraLuta(');
 const Dado={fila:[]};
 const ctx={Math:Object.create(Math,{random:{value:()=>{const v=Dado.fila.length?Dado.fila.shift():10;return (v-1)/20+.001}}}),console};
 Object.getOwnPropertyNames(Math).forEach(k=>{if(k!=='random')Object.defineProperty(ctx.Math,k,{value:Math[k]})});
@@ -248,7 +248,7 @@ test('Volta pra ficha: vida e chakra no limite da ficha, ferimento, e item pela 
 test('Encerrar a mesma luta duas vezes (dois aparelhos do mestre) só mexe na ficha uma vez',async()=>{
   const f={id:'f1',itens:[{n:'Kunai',q:6}],ryo:0},luta={id:'L1',nome:'x',comb:[{fichaId:'f1',vida:500,ck:50,ferida:3,itens:[{id:'fi0',n:'Kunai',q0:6,usos:4}]}]};let salvos=0;
   const x={fichas:[f],NUVEM:{apaga:async()=>{}},calc:()=>({vida:1000,ck:100}),salvar:()=>salvos++,ganho(){},rArena(){},AR:luta,arHist:[],LESAO_DESC:2,Date,Set,Object,Math,Promise};
-  const encerra=runInNewContext(trecho(fim,'function devolveFicha(','function abreFimLuta(')+';encerraLuta',x),ex={f1:{ryo:100,item:'Selo',lesoes:['Perna ferida']}};
+  const encerra=runInNewContext(trecho(fim,'function gastaItensDaLuta(','function abreFimLuta(')+';encerraLuta',x),ex={f1:{ryo:100,item:'Selo',lesoes:['Perna ferida']}};
   await encerra(luta,ex);await encerra(luta,ex);
-  assert.equal(f.vidaAt,500);assert.equal(f.itens[0].q,4);assert.equal(f.ryo,100);assert.equal(f.inv,'Selo');assert.equal(f.lesoes.length,1);assert.equal(f.ferida,3);
+  assert.equal(f.vidaAt,500);assert.equal(f.itens[0].q,4);assert.equal(f.ryo,100);assert.equal(f.itens.filter(x=>x.n==='Selo').length,1);assert.equal(f.lesoes.length,1);assert.equal(f.ferida,3);
 });

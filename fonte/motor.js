@@ -26,6 +26,12 @@ function ordem(A){
   const v=A.comb.filter(c=>vivo(c)&&!c.mestreDe),al=v.filter(c=>c.lado==='a'),ini=v.filter(c=>c.lado==='i');
   const chefes=ini.filter(c=>c.chefe),resto=ini.filter(c=>!c.chefe);
   const prim=A.ini==='i'?ini:al,seg=A.ini==='i'?al:ini;
+  if(Array.isArray(A.ordemFixa)&&A.ordemFixa.length){ /* ordem arrumada pelo mestre: quem segue de pé mantém o lugar, quem é novo entra no fim */
+    const {ordemFixa,...resto0}=A,nat=ordem(resto0),falta=new Map();for(const id of nat)falta.set(id,(falta.get(id)||0)+1);
+    const o=[];for(const id of ordemFixa)if(falta.get(id)>0){o.push(id);falta.set(id,falta.get(id)-1)}
+    for(const id of nat)if(falta.get(id)>0){o.push(id);falta.set(id,falta.get(id)-1)}
+    return o;
+  }
   if(chefes.length&&al.length){ /* chefe intercalado: P1 → chefe → P2 → chefe… */
     const o=[];al.forEach((p,i)=>{o.push(p.id);o.push(chefes[i%chefes.length].id)});
     if(A.ini==='i'){o.unshift(o.pop())}
@@ -221,7 +227,7 @@ function comecaTurno(A,c){
   if(c.inquebravelProx){(c.efeitos||=[]).push({n:'Inquebrável',dado:1,t:1});delete c.inquebravelProx}
   contaRecargas(c);
   for(const aliado of A.comb) if(aliado.mestreDe===c.id && vivo(aliado))contaRecargas(aliado);
-  c.passoTurno=c.passoProx?1:0;delete c.passoProx;
+  c.rodT=A.rodada;c.passoTurno=c.passoProx?1:0;delete c.passoProx;
   c.mov=0;c.movAcoes=0;c.acoesT=acoesDe(c); /* deslocamento do turno (movimento.js) */
   if(c.st?.regen>0&&!c.caido&&c.vida<c.st.vidaMax){const v=Math.round(c.st.vidaMax*c.st.regen/100);const ganhou=recuperaVida(c,v);if(ganhou)log(A,`尾 Chakra da bijū regenera ${c.nome}: +${ganhou} vida.`)}
   if(c.byakugo&&!c.caido){const g=curaVida(c,Math.round(c.st.vidaMax*c.byakugo.p));if(g.v)log(A,`癒 Byakugō: ${c.nome} recupera ${g.v} de vida.`);if(--c.byakugo.t<=0)delete c.byakugo}
@@ -288,7 +294,7 @@ function fimTurno(A,c){
   {const pv=c.cond.find(k=>k.n==='Provocado');if(pv)pv.obriga=false}
   if(c.modo){c.modo.t--;if(c.modo.t<=0){log(A,`⇣ ${c.nome} sai do estágio ${c.modo.est} e fica Exausto.`);c.modo=null;poeCond(c,'Exausto',99)}} /* sai com descanso longo, então dura a luta */
 }
-function iniciar(A){A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`戦 Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
+function iniciar(A){delete A.ordemFixa;A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`戦 Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
 function proximo(A){
   if(!A.ordem.length)return iniciar(A);
   fimTurno(A,daVez(A));

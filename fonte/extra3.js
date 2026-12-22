@@ -446,8 +446,9 @@ async function sobeCofre(manter){
 async function sobeOutra(k,v,manter){
   const nome=NUV_K[k];
   if(nome==='arquivos')return sobeCofre(manter);const body=JSON.stringify(v);const sg=nuvSig(body);if(nuvUlt[k]===sg){delete NUV.pend[nome];return}
-  try{const r=await nuvPost({k:nome,v,mestre:(nome==='doujutsus'||nome==='jornal'||nome==='loja')&&ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
-  catch(e){NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
+  try{const r=await nuvPost({k:nome,v,mestre:ehMestre()?chaveMestre():undefined},manter);nuvUlt[k]=sg;delete NUV.pend[nome];if(r.rev)NUV.revs[nome]=r.rev;NUV.falhas=0}
+  catch(e){if(e.st===403){delete NUV.pend[nome];if(ehMestre())nuvAviso(e.message);return} /* só o mestre grava isso: não adianta insistir */
+    NUV.falhas++;nuvAviso('Não consegui salvar na nuvem. Fica salvo neste aparelho e tento de novo.');clearTimeout(nuvT[k+'Re']);nuvT[k+'Re']=setTimeout(()=>sobeOutra(k,v),Math.min(60000,5000*NUV.falhas))}
 }
 function nuvemSobe(k,v){
   if(!NUV||!NUV_K[k])return; /* chamado antes da nuvem carregar: a mescla inicial cuida */const nome=NUV_K[k];NUV.pend[nome]=true;
