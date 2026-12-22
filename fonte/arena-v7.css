@@ -143,7 +143,7 @@
 .a7Bts .bt.pri{background:var(--selo);color:var(--sobreSelo);font:400 16px/1 var(--disp)}.a7Bts i{font:400 18px/1 var(--brush)}
 .a7Bts [data-a7]:not(.pri){padding:0;width:36px;justify-content:center}.a7Bts [data-a7]:not(.pri) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .a7Bts [data-a7]:not(.pri){position:relative;overflow:visible;clip-path:none}.a7Bts [data-a7]:not(.pri):is(:hover,:focus-visible){background:var(--washi);color:var(--sumi)}
-@media(min-width:1001px){.a7Corpo{clip-path:none!important}.a7Bts [data-a7]:not(.pri):is(:hover,:focus-visible) span{left:50%;bottom:calc(100% + 5px);translate:-50% 0;z-index:9;width:max-content;height:auto;clip-path:none;padding:6px 10px;overflow:visible;background:var(--washi);color:var(--sumi);pointer-events:none}}
+@media(min-width:1001px){.a7Corpo{clip-path:none!important}.a7Bts [data-a7]:not(.pri):is(:hover,:focus-visible) span{left:0;bottom:calc(100% + 5px);translate:none;z-index:9;width:max-content;height:auto;clip-path:none;padding:6px 10px;overflow:visible;background:var(--washi);color:var(--sumi);pointer-events:none}}
 .a7Mais{display:contents}
 .a7Abre{display:none}
 .a7Vazio{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--a7pano);background:color-mix(in srgb,var(--sumi) 82%,transparent);color:var(--mut);clip-path:var(--a7corte)}.a7Vazio i{font:400 40px/1 var(--brush);color:var(--selo2)}.a7Vazio p{margin:0;font:600 14px/1.35 var(--body)}
@@ -432,3 +432,4 @@ body>.quedaRolagem{top:24%;left:calc(50% + var(--m6E,0px)/2);padding:18px 22px;b
 .a7Bts [data-a7]:not(.pri) small{display:none}
 @media(min-width:1001px) and (pointer:fine){.a7Bts [data-a7]:not(.pri).bt.mini{flex-direction:column;gap:2px;width:47px;min-height:42px;padding:3px 0}.a7Bts [data-a7]:not(.pri) small{display:block;font:700 12px/1 var(--rot);color:inherit}.a7Bts [data-a7]:not(.pri) i{font-size:17px}}
 #guiaTurno .a7gRes .danoG{flex:none}#guiaTurno .a7gRes>span{min-width:0}
+.a7Bts .a7J1{background:var(--selo2)!important;color:#17120c!important}

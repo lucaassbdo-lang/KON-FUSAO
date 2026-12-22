@@ -350,6 +350,7 @@ function acoesPede(autor, acao) {
     const precisa = Object.hasOwn(JT_RITMO, acao.nomeTec || '') ? JT_RITMO[acao.nomeTec] : JT_RAPIDO[rank] - (acao.tipo === 'tecnica' ? 1 : 0);
     if (grau >= precisa) pede = 1;
   }
+  if (autor.jutsu1) pede = 1; /* o mestre liberou o próximo jutsu em 1 ação */
   if ([1, 2].includes(+acao.acoes)) pede = +acao.acoes; /* o mestre decidiu na hora */
   if (pede === 1) return 1;
   return Math.max(1, Math.min(pede, acoesDe(autor)));
@@ -1781,8 +1782,9 @@ const maxMarionetes=(nivel,patente)=>{const p=String(patente||'').normalize('NFD
 /* combo e fadiga (fonte/taticas.js) são anotados depois de cada ação que deu certo */
 const agirBase=agir;
 function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);
+  const usa1=!!au?.jutsu1&&acoesPede({...au,jutsu1:false,seq:0},{...acao,acoes:0})>1;
   if(acao?.item&&acao.tipo!=='habil'&&au){const it=(au.itens||[]).find(x=>x.id===acao.item);if(it&&it.usos!==''&&it.usos!=null&&+it.usos<=0)return {ok:false,erro:`${it.n}: sem usos.`}}
-  const r=agirBase(A,acao);if(r&&r.ok&&au&&typeof TATICA!=='undefined')TATICA.registra(A,au,acao);
+  const r=agirBase(A,acao);if(r?.ok&&usa1){delete au.jutsu1;log(A,`   ↳ Liberado pelo mestre: saiu em 1 ação.`)}if(r&&r.ok&&au&&typeof TATICA!=='undefined')TATICA.registra(A,au,acao);
   /* item de ataque (pergaminho selado) gasta 1 uso */
   if(r&&r.ok&&au&&acao?.item&&acao.tipo!=='habil'){const it=(au.itens||[]).find(x=>x.id===acao.item);if(it&&it.usos!==''&&it.usos!=null){it.usos=Math.max(0,+it.usos-1);log(A,`   ↳ ${it.n}: restam ${it.usos} uso(s).`)}}
   return r}

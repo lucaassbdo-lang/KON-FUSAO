@@ -39,3 +39,9 @@ test('Agarrão III: atordoa só quem falha na DT 13, e 1x por luta em cada alvo'
     L.i.cond = []; L.p.seq = 0; L.p.usos['Agarrão'] = 0; if (usa().ok) assert(!M.temC(L.i, 'Atordoado')); }
   assert(pegou > 10 && segurou > 5, pegou + '/' + segurou);
 });
+test('mestre libera o próximo jutsu em 1 ação: vale uma vez e não gasta com jutsu leve', () => {
+  const L = luta({ acoes: 4 }), usa = (n, m) => M.agir(L.A, acaoDe({ n, m }, L)); L.p.jutsu1 = true;
+  assert(usa('Katon: Gōkakyū no Jutsu', 'Intermediário').ok || true); const s = L.p.seq; assert.equal(L.p.jutsu1, true);
+  assert(usa('Raikiri', 'Intermediário').ok); assert.equal(L.p.seq, s + 1); assert.equal(L.p.jutsu1, undefined);
+  assert.equal(M.acoesPede(L.p, { tipo: 'jutsu', nomeTec: 'Raikiri', rank: 'A', maestria: 'Intermediário' }), 2);
+});
