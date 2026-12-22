@@ -3,7 +3,7 @@ const MESA_FUNDOS=[{n:'Campo de treino',u:'assets/bm-treino.webp'},{n:'Ponte na 
 const COR_ATQ={katon:'#ff6a13',fuuton:'#7bd389',raiton:'#f5d76e',doton:'#c9a46a',suiton:'#4cc3ff',genjutsu:'#c08cff',cura:'#7bd389',escudo:'#4cc3ff',alem:'#ff3b3b',soco:'#f4efe6',arma:'#d9d4cc',tecnica:'#ffb072',jutsu:'#ff6a13'};
 let arMesa=null,arMesaHost=null,tMesa=0,ultimaVezAvisada=null;
 const mesaVisivel=()=>cfg.arMesa!==0;
-function mesaDoAR(){if(!AR)return null;if(!AR.mesa)AR.mesa=Mesa.novo({w:32,h:20,fundo:MESA_FUNDOS[0].u,escuro:.15});return AR.mesa}
+function mesaDoAR(){if(!AR)return null;if(!AR.mesa)AR.mesa=Mesa.novo({w:32,h:20,fundo:MESA_FUNDOS[0].u,escuro:0});return AR.mesa}
 async function enviaMovimentoMesa(id){
   if(!id||!AR||!podeAgir(MOTOR.achar(AR,id))||NUVEM.modo!=='netlify')return;
   const atual=AR,luta=AR.id,pos=(mesaDe(MOTOR.achar(AR,id))||AR.mesa).pos[id],base=NUVEM.rev;

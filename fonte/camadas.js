@@ -14,7 +14,7 @@ function camadaDe(c){
 function nomeCamada(id){return id===CAM_BASE?(AR?.nomeBase||'Principal'):camadas().find(l=>l.id===id)?.nome||'?'}
 function mesaDaCamada(id){
   if(!AR)return null;
-  if(!AR.mesa)AR.mesa=Mesa.novo({w:32,h:20,fundo:MESA_FUNDOS[0].u,escuro:.15});
+  if(!AR.mesa)AR.mesa=Mesa.novo({w:32,h:20,fundo:MESA_FUNDOS[0].u,escuro:0});
   if(!id||id===CAM_BASE)return AR.mesa;
   return camadas().find(l=>l.id===id)?.mesa||AR.mesa;
 }
@@ -62,7 +62,7 @@ function criaCamada({nome,fundo,w,h,escuro,clima,terreno}){
   if(!AR||!ehMestre())return null;
   const base=AR.mesa||mesaDaCamada(CAM_BASE);
   const id='cam'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  const mesa=Mesa.novo({w:w||base.w||30,h:h||base.h||20,cel:base.cel||50,m:base.m||1.5,fundo:fundo??base.fundo,escuro:escuro??base.escuro??.2,...(clima?{clima}:{}),
+  const mesa=Mesa.novo({w:w||base.w||30,h:h||base.h||20,cel:base.cel||50,m:base.m||1.5,fundo:fundo??base.fundo,escuro:escuro??base.escuro??0,...(clima?{clima}:{}),
     terreno:Array.isArray(terreno)?terreno:[]});
   (AR.camadas||(AR.camadas=[])).push({id,nome:nome||'Outro lugar',mesa});
   return id;

@@ -2,50 +2,50 @@
    As falas são escritas pra mesa, no jeito de cada personagem (não são as falas do anime).
    Inimigos: pelo nome no Cofre (canônicos importados); se não achar, entra um NPC genérico do nível. */
 const CENARIOS=[
-  {id:'guizos',n:'Teste dos guizos',arco:'Formação dos times',fundo:'assets/bm-treino.webp',w:30,h:20,m:1.5,escuro:.1,
+  {id:'guizos',n:'Teste dos guizos',arco:'Formação dos times',fundo:'assets/bm-treino.webp',w:30,h:20,m:1.5,escuro:0,
     nota:'Os genin precisam tirar um dos dois guizos do cinto do sensei até o meio-dia. Quem não pegar fica sem almoço. O sensei não luta pra matar e foge se ficar cercado.',
     inimigos:[{cofre:'Kakashi Hatake',nv:64,estilo:'nin',chefe:1}],
     falas:[['Kakashi','Dois guizos, três de vocês. Façam a conta. Quem não pegar, volta pra Academia.'],
       ['Kakashi','Podem vir com vontade de me matar. Se vierem com menos que isso, nem vou sair do lugar.'],
       ['Kakashi','Interessante… mas quem largou o colega pra trás acabou de perder o teste.']]},
-  {id:'ponte',n:'Ponte inacabada na névoa',arco:'País das Ondas',fundo:'assets/bm-ponte.webp',w:34,h:16,m:1.5,escuro:.45,
+  {id:'ponte',n:'Ponte inacabada na névoa',arco:'País das Ondas',fundo:'assets/bm-ponte.webp',w:34,h:16,m:1.5,escuro:0,
     nota:'Névoa densa: ataques à distância acima de 10 m levam −2. O construtor da ponte precisa sobreviver. A ponte termina num vão: quem cair na água perde o turno.',
     inimigos:[{cofre:'Zabuza Momochi',nv:62,estilo:'ken',chefe:2},{cofre:'Haku',nv:40,estilo:'gen'}],
     falas:[['Zabuza','A névoa é minha casa. Aqui eu escuto seu coração antes de ver seu rosto.'],
       ['Zabuza','Moleques com bandana se achando ninjas… vou ensinar o que essa palavra quer dizer.'],
       ['Haku','Desculpe. Não tenho nada contra vocês. Só não posso deixar que passem.'],
       ['Haku','Quem tem alguém pra proteger fica mais forte. Eu tenho o meu.']]},
-  {id:'irmaos',n:'Emboscada na estrada',arco:'País das Ondas',fundo:'assets/bm-floresta.webp',w:30,h:18,m:1.5,escuro:.2,
+  {id:'irmaos',n:'Emboscada na estrada',arco:'País das Ondas',fundo:'assets/bm-floresta.webp',w:30,h:18,m:1.5,escuro:0,
     nota:'Uma poça d’água fora do lugar num dia sem chuva. Quem perceber (teste de Mente DT 12) age antes dos irmãos.',
     inimigos:[{cofre:'Gōzu',nv:24,estilo:'ken'},{cofre:'Meizu',nv:24,estilo:'ken'}],
     falas:[['Gōzu','Um já foi. Quem é o próximo da fila?'],['Meizu','A corrente está envenenada. Mexam-se bastante, fica mais rápido.']]},
-  {id:'floresta',n:'Floresta da Morte',arco:'Exame Chunin · 2ª fase',fundo:'assets/bm-floresta.webp',w:36,h:24,m:1.5,escuro:.35,
+  {id:'floresta',n:'Floresta da Morte',arco:'Exame Chunin · 2ª fase',fundo:'assets/bm-floresta.webp',w:36,h:24,m:1.5,escuro:0,
     nota:'Cinco dias, um pergaminho do Céu e um da Terra. Sem regra contra matar. Feras soltas: a cada rodada ímpar, role d6; no 1, aparece uma fera.',
     inimigos:[{cofre:'Dosu Kinuta',nv:16,estilo:'tai'},{cofre:'Zaku Abumi',nv:16,estilo:'nin'},{cofre:'Kin Tsuchi',nv:15,estilo:'gen'}],
     falas:[['Anko','Assinem o termo. Se morrerem lá dentro, a culpa é de vocês e a papelada é minha. Prefiro menos papelada.'],
       ['Anko','Gosto de quem sangra fácil. Mostra que ainda está vivo.'],
       ['Dosu','Nada pessoal. Recebemos ordens de testar um de vocês. Os outros são só o caminho.']]},
-  {id:'prova',n:'Sala da prova escrita',arco:'Exame Chunin · 1ª fase',fundo:'assets/academia.webp',w:24,h:16,m:1,escuro:.25,
+  {id:'prova',n:'Sala da prova escrita',arco:'Exame Chunin · 1ª fase',fundo:'assets/academia.webp',w:24,h:16,m:1,escuro:0,
     nota:'Sem luta. Dez perguntas impossíveis e a décima só no fim. Colar é permitido, ser pego tira 2 pontos. Três flagrantes e o time inteiro sai.',
     inimigos:[],
     falas:[['Ibiki','Cada um começa com dez pontos. Eu tiro. Vocês não ganham nada aqui dentro.'],
       ['Ibiki','Ser pego colando é mais vergonhoso que não saber a resposta. Um ninja que se entrega não serve pra missão nenhuma.'],
       ['Ibiki','Última pergunta. Quem não quiser responder pode sair agora, junto com o time. Quem ficar e errar nunca mais faz o exame.']]},
-  {id:'preliminar',n:'Preliminares (1 contra 1)',arco:'Exame Chunin · preliminares',fundo:'assets/bm-exame.webp',w:28,h:20,m:1.5,escuro:.15,
+  {id:'preliminar',n:'Preliminares (1 contra 1)',arco:'Exame Chunin · preliminares',fundo:'assets/bm-exame.webp',w:28,h:20,m:1.5,escuro:0,
     nota:'Um contra um, sorteado no painel. O juiz para a luta quando alguém não pode continuar ou desiste. Interferir de fora desclassifica.',
     inimigos:[],
     falas:[['Hayate','(tosse) Daqui em diante é um contra um… (tosse) quem estiver mal, desista agora.'],
       ['Hayate','Acabou. Eu decido quando uma luta para. Ninguém mais.']]},
-  {id:'final',n:'Arena das finais',arco:'Exame Chunin · finais',fundo:'assets/bm-exame.webp',w:40,h:28,m:1.5,escuro:.05,
+  {id:'final',n:'Arena das finais',arco:'Exame Chunin · finais',fundo:'assets/bm-exame.webp',w:40,h:28,m:1.5,escuro:0,
     nota:'Plateia de senhores feudais. Ganhar não garante promoção: o júri avalia como o ninja luta e decide.',
     inimigos:[],
     falas:[['Genma','Regra é a mesma de antes: eu digo quando acaba. E nada de esconder ferramenta na arquibancada.'],
       ['Genma','O público não veio ver ninguém desistir. Mas se precisar, desista.']]},
-  {id:'invasao',n:'Invasão de Konoha',arco:'Exame Chunin · invasão',fundo:'assets/bm-exame.webp',w:40,h:28,m:1.5,escuro:.3,
+  {id:'invasao',n:'Invasão de Konoha',arco:'Exame Chunin · invasão',fundo:'assets/bm-exame.webp',w:40,h:28,m:1.5,escuro:0,
     nota:'Penas de genjutsu caem sobre a plateia: quem não passar em teste de Chakra DT 13 dorme por 2 turnos. Ninjas da Areia e do Som entram pelas quatro saídas.',
     inimigos:[{cofre:'Ninja do Som',nv:28,estilo:'nin',qtd:2},{cofre:'Baki',nv:55,estilo:'nin'}],
     falas:[['Baki','Sem pressa. A vila de vocês já caiu, só não perceberam ainda.']]},
-  {id:'resgate',n:'Desfiladeiro do resgate',arco:'Resgate do desertor',fundo:'assets/bm-desfiladeiro.webp',w:36,h:20,m:1.5,escuro:.2,
+  {id:'resgate',n:'Desfiladeiro do resgate',arco:'Resgate do desertor',fundo:'assets/bm-desfiladeiro.webp',w:36,h:20,m:1.5,escuro:0,
     nota:'Cada membro do Quarteto segura o time enquanto os outros fogem com o barril. Deixar alguém pra trás pra ganhar tempo é uma escolha válida.',
     inimigos:[{cofre:'Jirōbō',nv:40,estilo:'tai'},{cofre:'Kidōmaru',nv:40,estilo:'ken'}],
     falas:[['Jirōbō','Vocês estão atrasados. Fiquem aqui comigo, a gente conversa até a fome passar.'],
@@ -80,7 +80,7 @@ function aplicaCenario(id){
   const C=CENARIOS.find(c=>c.id===id);if(!C||!AR)return;
   const M=mesaDoAR();Object.assign(M,{fundo:C.fundo,w:C.w,h:C.h,m:C.m,escuro:C.escuro,tracos:[],areas:[],rastro:{}});
   /* terreno pronto do cenário: [tipo, x e y em fração da mesa, raio em células] */
-  {const cl={ponte:{t:'nevoa',h:'dia'},invasao:{t:'limpo',h:'tarde'},resgate:{t:'chuva',h:'noite'},irmaos:{t:'limpo',h:'noite'}}[id];if(cl)M.clima=cl;else delete M.clima}
+  {const cl={ponte:{t:'nevoa',h:'dia'},invasao:{t:'limpo',h:'tarde'},resgate:{t:'chuva',h:'dia'}}[id]/* noite só quando o mestre escolhe em Clima e hora */;if(cl)M.clima=cl;else delete M.clima}
   M.terreno=(TERRENO_CEN[id]||[]).map(([k,fx,fy,rc])=>({k,x:Math.round(fx*C.w*(M.cel||48)),y:Math.round(fy*C.h*(M.cel||48)),r:Math.round(rc*(M.cel||48))}));
   AR.cenario={id:C.id,n:C.n,nota:C.nota};
   const cof=typeof ARQ!=='undefined'?ARQ.itens:[];
@@ -120,6 +120,6 @@ document.addEventListener('paste',async e=>{
   const url=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     /* claridade média: imagem clara ganha mais escurecimento pras peças aparecerem */
     let s=0;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=400)s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;ok({u:c.toDataURL('image/webp',.82),q:im.width/im.height,luz:s/(d.length/400)/255})};im.src=fr.result};fr.readAsDataURL(f)});
-  snapshot();const M=mesaDoAR();M.fundo=url.u;M.h=Math.max(6,Math.round(M.w/url.q));M.escuro=Math.round(Math.max(.05,Math.min(.55,(url.luz-.35)*.9))*20)/20;
+  snapshot();const M=mesaDoAR();M.fundo=url.u;M.h=Math.max(6,Math.round(M.w/url.q));M.escuro=Math.round(Math.max(0,Math.min(.25,(url.luz-.6)*.6))*20)/20;
   salvaAR();rArena();toast('Imagem colada como fundo da mesa. Ajuste em Mais → Mesa se precisar.');
 });

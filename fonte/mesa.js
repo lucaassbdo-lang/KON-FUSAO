@@ -51,7 +51,7 @@ function climaSVG(c,W,H){
 }
 const TERRENOS=[['cob','Cobertura','#5fae6b','+2 de defesa contra ataque de longe'],['alto','Lugar alto','#e0a73a','+1 pra acertar quem está embaixo e +1 de defesa']];
 const AREAS=[['circ','Círculo'],['cone','Cone'],['linha','Linha']];
-const novo=(o={})=>Object.assign({w:30,h:20,cel:50,m:1.5,grade:'quad',enc:false,fundo:'',fundoCor:'#17161b',escuro:.25,pos:{},rastro:{},rod:0,tracos:[],areas:[],ping:null,fx:null,
+const novo=(o={})=>Object.assign({w:30,h:20,cel:50,m:1.5,grade:'quad',enc:false,fundo:'',fundoCor:'#17161b',escuro:0,pos:{},rastro:{},rod:0,tracos:[],areas:[],ping:null,fx:null,
   faixas:[[2,'corpo a corpo'],[10,'curto'],[25,'médio'],[50,'longo']]},o);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r1=n=>Math.round(n*10)/10;
@@ -236,10 +236,10 @@ function monta(host,op){
     defs.querySelectorAll('pattern,clipPath,radialGradient').forEach(n=>n.remove());defs.insertAdjacentHTML('afterbegin',`<pattern id="msGq" width="${c}" height="${c}" patternUnits="userSpaceOnUse"><path d="M${c} 0H0V${c}" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.2"/></pattern>
       <pattern id="msGh" width="${3*s}" height="${hh}" patternUnits="userSpaceOnUse"><path d="M0 ${hh/2}L${s/2} 0H${1.5*s}L${2*s} ${hh/2}L${1.5*s} ${hh}H${s/2}ZM${2*s} ${hh/2}H${3*s}" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.2"/></pattern>
       <clipPath id="msCl" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
-      <radialGradient id="msVin" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>`);
+      <radialGradient id="msVin" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${e.clima?.h==='noite'?.7:.22}"/></radialGradient>`);
     const T=tokens(),alv=new Set(O.alvos()),m=O.mestre(),ts=c*.32;
     let h=`<rect x="0" y="0" width="${W}" height="${H}" fill="${esc(e.fundoCor)}"/>`;
-    if(e.fundo)h+=`<image href="${esc(e.fundo)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
+    if(e.fundo)h+=`<image href="${esc(e.fundo)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"${/^assets\/bm-/.test(e.fundo)&&e.clima?.h!=='noite'&&!/^ne/.test(e.clima?.t||'')?' style="filter:brightness(1.4) contrast(.94)"':''}/>`;
     if(e.escuro)h+=`<rect width="${W}" height="${H}" fill="#000" opacity="${e.escuro}"/>`;
     if(e.grade!=='nada')h+=`<rect width="${W}" height="${H}" fill="url(#${e.grade==='hex'?'msGh':'msGq'})"/>`;
     if(e.clima)h+=climaSVG(e.clima,W,H);
