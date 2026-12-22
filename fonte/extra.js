@@ -17,7 +17,8 @@ const EST0={rolo:'sapo',kanji:'',cor:'',fundo:'padrao',img:'',luz:70,blur:0,vin:
 const FICHA_LAYOUT=[['registro','Registro','faixa, nível em selo e números de combate'],['pergaminho','Pergaminho','papel claro, cara de documento antigo'],['compacto','Compacto','cabeçalho baixo, bom pra jogar no celular']];
 const FICHA_BARRA=[['segmentada','Segmentada','blocos, cara de jogo de luta'],['lisa','Lisa','barra cheia com brilho'],['pincel','Pincel','borda de tinta']];
 const FICHA_BLOCOS=[['radar','Radar'],['attrs','Atributos'],['nums','Cura e jutsu por rank'],['dados','Dados pra rolar']];
-const est=f=>Object.assign({},EST0,f.est||{});
+/* o estilo vem da ficha de outro player: tudo passa pela lista fechada de vzEst (fonte/visual-v6.js) antes de ir pra tela */
+const est=f=>{try{return vzEst(f)}catch(_){return {...EST0}}};
 const SELO_N={'子':'Rato','丑':'Boi','寅':'Tigre','卯':'Coelho','辰':'Dragão','巳':'Serpente','午':'Cavalo','未':'Carneiro','申':'Macaco','酉':'Galo','戌':'Cão','亥':'Javali'};
 const SELOS={'Gōkakyū':'巳未申亥午寅','Hōsenka':'子寅戌丑卯寅','Chidori':'丑卯申','Raikiri':'丑卯申','Kawarimi':'未亥丑戌巳','Bunshin':'未巳寅','Henge':'戌亥未','Kuchiyose':'亥戌酉申未','Kai':'未','Suiryūdan':'丑申卯子亥酉丑午酉子寅戌寅巳丑未巳亥未子','Doryūheki':'寅卯亥戌','Kirigakure':'未','Mizu Bunshin':'未巳寅','Kage Bunshin':'十','Tajū Kage Bunshin':'十','Narakumi':'巳未'};
 const FERRAMENTAS=[['Kunai','arma'],['Shuriken','arma'],['Fūma Shuriken','arma'],['Senbon','arma'],['Fio de aço','ferramenta'],['Papel explosivo','selo'],['Bomba de fumaça','ferramenta'],['Bomba de luz','ferramenta'],['Makibishi','ferramenta'],['Pílula de soldado','remédio'],['Pílula de sangue','remédio'],['Antídoto','remédio'],['Pergaminho de selamento','selo'],['Rações','suprimento']];

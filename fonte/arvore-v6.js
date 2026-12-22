@@ -136,7 +136,7 @@ function av6DetHTML(D,x){
 function av6DetLiga(raiz,D,x,re,fecha){
   const {f}=D,{j,R}=x,n=j[1],b=k=>raiz.querySelector(`[data-av6a="${k}"]`),sec=jtReq(n),cumpriu=jtCumpriu(f,n);
   const libera=()=>{f.jutLib=f.jutLib||[];if(!f.jutLib.includes(n))f.jutLib.push(n)},fim=()=>{fecha?.();re()};
-  if(b('ensina'))b('ensina').onclick=()=>{const falta=x.falta.map(r=>r.t);if(falta.length&&!confirm(`Ainda falta: ${falta.join(', ')}.\nEnsinar mesmo assim?`))return;
+  if(b('ensina'))b('ensina').onclick=async()=>{const falta=x.falta.map(r=>r.t);if(falta.length&&!await kfConfirma(`Ainda falta: ${falta.join(', ')}.\nEnsinar mesmo assim?`,{ok:'Ensinar'}))return;
     if(R.some(r=>r.mestre)||(sec&&!cumpriu))libera();
     (f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});ganho(f,'jutsu',n,'Aprendeu pela árvore');sfx('gongo');av6.acende=x.i;fim()};
   if(b('libera'))b('libera').onclick=()=>{if((f.jutLib||[]).includes(n))f.jutLib=f.jutLib.filter(y=>y!==n);else{libera();ganho(f,'requisito',n,'Mestre liberou')}fim()};
