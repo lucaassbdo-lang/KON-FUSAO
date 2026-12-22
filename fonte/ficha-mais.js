@@ -95,8 +95,10 @@ function galeriaBind(f,re){
 /* ======================= RELAÇÕES ======================= */
 const REL_T=[['amigo','Amigo','#5fae6b'],['rival','Rival','#e0a73a'],['sensei','Sensei','#3aa6c9'],['aluno','Aluno','#8fd1c3'],['familia','Família','#c58966'],['interesse','Interesse','#fd7299'],['inimigo','Inimigo','#e0303c']];
 const relT=k=>REL_T.find(t=>t[0]===k)||REL_T[0];
+/* afinidade é número: a ficha de um player abre na tela dos outros */
+const relAf=v=>Math.max(-100,Math.min(100,Math.round(Number(v)||0)));
 function relacoesHTML(f){
-  const R=f.rel||[],pode=podeIni(f)||ehMestre(),W=360,H=260,cx=W/2,cy=H/2;
+  const R=(f.rel||[]).map(r=>({...r,af:relAf(r.af)})),pode=podeIni(f)||ehMestre(),W=360,H=260,cx=W/2,cy=H/2;
   const nos=R.map((r,i)=>{const ang=-Math.PI/2+i*2*Math.PI/Math.max(1,R.length),rad=R.length>6?108:96;return {...r,x:cx+Math.cos(ang)*rad*1.35,y:cy+Math.sin(ang)*rad*.95}});
   const outro=r=>r.fichaId&&fichas.find(x=>x.id===r.fichaId);
   return `<section class="bloco rlSec"><div class="glTopo"><div><small>RELAÇÕES</small><h2>Quem importa pra ${esc(f.nome)}</h2></div>${pode?'<button type="button" class="bt" id="rlAdd">+ Relação</button>':''}</div>
@@ -110,7 +112,7 @@ function relacoesHTML(f){
       :vazioHTML('縁','Nenhuma relação anotada',pode?'Amigos, rivais, sensei, família. A afinidade vai de −100 a +100.':'')}</section>`;
 }
 function relacoesBind(f,re){
-  const abre=i=>{const r=i==null?{tipo:'amigo',af:20,nome:'',nota:''}:{...f.rel[i]},outras=fichas.filter(x=>x.id!==f.id&&!x.teste);
+  const abre=i=>{const r=i==null?{tipo:'amigo',af:20,nome:'',nota:''}:{...f.rel[i],af:relAf(f.rel[i].af)},outras=fichas.filter(x=>x.id!==f.id&&!x.teste);
     const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${i==null?'NOVA RELAÇÃO':'RELAÇÃO'}</h2><div class="campos">
       <div class="campo"><label for="rlF">Ficha da mesa</label><select id="rlF"><option value="">Ninguém da mesa (escrever nome)</option>${outras.map(o=>`<option value="${esc(o.id)}"${r.fichaId===o.id?' selected':''}>${esc(o.nome)}</option>`).join('')}</select></div>
       <div class="campo"><label for="rlN">Nome</label><input id="rlN" maxlength="40" value="${esc(r.nome||'')}" placeholder="Kakashi Hatake"></div>

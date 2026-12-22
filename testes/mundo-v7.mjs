@@ -24,3 +24,8 @@ test('mapa: "vocês estão aqui" acha a mesa no mapa que aparece hoje, não no a
   assert.equal(roda({mundo:[{t:'mesa',n:'antigo'}]}),null);
   assert.equal(roda(undefined),null);
 });
+test('relações: afinidade que não é número nunca chega no HTML',()=>{
+  const js=ler('ficha-mais.js'),src=pega(js,'const REL_T=','];')+pega(js,'const relT=','REL_T[0];')+pega(js,'const relAf=','));')+pega(js,'function relacoesHTML','\n}');
+  const html=af=>runInNewContext(src+';relacoesHTML(f)',{f:{nome:'A',rel:[{nome:'B',tipo:'amigo',af}]},fichas:[],esc:s=>String(s).replace(/</g,'&lt;'),podeIni:()=>true,ehMestre:()=>false,vazioHTML:()=>''});
+  assert.ok(!html('"><img src=x onerror=1>').includes('<img'));assert.match(html(80),/\+80/);assert.match(html(-999),/-100/);
+});
