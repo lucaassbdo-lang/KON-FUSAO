@@ -52,14 +52,14 @@ function parametrosCombate() {
   const comando = comandosCombate(autor).find((p) => p.id === s.acao) || baseCombate[0];
   const rank = comando.rank || d.rank || 'C';
   const oculto=autor?.oculto||autor?.st.cls==='kag'&&!!alvo&&(autor.marcas?.[alvo.id]||0)>=3;
-  const critica = !!d.critico || +d.d20 >= MOTOR.criticoMinimo(autor,oculto);
+  const critica = !!d.critico || +d.d20 >= MOTOR.criticoMinimo(autor,oculto,alvo);
   const ataque = ['soco', 'arma', 'tecnica', 'jutsu', 'genjutsu'].includes(comando.tipo);
   const absorve = s.modo === 'kon' && comando.nomeTec === 'Hijutsu: Mushidama' && autor?.st.cla === 'aburame';
   const apoio = absorve || !ataque && !['cura','escudo'].includes(comando.tipo);
   const acao = {
     ...comando, ocultoMarca: autor?.st.cls === 'kag' && !!alvo && (autor.marcas?.[alvo.id] || 0) >= 3, autor: autor?.id || '', rank, alvos: alvo ? [alvo.id] : [],
     maestria: comando.maestria || 'Intermediário',
-    dAtk: nCombate(d.d20, 10), criticoConfirmado: !!d.critico,
+    dAtk: nCombate(d.d20, 10), criticoConfirmado: !!d.critico, quantia: nCombate(d.quantia),
     def: alvo && d.defende ? { [alvo.id]: { tipo: 'bloqueio' } } : {},
   };
   const resAlvo = (comando.tipo === 'genjutsu' ? alvo?.st.cha : alvo?.st.res) || 0;
@@ -72,7 +72,8 @@ function parametrosCombate() {
     resultado = contaApiCombate({
       base: nCombate(d.base, autor ? MOTOR.danoBase(autor, comando.tipo, rank,acao) : 0)
         *(1+(['soco','arma','tecnica'].includes(comando.tipo)?MOTOR.furia(autor).dano:0))
-        *(comando.tipo==='jutsu'?1+(autor?.sobrecarga||0)/100:1)
+        *(comando.tipo==='jutsu'?1+(autor?.sobrecarga||0)/100:1)*(comando.tipo==='jutsu'&&autor?.supremo||1)
+        *(comando.tipo==='arma'?1+[0,0,.2,.4][MOTOR.perk(autor,'Dança das Lâminas')]:1)*(1+(autor?.proxGolpe||0))
         *(1+MOTOR.adaptacao(autor,alvo)/100)
         *(1+MOTOR.bonusEfeito(autor,'dano')/100+(['soco','arma','tecnica'].includes(comando.tipo)?MOTOR.bonusEfeito(autor,'danoFisico')/100:0)),
       fixo: nCombate(d.fixo), bonus: nCombate(d.bonus), critico: critica,
@@ -103,6 +104,9 @@ function parametrosCombate() {
       if(['soco','tecnica'].includes(comando.tipo)&&MOTOR.perk(autor,'Punho de Aço')&&d.base==null)
         fontes.push(['Punho de Aço · incluído na base','+'+fmt(MOTOR.bonusPunho(autor.st.tai,MOTOR.perk(autor,'Punho de Aço'))*(comando.tipo==='tecnica'?MOTOR.RKM[rank][0]:1))]);
       if(comando.tipo==='jutsu'&&autor.sobrecarga)fontes.push(['Sobrecarga · aplicada à base','+'+autor.sobrecarga+'%']);
+      if(comando.tipo==='jutsu'&&autor.supremo)fontes.push(['Jutsu Supremo · aplicado à base','×'+autor.supremo]);
+      if(comando.tipo==='arma'&&MOTOR.perk(autor,'Dança das Lâminas')>=2)fontes.push(['Dança das Lâminas · aplicada à base','+'+(MOTOR.perk(autor,'Dança das Lâminas')===3?40:20)+'%']);
+      if(autor.proxGolpe)fontes.push(['Explosão de Chakra · aplicada à base','+20%']);
       if(MOTOR.adaptacao(autor,alvo))fontes.push(['Adaptação · aplicada à base','+'+MOTOR.adaptacao(autor,alvo)+'%']);
       if(['soco','arma','tecnica'].includes(comando.tipo)&&MOTOR.furia(autor).dano)fontes.push(['Fúria da Juventude · aplicada à base','+'+Math.round(100*MOTOR.furia(autor).dano)+'%']);
       for(const e of autor.efeitos||[])if(e.t>0&&e.dano)fontes.push([e.n+' · aplicado à base',e.dano+'%']);
@@ -138,8 +142,9 @@ function refazResultadosCombate() {
   const requisito=MOTOR.requisitoTecnica(AR,autor,acao);
   const aliadoValido = comando.tipo !== 'apoio' || (alvo && autor?.lado === alvo.lado &&
     (!transfere || (autor.id !== alvo.id && alvo.ck < alvo.st.ckMax)));
-  const custo = autor ? (comando.tipo === 'habil' ? comando.custo || 0 : MOTOR.custo(['apoio','controle'].includes(comando.tipo)?'jutsu':comando.tipo, acao.rank, autor, acao.maestria)) : 0;
-  const pode = !!(ehMestre() && AR && podeMexer(autor) && podeAgir(autor) && !recarga && !requisito && aliadoValido && custo <= autor.ck && (acao.livre || autor.seq < MOTOR.acoesDe(autor)) && (alvo || (apoio && !absorve && !['leitura','apoio'].includes(comando.tipo))) && (!grupo || ehMestre()));
+  const custo = autor ? (comando.tipo === 'habil' ? comando.custo || 0 : MOTOR.custo(['apoio','controle'].includes(comando.tipo)?'jutsu':comando.tipo, acao.rank, autor, acao.maestria, acao.nomeTec)) : 0;
+  const alcanca = !autor || custo <= autor.ck || MOTOR.vidaPorChakra(autor, comando.tipo, custo) !== null;
+  const pode = !!(ehMestre() && AR && podeMexer(autor) && podeAgir(autor) && !recarga && !requisito && aliadoValido && alcanca && (acao.livre || autor.seq < MOTOR.acoesDe(autor)) && (alvo || (apoio && !absorve && !['leitura','apoio','controle'].includes(comando.tipo))) && (!grupo || ehMestre()));
   const dadoFalhou=(ataque||comando.tipo==='controle')&&+d.d20===1;
   const escudo = ataque && alvo ? Math.min(alvo.escudo.v || 0, resultado?.total || 0) : 0;
   const titulo = ataque ? 'Dano calculado' : comando.tipo === 'cura' ? 'Cura calculada' : 'Escudo calculado';
@@ -180,6 +185,9 @@ function refazResultadosCombate() {
       !podeApoiar || (ehMestre() && nCombate(d.cura) <= 0);
   }
 }
+
+/* pílula e Transferência pedem um número */
+const pedeQuantia = (c, p) => !!c && (p.perkNome === 'Transferência' || !!p.item && ['ck','vida'].includes(MOTOR.efeitoItem((c.itens || []).find((x) => x.id === p.item))?.e));
 
 function calculaRecebidoCombate(c) {
   const { modo, dados: d } = estadoCombate;
@@ -234,6 +242,7 @@ function apresentaCombate() {
       ${selectCombate('autor', 'Combatente', controlaveis.length ? controlaveis.map(({id,nome})=>[id,nome]) : [['','Nenhum combatente controlado']], s.autor)}
       ${s.aba === 'comandos' ? `<div class="combAtaques">${baseCombate.map((p) => `<button type="button" class="combAtq" data-comb-ataque="${p.id}" aria-pressed="${s.acao === p.id}"><b>${p.n}</b><span>${autor ? fmt(MOTOR.danoBase(autor,p.tipo,acao.rank,p)) : '—'}</span></button>`).join('')}</div>
         ${selectCombate('acao', 'Ataque ou habilidade', lista.map((p) => [p.id, p.n + (p.rank ? ' · ' + p.rank : '') + (MOTOR.recargaDe(autor,p) ? ' · Em recarga' : '')]), s.acao)}
+        ${pedeQuantia(autor, comando) ? campoCombate(d,'quantia',comando.perkNome ? 'Quanto passar (vazio = o máximo)' : 'Quanto recupera (o mestre define)') : ''}
         ${!comando.rank && ['tecnica','jutsu','genjutsu','cura','escudo'].includes(comando.tipo) ? selectCombate('rank','Rank',Object.keys(MOTOR.RKM).map((r)=>[r,r]),d.rank || 'C') : ''}`
         : linhaContaCombate(passivas)+listaPerksCalculadora(autor?.st.perks,autor)}
       ${api ? `<details class="combOpcoes"${s.opcoes ? ' open' : ''}><summary>Acertos, bônus e Ímpeto</summary>
@@ -292,7 +301,7 @@ function terminaCombate(acao, descricao) {
   if (!AR || !podeMexer(autor) || !podeAgir(autor)) return toast('O combatente ainda não está liberado.');
   snapshot();
   const r = MOTOR.agir(AR, acao);
-  if (!r.ok) { arHist.pop(); return toast(r.erro); }
+  if (!r.ok) { arHist.pop(); if (r.trava) return kfConfirma(r.erro, { titulo: 'Resolver mesmo assim?', ok: 'Resolver' }).then((s) => s && terminaCombate({ ...acao, forca: true }, descricao)); return toast(r.erro); }
   estadoCombate.ultimo = descricao;
   if (r.fimTurno && MOTOR.daVez(AR)?.id === autor.id) passaVez();
   salvaAR();
@@ -310,7 +319,7 @@ function aplicaCombate(resultado) {
     acao.apiImpacto = { total, impeto, armado, limitado:!!ctx.resultado.limitado };
     delete d.impeto;
   }
-  if(acao.perkNome && acao.nomeTec!=='Sobrecarga' && !PERKS_CALCULADOS[acao.nomeTec]){
+  if(acao.perkNome && perkNoMestre(autor,acao.perkNome)){
     return abreResolucaoPerk(acao);
   }
   if (ataque || acao.tipo==='controle') {
@@ -466,7 +475,10 @@ rArena = function () {
   else apresentaCombate();
 };
 
+/* perk que o motor não fecha sozinho: cena ou golpe que o mestre resolve */
+const perkNoMestre=(c,n)=>['m','c'].includes(usoPerk(n,MOTOR.perk(c,n)));
 function abreResolucaoPerk(acao){
+  const golpe=acao.perkNome==='Terremoto';
   if(!ehMestre())return;
   const autor=personagemCombate(acao.autor),alvo=personagemCombate(acao.alvos[0])||autor;
   if(!autor||!MOTOR.perk(autor,acao.perkNome))return;
@@ -474,6 +486,7 @@ function abreResolucaoPerk(acao){
     <p>${esc(autor.nome)} → ${esc(alvo.nome)}</p>
     <label>Chakra gasto<input type="number" name="custo" value="0" min="0" max="${autor.ck}" required></label>
     <label><input type="checkbox" name="acao"> Consome uma ação do usuário</label>
+    ${golpe?'<label>Dano do golpe em cada um (passa pela defesa)<input type="number" name="golpe" value="0" min="0" max="100000"></label><label><input type="checkbox" name="todos"> Pega todos os inimigos em volta</label>':''}
     <label>Decisão do mestre<input name="nota" maxlength="240" placeholder="Descreva o que aconteceu na cena"></label>
     <label>Modificador nos dados do alvo<input type="number" name="dado" value="0" min="-20" max="20" required></label>
     <label>Dano causado pelo alvo (%)<input type="number" name="dano" value="0" min="-100" max="1000" required></label>
@@ -484,7 +497,7 @@ function abreResolucaoPerk(acao){
     e.preventDefault();
     const v=new FormData(f);
     m.remove();
-    terminaCombate({...acao,custo:Number(v.get('custo')),livre:!v.has('acao'),arbitragem:{nota:v.get('nota').trim(),dado:Number(v.get('dado')),dano:Number(v.get('dano')),t:Number(v.get('t'))}},'Perk resolvida.');
+    terminaCombate({...acao,custo:Number(v.get('custo')),livre:!v.has('acao'),arbitragem:{nota:v.get('nota').trim(),dado:Number(v.get('dado')),dano:Number(v.get('dano')),t:Number(v.get('t')),...(golpe?{golpe:Number(v.get('golpe')),todos:v.has('todos')}:{})}},'Perk resolvida.');
   };
 }
 

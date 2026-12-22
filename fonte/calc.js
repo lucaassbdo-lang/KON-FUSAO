@@ -51,14 +51,14 @@ function listaPerksCalculadora(perks,combatente){
     const limite=combatente&&MOTOR.limitePerk(combatente,nome);
     const usos=limite?' · '+(combatente.usos?.[nome]||0)+'/'+limite+' usos na luta':'';
     const estado=nome==='Fúria da Juventude'&&combatente?(furia.dano?` · ativa (+${Math.round(furia.dano*100)}% no físico)`:' · inativa'):'';
-    return `<li><b>${esc(nome)} · ${nivel}${estado}${usos}</b><p>${esc(p.slice(2,2+nivel).map((v,i)=>['I','II','III'][i]+' · '+v).join(' / '))}</p><small>${regra?esc(regra):'Efeito resolvido na cena.'}</small></li>`;
+    return `<li><b>${esc(nome)} · ${nivel}${estado}${usos}</b><p>${esc(p.slice(2,2+nivel).map((v,i)=>['I','II','III'][i]+' · '+v).join(' / '))}</p><small><b>${({p:'Passiva.',a:'Uso: 1 ação.',l:'Uso sem gastar ação.',m:'O mestre resolve.',c:'Cena.'})[usoPerk(nome,nivel)]}</b> ${regra?esc(regra):usoPerk(nome,nivel)==='c'?'O mestre aplica quando a cena pedir.':'A arena aplica sozinha.'}</small></li>`;
   }).join('')}</ul></details>`;
 }
 function combatenteCalc(orig){
   const [t,id]=String(orig||'').split(':');
   if(t==='l')return AR?.comb.find(x=>x.id===id);
   const f=fichas.find(x=>x.id===id)||fichas.find(x=>x.id===fAtual);
-  if(f)return {st:estadoDeFicha(f),vida:f.vidaAt};
+  if(f)return {st:estadoDeFicha(f),vida:f.vidaAt,ck:f.ckAt,cond:[],lesoes:(f.lesoes||[]).map(l=>l.n),ferida:+f.ferida||0};
 }
 /* origem: 'f:<idFicha>' ou 'l:<idLutador>' */
 function kcVars(orig, salvas = cfg.variaveisCalc || {}){

@@ -6,11 +6,14 @@ const MOV_BASE = 5, MOV_AGI = 10;
 /* metros livres por turno: 5 m + 1 m a cada 10 de Agilidade */
 function movLivre(c, luta) {
   const base = MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
+  const dobro = (Number(c?.st?.perks?.Shunshin) || 0) > 0 ? 2 : 1; /* perk Shunshin: o deslocamento dobra */
   /* lesão Perna ferida (fonte/vila-rep.js): metade */
   const b2 = Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
   /* neve na mesa (clima): −2 m */
-  return (typeof TATICA!=="undefined"&&TATICA.mesaDe?TATICA.mesaDe(luta,c):luta?.mesa)?.clima?.t === "neve" ? Math.max(2, b2 - 2) : b2;
+  return (typeof TATICA!=="undefined"&&TATICA.mesaDe?TATICA.mesaDe(luta,c):luta?.mesa)?.clima?.t === "neve" ? Math.max(2, b2 - 2) * dobro : b2 * dobro;
 }
+/* Derrubado: levantar come o deslocamento livre, então o primeiro passo já custa isso */
+const movCaido = c => Array.isArray(c?.cond) && c.cond.some(k => k.n === 'Derrubado');
 function movVez(luta, c) {
   if (!luta || !c || c.mestreDe || !Array.isArray(luta.ordem) || !luta.ordem.length) return false;
   return luta.ordem[luta.vez] === c.id;
@@ -19,7 +22,7 @@ function movVez(luta, c) {
 function movCusto(luta, c, metros) {
   const livre = movLivre(c, luta);
   if (!movVez(luta, c)) return { cobra: false, livre, andou: 0, acoes: 0, sobra: Infinity };
-  const andou = Math.max(0, Number(c.mov) || 0), total = andou + Math.max(0, Number(metros) || 0);
+  const andou = Math.max(0, Number(c.mov) || 0), total = andou + (movCaido(c) ? livre : 0) + Math.max(0, Number(metros) || 0);
   const trechos = Math.max(0, Math.ceil(total / livre - 1e-9) - 1);
   const acoes = Math.max(0, trechos - (c.movAcoes || 0));
   const restam = Math.max(0, (Number.isFinite(c.acoesT) ? c.acoesT : (c.st?.acoes || 1)) - (c.movAcoes || 0) - (c.seq || 0));
@@ -31,6 +34,7 @@ function movCobra(luta, c, metros) {
   if (!k.cobra) return { ok: true, acoes: 0 };
   if (k.acoes > k.restam)
     return { ok: false, erro: `${c.nome} não tem ação sobrando pra andar tanto (livre: ${k.livre} m por ação).` };
+  if (movCaido(c)) c.cond = c.cond.filter(x => x.n !== 'Derrubado');
   c.mov = Math.round(k.total * 10) / 10;
   c.movAcoes = (c.movAcoes || 0) + k.acoes;
   return { ok: true, acoes: k.acoes, total: c.mov, livre: k.livre };
