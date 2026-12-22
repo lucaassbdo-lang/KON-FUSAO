@@ -4,7 +4,8 @@
 const MOV_BASE = 5, MOV_AGI = 10;
 /* metros livres por turno: 5 m + 1 m a cada 10 de Agilidade */
 function movLivre(c, luta) {
-  const base = MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI);
+  /* Pernas Namikaze: deslocamento +50% */
+  const base = Math.floor((MOV_BASE + Math.floor(Math.max(0, Number(c?.st?.agi) || 0) / MOV_AGI)) * (c?.st?.cla === 'namikaze' && !c.mestreDe ? 1.5 : 1));
   /* lesão Perna ferida (fonte/vila-rep.js): metade */
   const b2 = Array.isArray(c?.lesoes) && c.lesoes.includes('Perna ferida') ? Math.max(2, Math.floor(base / 2)) : base;
   /* neve na mesa (clima): −2 m */

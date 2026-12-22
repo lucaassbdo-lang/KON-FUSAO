@@ -220,6 +220,7 @@ function apresentaCombate() {
     ['Apoios ativos', (autor.efeitos || []).map(e => e.n+' · '+e.t+'t').join(', ') || '—'],
     ['Condições', (autor.cond || []).map((c) => c.n).join(', ') || '—'],
     ['Modo', autor.modo?.est || '—'],
+    ...passivasClaLuta(AR, autor),
   ] : [['Passivas', 'Escolha um combatente para ver os efeitos ativos.']];
   painelCombate.innerHTML = `<div class="combCab"><div><h2 id="combTitulo" tabindex="-1">Calculadora de combate</h2>
     ${AR ? '' : '<p class="trv">Simulação livre</p>'}</div>

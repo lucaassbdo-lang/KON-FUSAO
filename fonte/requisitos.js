@@ -26,6 +26,12 @@ const JT_REQ={
   'Kuchiyose no Jutsu':'Contrato assinado com uma espécie.',
   'Kirigakure no Jutsu':'Treino com um espadachim da Névoa.',
   'Rasenshuriken':'Rasengan dominado e natureza Vento.'};
+/* o player lê a versão sem segredo do clã, da etapa e da técnica; o mestre lê tudo (fonte/clas-regras.js) */
+const claVisto=c=>ehMestre()?c:claPublico(c);
+const lhVisto=(f,id)=>ehMestre()||lhAberto(f,id);
+const lhNome=(f,id)=>lhVisto(f,id)?nosLinhagem.get(id)?.n[1]||id:'???';
+const lhTrilhaNome=(f,t)=>ehMestre()||lhAberto(f,'mangekyo')?t.nome:t.nome.replace(/ e Mangekyō$/,'');
+const jtSegredo=(f,n)=>!ehMestre()&&jutsuSegredo(f,n);
 const reqTxt=(f,id)=>(f?.reqTxt||{})[id]||LH_REQ[id]||'';
 /* o que o player lê */
 const reqVisivel=(f,id,marco)=>ehMestre()?`${marco}: ${reqTxt(f,id)||'sem descrição'}`:(marcosLinhagemValidos(f).includes(id)?marco:'??? · requisito secreto');

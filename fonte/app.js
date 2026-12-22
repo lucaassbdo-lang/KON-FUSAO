@@ -348,7 +348,7 @@ function rComp(){
       <p class="trv">Teste de ${esc(BALANCO.quando)}.</p></div>`:''}
     <div class="bloco"><h2>Atributos</h2><div class="lista">${ATR.map(x=>`<div class="linha"><b>${x.n}</b><span>${x.d}</span></div>`).join('')}</div></div></div>`;
   }else if(compAba==='clas'){
-    h=`<div class="gCls">${CLAS.filter(c=>has(c.n,c.t,c.p.flat().join(' '),c.h||'')).map(cartaCla2).join('')}</div>`;
+    h=`<div class="gCls">${CLAS.map(claVisto).filter(c=>has(c.n,c.t,c.p.flat().join(' '),c.h||'')).map(cartaCla2).join('')}</div>`;
   }else if(compAba==='classes'){
     h=`<div class="gCls">${CLS.filter(c=>has(c.n,c.f,c.as.join(' '),c.hb.join(' '))).map(c=>cartaCls(c)).join('')}</div>`;
   }else if(compAba==='perks'){
@@ -366,7 +366,7 @@ function rComp(){
 }
 $('#compBusca').addEventListener('input',e=>{compQ=e.target.value;rComp()});
 const fxTxt=c=>c.livre?'5 livres por nível':Object.entries(c.fx).map(([k,v])=>`+${v} ${AN[k]}`).join(', ')+' por nível';
-function cartaCla(c){return `<div class="carta">${c.u?'<span class="selo">ÚNICO</span>':''}<h3>${c.n}</h3><p class="frase">${esc(c.t)}</p><p><span class="tag">${fxTxt(c)}</span></p>${c.p.map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}${c.w?`<p><span class="tag r">Peso</span> ${c.w}</p>`:''}</div>`}
+function cartaCla(c){c=claVisto(c);return `<div class="carta">${c.u?'<span class="selo">ÚNICO</span>':''}<h3>${c.n}</h3><p class="frase">${esc(c.t)}</p><p><span class="tag">${fxTxt(c)}</span></p>${c.p.map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}${c.w?`<p><span class="tag r">Peso</span> ${c.w}</p>`:''}</div>`}
 function cartaCls(c,sel){const u=CLS_UI[c.id]||['忍',''];return `<div class="cCls${sel===c.id?' on':''}" ${sel!==undefined?`data-cls="${c.id}"`:`data-vcls="${c.id}"`} tabindex="0" role="button"${sel!==undefined?` aria-pressed="${sel===c.id}"`:''}>
   <i class="kj" aria-hidden="true">${u[0]}</i><h3>${c.n}</h3><p>${u[1]}</p>
   <div class="ats">${c.id==='bar'?'<span>Qualquer</span>':c.at.map(k=>`<span>${k.toUpperCase()}</span>`).join('')}</div>
@@ -433,7 +433,7 @@ function rNovo(){
     h=`<h2>Escolha o clã</h2><p>Cada opção mostra os pontos por nível, as afinidades de saída e as passivas. Um clã único comporta um ninja ativo.</p>
       <div class="claGrade">${CLAS.map(c=>cartaClaCriacao(c,f)).join('')}</div>
       ${c?`<details class="bloco claDetalhes" open><summary>Passivas de ${esc(c.n)}</summary>
-        <dl>${c.p.map(([n,d])=>`<dt>${esc(n)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`:''}
+        <dl>${claVisto(c).p.map(([n,d])=>`<dt>${esc(n)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`:''}
       ${ramoPick(f)}`;
   }
   else if(passo===2){h=`<h2>Escolha a classe</h2><p>A classe dá <b>30 pontos</b> nos atributos dela e <b>+2 no seu dado de ataque</b> do tipo dela. Toque em Detalhes pra ver tudo.</p><div class="gCls">${CLS.map(c=>cartaCls(c,f.cls||'')).join('')}</div>`}
@@ -775,7 +775,7 @@ function rFicha(){
     <div class="bloco"><h2>Classe: ${esc(cl.n)}</h2><p class="frase">${esc(cl.f||'')}</p>${cl.as?`<p><b>${cl.as[0]}:</b> ${cl.as[1]}</p><p><b>${cl.hb[0]}:</b> ${cl.hb[1]}</p><p><span class="tag r">${cl.fr[0]}</span> ${cl.fr[1]}</p>`:''}</div>
     <div class="bloco"><h2>Clã: ${esc(c.n)}</h2><p>${esc(c.t||'')}</p>
     ${ramoDe(f)?`<p><b>${esc(ramoDe(f).n)}</b> · ${esc(ramoDe(f).t)}</p>`:c.ramos&&podeIni(f)?'<button class="bt" id="fCasa">Escolher casa do clã</button>':''}
-    <h3>Passivas</h3>${(c.p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${c.h}</p>`:''}</div>`;
+    <h3>Passivas</h3>${(claVisto(c).p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${claVisto(c).h?`<p><b>Hiden:</b> ${claVisto(c).h}</p>`:''}${claVisto(c).w?`<p><b>Peso:</b> ${esc(claVisto(c).w)}</p>`:''}${ramoDe(f)?claVisto(c).ramos.find(r=>r.id===f.ramo).p.map(p=>`<p><b>${esc(p[0])}:</b> ${esc(p[1])}</p>`).join(''):''}</div>`;
   }else if(aba==='pontos'){
     const M=ehMestre(),ult=(f.hp||[]).slice(-24).reverse();
     h=`${M?'':'<p class="trv">Nível, patente e Rompimento quem mexe é o mestre. Ponto que já estava na ficha fica travado: dá pra tirar só o que você pôs agora.</p>'}
@@ -794,9 +794,10 @@ function rFicha(){
     const conhecidos=new Set([...(f.jutsus||[]),...jutsusLinhagem(f)].map(j=>nomeJutsu(j.n)));
     const guia=(GUIA_TECNICAS_CLA[f.cla]||[]).map(n=>{
       const j=infoJutsu(n);if(!j)return '';
+      if(!conhecidos.has(n)&&!ehMestre()&&(jtSegredo(f,n)||jtReq(n)&&!jtCumpriu(f,n)))return '<li><strong>???</strong> · técnica selada<br>Alguém na vila sabe o que precisa pra liberar isso.</li>';
       const marco=nosLinhagem.get(TECNICAS_COM_MARCO[n]);
       const acima=rankAcimaPatente(j,f);
-      const situacao=conhecidos.has(n)?'Aprendida':jtLiberado(j,f)?(acima?'Rank '+j[2]+': acima de '+acima+', só com mestre ou pergaminho proibido':'Disponível para aprender'):marco?'Requer '+marco.n[1]:'Requer afinidade '+naturezaJutsu(j);
+      const situacao=conhecidos.has(n)?'Aprendida':jtLiberado(j,f)?(acima?'Rank '+j[2]+': acima de '+acima+', só com mestre ou pergaminho proibido':'Disponível para aprender'):marco?'Requer '+lhNome(f,marco.n[0]):'Requer afinidade '+naturezaJutsu(j);
       const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
       const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
       const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
@@ -818,7 +819,8 @@ function rFicha(){
   }else if(aba==='parc'&&!EXTRA_ABA.parc){
     h=`<div class="bloco"><h2>Parceiros</h2><p>Invocações e companheiros. Ficha própria com as mesmas fórmulas: vida 2.000 + 50 × (nível + Con). Ninken: 1 ponto por nível, vida 600 + 25 × nível. Marionete: vida 1.200 + 60 × Mente, dano 25 × Mente.</p><div class="campo"><label for="fParc">Fichas dos parceiros</label><textarea id="fParc" style="min-height:220px">${esc(f.parc)}</textarea></div></div>`;
   }else if(aba==='alem'){
-    h=`<div class="bloco"><h2>Estágios</h2><div class="scroll"><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th class="n">Escudo aqui</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td class="n">${fmt(k.vida*parseInt(e[2])/100)}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="campo"><label for="fAlem">Poderes do personagem</label><textarea id="fAlem" placeholder="Ex.: Sharingan, Estágio II, Intermediário">${esc(f.alem)}</textarea></div>`;
+    const abertos=ehMestre()?5:Math.max(0,...modosDaLinhagem(f).map(m=>ESTAGIO.findIndex(e=>e[0]===m.est)+1));
+    h=`<div class="bloco"><h2>Estágios</h2>${abertos?'':'<p>Nenhum poder desperto. Quem abre é a história.</p>'}<div class="scroll"${abertos?'':' hidden'}><table><tr><th>Estágio</th><th>Dano</th><th>Escudo</th><th class="n">Escudo aqui</th><th>Extra</th><th class="n">DT</th></tr>${ESTAGIO.map((e,i)=>i>=abertos?`<tr><td>${e[0]}</td><td colspan="5">???</td></tr>`:`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td class="n">${fmt(k.vida*parseInt(e[2])/100)}</td><td>${e[3]}</td><td class="n">${e[4]}</td></tr>`).join('')}</table></div></div><div class="campo"><label for="fAlem">Poderes do personagem</label><textarea id="fAlem" placeholder="Ex.: Sharingan, Estágio II, Intermediário">${esc(f.alem)}</textarea></div>`;
   }else if(EXTRA_ABA[aba]){h=EXTRA_ABA[aba].html(f,k);
   }else{
     h=`<div class="campos"><div class="campo"><label for="fInv">Inventário e ryō</label><textarea id="fInv" style="min-height:220px">${esc(f.inv)}</textarea></div><div class="campo"><label for="fHist">História e anotações</label><textarea id="fHist" style="min-height:220px">${esc(f.hist)}</textarea></div></div>`;
@@ -902,12 +904,13 @@ function dados(f,cl,acoes){
   if(bar)L.push(['Teste geral (fora do seu turno)',1,'+1 Baransu'],['Teste geral (no seu turno)',cap(1+dono),'+1 Baransu +1 dono do turno']);
   else L.push(['Teste geral (fora do seu turno)',0,'sem bônus'],['Teste geral (no seu turno)',dono,'+1 dono do turno'],[`${cl.n||'Classe'}: ${cl.dado||''}`,cap(base+dono),'+2 classe +1 dono do turno']);
   if(pl(f,'Passo Fantasma'))L.push(['Esquiva',cap(pl(f,'Passo Fantasma')),'+'+pl(f,'Passo Fantasma')+' Passo Fantasma']);
-  if(cl.id==='shi')L.push(['Bloqueio',2,'+2 classe']);
+  if(cl.id==='shi')L.push(f.cla==='akimichi'?['Bloqueio',4,'+2 classe +2 Corpo-Escudo']:['Bloqueio',2,'+2 classe']);
   if(cl.id==='ken')L.push(['Aparar (com arma)',2,'+2 classe']);
   const t=cap(base+dono);
   /* só aparecem as ações que a pessoa realmente tem (1 + Agilidade/SEQ.agi, máx. 4) */
   const ORD=['','','Segunda','Terceira','Quarta'];
   for(let n=2;n<=Math.min(4,acoes||1);n++){const p=SEQ.pen*(n-1);L.push([ORD[n]+' ação da sequência',t-p,`já descontado: +${t} (${nBase} + dono) −${p} da sequência`])}
+  L.push(...dadosDoCla(f));
   return L;
 }
 function bindFicha(f){

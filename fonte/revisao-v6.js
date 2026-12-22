@@ -15,7 +15,7 @@ const G6_COND={Atordoado:'眩',Preso:'縛',Derrubado:'倒',Sangrando:'血',Enven
    Mangekyō, Rinnegan, Portões, Sábio, Bijū, selo amaldiçoado, Chaos e o resto só o mestre lê */
 const G6_ALEM_ABERTO=/^Kekkei Genkai/;
 const g6Lacre=(a,d)=>d?!d.cla:!G6_ALEM_ABERTO.test(a[0]);
-const g6JtSelado=n=>!ehMestre()&&!!jtReq(n)&&!fichas.some(f=>jtCumpriu(f,n)||(EU()?.id&&f.dono===EU().id&&(f.jutsus||[]).some(j=>nomeJutsu(j.n)===nomeJutsu(n))));
+const g6JtSelado=n=>!ehMestre()&&(!!jtReq(n)||jutsuSegredo(null,n)&&!fichas.some(f=>EU()?.id&&f.dono===EU().id&&!jutsuSegredo(f,n)))&&!fichas.some(f=>jtCumpriu(f,n)||(EU()?.id&&f.dono===EU().id&&(f.jutsus||[]).some(j=>nomeJutsu(j.n)===nomeJutsu(n))));
 const g6={cap:'ini',g:'katon',rk:'',cla:'',pk:'tai'};
 const g6Marca=(t,q)=>{t=String(t??'');if(!q)return esc(t);const n=nomeLore(t),i=nomeLore(q)&&n.length===t.length?n.indexOf(nomeLore(q)):t.toLowerCase().indexOf(q.toLowerCase());
   return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
@@ -29,7 +29,7 @@ function g6Jutsu(j,q){
     `<p>${g6Marca(j[3],q)}</p><p class="g6Mt">Dano ×${String(RK[j[2]]?.[0]||1).replace('.',',')}${c?` · ${esc(c.n)} · ${esc(rotuloNaturezaJutsu(j))}`:''}</p>${s?`<div class="g6Selos" aria-label="Selos de mão">${[...s].map(x=>`<span>${esc(x)}<small>${SELO_N[x]||'Cruz'}</small></span>`).join('')}</div>`:''}`,q,j[2]);
 }
 const g6Perk=(p,q)=>g6Li(G6_ATR[p[0]]||'技','var(--selo2)',p[1],PKCAT[p[0]]||'',`<ol>${[2,3,4].map(i=>`<li><b>Nível ${'I'.repeat(i-1)}</b>${g6Marca(p[i],q)}</li>`).join('')}</ol>`,q);
-function g6Cla(c,q){
+function g6Cla(c,q){c=claVisto(c);
   return `<details class="g6Cla" style="--h:${CLA_COR[c.id]||'#555'}"><summary><i aria-hidden="true">${CLA_KJ[c.id]||'族'}</i><span>${c.u?'<em class="un">Único</em>':''}<b>${g6Marca(c.n,q)}</b><em>${esc(fxTxt(c))}</em><small>${esc(c.p.map(p=>p[0]).join(' e '))}</small></span></summary>
     <div><p class="g6Hist">${esc(c.t)}</p>${c.p.map(p=>`<p><b>${esc(p[0])}:</b> ${g6Marca(p[1],q)}</p>`).join('')}${c.h?`<p><b>Hiden:</b> ${esc(c.h)}</p>`:''}${c.w?`<p><b>Peso:</b> ${esc(c.w)}</p>`:''}${(c.ramos||[]).map(r=>`<section class="g6Casa"><h4>${esc(r.n)}</h4><p>${esc(r.t)}</p>${r.p.map(p=>`<p><b>${esc(p[0])}:</b> ${esc(p[1])}</p>`).join('')}</section>`).join('')}</div></details>`;
 }
@@ -93,7 +93,7 @@ function g6Busca(q){
   const B=[['Condição','g6Cds',pr(COND.filter(c=>ac(c)),c=>c[0]).map(c=>g6Cd(g6CondKj(c),c[0],c[1],c[2],q))],
     ['Regra','g6Cds',[...g6Combate()].filter(([k,v])=>ac(k,v)).map(([k,v])=>`<article class="g6Cd reg"><i aria-hidden="true">${G6_CBK[k]}</i><b>${g6Marca(k,q)}</b><p>${v}</p></article>`).concat(['O dado','Pontos','Fórmulas','Ranks','Progressão'].filter(k=>ac(k,(g6Blocos()[k]||'').replace(/<[^>]+>/g,' '))).map(k=>g6Folha(k)))],
     ['Jutsu','',pr(JT.filter(j=>!g6JtSelado(j[1])&&ac(j[1],j[3],CLA(j[4])?.n||'')),j=>j[1]).map(j=>g6Jutsu(j,q))],['Perk','',pr(PK.filter(p=>ac(p.slice(1))),p=>p[1]).map(p=>g6Perk(p,q))],
-    ['Clã','g6Clas',pr(CLAS.filter(c=>ac(c.n,c.t,c.p,c.h||'')),c=>c.n).map(c=>g6Cla(c,q))],['Classe','',pr(CLS.filter(c=>ac(c.n,c.f,c.as,c.hb)),c=>c.n).map(c=>g6Cls(c,q))],
+    ['Clã','g6Clas',pr(CLAS.map(claVisto).filter(c=>ac(c.n,c.t,c.p,c.h||'')),c=>c.n).map(c=>g6Cla(c,q))],['Classe','',pr(CLS.filter(c=>ac(c.n,c.f,c.as,c.hb)),c=>c.n).map(c=>g6Cls(c,q))],
     ['Poder','',[...pod.children].map(x=>x.outerHTML)],['Vila','g6Cds',[...LESOES.map(l=>['傷',l[0],l[1]+' Lesão.']),...REP_NIVEIS.map(r=>['名',r[1],r[2]])].filter(x=>ac(x[1],x[2])).map(x=>g6Cd(x[0],x[1],x[2],'',q))]].filter(b=>b[2].length);
   return B.map(([t,c,L])=>`${g6H(t,L.length)}<div class="${c}">${L.slice(0,4).join('')}</div>${L.length>4?`<details class="g6Mais"><summary>Ver mais ${L.length-4}</summary><div class="${c}">${L.slice(4).join('')}</div></details>`:''}`).join('')||vazioHTML('探','Nada com esse nome','Tente uma palavra só, ou parte dela.');
 }
@@ -143,7 +143,7 @@ $('#compendio').addEventListener('change',e=>{if(e.target.id==='g6SelCla'){g6.cl
 
 /* ======================= CRIAÇÃO EM ESTANDARTE ======================= */
 const G6_PASSO_KJ=['名','族','技','段','点','術','完'];
-cartaClaCriacao=function(c,f){
+cartaClaCriacao=function(c,f){c=claVisto(c);
   const ocupado=c.u&&unicoOcupado(c.id,f.id),on=f.cla===c.id,heranca=herancaElemental({cla:c.id}),fixas=afinidadesGarantidas({cla:c.id}),alt=afinidadesAlternativas({cla:c.id});
   return `<button type="button" class="claOpcao cl6${on?' on':''}" data-cla="${c.id}" aria-pressed="${on}" style="--h:${CLA_COR[c.id]||'#555'}"${ocupado?' disabled':''}>
     <i class="cl6Fx" aria-hidden="true">${CLA_KJ[c.id]||'族'}</i><span class="cl6Tx">
