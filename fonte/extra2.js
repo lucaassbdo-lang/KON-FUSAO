@@ -114,29 +114,6 @@ function logHTML(t){
     return l.trim()?`<p>${fm(l)}</p>`:'';
   }).join('');
 }
-function rCronica(){
-  const B=$('#crCorpo'),M=ehMestre();
-  $('#crAcoes').innerHTML=`${M?'<button class="bt" id="crNovoArco">+ Arco</button><button class="bt" id="crCena">▶ Cena rápida</button>':''}<button class="bt" id="crExp">Exportar</button>${M?'<button class="bt" id="crImp">Importar</button>':''}`;
-  if(!cronArco||!CRON.arcos.some(a=>a.id===cronArco))cronArco=CRON.arcos[0]?.id||null;
-  const A=CRON.arcos.find(a=>a.id===cronArco);
-  if(cronSes&&A){const S=A.sessoes.find(s=>s.id===cronSes);if(S)return leitor(A,S)}
-  cronSes=null;
-  B.innerHTML=`<div class="crTrilha">${CRON.arcos.map((a,i)=>`<button class="crArco${a.id===cronArco?' on':''}" data-carco="${esc(a.id)}" style="--c:${esc(a.cor||'#ff6a13')}">${a.capa?`<img src="${esc(a.capa)}" alt="">`:''}<span class="crN">ARCO ${String(i).padStart(2,'0')}</span><b>${esc(a.titulo)}</b><small>${esc(a.sub||'')} · ${a.sessoes.length} sessão(ões)</small></button>`).join('')||'<p class="trv">Nenhum arco ainda.</p>'}</div>
-  ${A?`<section class="crBanner" style="--c:${esc(A.cor||'#ff6a13')}">${A.capa?`<img src="${esc(A.capa)}" alt="">`:''}<div><small>${esc(A.sub||'')}</small><h2>${esc(A.titulo)}</h2>${M?`<div class="crEd"><button class="bt mini" data-eda>Editar arco</button><button class="bt mini" data-mva="-1" aria-label="Mover pra esquerda">◀</button><button class="bt mini" data-mva="1" aria-label="Mover pra direita">▶</button><button class="bt mini" data-nova>+ Sessão</button></div>`:''}</div></section>
-  <ol class="crSes">${A.sessoes.slice().sort((x,y)=>x.num-y.num).map(s=>`<li><button data-cs="${esc(s.id)}"><span class="num">${String(s.num).padStart(2,'0')}</span>${s.capa?`<img src="${esc(s.capa)}" alt="">`:'<i class="semCapa"></i>'}<div><b>${esc(s.titulo||'Sem título')}</b><small>${s.data?`<time class="seloData">${esc(s.data)}</time>`:''}</small><p>${esc(s.resumo||'')}</p></div></button></li>`).join('')||'<li class="trv">Nenhuma sessão registrada neste arco.</li>'}</ol>`:''}`;
-  bindCron(A);
-}
-function leitor(A,S){
-  const B=$('#crCorpo'),M=ehMestre(),i=CRON.arcos.indexOf(A);
-  B.innerHTML=`<article class="crLog" style="--c:${esc(A.cor||'#ff6a13')}"><button class="bt" id="crVolta">← ${esc(A.titulo)}</button>
-  <div class="crLogCapa">${S.capa||A.capa?`<img src="${esc(S.capa||A.capa)}" alt="">`:''}<div><em>${esc(A.titulo)} · sessão ${String(S.num).padStart(2,'0')}</em><h2>${esc(S.titulo||'Sem título')}</h2></div></div>
-  <header class="crLogCab"><span class="selo">registro</span><div><small>arquivo</small><b>LOG-${String(S.num).padStart(3,'0')}/A${String(i).padStart(2,'0')}</b></div><div><small>data</small><b>${esc(S.data||'—')}</b></div><div><small>redigido por</small><b>mestre</b></div>
-  <button class="bt pri" id="crPlay">▶ Assistir a cena</button>${M?'<button class="bt" id="crEdS">Editar</button>':''}</header>
-  ${S.resumo?`<p class="crRes">${esc(S.resumo)}</p>`:''}<div class="crTxt">${logHTML(S.log)||'<p class="trv">Log em branco.</p>'}</div></article>`;
-  $('#crVolta').onclick=()=>{cronSes=null;toca('aba');rCronica()};
-  $('#crPlay').onclick=()=>cena(S.log,S.capa||A.capa,S.titulo);
-  const ed=$('#crEdS');if(ed)ed.onclick=()=>editaSessao(A,S);
-}
 function bindCron(A){
   const on=(s,fn)=>{const el=$(s);if(el)el.onclick=fn};
   $$('[data-carco]').forEach(b=>b.onclick=()=>{cronArco=b.dataset.carco;toca('aba');rCronica()});
@@ -156,20 +133,20 @@ function editaArco(A){
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${A?'<button class="bt red" id="aDel">Apagar arco</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'aI',u=>capa=u);
   $('[data-ok]',m).onclick=()=>{n.titulo=$('#aT',m).value.trim()||'Sem título';n.sub=$('#aS',m).value.trim();n.cor=$('#aC',m).value;n.capa=capa;if(!A)CRON.arcos.push(n);cronArco=n.id;salvaCron();m.remove();rCronica()};
-  const d=$('#aDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar o arco e todas as sessões dele?'))return;CRON.arcos=CRON.arcos.filter(x=>x!==A);salvaCron();m.remove();rCronica()};
+  const d=$('#aDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar o arco e todas as sessões dele?'))return;const i=CRON.arcos.indexOf(A);CRON.arcos=CRON.arcos.filter(x=>x!==A);cronSes=null;salvaCron();m.remove();rCronica();desfaz7('Arco apagado',()=>{CRON.arcos.splice(Math.max(0,i),0,A);cronArco=A.id;salvaCron();if(atual==='cronica')rCronica()})};
 }
 function editaSessao(A,S){
   const n=S||{id:'s'+Date.now().toString(36),num:(A.sessoes.reduce((x,s)=>Math.max(x,s.num),0)+(A.sessoes.length?1:1)),titulo:'',data:new Date().toLocaleDateString('pt-BR'),capa:'',resumo:'',log:''};let capa=n.capa;
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${S?'EDITAR':'NOVA'} SESSÃO</h2><div class="campos"><div class="campo"><label for="sN">Número</label><input id="sN" type="number" min="0" value="${n.num}"></div><div class="campo"><label for="sT">Título</label><input id="sT" value="${esc(n.titulo)}"></div><div class="campo"><label for="sD">Data</label><input id="sD" value="${esc(n.data)}"></div></div>${campoImg('sI',capa)}
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${S?'EDITAR':'NOVA'} SESSÃO</h2><div class="campos"><div class="campo"><label for="sN">Número</label><input id="sN" type="number" min="0" value="${n.num}"></div><div class="campo"><label for="sT">Título</label><input id="sT" value="${esc(n.titulo)}"></div><div class="campo"><label for="sD">Data</label><input id="sD" value="${esc(n.data)}"></div>${S&&CRON.arcos.length>1?`<div class="campo"><label for="sA">Arco</label><select id="sA">${CRON.arcos.map(a=>`<option value="${esc(a.id)}"${a===A?' selected':''}>${esc(a.titulo)}</option>`).join('')}</select></div>`:''}</div>${campoImg('sI',capa)}
   <div class="campo"><label for="sR">Resumo</label><textarea id="sR" style="min-height:70px">${esc(n.resumo)}</textarea></div>
   <div class="campo"><label for="sL">Log da sessão</label><textarea id="sL" style="min-height:220px;font-family:ui-monospace,Consolas,monospace">${esc(n.log)}</textarea><small class="trv"># título de cena · --- troca de cena · &gt; fala · Nome:: fala com nome · || narração · !! alerta · **negrito** · *itálico* · ==destaque== · [[nome]] para citar uma página no Lore</small></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt" id="sPrev">▶ Testar cena</button>${S?'<button class="bt red" id="sDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
-  ligaImg(m,'sI',u=>capa=u);
+  ligaImg(m,'sI',u=>capa=u);marcas7($('#sL',m));
   $('#sPrev',m).onclick=()=>cena($('#sL',m).value,capa||A.capa,$('#sT',m).value);
-  $('[data-ok]',m).onclick=()=>{n.num=Math.max(0,+$('#sN',m).value||0);n.titulo=$('#sT',m).value.trim();n.data=$('#sD',m).value.trim();n.resumo=$('#sR',m).value.trim();n.log=$('#sL',m).value;n.capa=capa;if(!S)A.sessoes.push(n);salvaCron();m.remove();cronSes=n.id;rCronica()};
-  const d=$('#sDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar a sessão?'))return;A.sessoes=A.sessoes.filter(x=>x!==S);cronSes=null;salvaCron();m.remove();rCronica()};
+  $('[data-ok]',m).onclick=()=>{n.num=Math.max(0,+$('#sN',m).value||0);n.titulo=$('#sT',m).value.trim();n.data=$('#sD',m).value.trim();n.resumo=$('#sR',m).value.trim();n.log=$('#sL',m).value;n.capa=capa;if(!S)A.sessoes.push(n);else{const para=CRON.arcos.find(a=>a.id===$('#sA',m)?.value);if(para&&para!==A){A.sessoes=A.sessoes.filter(x=>x!==S);para.sessoes.push(S);cronArco=para.id}}salvaCron();m.remove();cronSes=n.id;rCronica()};
+  const d=$('#sDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar a sessão?'))return;A.sessoes=A.sessoes.filter(x=>x!==S);cronSes=null;salvaCron();m.remove();rCronica();desfaz7('Sessão apagada',()=>{(CRON.arcos.find(a=>a.id===A.id)||A).sessoes.push(S);salvaCron();if(atual==='cronica')rCronica()})};
 }
-function cenaRapida(){const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CENA RÁPIDA</h2><p style="color:var(--mut)">Escreva e toque na hora, pra compartilhar a tela na mesa.</p><textarea id="cqT" style="min-height:200px;font-family:ui-monospace,Consolas,monospace"># Floresta da Morte\n|| A névoa cobre tudo.\nAnko:: Bem-vindos ao segundo exame.\n!! ALGO SE MEXE NAS ÁRVORES</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>▶ Tocar</button><button class="bt" data-fecha>Fechar</button></div>`);$('[data-ok]',m).onclick=()=>{const t=$('#cqT',m).value;m.remove();cena(t,'assets/vila.webp','Cena')}}
+function cenaRapida(){const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CENA RÁPIDA</h2><p style="color:var(--mut)">Escreva e toque na hora, pra compartilhar a tela na mesa.</p><textarea id="cqT" style="min-height:200px;font-family:ui-monospace,Consolas,monospace"># Floresta da Morte\n|| A névoa cobre tudo.\nAnko:: Bem-vindos ao segundo exame.\n!! ALGO SE MEXE NAS ÁRVORES</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>▶ Tocar</button><button class="bt" data-fecha>Fechar</button></div>`);marcas7($('#cqT',m));$('[data-ok]',m).onclick=()=>{const t=$('#cqT',m).value;m.remove();cena(t,'assets/vila.webp','Cena')}}
 
 /* ---------- o tocador de cenas (cutscene) ---------- */
 function cena(texto,fundo,titulo){

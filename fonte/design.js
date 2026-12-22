@@ -20,7 +20,7 @@ function abreLeitura({sup='',titulo='',blocos=[]}){
 }
 /* Jornal: botão no cabeçalho */
 {const rJ=rJornal;rJornal=function(){rJ.apply(this,arguments);
-  const cab=document.querySelector('.jrCab');if(!cab||cab.querySelector('#jrLer'))return;
+  const cab=document.querySelector('.j7Ferr');if(!cab||cab.querySelector('#jrLer'))return;
   const eds=(JORNAL.edicoes||[]).filter(e=>ehMestre()||jorSaiu(e)),ed=eds.find(e=>e.id===jorEd)||eds[0];if(!ed)return;
   const b=document.createElement('button');b.type='button';b.className='bt mini jrLer';b.id='jrLer';b.textContent='Modo leitura';
   b.onclick=()=>abreLeitura({sup:`A Folha · edição nº ${ed.num} · ${ed.data||''}`,titulo:'A FOLHA',blocos:(ed.materias||[]).slice().sort((a,c)=>(c.dest?1:0)-(a.dest?1:0)).map(m=>({tit:m.tit,sub:m.sub,img:m.img,txt:m.txt}))});

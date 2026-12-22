@@ -216,7 +216,12 @@ function editaLore(B, p, modelo = {}, paginas = []) {
         if (!apagar && r.pagina?.id && B.abreNotaLore) B.abreNotaLore(r.pagina.id, false, true);
         rLore(B);
       }
-      toast(r.pendente ? 'Sem conexão. Edição na fila deste navegador.' : apagar ? 'Página apagada.' : 'Página salva no Lore.');
+      if (apagar && !r.pendente) desfaz7('Página apagada', async () => {
+        const { nome, tipo, visibilidade, texto, segredo, regiao, data, tags, imagens } = p;
+        try { await gravaLore('', 'POST', { pagina: { nome, tipo, visibilidade, texto, segredo: segredo || '', regiao: regiao || '', data: data || '', tags: tags || [], imagens: capasLore(imagens) } }); if (B?.isConnected) rLore(B); }
+        catch (e) { toast('Não deu pra trazer de volta: ' + e.message); }
+      });
+      else toast(r.pendente ? 'Sem conexão. Edição na fila deste navegador.' : 'Página salva no Lore.');
     } catch (e) {
       status.textContent = e.message;
     } finally {

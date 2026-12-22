@@ -166,7 +166,7 @@ rCronica = function () {
   const sessao = CRON.arcos.find((a) => a.id === cronArco)?.sessoes.find((s) => s.id === cronSes);
   const bloco = document.createElement('section');
   bloco.className = 'bloco';
-  B.append(bloco);
+  ($('[data-lore-aqui]', B) || B).append(bloco);
   if (sessao) {
     incluiLore(bloco, (paginas,mestreAtual) => {
       const tags = new Set(linksLore([sessao.log, sessao.resumo].join('\n')).map(nomeLore));
@@ -186,8 +186,8 @@ rCronica = function () {
   } else incluiLore(bloco, (paginas) => {
     const eventos = paginas.filter((p) => p.data || p.tipo === 'sessao')
       .sort((a,b) => dataOrdemLore(a.data)-dataOrdemLore(b.data) || String(a.data || '').localeCompare(String(b.data || ''), 'pt-BR', { numeric: true }));
-    return `<h2>Linha do tempo do Lore</h2>${eventos.length ? `<ol class="loreLinha">${eventos.map((p) =>
-      `<li><span>${esc(p.data || 'Sem data')}</span>${bLore(p)}</li>`).join('')}</ol>`
+    return `<h2>Linha do tempo do Lore</h2>${eventos.length ? `<ol class="loreLinha" data-rola>${eventos.map((p) =>
+      `<li><i aria-hidden="true">${LORE_KJ7[p.tipo] || '記'}</i><span>${esc(p.data || 'Sem data')}</span>${bLore(p)}</li>`).join('')}</ol>`
       : '<p class="trv">Informe a data de uma página do Lore para adicioná-la à linha do tempo.</p>'}`;
   });
 };
