@@ -138,7 +138,7 @@ function refazResultadosCombate() {
   const requisito=MOTOR.requisitoTecnica(AR,autor,acao);
   const aliadoValido = comando.tipo !== 'apoio' || (alvo && autor?.lado === alvo.lado &&
     (!transfere || (autor.id !== alvo.id && alvo.ck < alvo.st.ckMax)));
-  const custo = autor ? (comando.tipo === 'habil' ? comando.custo || 0 : MOTOR.custo(['apoio','controle'].includes(comando.tipo)?'jutsu':comando.tipo, acao.rank, autor, acao.maestria)) : 0;
+  const custo = autor ? (comando.tipo === 'habil' ? comando.custo || 0 : MOTOR.custo(['apoio','controle'].includes(comando.tipo)?'jutsu':comando.tipo, acao.rank, autor, acao.maestria, absorve||['apoio','controle'].includes(comando.tipo)?'':acao.nomeTec)) : 0;
   const pode = !!(ehMestre() && AR && podeMexer(autor) && podeAgir(autor) && !recarga && !requisito && aliadoValido && custo <= autor.ck && (acao.livre || autor.seq < MOTOR.acoesDe(autor)) && (alvo || (apoio && !absorve && !['leitura','apoio'].includes(comando.tipo))) && (!grupo || ehMestre()));
   const dadoFalhou=(ataque||comando.tipo==='controle')&&+d.d20===1;
   const escudo = ataque && alvo ? Math.min(alvo.escudo.v || 0, resultado?.total || 0) : 0;

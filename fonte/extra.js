@@ -628,10 +628,10 @@ function habsDe(c){
     if(nomes.has(p.nomeTec))continue;
     nomes.add(p.nomeTec);
     const tipoCusto=['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo;
-    const cu=MOTOR.custo(tipoCusto,p.rank,c,p.maestria),rc=rotuloRecarga(c,p);
+    const nc=['apoio','controle'].includes(p.tipo)||p.nomeTec==='Hijutsu: Mushidama'?'':p.nomeTec,cu=MOTOR.custo(tipoCusto,p.rank,c,p.maestria,nc),rc=rotuloRecarga(c,p);
     add(G[p.tipo]||'jut',{...p,n:p.nomeTec,custo:p.tipo==='habil'?cu:0,
       ic:({genjutsu:'眼',cura:'✚',escudo:'⛨',apoio:'✧',tecnica:'撃',habil:'✦'})[p.tipo]||'術',
-      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria):''});
+      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria,nc):''});
   }
   for(const modo of f?modosDaLinhagem(f):[]){
     const x=MOTOR.ESTAGIOS[modo.est];
@@ -734,7 +734,7 @@ function contaCustoArena(autor){
   return `<div class="ctConta"><p class="ckLinha1"><span>Custo de chakra</span><b>${fmt(d.final)}</b></p>${d.passos.length?contaCustoHTML(d):''}</div>`;
 }
 function previa(autor){
-  const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
+  const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria,A.nomeTec);
   if(['apoio','controle'].includes(A.tipo)){const gasto=MOTOR.custo('jutsu',A.rank,autor,A.maestria);return esc(A.txt)+' Custa '+fmt(gasto)+' chakra.'}
   if(A.tipo==='plano')return `Prepara um plano (${autor.planos||0}/${1+(autor.st.assin||0)} prontos). Depois, no cartão, use o plano em alguém: +2 pra aliado ou −2 pra inimigo no próximo dado.`;
   if(A.tipo==='leitura')return 'Leitura de Combate: mostra vida, chakra e condições do alvo. Aliados ganham +1 contra ele por 2 turnos.';
