@@ -5,8 +5,10 @@ import { getStore } from "@netlify/blobs";
 import { mestreDaMesa, perfilDaMesa, podeJogarMesa } from "../lib/mesa-permissoes.mjs";
 import { mascaraArena } from "../lib/arena-mascara.mjs";
 import { movCobra } from "../lib/movimento.mjs";
+import { limpaArena } from "../lib/arena-limpa.mjs";
 
 const CHAVE = "arena";
+const LIMITE = 3_000_000; /* 20 lutadores com foto mais um fundo enviado cabem com folga */
 const VAZIA = { s: "null", rev: 0 };
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
@@ -46,6 +48,7 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
       const itens=Object.entries(corpo.posicoes||{});
       if(!luta?.mesa?.pos || corpo.luta!==luta.id || itens.length<1 || itens.length>8)
         return json({erro:"Movimento inválido"},400);
+      if(!mestre&&luta.pausa)return json({erro:"O mestre pausou a luta."},403);
       /* a luta pode estar dividida em camadas (fonte/camadas.js): cada peça anda na mesa do lugar dela */
       const mesaDe=c=>{const dono=c&&!c.camada&&c.mestreDe?luta.comb.find(x=>x.id===c.mestreDe):null,cid=c&&(c.camada||dono?.camada);
         const L=cid&&Array.isArray(luta.camadas)?luta.camadas.find(l=>l&&l.id===cid):null;return L?.mesa?.pos?L.mesa:luta.mesa};
@@ -78,9 +81,11 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
       serializada=JSON.stringify(luta);
     } else {
       try {
-        if(typeof serializada!=="string"||serializada.length>900000)throw new Error();
+        if(typeof serializada!=="string")throw new Error();
+        if(serializada.length>LIMITE)return json({erro:"A luta ficou grande demais pra salvar online. Tire fotos pesadas dos lutadores ou o fundo enviado."},413);
         const luta=JSON.parse(serializada);
         if(corpo.apaga?luta!==null:!luta||typeof luta.id!=="string"||!Array.isArray(luta.comb))throw new Error();
+        if(luta)serializada=JSON.stringify(limpaArena(luta));
       } catch { return json({erro:"Arena inválida"},400); }
     }
     if (registro && !registro.etag) return json({ erro: "Não foi possível ler a versão da arena." }, 503);

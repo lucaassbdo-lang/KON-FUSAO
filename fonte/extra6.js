@@ -20,7 +20,7 @@ function modoOlho(f,d,n){
   const b=x=>Math.max(0,x+(nerf&&x>0?nerf.bonus:0));
   return {id:d.id,nome:d.n.split(' →')[0],est:d.est[i]?.n||('Estágio '+(i+1)),maestria:OLHO_MAESTRIA[m],
     custo:Math.round(v('custo')*(nerf?nerf.custo:1)),custoVida:v('custoVida'),def:b(v('def')),atk:b(v('atk')),gen:b(v('gen')),
-    ign:+(v('ign')*(nerf?nerf.ign:1)).toFixed(2),dano:v('dano'),defGen:b(v('defGen')),antiOculto:!!e.antiOculto,txt:e.txt+(nerf?' (Casa Secundária: rende menos com o selo)':'')};
+    ign:+(v('ign')*(nerf?nerf.ign:1)).toFixed(2),dano:v('dano'),defGen:b(v('defGen')),antiOculto:!!e.antiOculto,cega:/cegueira/i.test(d.est[i]?.f||''),txt:e.txt+(nerf?' (Casa Secundária: rende menos com o selo)':'')};
 }
 function alemLinhas(){
   const nomeCla=id=>{const c=CLA(id);return c?c.n+(id==='namikaze'?' (oculto)':''):'Livre'};
@@ -40,7 +40,7 @@ function djModoTxt(f,d,n){const o=modoOlho(f,d,n);if(!o)return '';
 EXTRA_ABA.dj={html(f){
   return olhosDaFicha(f).map(({d,n})=>{
     const preta=d.id==='rinnegan'&&chavesLinhagem(f).includes('preta');
-    return `<div class="bloco djCab" style="--dj:${esc(d.cor||'#d33')}"><h2>${esc(d.n)}</h2>
+    return `<div class="bloco djCab" style="--dj:${esc(d.cor||'#d33')}"><h2>${esc(ehMestre()||n>3?d.n:d.n.split(' →')[0])}</h2>
       <div class="lista">${d.est.slice(0,n).map(e=>`<div class="linha djEst lib"><b>${esc(e.n)}</b><span>${esc(e.ef||'')}${e.c?` <i>· ${esc(e.c)}</i>`:''}${e.f?` <i class="djPreco">· ${esc(e.f)}</i>`:''}</span></div>`).join('')}
       ${preta?'<div class="linha djEst lib"><b>Caminho Preta</b><span>Absorve ninjutsu que contém chakra.</span></div>':''}</div>${djModoTxt(f,d,n)}</div>`;
   }).join('');

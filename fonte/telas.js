@@ -119,27 +119,15 @@ const LT_TIPOS=[['sessao','Sessões','会'],['missao','Missões','任'],['jornal
 const dataBR=s=>{const m=/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(String(s||''));if(!m)return 0;const y=+m[3]<100?2000+ +m[3]:+m[3];return new Date(y,+m[2]-1,+m[1],12).getTime()};
 function eventosTempo(){
   const E=[];
-  for(const a of CRON?.arcos||[])for(const s of a.sessoes||[]){const t=dataBR(s.data);if(t)E.push({k:'sessao',em:t,tit:`Sessão ${s.num}: ${s.titulo||''}`,txt:s.resumo||'',sub:a.titulo})}
+  for(const a of CRON?.arcos||[])for(const s of a.sessoes||[]){const t=dataBR(s.data);if(t)E.push({k:'sessao',em:t,tit:`Sessão ${s.num}: ${s.titulo||''}`,txt:s.resumo||'',sub:a.titulo,ses:a.id+'|'+s.id})}
   for(const x of (ARQ.itens||[]).filter(x=>x.pasta==='mis'&&(x.pago||dataBR(x.data))))E.push({k:'missao',em:x.pago||dataBR(x.data),tit:`Missão rank ${x.rank||'?'}: ${x.nome}`,txt:(x.relatorio||x.texto||'').slice(0,160),quem:x.part||[],arq:x.id});
-  for(const e of (JORNAL?.edicoes||[]).filter(e=>jorSaiu(e))){const t=e.em||dataBR(e.data);if(t)E.push({k:'jornal',em:t,tit:`A Folha nº ${e.num}`,txt:((e.materias||[]).find(m=>m.dest)||e.materias?.[0])?.tit||''})}
+  for(const e of (JORNAL?.edicoes||[]).filter(e=>jorSaiu(e))){const t=e.em||dataBR(e.data);if(t)E.push({k:'jornal',em:t,tit:`A Folha nº ${e.num}`,ed:e.id,txt:((e.materias||[]).find(m=>m.dest)||e.materias?.[0])?.tit||''})}
   for(const f of fichas.filter(f=>!f.teste)){
     for(const g of f.ganhos||[]){const k=g.tipo==='nivel'?'nivel':g.tipo==='lesao'&&!String(g.valor).startsWith('−')?'lesao':null;if(k)E.push({k,em:g.em,tit:k==='nivel'?`${f.nome} ${/^[-−]/.test(g.valor)?g.valor:'+'+g.valor} nível`:`${f.nome}: ${g.valor}`,txt:g.motivo||'',quem:[f.id]})}
     for(const d of f.diario||[])E.push({k:'diario',em:d.em,tit:`${f.nome} · ${d.titulo||'diário'}`,txt:(d.texto||'').slice(0,160),quem:[f.id],img:d.img});
     for(const h of f.rep?.hist||[])if(Math.abs(h.d)>=5)E.push({k:'rep',em:h.em,tit:`${f.nome} ${h.d>0?'+':''}${h.d} de reputação`,txt:h.m,quem:[f.id]});
   }
   return E.filter(e=>e.em>0).sort((a,b)=>b.em-a.em);
-}
-function rLinhaTempo(B){
-  const E=eventosTempo().filter(e=>(!LT.quem||(e.quem||[]).includes(LT.quem))&&(!LT.tipos.size||LT.tipos.has(e.k)));
-  const meses={};for(const e of E){const d=new Date(e.em),k=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});(meses[k]||=[]).push(e)}
-  const K=Object.fromEntries(LT_TIPOS.map(t=>[t[0],t]));
-  B.innerHTML=`<div class="ltFiltro"><select id="ltQuem" aria-label="Personagem"><option value="">Todo mundo</option>${fichas.filter(f=>!f.teste).map(f=>`<option value="${esc(f.id)}"${LT.quem===f.id?' selected':''}>${esc(f.nome)}</option>`).join('')}</select>
-    <div class="mfChips">${LT_TIPOS.map(([k,n,kj])=>`<button class="chip${LT.tipos.has(k)?' on':''}" data-ltk="${k}"><i>${kj}</i> ${n}</button>`).join('')}</div></div>
-    ${E.length?Object.entries(meses).map(([m,L])=>`<section class="tlMes"><h2>${esc(m)}</h2><ol class="tlLista">${L.map(e=>`<li class="tl-${e.k}"><span class="tlPonto" aria-hidden="true">${K[e.k][2]}</span><div class="tlCx">${e.img?`<img src="${esc(e.img)}" alt="">`:''}<small>${new Date(e.em).toLocaleDateString('pt-BR')}${e.sub?' · '+esc(e.sub):''}</small><h3>${esc(e.tit)}</h3>${e.txt?`<p>${esc(e.txt)}</p>`:''}${e.arq?`<button class="bt mini" data-ltarq="${esc(e.arq)}">Abrir missão</button>`:''}</div></li>`).join('')}</ol></section>`).join('')
-    :vazioHTML('時','Nada nessa linha ainda','Sessões com data, missões pagas, edições do jornal, níveis e diários aparecem aqui sozinhos.')}`;
-  $('#ltQuem',B).onchange=e=>{LT.quem=e.target.value;rLinhaTempo(B)};
-  $$('[data-ltk]',B).forEach(b=>b.onclick=()=>{const k=b.dataset.ltk;LT.tipos.has(k)?LT.tipos.delete(k):LT.tipos.add(k);toca('aba');rLinhaTempo(B)});
-  $$('[data-ltarq]',B).forEach(b=>b.onclick=()=>{const x=ARQ.itens.find(y=>y.id===b.dataset.ltarq);if(x)verArq(x)});
 }
 {const rC=rCronica;rCronica=function(){
   if(crAba!=='tempo'){const r=rC.apply(this,arguments);poeAbaTempo();return r}

@@ -61,7 +61,7 @@ const painelVila={
       ${M?`<div class="vlM"><button type="button" class="bt mini" data-vlr="-5">−5</button><button type="button" class="bt mini" data-vlr="5">+5</button>
         <label class="vlTime">Time <input id="vlTime" maxlength="24" value="${esc(f.time||'')}" placeholder="ex.: Time 7"></label></div>`:f.time?`<p class="vlTimeTx">${esc(f.time)}</p>`:''}
       ${f.rep?.hist?.length?`<details class="vlHist"><summary>O que mexeu na reputação</summary><ul>${f.rep.hist.slice(0,8).map(h=>`<li><b class="${h.d>0?'up':'down'}">${h.d>0?'+':''}${h.d}</b> ${esc(h.m)}</li>`).join('')}</ul></details>`:''}
-      ${les.length||M?`<div class="vlLes"><small>LESÕES</small>${les.length?les.map((l,i)=>`<div class="vlLe"><b>${esc(l.n)}</b><span>${esc(lesaoTxt(l.n))} Sara em ${l.desc} descanso${l.desc>1?'s':''} longo${l.desc>1?'s':''} ou com ninja médico.</span>${M?`<button type="button" class="bt mini" data-vltrata="${i}">Tratar</button>`:''}</div>`).join(''):'<p class="trv">Nenhuma. Quem sai da luta com menos de 20% da vida leva uma.</p>'}
+      ${les.length||M||+f.ferida>=2?`<div class="vlLes"><small>LESÕES</small>${+f.ferida>=2?`<div class="vlLe"><b>Ferimento ${esc(MOTOR.feridaDe({ferida:+f.ferida}).n)}</b><span>Veio da última luta. ${esc(feridaTxt({ferida:+f.ferida}))} Sai com descanso ou ninja médico.</span>${M?'<button type="button" class="bt mini" id="vlFerida">Tratar</button>':''}</div>`:''}${les.length?les.map((l,i)=>`<div class="vlLe"><b>${esc(l.n)}</b><span>${esc(lesaoTxt(l.n))} Sara em ${l.desc} descanso${l.desc>1?'s':''} longo${l.desc>1?'s':''} ou com ninja médico.</span>${M?`<button type="button" class="bt mini" data-vltrata="${i}">Tratar</button>`:''}</div>`).join(''):'<p class="trv">Nenhuma. Quem sai da luta com menos de 20% da vida leva uma.</p>'}
         ${M?`<div class="vlLeAdd"><select id="vlLesSel" aria-label="Lesão">${LESOES.map(l=>`<option>${esc(l[0])}</option>`).join('')}</select><button type="button" class="bt mini" id="vlLesAdd">Dar lesão</button></div>`:''}</div>`:''}
     </section>`;
   },
@@ -70,6 +70,7 @@ const painelVila={
     $$('[data-vlr]').forEach(b=>b.onclick=()=>{repGanha(f,+b.dataset.vlr,'Ajuste do mestre');re()});
     const t=$('#vlTime');if(t)t.onchange=()=>{f.time=t.value.trim().slice(0,24);re()};
     $$('[data-vltrata]').forEach(b=>b.onclick=()=>{const l=f.lesoes.splice(+b.dataset.vltrata,1)[0];if(l)ganho(f,'lesao','−'+l.n,'Tratada');re()});
+    const fe=$('#vlFerida');if(fe)fe.onclick=()=>{delete f.ferida;re()};
     const a=$('#vlLesAdd');if(a)a.onclick=()=>{const n=$('#vlLesSel').value;if((f.lesoes||[]).some(l=>l.n===n))return toast('Já tem essa lesão.');(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});re()};
   }
 };

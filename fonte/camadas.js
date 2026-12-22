@@ -70,6 +70,7 @@ function criaCamada({nome,fundo,w,h,escuro,clima,terreno}){
 function fechaCamada(id){
   if(!AR||!ehMestre()||id===CAM_BASE)return;
   const L=camadas().find(l=>l.id===id);if(!L)return;
+  snapshot();
   poeNaCamada(AR.comb.filter(c=>c.camada===id).map(c=>c.id),CAM_BASE,{log:false});
   AR.camadas=camadas().filter(l=>l.id!==id);
   MOTOR.log(AR,`場 ${L.nome} foi fechada. Quem estava lá voltou pra ${nomeCamada(CAM_BASE)}.`);
@@ -117,7 +118,7 @@ function abreMoverCamada(ids){
 function renomeiaCamada(id){
   if(!ehMestre())return;const atual=nomeCamada(id);
   const m=modal(`<h2>Nome do lugar</h2><div class="campo"><input id="cmR" maxlength="40" value="${esc(atual)}"></div><div style="display:flex;gap:8px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  $('[data-ok]',m).onclick=()=>{const n=$('#cmR',m).value.trim();if(n){if(id===CAM_BASE)AR.nomeBase=n;else{const L=camadas().find(l=>l.id===id);if(L)L.nome=n}salvaAR()}m.remove();rArena()};
+  $('[data-ok]',m).onclick=()=>{const n=$('#cmR',m).value.trim();if(n&&AR){snapshot();if(id===CAM_BASE)AR.nomeBase=n;else{const L=camadas().find(l=>l.id===id);if(L)L.nome=n}salvaAR()}m.remove();rArena()};
 }
 /* botão "Levar pra outro lugar" quando o mestre toca numa peça */
 function botaoCamadaNaBandeja(id){

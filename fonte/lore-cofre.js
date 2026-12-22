@@ -76,8 +76,8 @@ function montaCofreLore(B, paginas, { mestre, offline, pendentes, papel, chave }
       secoes.get(sessao).push(p);
     }
     lista.innerHTML=[...secoes].map(([sessao,notas])=>
-      `<h4 class="cofreIndice">${esc(sessao)}</h4>`+notas.map(p=>
-        `<button type="button" data-lore-id="${esc(p.id)}" aria-pressed="${estado.ativa===p.id}"><b>${esc(p.nome)}</b>
+      `<h4 class="cofreSes">${esc(sessao)}</h4>`+notas.map(p=>
+        `<button type="button" data-lore-id="${esc(p.id)}" aria-pressed="${estado.ativa===p.id}"><i aria-hidden="true">${LORE_KJ7[p.tipo]||'記'}</i><b>${esc(p.nome)}</b>
         <small>${esc(LORE_TIPOS[p.tipo])}${p.visibilidade==='mestre'?' · Só o mestre':''}</small></button>`).join('')
     ).join('')||`<p class="trv" role="status">${paginas.length?'Nenhuma página corresponde à busca.':'Nenhuma página disponível.'}</p>`;
     for (const b of $$('[data-lore-id]', lista)) b.onclick = () => abre(b.dataset.loreId);
@@ -101,7 +101,9 @@ function montaCofreLore(B, paginas, { mestre, offline, pendentes, papel, chave }
     relacoes.hidden = !p;
     if (!p) {
       relacoes.replaceChildren();
-      corpo.innerHTML = '<p class="trv">Selecione uma nota no índice para ler e seguir suas conexões.</p>';
+      corpo.innerHTML = estante7(paginas, mestre);
+      for (const b of $$('[data-estante]', corpo)) b.onclick = () => abre(b.dataset.estante);
+      const nova = $('[data-estante-nova]', corpo); if (nova) nova.onclick = () => { if (valida()) editaLore(B, null, {}, paginas); };
       return;
     }
     const tags = p.tags || [];

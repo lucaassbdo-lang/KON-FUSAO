@@ -73,7 +73,120 @@ input,textarea,select{padding-inline:var(--s2);box-sizing:border-box}
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fO" style="min-height:0;width:18px"> Escondida dos jogadores</label>
   <div class="linha" style="margin-top:6px"><button class="bt pri" value="ok">Salvar</button><button class="bt" value="x" formnovalidate>Cancelar</button><button class="bt" id="fX" value="del" formnovalidate style="margin-left:auto">Apagar</button></div>
 </form></dialog>
-<script>/* =========================================================================
+<script>/* Arena: tudo que chega de fora (servidor, armazenamento do aparelho, backup, mesa livre) passa por aqui antes de ir pra tela.
+   Número vira número, cor vira cor, imagem vira imagem e id vira id, então nenhum campo consegue virar HTML.
+   Também completa o que falta em luta salva por versão antiga do site. Usado no site e nas funções do Netlify. */
+const alNum = (v, pad = 0, min = -1e9, max = 1e9) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : pad; };
+const alTxt = (v, n = 200) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '').slice(0, n);
+const alObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const alId = (v) => { const s = typeof v === 'number' ? String(v) : v; return typeof s === 'string' && /^[\w.:-]{1,90}$/.test(s) && !['__proto__', 'constructor', 'prototype'].includes(s) ? s : ''; };
+const alCor = (v, pad = '') => (typeof v === 'string' && /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%/deg-]{3,40}\))$/i.test(v.trim()) ? v.trim() : pad);
+const alImg = (v) => (typeof v === 'string' && /^(data:image\/(webp|png|jpe?g|gif|avif);base64,[a-z0-9+/=\s]+|https?:\/\/[^\s"'<>()\\]+|(\.?\/)?assets\/[^\s"'<>()\\]+)$/i.test(v) ? v : '');
+const alUm = (v, L, pad) => (L.includes(v) ? v : pad);
+const alLista = (v) => (Array.isArray(v) ? v : []);
+/* campos que são número em qualquer objeto simples (condição, efeito, buff...): texto solto fica texto, o resto vira número */
+const alNumeros = (o, campos) => { for (const k of campos) if (o[k] !== undefined && typeof o[k] !== 'boolean') o[k] = alNum(o[k]); return o; };
+
+function limpaMesa(M) {
+  if (!alObj(M)) return null;
+  M.w = Math.round(alNum(M.w, 30, 6, 200)); M.h = Math.round(alNum(M.h, 20, 6, 200));
+  M.cel = alNum(M.cel, 50, 10, 400); M.m = alNum(M.m, 1.5, .1, 1000);
+  M.grade = alUm(M.grade, ['quad', 'hex', 'nada'], 'quad'); M.enc = !!M.enc;
+  M.fundo = alImg(M.fundo); M.fundoCor = alCor(M.fundoCor, '#17161b'); M.escuro = alNum(M.escuro, .25, 0, 1); M.rod = alNum(M.rod);
+  const pos = {}; for (const [id, p] of Object.entries(alObj(M.pos) || {})) if (alId(id) && alObj(p) && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))) pos[id] = { x: alNum(p.x), y: alNum(p.y) };
+  M.pos = pos;
+  const ras = {}; for (const [id, r] of Object.entries(alObj(M.rastro) || {})) if (alId(id)) ras[id] = alLista(r).filter(Array.isArray).slice(-8).map((p) => [alNum(p[0]), alNum(p[1])]);
+  M.rastro = ras;
+  M.tracos = alLista(M.tracos).filter((t) => alObj(t) && Array.isArray(t.p)).slice(-120).map((t) => ({ k: t.k === 's' ? 's' : 'p', c: alCor(t.c, '#ff6a13'), p: t.p.slice(0, 4000).map((n) => alNum(n)) })).filter((t) => t.p.length >= 4);
+  M.areas = alLista(M.areas).filter(alObj).slice(-30).map((a) => ({ ...a, k: alUm(a.k, ['circ', 'cone', 'linha'], 'circ'), c: alCor(a.c, '#ff6a13'), x: alNum(a.x), y: alNum(a.y), r: alNum(a.r, 0, 0), a: alNum(a.a) }));
+  if (M.terreno !== undefined) M.terreno = alLista(M.terreno).filter(alObj).slice(-24).map((z) => ({ ...z, k: alUm(z.k, ['cob', 'alto'], 'cob'), x: alNum(z.x), y: alNum(z.y), r: alNum(z.r, 0, 0) }));
+  M.faixas = alLista(M.faixas).filter((f) => Array.isArray(f) && alNum(f[0]) > 0).slice(0, 12).map((f) => [alNum(f[0]), alTxt(f[1], 40)]);
+  if (!M.faixas.length) M.faixas = [[2, 'corpo a corpo'], [10, 'curto'], [25, 'médio'], [50, 'longo']];
+  M.ping = alObj(M.ping) ? { x: alNum(M.ping.x), y: alNum(M.ping.y), t: alNum(M.ping.t, 0, 0, 1e15), c: alCor(M.ping.c, '#ff6a13') } : null;
+  M.fx = alObj(M.fx) ? { ...M.fx, t: alNum(M.fx.t, 0, 0, 1e15), de: alId(M.fx.de), cor: alCor(M.fx.cor, '#ff6a13'), elem: /^[a-z]{1,14}$/.test(M.fx.elem || '') ? M.fx.elem : '',
+    alvos: alLista(M.fx.alvos).filter(alObj).slice(0, 40).map((a) => ({ id: alId(a.id), txt: alTxt(a.txt, 60), cor: alCor(a.cor, '#ffffff') })) } : null;
+  if (M.clima !== undefined) { const c = alObj(M.clima); if (c) M.clima = { t: alUm(c.t, ['limpo', 'chuva', 'tempestade', 'nevoa', 'neve'], 'limpo'), h: alUm(c.h, ['dia', 'tarde', 'noite'], 'dia') }; else delete M.clima; }
+  return M;
+}
+
+const AL_ST_TXT = ['cls', 'cla', 'armaProp'], AL_ST_OBJ = ['perks', 'ctrl', 'equipamento', 'els', 'lamina', 'bijuu'];
+const alPalavras = (v) => alLista(v).filter((x) => typeof x === 'string' && /^[\p{L}\w-]{1,30}$/u.test(x)).slice(0, 12);
+function limpaLutador(c) {
+  c.nome = alTxt(c.nome, 80) || '?'; c.lado = c.lado === 'i' ? 'i' : 'a'; c.ret = alImg(c.ret); c.cor = alCor(c.cor); c.kanji = alTxt(c.kanji, 4);
+  c.dono = alId(c.dono) || null; c.fichaId = alId(c.fichaId) || null; c.mestreDe = alId(c.mestreDe) || null; c.parceiro = /^[a-z]{1,20}$/.test(c.parceiro || '') ? c.parceiro : '';
+  for (const k of ['chefe', 'caido', 'oculto']) c[k] = !!c[k];
+  if (c.escondido !== undefined) c.escondido = !!c.escondido;
+  if (c.camada !== undefined && !alId(c.camada)) delete c.camada;
+  const st = c.st = alObj(c.st) || {};
+  for (const k of Object.keys(st)) {
+    if (AL_ST_TXT.includes(k)) st[k] = /^[\w-]{1,30}$/.test(st[k] || '') ? st[k] : '';
+    else if (!AL_ST_OBJ.includes(k) && typeof st[k] !== 'boolean') st[k] = alNum(st[k]);
+  }
+  for (const k of ['els', 'lamina']) if (st[k] !== undefined) st[k] = alPalavras(st[k]);
+  if (st.bijuu !== undefined) { const b = alObj(st.bijuu); st.bijuu = b && alId(b.id) ? { id: b.id, n: alTxt(b.n, 60), laco: alNum(b.laco, 0, 0, 100) } : null; }
+  if (st.ctrl !== undefined) { const k = alObj(st.ctrl); if (k) { k.m = alNum(k.m, 0, 0, 2); if (k.ramo) k.ramo = /^[a-z]{1,14}$/.test(k.ramo) ? k.ramo : ''; } else st.ctrl = null; }
+  st.vidaMax = alNum(st.vidaMax ?? c.vidaMax, 1, 1); st.ckMax = alNum(st.ckMax ?? c.ckMax, 0, 0); st.acoes = alNum(st.acoes, 1, 0, 20); st.res = alNum(st.res);
+  const pk = {}; for (const [n, v] of Object.entries(alObj(st.perks) || {})) if (alNum(v) > 0) pk[n] = alNum(v, 0, 0, 3); st.perks = pk;
+  if (st.equipamento !== undefined) { const e = alObj(st.equipamento); if (e && /^\w{1,20}$/.test(e.tipo || '') && /^\w{1,30}$/.test(e.propriedade || '')) e.nome = alTxt(e.nome, 80); else delete st.equipamento; }
+  c.nv = alNum(c.nv, 1, 1, 999); c.vida = alNum(c.vida, st.vidaMax, 0); c.ck = alNum(c.ck, st.ckMax, 0);
+  for (const k of ['seq', 'impeto', 'planos', 'quedas']) c[k] = alNum(c[k], 0, 0);
+  c.ferida = Math.round(alNum(c.ferida, 0, 0, 4));
+  alNumeros(c, ['mov', 'movAcoes', 'acoesT', 'nTurno', 'vidaPerdidaInimigos', 'sobrecarga', 'perdeAcao', 'defesaPreparada', 'colmeiaOff', 'xpDado', 'apiImpeto', 'rodT', 'supremo', 'passoTurno', 'perdida', 'acaoComando', 'proxGolpe', 'instantaneo', 'miragem', 'vidaPaga']);
+  if (c.muralha !== undefined) { const w = alObj(c.muralha); if (w && alId(w.por)) c.muralha = { por: w.por, ate: alNum(w.ate), reduz: alNum(w.reduz, 0, 0, 1), ...(w.n ? { n: alTxt(w.n, 60) } : {}) }; else delete c.muralha; }
+  if (c.copias !== undefined) { const w = alObj(c.copias); if (w) c.copias = { ...w, n: alNum(w.n, 0, 0, 20), ate: alNum(w.ate) }; else delete c.copias; }
+  if (c.clones !== undefined) c.clones = alLista(c.clones).filter(alObj).slice(0, 12).map((k) => ({ ...k, n: alTxt(k.n, 60), q: alNum(k.q, 0, 0, 99), t: alNum(k.t, 0, 0, 999), chance: k.chance === undefined ? undefined : alNum(k.chance, 1, 0, 1) }));
+  const e = alObj(c.escudo) || {}; c.escudo = { ...e, v: alNum(e.v, 0, 0), t: alNum(e.t, 0, 0) };
+  c.cond = alLista(c.cond).map((k) => (typeof k === 'string' ? { n: k, t: 2 } : k)).filter((k) => alObj(k) && k.n).map((k) => { k.n = alTxt(k.n, 60); k.t = alNum(k.t, 1, 0, 999); return alNumeros(k, ['c', 'p', 'dreno', 'dor']); });
+  c.efeitos = alLista(c.efeitos).filter(alObj).map((x) => { x.n = alTxt(x.n, 80); x.t = alNum(x.t, 1); return alNumeros(x, ['dano', 'dado', 'danoFisico', 'reducao', 'escudo']); });
+  c.buffs = alLista(c.buffs).filter(alObj).map((x) => { x.v = alNum(x.v, 0, -20, 20); if (x.n !== undefined) x.n = alTxt(x.n, 80); return x; });
+  for (const k of ['marcas', 'recargas']) { const o = {}; for (const [n, v] of Object.entries(alObj(c[k]) || {})) o[n] = alNum(v); c[k] = o; }
+  for (const k of ['adapt', 'usos']) c[k] = alObj(c[k]) || {};
+  c.postura = alUm(c.postura, ['muralha', 'contra'], '');
+  const mo = alObj(c.modo); c.modo = mo && ['I', 'II', 'III', 'IV', 'V'].includes(mo.est) ? { ...mo, t: alNum(mo.t, 1) } : null;
+  if (c.olho) { const o = alObj(c.olho); if (o) { for (const k of Object.keys(o)) if (['custo', 'custoVida', 'dado', 'esq', 'dano', 'atk', 'def'].includes(k)) o[k] = alNum(o[k]); o.nome = alTxt(o.nome, 80); } else c.olho = null; }
+  if (c.queda !== undefined) { const q = alObj(c.queda); if (q && ['pendente', 'pronto', 'estavel', 'critico', 'retirado'].includes(q.estado)) alNumeros(q, ['dt', 'turnos']); else delete c.queda; }
+  /* luta antiga: caiu antes de existir o teste de queda */
+  if (c.aj !== undefined) { const a = alObj(c.aj); if (a) { alNumeros(a, ['dano', 'reduz', 'atk', 'def', 'crit']); a.imune = alLista(a.imune).map((n) => alTxt(n, 60)); } else delete c.aj; }
+  if (c.habs !== undefined) c.habs = alLista(c.habs).filter((h) => alObj(h) && h.n).map((h) => ({ ...h, n: alTxt(h.n, 120), e: alTxt(h.e, 1200), tipo: /^[a-z]{1,14}$/.test(h.tipo || '') ? h.tipo : 'habil', r: alUm(h.r, ['D', 'C', 'B', 'A', 'S'], 'C'), elem: /^[a-z]{1,14}$/.test(h.elem || '') ? h.elem : '', ign: alNum(h.ign), custo: alNum(h.custo, 0, 0) }));
+  if (c.itens !== undefined) c.itens = alLista(c.itens).filter((i) => alObj(i) && i.n).map((i, ix) => { const x = { ...i, id: alId(i.id) || 'it' + ix, n: alTxt(i.n, 120), nota: alTxt(i.nota, 1200), usos: i.usos === '' || i.usos == null ? '' : alNum(i.usos, 0, 0) }; if (x.dano !== undefined) x.dano = alNum(x.dano, 0, 0); if (x.cond !== undefined) x.cond = alTxt(x.cond, 60); if (x.rank !== undefined) x.rank = alUm(x.rank, ['D', 'C', 'B', 'A', 'S'], 'C'); return alNumeros(x, ['q0']); });
+  if (c.lesoes !== undefined) c.lesoes = alLista(c.lesoes).map((l) => alTxt(alObj(l) ? l.n : l, 60)).filter(Boolean);
+  if (c.notas !== undefined) c.notas = alTxt(c.notas, 6000);
+  if (c.time !== undefined) c.time = alTxt(c.time, 60);
+  if (c.bijuu !== undefined) c.bijuu = alTxt(c.bijuu, 60);
+  if (alObj(c.fichaNpc) && typeof numeraFicha === 'function') try { numeraFicha(c.fichaNpc); } catch { delete c.fichaNpc; }
+  return c;
+}
+
+function limpaArena(A) {
+  if (!alObj(A) || !Array.isArray(A.comb)) return null;
+  A.id = alId(A.id) || 'a' + Date.now().toString(36); A.nome = alTxt(A.nome, 120) || 'Arena';
+  A.rodada = Math.round(alNum(A.rodada, 1, 1)); A.ini = A.ini === 'i' ? 'i' : 'a'; A.rev = alNum(A.rev, 0, 0); A.auto = !!A.auto; if (!A.auto) delete A.auto;
+  const ja = new Set();
+  A.comb = A.comb.filter((c) => { if (!alObj(c)) return false; const id = alId(c.id); if (!id || ja.has(id)) return false; c.id = id; ja.add(id); return true; }).map(limpaLutador);
+  const ordem = alLista(A.ordem), vez = Math.round(alNum(A.vez, 0, 0)), ativo = ordem[vez];
+  const antes = ordem.slice(0, vez).filter((id) => ja.has(id)).length;
+  A.ordem = ordem.filter((id) => ja.has(id)); A.vez = ja.has(ativo) ? antes : Math.min(antes, Math.max(0, A.ordem.length - 1));
+  if (A.ordemFixa !== undefined) { A.ordemFixa = alLista(A.ordemFixa).filter((id) => ja.has(id)); if (!A.ordemFixa.length) delete A.ordemFixa; }
+  if (A.lib !== undefined) A.lib = alLista(A.lib).filter((id) => ja.has(id));
+  if (A.pausa !== undefined) { if (A.pausa) A.pausa = true; else delete A.pausa; }
+  A.log = alLista(A.log).map((l) => (typeof l === 'string' ? { t: l } : l)).filter(alObj).slice(-400).map((l) => ({ ...l, t: alTxt(l.t, 2000), em: alNum(l.em, 0, 0, 1e15), r: alNum(l.r, 1) }));
+  if (A.mesa !== undefined) { const M = limpaMesa(A.mesa); if (M) A.mesa = M; else delete A.mesa; }
+  if (A.camadas !== undefined) A.camadas = alLista(A.camadas).filter((l) => alObj(l) && alId(l.id)).map((l) => ({ ...l, nome: alTxt(l.nome, 40) || 'Outro lugar', mesa: limpaMesa(alObj(l.mesa) || {}) }));
+  if (A.nomeBase !== undefined) A.nomeBase = alTxt(A.nomeBase, 40);
+  if (A.placar !== undefined) { const P = {}; for (const [id, p] of Object.entries(alObj(A.placar) || {})) if (alId(id) && alObj(p)) P[id] = { d: alNum(p.d), k: alNum(p.k), c: alNum(p.c) }; A.placar = P; }
+  if (A.xpLuta !== undefined) A.xpLuta = alNum(A.xpLuta, 0, 0);
+  if (A.dadoOrigem !== undefined) A.dadoOrigem = A.dadoOrigem === 'dc' ? 'dc' : 'site';
+  if (A.cenario !== undefined) { const c = alObj(A.cenario); if (c) A.cenario = { ...c, id: alTxt(c.id, 60), n: alTxt(c.n, 120), nota: alTxt(c.nota, 2000) }; else delete A.cenario; }
+  const dado = (d) => (alObj(d) ? { ...d, d: alNum(d.d), b: alNum(d.b), tot: alNum(d.tot) } : null);
+  if (A.rolagem !== undefined) { const R = alObj(A.rolagem); if (R && dado(R.atk)) A.rolagem = { ...R, t: alNum(R.t, 0, 0, 1e15), atk: dado(R.atk), def: dado(R.def), res: /^[a-z]{1,14}$/.test(R.res || '') ? R.res : '' }; else delete A.rolagem; }
+  if (A.rolagensQueda !== undefined) A.rolagensQueda = alLista(A.rolagensQueda).filter(alObj).slice(-20).map((q) => ({ ...q, id: alTxt(q.id, 200), nome: alTxt(q.nome, 80), dado: alNum(q.dado), bonus: alNum(q.bonus), dt: alNum(q.dt), em: alNum(q.em, 0, 0, 1e15), passou: !!q.passou }));
+  if (A.ult !== undefined) { const u = alObj(A.ult); if (u) A.ult = { tipo: alTxt(u.tipo, 20), nome: alTxt(u.nome, 120), autor: alTxt(u.autor, 80), em: alNum(u.em, 0, 0, 1e15) }; else delete A.ult; }
+  return A;
+}
+/* texto guardado (servidor ou aparelho) -> luta pronta pra usar, ou null */
+function leArena(s) { try { return limpaArena(typeof s === 'string' ? JSON.parse(s) : s); } catch { return null; } }
+
+/* =========================================================================
    MESA TÁTICA — módulo genérico (não depende de nada do KON//FUSÃO)
    Uso:  const m = Mesa.monta(elemento, opcoes);  m.desenha();  m.efeito({...})
    Estado: Mesa.novo()  → objeto simples, serializável (vai junto com o save/online)
@@ -237,10 +350,12 @@ function monta(host,op){
   host.innerHTML=`<div class="ms"><div class="msBarra"></div><div class="msVista ferr-mover"><svg class="msSvg" xmlns="${NS}"><defs></defs><g class="msCena"></g><g class="msTmp"></g><g class="msEf"></g></svg><div class="msDica"></div></div><div class="msInfo"></div></div>`;
   const R=host.firstElementChild,barra=R.querySelector('.msBarra'),vista=R.querySelector('.msVista'),svg=R.querySelector('.msSvg'),defs=svg.querySelector('defs'),cena=svg.querySelector('.msCena'),tmp=svg.querySelector('.msTmp'),ef=svg.querySelector('.msEf'),dica=R.querySelector('.msDica'),info=R.querySelector('.msInfo');
   let ferr='mover',cor=CORES[0],areaK='circ',terK='cob',sel=null,vb=null,ultPing=0,ultFx=0,ultArea=null,painel=null,regua=null,vivo=true;
-  const E=()=>O.estado();
+  /* o que vem de fora passa pela limpeza uma vez por objeto (fonte/arena-limpa.js) */
+  const limpos=new WeakSet(),E=()=>{const e=O.estado();if(e&&!limpos.has(e)){if(typeof limpaMesa==='function')limpaMesa(e);limpos.add(e)}return e};
+  const antes=()=>O.antes?.();
   /* uma ponta de seta por cor (context-stroke não funciona em todo navegador) */
   const ponta=c=>{c=String(c||'#fff');const id='msP'+c.replace(/[^a-z0-9]/gi,'');if(!defs.querySelector('#'+id)){const m=document.createElementNS(NS,'marker');m.id=id;['viewBox','0 0 10 10','refX','6','refY','5','markerWidth','4.5','markerHeight','4.5','orient','auto-start-reverse'].reduce((a,v,i,arr)=>{if(i%2===0)m.setAttribute(v,arr[i+1]);return a},0);m.innerHTML=`<path d="M0 0L10 5L0 10Z" fill="${c}"/>`;defs.append(m)}return `url(#${id})`};
-  const tokens=()=>{const e=E();return O.tokens().map(t=>({...t,p:e.pos[t.id]})).filter(t=>t.p)};
+  const tokens=()=>{const e=E();return O.tokens().map(t=>({...t,...(typeof alCor==='function'?{cor:alCor(t.cor),img:alImg(t.img)}:{}),p:e.pos[t.id]})).filter(t=>t.p)};
   /* a peça nunca fica menor que 34 px na tela, em qualquer zoom (até o tamanho da própria casa, pra não cobrir a vizinha) */
   const raio=t=>{const e=e0(),px=vb&&svg.clientWidth?Math.max(vb.w/svg.clientWidth,vb.h/(svg.clientHeight||1)):0;return Math.max(e.cel*.42,Math.min(e.cel*.72,17*px))*(t.tam||1)};
   const e0=()=>E()||novo();
@@ -253,7 +368,10 @@ function monta(host,op){
     for(const [lado,ts] of Object.entries(porLado)){
       ts.forEach((t,i)=>{
         const ancora=t.dono&&e.pos[t.dono];
-        if(ancora){e.pos[t.id]={x:ancora.x+e.cel*.9,y:ancora.y+e.cel*.6};return}
+        if(ancora){ /* clones e parceiros abrem em volta do dono, sem empilhar */
+          for(let k=0;k<24;k++){const g=[33,-33,100,-100,147,-147,180,0][k%8]*Math.PI/180,d=e.cel*(1.35+Math.floor(k/8)*1.2),x=Math.round(ancora.x+Math.cos(g)*d),y=Math.round(ancora.y+Math.sin(g)*d);
+            if(k===23||!Object.values(e.pos).some(p=>Math.hypot(p.x-x,p.y-y)<e.cel*1.15)&&x>0&&y>0&&x<e.w*e.cel&&y<e.h*e.cel){e.pos[t.id]={x,y};break}}
+          return}
         const x=Math.round(lado==='a'?e.w*e.cel*.34:lado==='i'?e.w*e.cel*.66:e.w*e.cel*.5);let y=e.h*e.cel/2,k=0;
         const livre=yy=>!Object.values(e.pos).some(p=>Math.hypot(p.x-x,p.y-yy)<e.cel*1.5);
         while(!livre(y)&&k<40){k++;y=e.h*e.cel/2+Math.ceil(k/2)*(k%2?1:-1)*e.cel*1.7}
@@ -436,7 +554,7 @@ function monta(host,op){
     else if(ferr==='terreno')G={k:'terreno',a:w,b:w};
     else if(ferr==='ping'){fazPing(w);G={k:'nada'}}
     else if(ferr==='apaga'){const tr=ev.target.closest?.('[data-tr]'),ar=ev.target.closest?.('[data-ar]'),te=ev.target.closest?.('[data-te]');
-      if(te){e.terreno.splice(+te.dataset.te,1);O.salvar();O.som('tic');desenha()}else if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
+      if(te||tr||ar)antes();if(te){e.terreno.splice(+te.dataset.te,1);O.salvar();O.som('tic');desenha()}else if(tr){e.tracos.splice(+tr.dataset.tr,1);O.salvar();O.som('tic');desenha()}else if(ar){e.areas.splice(+ar.dataset.ar,1);ultArea=null;O.salvar();O.som('tic');desenha()}G={k:'nada'}}
   });
   svg.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId)||!G)return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const e=E();if(!e)return;
     if(G.k==='pinca'){if(pts.size<2)return;auto=false;const [p1,p2]=[...pts.values()],d=Math.hypot(p1.x-p2.x,p1.y-p2.y);const W=e.w*e.cel,nw=Math.min(W*3,Math.max(W*.12,G.vb0.w*G.d0/d)),k=nw/G.vb0.w;
@@ -460,10 +578,10 @@ function monta(host,op){
     if(g.k==='tk'){tmp.innerHTML='';if(!O.podeMover(g.id)){desenha();return}if(g.mexeu&&g.p&&O.aoMover&&O.aoMover(g.id,metros(e,g.ini,g.p))===false){desenha();return}if(g.mexeu&&g.p){const r=e.rastro[g.id]||(e.rastro[g.id]=[]);r.push([Math.round(g.ini.x),Math.round(g.ini.y)]);if(r.length>8)r.shift();e.pos[g.id]={x:Math.round(g.p.x),y:Math.round(g.p.y)};O.som('solta');O.salvar(g.id);desenha()}else seleciona(g.id)}
     else if(g.k==='toque')seleciona(g.id);
     else if(g.k==='pan'&&!g.mexeu){const ag=Date.now();if(ag-ultToque<320&&O.podeUsar('ping'))fazPing(mundo(ev.clientX,ev.clientY));else if(sel||ultArea){sel=null;ultArea=null;O.aoSelecionar&&O.aoSelecionar(null);desenha()}ultToque=ag}
-    else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}
-    else if(g.k==='seta'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.4){e.tracos.push({k:'s',c:cor,p:[g.a.x,g.a.y,g.b.x,g.b.y].map(Math.round)});O.salvar();desenha()}}
-    else if(g.k==='terreno'){tmp.innerHTML='';const r=Math.round(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y));if(r>e.cel*.4){(e.terreno=e.terreno||[]).push({k:terK,x:Math.round(g.a.x),y:Math.round(g.a.y),r});if(e.terreno.length>24)e.terreno.shift();O.salvar();desenha()}}
-    else if(g.k==='area'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.3){const A=fazArea(g.a,g.b);e.areas.push(A);if(e.areas.length>30)e.areas.shift();ultArea={i:e.areas.length-1,A};O.salvar();desenha()}}
+    else if(g.k==='caneta'){tmp.innerHTML='';if(g.p.length>=4){antes();e.tracos.push({k:'p',c:cor,p:simplifica(g.p,1.6)});if(e.tracos.length>120)e.tracos.shift();O.salvar();desenha()}}
+    else if(g.k==='seta'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.4){antes();e.tracos.push({k:'s',c:cor,p:[g.a.x,g.a.y,g.b.x,g.b.y].map(Math.round)});O.salvar();desenha()}}
+    else if(g.k==='terreno'){tmp.innerHTML='';const r=Math.round(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y));if(r>e.cel*.4){antes();(e.terreno=e.terreno||[]).push({k:terK,x:Math.round(g.a.x),y:Math.round(g.a.y),r});if(e.terreno.length>24)e.terreno.shift();O.salvar();desenha()}}
+    else if(g.k==='area'){tmp.innerHTML='';if(Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)>e.cel*.3){antes();const A=fazArea(g.a,g.b);e.areas.push(A);if(e.areas.length>30)e.areas.shift();ultArea={i:e.areas.length-1,A};O.salvar();desenha()}}
   };
   svg.addEventListener('pointerup',solta);svg.addEventListener('pointercancel',solta);
   svg.addEventListener('wheel',ev=>{ev.preventDefault();zoom(ev.deltaY>0?1.12:1/1.12,ev.clientX,ev.clientY)},{passive:false});
@@ -478,8 +596,10 @@ function monta(host,op){
 
   /* --- painéis: ajustes e formação --- */
   function fechaPainel(){if(painel){painel.remove();painel=null}}
-  function abrePainel(qual){fechaPainel();const e=E();if(!e)return;O.som('tic');painel=document.createElement('div');painel.className='msPainel';vista.append(painel);
+  function abrePainel(qual){fechaPainel();let e=E();if(!e)return;O.som('tic');painel=document.createElement('div');painel.className='msPainel';vista.append(painel);
     painel.addEventListener('pointerdown',ev=>ev.stopPropagation());
+    /* a luta pode ter sido trocada pela nuvem com o painel aberto: mexe sempre no estado de agora */
+    for(const tp of ['click','input'])painel.addEventListener(tp,()=>{e=E()||e},true);
     if(qual==='formacao'){const lados=[...new Set(O.tokens().filter(t=>!t.dono).map(t=>t.lado||'a'))];const F=[['linha','Linha'],['cunha','Cunha'],['coluna','Coluna'],['escudo','Frente e retaguarda'],['circulo','Círculo'],['solto','Espalhado']];const esc_={};lados.forEach(l=>esc_[l]=l==='a'?'cunha':'linha');
       const r=()=>{painel.innerHTML=`<h3>FORMAÇÃO</h3><p>Monta cada lado de frente pro outro, no meio da mesa. Depois é só arrastar quem quiser ajustar.</p>
         ${lados.map(l=>`<label>${esc(O.lados[l]||l)}</label><div class="esc">${F.map(([k,n])=>`<button data-fl="${l}" data-fk="${k}" class="${esc_[l]===k?'on':''}">${n}</button>`).join('')}</div>`).join('')}
@@ -488,7 +608,7 @@ function monta(host,op){
         <div class="bts"><button class="pri" id="msFok">Aplicar</button><button id="msFx">Fechar</button></div>`;
         painel.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{esc_[b.dataset.fl]=b.dataset.fk;O.som('tic');r()});
         painel.querySelector('#msFx').onclick=fechaPainel;
-        painel.querySelector('#msFok').onclick=()=>{const D=Math.max(1,+painel.querySelector('#msFd').value)/e.m*e.cel,P=Math.max(.5,+painel.querySelector('#msFe').value)/e.m*e.cel,cx=e.w*e.cel/2,cy=e.h*e.cel/2;
+        painel.querySelector('#msFok').onclick=()=>{const D=Math.max(1,+painel.querySelector('#msFd').value)/e.m*e.cel,P=Math.max(.5,+painel.querySelector('#msFe').value)/e.m*e.cel,cx=e.w*e.cel/2,cy=e.h*e.cel/2;antes();
           lados.forEach((l,k)=>{const ts=O.tokens().filter(t=>(t.lado||'a')===l&&!t.dono&&!t.caido),dir=k===0?1:-1;const pos=formacao(esc_[l],ts.length,cx-dir*D/2,cy,dir,Math.max(P,e.cel*1.25)*Math.max(1,...ts.map(t=>+t.tam||1)));
             ts.forEach((t,i)=>{const p=pos[i];e.pos[t.id]={x:Math.max(e.cel/2,Math.min(e.w*e.cel-e.cel/2,p.x)),y:Math.max(e.cel/2,Math.min(e.h*e.cel-e.cel/2,p.y))}})});
           /* parceiros colam no dono */
@@ -502,14 +622,14 @@ function monta(host,op){
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="msEn"${e.enc?' checked':''}> Encaixar as peças na grade</label>
       <label>Faixas de alcance (metros e nome, uma por linha)<textarea id="msFa" rows="4" style="width:100%;padding:6px 9px;border-radius:8px;border:1px solid var(--msLin);background:#0d0c11;color:var(--msTx);font:500 14px var(--body,system-ui)">${e.faixas.map(([m,n])=>m+' '+n).join('\n')}</textarea></label>
       <div class="bts"><button class="pri" id="msOk">Salvar</button><button id="msLd">Limpar desenhos</button><button id="msLt">Limpar terreno</button><button id="msLr">Limpar rastros</button><button id="msXx">Fechar</button></div>`;
-      painel.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const u=b.dataset.fu;if(u!=='?'){e.fundo=u;O.salvar();desenha();r();return}
+      painel.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const u=b.dataset.fu;if(u!=='?'){antes();e.fundo=u;O.salvar();desenha();r();return}
         const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let url;try{url=O.encolhe?await O.encolhe(f):await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)})}catch(_){return}
-          e.fundo=url;/* ajusta a proporção da mesa à imagem */const im=new Image();im.onload=()=>{const q=im.naturalWidth/im.naturalHeight;e.h=Math.max(6,Math.round(e.w/q));vb=null;O.salvar();desenha();r()};im.src=url};inp.click()});
+          e=E()||e;antes();e.fundo=url;/* ajusta a proporção da mesa à imagem */const im=new Image();im.onload=()=>{e=E()||e;const q=im.naturalWidth/im.naturalHeight;e.h=Math.max(6,Math.round(e.w/q));vb=null;O.salvar();desenha();r()};im.src=url};inp.click()});
       painel.querySelector('#msXx').onclick=fechaPainel;
-      painel.querySelector('#msLt').onclick=()=>{e.terreno=[];O.salvar();desenha()};
-      painel.querySelector('#msLd').onclick=()=>{e.tracos=[];e.areas=[];ultArea=null;O.salvar();desenha()};
+      painel.querySelector('#msLt').onclick=()=>{antes();e.terreno=[];O.salvar();desenha()};
+      painel.querySelector('#msLd').onclick=()=>{antes();e.tracos=[];e.areas=[];ultArea=null;O.salvar();desenha()};
       painel.querySelector('#msLr').onclick=()=>{e.rastro={};O.salvar();desenha()};
-      painel.querySelector('#msOk').onclick=()=>{const q=s=>painel.querySelector(s);const ow=e.w,oh=e.h;
+      painel.querySelector('#msOk').onclick=()=>{antes();const q=s=>painel.querySelector(s);const ow=e.w,oh=e.h;
         e.fundoCor=q('#msCo').value;e.escuro=+q('#msEs').value;e.grade=q('#msGr').value;e.m=Math.max(.1,+q('#msM').value||1.5);e.w=Math.max(6,Math.min(200,+q('#msW').value|0));e.h=Math.max(6,Math.min(200,+q('#msH').value|0));e.enc=q('#msEn').checked;
         const fa=q('#msFa').value.split('\n').map(l=>l.trim().match(/^([\d.,]+)\s+(.+)$/)).filter(Boolean).map(m=>[+m[1].replace(',','.'),m[2].trim()]).filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);if(fa.length)e.faixas=fa;
         if(ow!==e.w||oh!==e.h){for(const p of Object.values(e.pos)){p.x=Math.min(p.x,e.w*e.cel-e.cel/2);p.y=Math.min(p.y,e.h*e.cel-e.cel/2)}vb=null}
