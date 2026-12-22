@@ -1,1 +1,343 @@
-/* Layout novo da ficha */
+/* =====================================================================
+   FICHA v6 · dossiê de registro ninja (papel) + painel de luta (noite)
+   Coluna do personagem à esquerda no PC; no celular vira cabeçalho que encolhe numa barra presa.
+   ===================================================================== */
+#ficha{--f6papel:var(--vz-papel,var(--papel,#f3eedc));--f6tinta:var(--vz-tinta,var(--tintaPapel,#1a1612));--f6cor:var(--vz-cor,var(--fcCor,var(--selo)));
+  --f6selo:color-mix(in srgb,var(--selo) 72%,var(--f6tinta));--f6ck:#2fb8ff;--chakra:#2fb8ff;--f6corte:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+
+/* ---------- moldura geral ---------- */
+@media(min-width:1100px){
+  #ficha[data-layout=registro]>.wrap{max-width:1500px;display:grid;grid-template-columns:clamp(344px,25vw,416px) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:clamp(18px,2vw,34px);align-items:start}
+  #ficha[data-layout=registro][data-ret=dir]>.wrap{grid-template-columns:minmax(0,1fr) clamp(344px,25vw,416px)}
+  #ficha[data-layout=registro] .fichaFixa{display:contents}
+  #ficha[data-layout=registro] #fichaCab{grid-column:1;grid-row:1/4;position:sticky;top:var(--f6top,12px);z-index:2}
+  #ficha[data-layout=registro] #fichaAjustes{grid-column:2;grid-row:1;padding:0}
+  #ficha[data-layout=registro] #fichaAbas{grid-column:2;grid-row:2}
+  #ficha[data-layout=registro] #rolo{grid-column:2;grid-row:3;margin-top:0}
+  #ficha[data-layout=registro][data-ret=dir] #fichaCab{grid-column:2}
+  #ficha[data-layout=registro][data-ret=dir] :is(#fichaAjustes,#fichaAbas,#rolo){grid-column:1}
+  #ficha[data-layout=registro]>.topo{max-width:1500px;margin-inline:auto}
+  /* os atalhos da mesa saem de cima da coluna do personagem */
+  body:has(#ficha[data-layout=registro]:not([hidden],[data-ret=dir])) .mesaAtalhos{left:auto;right:96px}
+}
+#ficha #fichaAjustes:empty{display:none}
+#ficha .rPapel .bt.pri{color:var(--sobreSelo,#fff)}
+#ficha[data-f6aba=diario] .rPapel .bloco h2{font-family:var(--nzFonte)}
+
+/* ---------- cabeçalho novo ---------- */
+#ficha .f6Reg{position:relative;display:grid;filter:drop-shadow(0 12px 22px #0008)}
+/* protetor de testa: pano na cor da vila e placa de metal */
+#ficha .f6Banda{position:relative;z-index:3;display:grid;place-items:center;height:50px;margin:0 -7px;
+  background:repeating-linear-gradient(92deg,#0000 0 3px,#0002 3px 4px),linear-gradient(#0000 0 78%,#0005),color-mix(in srgb,var(--f6v) 34%,#151a2b);clip-path:polygon(0 8%,2% 0,98% 0,100% 8%,99.2% 92%,97% 100%,3% 100%,.8% 92%)}
+#ficha .f6Metal{position:relative;display:flex;align-items:center;justify-content:space-between;width:62%;height:38px;padding:0 11px;color:#23282e;border-radius:5px;
+  background:linear-gradient(168deg,#eef1f3 0,#b9c0c6 32%,#8d969d 52%,#c9cfd4 74%,#9aa2a9);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0004,0 2px 5px #0009}
+#ficha .f6Metal b{font:400 27px/1 var(--brush);text-shadow:0 1px 0 #fffa}
+#ficha .f6Metal i{width:7px;height:23px;background:radial-gradient(circle at 50% 3px,#4a5259 0 2px,#fff8 2.6px,#0000 3.3px) 0 0/7px 11.5px}
+#ficha .f6Banda.riscada .f6Metal::after{content:'';position:absolute;left:6%;right:6%;top:50%;height:3px;background:#22262b;rotate:-7deg;box-shadow:0 1px 0 #fff9}
+/* papel do registro */
+#ficha .f6Dossie{position:relative;z-index:2;margin-top:-12px;padding:26px 18px 14px 44px;color:var(--f6tinta);overflow:hidden;isolation:isolate;
+  background:radial-gradient(#503d2916 .5px,#0000 .6px) 0 0/5px 7px,linear-gradient(100deg,#0000 60%,#7a55201f),var(--f6papel)}
+#ficha .f6Vk{position:absolute;z-index:-1;right:-30px;top:-34px;font:400 270px/1 var(--brush);color:color-mix(in srgb,var(--f6v) 62%,var(--f6papel));opacity:.6;pointer-events:none}
+#ficha .f6Tarja{position:absolute;left:0;top:0;bottom:0;width:30px;padding:26px 0 10px;display:flex;align-items:center;justify-content:space-between;writing-mode:vertical-rl;color:var(--sobreSelo,#fff);background:var(--selo);white-space:nowrap}
+#ficha .f6Tarja b{font:400 15px/1 var(--kan,serif);letter-spacing:.24em}
+#ficha .f6Tarja span{font:700 10.5px/1 var(--mono,monospace);letter-spacing:.1em}
+#ficha .f6Foto{position:relative;width:min(calc(100% - 82px),calc(var(--f6alt)*.92));height:var(--f6alt);--f6alt:clamp(184px,calc(100svh - 574px),380px)}
+#ficha .f6Reg .ret{position:relative;display:block;width:100%;height:100%;aspect-ratio:auto;margin:0;border:7px solid #fffdf6;background:color-mix(in srgb,var(--f6tinta) 85%,var(--f6v));box-shadow:0 0 0 1px color-mix(in srgb,var(--f6tinta) 35%,#0000),4px 5px 0 color-mix(in srgb,var(--f6tinta) 30%,#0000);clip-path:none;overflow:visible;isolation:isolate}
+#ficha .f6Reg .ret img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%;clip-path:none}
+#ficha .f6Cam{position:absolute;inset:0;pointer-events:none}
+#ficha .f6Reg .fcHanko{position:absolute;right:-17px;bottom:46px;z-index:4;display:grid;place-items:center;width:44px;height:44px;font:400 25px/1 var(--kan,serif);color:var(--sobreSelo,#fff);background:var(--selo);border-radius:5px;rotate:-7deg;box-shadow:inset 0 0 0 2px var(--selo),inset 0 0 0 3.5px color-mix(in srgb,var(--sobreSelo,#fff) 65%,#0000)}
+#ficha .f6Reg .ret label{position:absolute;inset:0 auto auto 0;z-index:3;display:grid;place-items:center;min-width:64px;min-height:44px;padding:0 10px;background:none;color:#fff;font:700 13px var(--rot);letter-spacing:.06em;cursor:pointer;text-shadow:0 1px 3px #000}
+#ficha .f6Reg .ret label::before{content:'';position:absolute;inset:7px 4px 9px 7px;z-index:-1;background:#000b}
+#ficha .f6Reg .ret label:is(:hover,:focus-within)::before{background:var(--f6tinta)}
+#ficha.alheia .f6Reg .ret label{display:none}
+#ficha .f6Caido{position:absolute;left:50%;top:38%;z-index:4;translate:-50% 0;padding:3px 14px;font:400 34px/1.1 var(--disp);letter-spacing:.1em;color:var(--vida);background:#f3eedce6;border:4px solid var(--vida);rotate:-14deg}
+#ficha .f6Id{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:-20px}
+#ficha .f6Reg .f6Nome{position:relative;z-index:3;grid-column:1/-1;justify-self:start;max-width:100%;margin:0 0 0 -10px;padding:6px 16px 7px 12px;font:400 34px/1.05 var(--fNome,var(--disp));letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere;color:var(--f6papel);background:var(--f6tinta);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);min-height:0;min-width:0;width:auto;filter:none}
+#ficha .f6Reg[data-nome=g] .f6Nome{font-size:26px}
+#ficha .f6Reg[data-nome=gg] .f6Nome{font-size:20px}
+#ficha .f6Titulo{grid-column:1/-1;margin:0;font:italic 500 15px/1.3 var(--serif);color:color-mix(in srgb,var(--f6tinta) 82%,#0000)}
+#ficha .f6Reg .sub2{align-self:center;font:700 15px/1.35 var(--body);letter-spacing:0;text-transform:none;text-shadow:none;color:var(--f6tinta)}
+#ficha .f6Reg .fcNivel{position:absolute;right:16px;top:30px;display:grid;justify-items:center;gap:3px;width:74px;height:auto;margin:0;background:none;color:var(--f6tinta);clip-path:none;text-align:center;animation:none}
+#ficha .f6Reg .fcNivel small{font:700 12px/1 var(--body);letter-spacing:0;text-transform:none}
+#ficha .f6Reg .fcNivel b{font:400 48px/1 var(--disp)}
+#ficha .f6Reg .fcNivel>span{font:700 13px/1.15 var(--body)}
+#ficha .f6Reg .fcNivel>span u{display:block;font-weight:500;font-size:12px;text-decoration:none}
+#ficha .f6Pat{display:grid;place-items:center;width:36px;min-height:62px;margin-bottom:4px;padding:5px 0;writing-mode:vertical-rl;font:400 21px/1 var(--brush);color:var(--f6selo);border:3px double var(--f6selo);border-radius:50%/30%;rotate:4deg}
+@media(min-width:701px){#ficha[data-layout=registro] .f6Pat{letter-spacing:.04em}}
+/* painel de luta */
+#ficha .f6Luta{position:relative;z-index:2;display:grid;gap:10px;padding:12px 14px 14px;background:var(--sumi);color:var(--washi);border-top:4px solid var(--f6cor);clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+#ficha .f6Luta .barras{display:grid;gap:8px;margin:0}
+#ficha .f6Luta .barra{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"n v v" "m t p";gap:2px 0;align-items:center}
+#ficha .f6Luta .barra>span:first-child{grid-area:n;font:700 14px/1 var(--rot);letter-spacing:.05em;text-transform:uppercase;color:var(--washi);white-space:nowrap}
+#ficha .f6Luta .barra .v{grid-area:v;justify-self:end;font:700 14px/1 var(--mono,monospace);color:color-mix(in srgb,var(--washi) 72%,#0000)}
+#ficha .f6Luta .barra .v input{width:86px;min-height:30px!important;padding:0 4px;text-align:right;font:400 25px/1 var(--disp);letter-spacing:.02em;color:var(--washi);background:none;border:0;border-bottom:1px dashed color-mix(in srgb,var(--washi) 45%,#0000);clip-path:none;appearance:textfield}
+#ficha .f6Luta .barra .v input::-webkit-inner-spin-button{display:none}
+#ficha .f6Luta .barra .v input:disabled{opacity:1;border-color:#0000}
+#ficha .f6Luta .barra .tr{grid-area:t;position:relative;height:26px;background:#000;clip-path:none;overflow:hidden;border:0}
+#ficha[data-barra=segmentada] .f6Luta .tr::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(10% - 2px),#000 calc(10% - 2px) 10%)}
+#ficha[data-barra=segmentada] .f6Luta .tr i{background:linear-gradient(#fff3,#0000 45%,#0003),var(--vida)}
+#ficha[data-barra=segmentada] .f6Luta .ck .tr i{background:linear-gradient(#fff3,#0000 45%,#0003),var(--f6ck)}
+#ficha .barra .tr i{transition:width .3s cubic-bezier(.2,.8,.2,1)}
+#ficha .f6Luta .barra .bt{grid-area:m;width:44px;height:44px;min-height:44px!important;padding:0;display:grid;place-items:center;font:700 26px/1 var(--rot);clip-path:none;border:0;letter-spacing:0;transform:none;color:#fff;background:color-mix(in srgb,var(--vida) 78%,#000)}
+#ficha .f6Luta .barra .bt span{display:none}
+#ficha .f6Luta .barra .bt[data-vr$="+"]{grid-area:p;color:var(--washi);background:var(--sumi3)}
+#ficha .f6Luta .barra.ck .bt[data-vr="c-"]{color:#04141b;background:var(--f6ck)}
+#ficha.alheia :is(#vrap,.f6Luta .barra .bt){display:none}
+#ficha.alheia .f6Luta .barra .tr{grid-column:1/-1}
+#ficha .f6Luta #vrap{display:flex;flex-wrap:nowrap;gap:8px;padding:0;background:none;clip-path:none}
+#ficha .f6Luta #vrap>*{width:auto;margin:0}
+#ficha .f6Qt{display:flex;align-items:center;gap:8px;flex:1 1 auto;font:600 14px var(--body);color:color-mix(in srgb,var(--washi) 80%,#0000)}
+#ficha #vrap .f6Qt input{flex:1;width:60px;min-width:0;min-height:44px;font:700 18px var(--mono,monospace);background:var(--sumi3);color:var(--washi);border:0;border-bottom:2px solid var(--f6cor);clip-path:none}
+#ficha .f6Luta #vrap .bt{flex:0 0 auto;min-height:44px;padding-inline:14px;background:var(--sumi3);color:var(--washi);border:0;white-space:nowrap}
+#ficha .f6Luta .fcNums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--risco);border-block:1px solid var(--risco)}
+#ficha .f6Luta .fcN{display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 8px;background:var(--sumi)}
+#ficha .f6Luta .fcN small{font:600 12px/1.2 var(--body);letter-spacing:0;text-transform:none;color:color-mix(in srgb,var(--washi) 74%,#0000)}
+#ficha .f6Luta .fcN b{font-size:21px;color:var(--washi)}
+#ficha .f6Luta .fcN.o b{color:var(--ouro)}#ficha .f6Luta .fcN.b b{color:var(--f6ck)}
+#ficha .f6Tags,#ficha .f6Tags>*{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+#ficha .f6Tags .selosCab{display:contents}
+#ficha .f6Tags :is(.el,.tag,.claHeranca,.chipFicha,.fcChip){flex:none;margin:0;padding:4px 9px;font:700 13px/1.3 var(--body);letter-spacing:0;text-transform:none;border:0;clip-path:none}
+#ficha .f6Tags .chipFicha{background:var(--sumi3);color:var(--washi)}
+#ficha .f6Tags .fcChip{border:1px solid currentColor}
+#ficha .f6Tags button{min-height:32px}
+
+/* ---------- abas: divisórias de fichário presas no pergaminho ---------- */
+#ficha #fichaAbas.f6Abas{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:3px;margin:0;padding:0 26px 0 14px;overflow:visible;mask:none;-webkit-mask:none}
+#ficha #fichaAbas.f6Abas .aba{flex:1 1 auto;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:58px!important;padding:6px 8px;color:color-mix(in srgb,var(--washi) 82%,#0000);background:var(--sumi2);border-top:3px solid var(--risco);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 100%,0 100%);box-shadow:none;font:700 14px/1.1 var(--rot);letter-spacing:.01em;text-transform:none;white-space:nowrap}
+#ficha #fichaAbas.f6Abas .aba i{width:auto;height:auto;font:400 20px/1 var(--kan,serif);color:color-mix(in srgb,var(--washi) 66%,#0000);background:none;clip-path:none}
+#ficha #fichaAbas.f6Abas .aba:hover{color:var(--washi);background:var(--sumi3)}
+#ficha #fichaAbas.f6Abas .aba.on{min-height:66px!important;color:var(--f6tinta);background:var(--f6papel);border-top-color:var(--f6cor)}
+#ficha #fichaAbas.f6Abas .aba.on i{color:var(--f6selo);background:none}
+#ficha #fichaAbas.f6Abas .aba:focus-visible{outline:3px solid var(--washi);outline-offset:-5px}
+#ficha #fichaAbas.f6Abas .aba.on:focus-visible{outline-color:var(--f6tinta)}
+#ficha #rolo{margin-top:0}
+
+/* ---------- barra presa ---------- */
+#ficha .f6Presa{position:sticky;top:-18px;z-index:12;height:0;visibility:hidden}
+#ficha.f6Preso .f6Presa{visibility:visible}
+#ficha .f6PLin{display:flex;gap:6px;align-items:stretch;max-width:760px;margin:0 auto;padding:6px;background:var(--sumi);border-bottom:3px solid var(--f6cor);box-shadow:0 8px 20px #000a;translate:0 -110%;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
+#ficha.f6Preso .f6PLin{translate:0 0}
+#ficha .f6PVit{flex:1;display:flex;gap:8px;align-items:center;min-width:0;min-height:48px;padding:0;text-align:left;color:var(--washi)}
+#ficha .f6PVit:disabled{opacity:1}
+#ficha .f6PVit img{flex:none;width:40px;height:48px;object-fit:cover;object-position:50% 20%}
+#ficha .f6PBs{flex:1;display:grid;gap:4px}
+#ficha .f6PB{position:relative;display:block;height:21px;background:#000;overflow:hidden}
+#ficha .f6PB i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--vida) 82%,#000)}
+#ficha .f6PB.ck i{background:color-mix(in srgb,var(--f6ck) 62%,#000)}
+#ficha .f6PB b{position:relative;display:block;padding:0 8px;font:700 15px/21px var(--mono,monospace);color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
+#ficha .f6PVit em{flex:none;display:grid;place-items:center;width:30px;height:46px;font:700 22px/1 var(--rot);background:var(--sumi3)}
+#ficha .f6PAba{flex:none;display:flex;align-items:center;gap:6px;min-height:48px;padding:0 24px 0 10px;position:relative;font:700 15px/1.05 var(--rot);color:var(--f6tinta);background:var(--f6papel)}
+#ficha .f6PAba::after{content:'';position:absolute;right:8px;top:50%;border:5px solid #0000;border-top:6px solid currentColor;translate:0 -2px}
+#ficha .f6PAba[aria-expanded=true]::after{rotate:180deg;translate:0 -6px}
+#ficha .f6PAba i{font:400 20px/1 var(--kan,serif);color:var(--f6selo)}
+#ficha .f6PGav{max-width:760px;margin:0 auto;padding:10px;background:var(--sumi);color:var(--washi);box-shadow:0 14px 24px #000b}
+#ficha .f6PAbas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ficha .f6PIr{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 10px;text-align:left;font:700 15px/1.05 var(--rot);color:var(--washi);background:var(--sumi3)}
+#ficha .f6PIr i{font:400 21px/1 var(--kan,serif);opacity:.8}
+#ficha .f6PIr.on{color:var(--f6tinta);background:var(--f6papel)}
+#ficha .f6PGav #vrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;background:none;clip-path:none}
+#ficha .f6PGav #vrap>*{width:100%;margin:0}
+#ficha .f6PGav #vrap .bt{min-height:48px;font-size:15px}
+#ficha .f6PGav #vrap .f6Qt{grid-column:1/-1}
+#ficha .f6PGav #vrap [data-vr=cheio]{grid-column:1/-1}
+#ficha #vrap .bt[data-vr="c-"]{background:var(--f6ck);color:#04141b}
+@media(prefers-reduced-motion:reduce){#ficha .f6PLin,#ficha .barra .tr i{transition:none}}
+
+/* ---------- Status ---------- */
+#ficha .rPapel{--ck6:#0f6796}
+#ficha .f6Sec{margin:0 0 26px}
+#ficha .rPapel :is(.f6NaLuta,.f6Cartas) .bloco{margin:0;padding:0;border:0;background:none;box-shadow:none}
+#ficha .f6NaLuta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px;align-items:start}
+#ficha[data-esconde~=dados] .f6NaLuta{grid-template-columns:1fr}
+#ficha .rPapel .f6Dados p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+#ficha .f6Dados .lista{display:grid;gap:6px}
+#ficha .rPapel .f6Dado{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:0 12px 0 0;text-align:left;color:var(--tinta);background:var(--sumi);opacity:1!important}
+#ficha .rPapel .f6Dado code{align-self:stretch;display:grid;place-items:center;padding:0;font:400 23px/1 var(--disp);letter-spacing:.02em;color:var(--papel);background:var(--tinta);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+#ficha .f6Dado span{display:grid;padding:6px 0;line-height:1.25}
+#ficha .f6Dado b{font:700 15px/1.25 var(--body)}
+#ficha .f6Dado small{font-size:13px;color:var(--mut)}
+#ficha .f6Dado em{font:700 14px var(--rot);color:var(--ora)}
+#ficha .rPapel .f6Dado:is(:hover,:focus-visible){background:var(--sumi3)}
+#ficha .f6Rank table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#ficha .rPapel .f6Rank th{padding:4px 6px 6px;font:700 13px var(--body);letter-spacing:0;text-transform:none;color:var(--mut);background:none;border:0;border-bottom:2px solid var(--tinta)}
+#ficha .rPapel .f6Rank td{padding:7px 6px;font:400 19px/1.15 var(--disp);color:var(--tinta);background:none;border:0;border-bottom:1px solid var(--risco)}
+#ficha .rPapel .f6Rank td:first-child{font:400 22px/1 var(--disp);color:var(--ora)}
+#ficha .rPapel .f6Rank td:last-child{color:var(--ck6)}
+#ficha[data-esconde~=nums] .rPapel .f6Rank .statsF{display:none}
+:root[data-pal=papel] #ficha .f6Luta .fcN.b b{color:#15629f}
+#ficha .rPapel .f6Rank .stat.f6Rep{display:none}
+#ficha .rPapel .f6Rank .statsF{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 0}
+#ficha .rPapel .f6Rank .stat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 6px;border:0;background:none;box-shadow:none;outline:0}
+#ficha .rPapel .f6Rank .stat small{font:600 14px var(--body);letter-spacing:0;color:var(--mut)}
+/* atributos em leitura rápida: uma linha cada, barra na mesma escala */
+#ficha .f6Atr{grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:10px 30px;margin:0 0 26px;padding:16px 0;border-block:2px solid var(--tinta)}
+#ficha .rPapel .f6Atr .attrs{display:grid;grid-template-columns:1fr;gap:0}
+#ficha .rPapel .f6Atr .attr{position:relative;display:grid;grid-template-columns:30px 118px 48px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:37px;padding:0;background:none;outline:0;box-shadow:none;clip-path:none;border:0;border-bottom:1px solid var(--risco);overflow:visible}
+#ficha .rPapel .f6Atr .attr:last-child{border-bottom:0}
+#ficha .f6Atr .attr .attrK{position:static;font-size:23px;color:var(--f6selo)}
+#ficha .rPapel .f6Atr .attr small{font:700 15px/1 var(--body);letter-spacing:0;text-transform:none;color:var(--tinta)}
+#ficha .rPapel .f6Atr .attr b{font:400 26px/1 var(--disp);text-align:right;text-shadow:none}
+#ficha .f6Atr .attr .attrBar{position:relative;inset:auto;order:4;height:10px;background:color-mix(in srgb,var(--tinta) 14%,#0000)}
+#ficha .f6Atr .attr .attrBar::after{background:var(--ora)}
+#ficha .rPapel .f6Atr .attr span{order:5;font:700 13px var(--body);color:var(--ora)}
+#ficha .rPapel .f6Atr .attr span:empty{display:none}
+/* cartas de classe e clã */
+#ficha .f6Cartas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+#ficha .rPapel .f6Cartas .f6Carta{position:relative;padding:16px 16px 16px 82px;background:var(--sumi);overflow:hidden}
+#ficha .f6CKj{position:absolute;left:0;top:0;bottom:0;width:64px;display:grid;justify-items:center;padding-top:16px;font:400 46px/1 var(--brush);color:var(--papel);background:var(--tinta)}
+#ficha .f6Carta+.f6Carta .f6CKj{color:var(--sobreSelo,#fff);background:var(--selo)}
+#ficha .rPapel .f6Carta>h2{margin:0 0 8px;padding:0;border:0;font:400 28px/1.05 var(--disp);color:var(--tinta)}
+#ficha .f6Carta>h2 small{display:block;margin-bottom:3px;font:700 13px/1 var(--body);letter-spacing:0;text-transform:none;color:var(--mut)}
+#ficha .rPapel .f6Carta p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--tinta)}
+#ficha .rPapel .f6Carta h3{margin:14px 0 0;font:700 15px var(--body);color:var(--ora)}
+
+/* ---------- Bolsa ninja ---------- */
+#ficha .f6Bolsa .itens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ficha .rPapel .f6Bolsa .item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:158px;padding:12px;background:var(--sumi);border:0;outline:1.5px solid color-mix(in srgb,var(--tinta) 45%,#0000);outline-offset:-1.5px}
+#ficha .f6It{display:grid;place-items:center;width:58px;height:58px;margin-bottom:4px;font:400 32px/1 var(--brush);color:var(--papel);background:var(--tinta);border-radius:50%}
+#ficha .rPapel .f6Bolsa .item>b{font:700 16px/1.2 var(--body);overflow-wrap:anywhere}
+#ficha .rPapel .f6Bolsa .item>small{font-size:13px;color:var(--mut)}
+#ficha .rPapel .f6Bolsa .item .q{position:absolute;right:12px;top:14px;font:400 30px/1 var(--disp);color:var(--ora)}
+#ficha .f6Bolsa .itBt{display:flex;flex-wrap:wrap;gap:4px;width:100%;margin-top:auto;padding-top:8px}
+#ficha .f6Bolsa .itBt .bt{min-width:44px;min-height:44px;padding-inline:8px}
+#ficha .f6Bolsa .itBt [data-iu]{flex:1 0 100%}
+#ficha .f6Bolsa .zerado .f6It{opacity:.4}
+#ficha .f6Vazio{min-height:158px;border:2px dashed color-mix(in srgb,var(--tinta) 22%,#0000)}
+#ficha .rPapel .f6Bolsa .ryo{display:flex;align-items:baseline;gap:10px}
+#ficha .rPapel .f6Bolsa .ryo small{font:700 15px var(--body);letter-spacing:0;color:var(--mut)}
+
+/* ---------- Diário: linha do tempo com a data carimbada ---------- */
+#ficha .rPapel .diLista{gap:0;margin-top:18px}
+#ficha .rPapel .diEnt{position:relative;padding:4px 0 26px 92px;background:none;border:0}
+#ficha .diEnt::before{content:'';position:absolute;left:33px;top:10px;bottom:-10px;width:2px;background:var(--risco)}
+#ficha .diEnt:last-child::before{bottom:20px}
+#ficha .rPapel .diEnt>time{position:absolute;left:0;top:0;display:grid;justify-items:center;width:68px;padding:7px 0 6px;color:var(--f6selo);background:var(--papel);border:3px double var(--f6selo);rotate:-3deg}
+#ficha .diEnt>time b{font:400 28px/1 var(--disp)}
+#ficha .diEnt>time span{font:700 12px/1.2 var(--body)}
+#ficha .rPapel .diEnt header b{font:400 23px/1.15 var(--disp);color:var(--tinta)}
+#ficha .rPapel .diEnt p{max-width:68ch;color:var(--tinta);line-height:1.6}
+#ficha .rPapel .diEnt img{border:7px solid #fffdf6;box-shadow:3px 4px 0 color-mix(in srgb,var(--tinta) 25%,#0000)}
+
+/* ---------- Parceiros: contratos ---------- */
+#ficha .pcGrade{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-bottom:16px}
+#ficha .rPapel .pcCarta{align-content:start;gap:12px;padding:0 0 14px;background:var(--sumi);border:0;outline:1.5px solid color-mix(in srgb,var(--tinta) 45%,#0000);outline-offset:-1.5px}
+#ficha .rPapel .pcCarta header{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;min-height:112px;background:var(--tinta);color:var(--papel)}
+#ficha .rPapel .pcCarta header :is(img,i){width:96px;height:100%;min-height:112px;font-size:54px;color:var(--papel);background:color-mix(in srgb,var(--selo) 80%,#000);border:0}
+#ficha .rPapel .pcCarta header small{font:600 14px/1.3 var(--body);letter-spacing:0;text-transform:none;color:color-mix(in srgb,var(--papel) 80%,#0000)}
+#ficha .rPapel .pcCarta header b{font-size:26px;line-height:1.05;overflow-wrap:anywhere;color:var(--papel);padding-right:10px}
+#ficha .rPapel .pcCarta>:not(header){margin-inline:14px}
+#ficha .rPapel .pcNum{gap:0}
+#ficha .rPapel .pcNum div{padding:0 6px;background:none;border-left:2px solid var(--risco)}
+#ficha .rPapel .pcNum small{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:var(--mut)}
+#ficha .rPapel .pcNum b{font-size:21px;color:var(--tinta)}
+#ficha .rPapel .pcNum div:first-child b{color:color-mix(in srgb,var(--vida) 85%,#000)}#ficha .rPapel .pcNum div:nth-child(2) b{color:var(--ck6)}
+#ficha .rPapel .pcCarta p{color:var(--tinta)}
+
+/* ---------- Perks: pontos em linha, categorias iguais às abas ---------- */
+#ficha .rPapel .bolsos{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:0;margin:14px 0;border-block:2px solid var(--tinta)}
+#ficha .rPapel .bolsos .bolso{padding:10px 12px;font-size:13.5px;line-height:1.3;background:none;border:0;border-left:1px solid var(--risco);outline:0;box-shadow:none}
+#ficha .rPapel .bolsos .bolso:first-child{border-left:0}
+#ficha .rPapel .bolsos .bolso b{display:block;font:400 32px/1 var(--disp);color:var(--tinta)}
+#ficha .rPapel .bolsos .bolso:first-child b{color:var(--ora)}
+#ficha .rPapel .perksAtivos{display:flex;flex-wrap:wrap;gap:6px}
+#ficha .rPapel .perksAtivos .bt{color:var(--papel);background:var(--tinta);min-height:44px}
+#ficha .rPapel .pkCats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:4px}
+#ficha .rPapel .pkCat b{font:700 14px/1.1 var(--rot);letter-spacing:0;text-transform:none;white-space:nowrap}
+#ficha .rPapel .pkCat{min-height:58px;padding-inline:4px;outline:0;box-shadow:none;border-bottom:4px solid var(--pc)}
+
+#ficha .rPapel .bolso input{color:var(--tinta);background:#fffaf0}
+#ficha .rPapel :is(.tag.r,.aviso:not(.ok)){color:color-mix(in srgb,var(--vida) 62%,var(--tinta))}
+#ficha .rPapel .distNome{gap:12px}#ficha .rPapel .distNome>i{flex:none;width:34px}
+#ficha .rPapel .distPool input{padding-inline:2px;text-align:center}
+#ficha #sobreFicha>summary{display:flex;align-items:center;gap:10px;min-height:52px;font:400 22px/1 var(--disp);color:var(--tinta);cursor:pointer;border-block:2px solid var(--tinta)}
+#ficha #sobreFicha>summary::before{content:'伝';font:400 26px/1 var(--kan,serif);color:var(--f6selo)}
+#ficha #sobreFicha>summary::after{content:'+';margin-left:auto;font:700 26px/1 var(--rot)}
+#ficha #sobreFicha[open]>summary::after{content:'−'}
+#ficha #sobreFicha>summary::-webkit-details-marker{display:none}
+#ficha #sobreFicha[open]>summary{margin-bottom:14px}
+
+/* ---------- pergaminho e compacto: mesma família, montagem própria ---------- */
+#ficha:is([data-layout=compacto],[data-layout=pergaminho])>.wrap{display:flex;flex-direction:column}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) .fichaFixa{display:contents}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaCab{order:1;margin:0}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaAjustes{order:2;padding:4px 0 14px}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaAbas{order:3}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) #rolo{order:4}
+#ficha[data-layout=pergaminho] .fCab.v3 .sub2{text-shadow:none}
+#ficha[data-layout=compacto] .fCab.v3 .placa{min-height:0;min-width:0;margin:2px 0;padding:0;justify-content:flex-start;color:var(--washi)!important;background:none;filter:none;font-size:32px}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) .fCab.v3 .barra .v input{border-bottom-style:dashed}
+#ficha:is([data-layout=compacto],[data-layout=pergaminho]) .fcN small{font:600 12px/1.2 var(--body);letter-spacing:0;text-transform:none}
+
+/* ---------- tablet: dossiê e painel lado a lado ---------- */
+@media(min-width:701px) and (max-width:1099px){
+  #ficha .f6Reg{grid-template-columns:minmax(0,320px) minmax(0,1fr);margin-bottom:16px}
+  #ficha .f6Banda{grid-column:1/-1}
+  #ficha .f6Foto{--f6alt:270px}
+  #ficha .f6Luta{align-content:start;padding:22px 18px 18px;margin-top:-12px;border-top:0;border-left:4px solid var(--f6cor)}
+  #ficha[data-ret=dir] .f6Reg{grid-template-columns:minmax(0,1fr) minmax(0,320px)}
+  #ficha[data-ret=dir] .f6Luta{order:1}#ficha[data-ret=dir] .f6Dossie{order:2}
+  #ficha #fichaAbas.f6Abas{padding-inline:8px}
+  #ficha #fichaAbas.f6Abas .aba{padding-inline:5px;font-size:13px}
+}
+/* ---------- celular ---------- */
+@media(max-width:700px){
+  #ficha .f6Presa{margin-inline:-14px}
+  #ficha .f6Banda{height:42px;margin:0 -5px}
+  #ficha .f6Metal{width:50%;height:32px}#ficha .f6Metal b{font-size:22px}#ficha .f6Metal i{height:20px;background-size:7px 10px}
+  #ficha .f6Dossie{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center;padding:22px 12px 12px 36px}
+  #ficha .f6Tarja{width:26px;padding-top:20px}#ficha .f6Tarja b{font-size:13px}#ficha .f6Tarja span{font-size:10px}
+  #ficha .f6Vk{font-size:210px;top:-6px;right:-34px;opacity:.42}
+  #ficha .f6Foto{--f6alt:166px;width:100%}
+  #ficha .f6Reg .ret{border-width:5px}
+  #ficha .f6Reg .fcHanko{width:34px;height:34px;font-size:20px;right:-11px;bottom:14px}
+  #ficha .f6Id{gap:8px;margin:0}
+  #ficha .f6Reg .fcNivel{position:static;grid-template-columns:auto auto;grid-template-areas:"p n" "p b" "p s";justify-content:start;justify-items:start;align-items:center;gap:0 12px;width:auto;text-align:left}
+  #ficha .f6Pat{grid-area:p;margin:0}#ficha .f6Reg .fcNivel b{font-size:36px}
+  #ficha .f6Reg .f6Nome{margin:0 0 0 -24px;font-size:28px}
+  #ficha .f6Reg[data-nome=g] .f6Nome{font-size:21px}#ficha .f6Reg[data-nome=gg] .f6Nome{font-size:17px}
+  #ficha .f6Caido{font-size:25px;padding-inline:8px}
+  #ficha[data-ret=dir] .f6Dossie{grid-template-columns:minmax(0,1fr) 128px}#ficha[data-ret=dir] .f6Foto{order:2}
+  #ficha[data-ret=dir] .f6Reg .f6Nome{margin:0 -24px 0 0}#ficha[data-ret=dir] .f6Reg .fcHanko{right:auto;left:-11px;bottom:auto;top:12px}
+  #ficha .f6Luta{padding:10px 12px 14px}
+  /* número em cima da própria barra: uma linha por recurso */
+  #ficha .f6Luta .barra{grid-template-areas:"m t p"}
+  #ficha .f6Luta .barra .tr{height:44px}
+  #ficha .f6Luta .barra>span:first-child,#ficha .f6Luta .barra .v,#ficha .f6Luta .barra .v input{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 4px #000}
+  #ficha .f6Luta .barra>span:first-child{grid-area:t;z-index:2;padding-left:10px;pointer-events:none}
+  #ficha .f6Luta .barra .v{grid-area:t;z-index:2;padding-right:10px}
+  #ficha .f6Luta .barra .v input{min-height:44px!important;border:0}
+  #ficha .f6Luta .fcN b{font-size:20px}#ficha .f6Luta .fcN small{font-size:12px}
+  #ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaAjustes .f6Qt{grid-column:1/-1}
+  #ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaAjustes #vrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ficha:is([data-layout=compacto],[data-layout=pergaminho]) #fichaAjustes [data-vr=cheio]{grid-column:1/-1}
+  #ficha[data-layout=compacto] .fCab.v3 .barras{grid-template-columns:1fr;gap:6px}
+  #ficha[data-layout=compacto] .fCab.v3 .barra .v input{width:86px;font-size:18px}
+  #ficha .rPapel .pkCat b{font-size:13px}
+  /* as nove abas à vista, em duas linhas */
+  #ficha #fichaAbas.f6Abas{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:12px 0 8px;padding:0}
+  #ficha #fichaAbas.f6Abas .aba{grid-column:span 4;min-height:52px!important;padding:5px 2px;font-size:14px;clip-path:none;scroll-snap-align:none}
+  #ficha #fichaAbas.f6Abas .aba:nth-child(n+6){grid-column:span 5}
+  #ficha #fichaAbas.f6Abas .aba.on{min-height:52px!important}
+  #ficha #fichaAbas.f6Abas .aba i{font-size:18px}
+  #ficha #fichaAbas.f6Abas .aba span[data-curto]{font-size:0}
+  #ficha #fichaAbas.f6Abas .aba span[data-curto]::after{content:attr(data-curto);font-size:14px}
+  #ficha .rPapel .f6Dado{grid-template-columns:74px minmax(0,1fr) auto}
+  #ficha .rPapel .f6Rank :is(th,td){padding-inline:3px}#ficha .rPapel .f6Rank th{font-size:12px}#ficha .rPapel .f6Rank td{font-size:17px}
+  #ficha .f6Atr{grid-template-columns:1fr}
+  #ficha .rPapel .f6Atr .attrs{grid-template-columns:1fr}
+  #ficha .rPapel .f6Atr .attr{grid-template-columns:26px 104px 42px minmax(0,1fr) auto;gap:8px}
+  #ficha .rPapel .f6Cartas .f6Carta{padding:14px 14px 14px 62px}#ficha .f6CKj{width:48px;font-size:34px}
+  #ficha .f6Bolsa .itens{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ficha .f6Vazio{min-height:90px}#ficha .f6Vazio:nth-last-child(-n+2):nth-child(n+3){display:none}
+  #ficha .rPapel .diEnt{padding-left:78px}#ficha .diEnt::before{left:28px}#ficha .rPapel .diEnt>time{width:58px}
+  #ficha .rPapel .bolsos{grid-template-columns:1fr 1fr}
+  #ficha .rPapel .bolsos .bolso{border-left:0;border-bottom:1px solid var(--risco)}
+  #ficha .rPapel .pkCats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* retrato à direita no PC: dado, avisos e atalhos vão pro outro canto */
+@media(min-width:1100px){
+  body:has(#ficha[data-layout=registro][data-ret=dir]:not([hidden])) #dadoR{right:auto;left:14px}
+  body:has(#ficha[data-layout=registro][data-ret=dir]:not([hidden])) .dadoPainel{right:auto;left:0}
+  body:has(#ficha[data-layout=registro][data-ret=dir]:not([hidden])) .sinoFixo{right:auto;left:18px}
+  body:has(#ficha[data-layout=registro][data-ret=dir]:not([hidden])) .mesaAtalhos{left:88px}
+}
