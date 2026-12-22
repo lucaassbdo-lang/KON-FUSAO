@@ -14,32 +14,6 @@ const jorSaiu=e=>e.pub&&!(Number(e.sai)>Date.now());
 const jorAgenda=e=>Number(e.sai)>Date.now()?new Date(Number(e.sai)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function jorPublicas(){return JORNAL.edicoes.filter(e=>ehMestre()||jorSaiu(e)).sort((a,b)=>b.num-a.num)}
 function salvaJornal(){guarda(JOR_KEY,JORNAL)}
-function rJornal(){
-  const B=$('#jrCorpo'),M=ehMestre(),eds=jorPublicas();
-  $('#jrAcoes').innerHTML=M?`<button class="bt pri" id="jrNova">+ Nova edição</button>`:'';
-  if(M)$('#jrNova').onclick=()=>novaEdicao();
-  if(!eds.length){B.innerHTML=`<div class="jrVazio"><b>報</b><p>${M?'Nenhuma edição ainda. Monte a primeira.':'A banca está vazia. O jornal sai quando o mestre publicar.'}</p></div>`;return}
-  const ed=eds.find(e=>e.id===jorEd)||eds[0];jorEd=ed.id;
-  const mats=ed.materias||[],dest=mats.find(m=>m.dest)||mats[0],resto=mats.filter(m=>m!==dest);
-  const porSec={};for(const m of resto)(porSec[m.sec]||=[]).push(m);
-  const mat=(m,grande)=>`<article class="jrMat${grande?' dest':''}" data-mat="${esc(m.id)}">${m.img?`<figure><img src="${esc(m.img)}" alt=""></figure>`:''}<h3>${esc(m.tit)}</h3>${m.sub?`<p class="jrSub">${esc(m.sub)}</p>`:''}<div class="jrTx">${esc(m.txt||'').split(/\n\n+/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('')}</div>${M?`<button class="bt mini" data-edmat="${esc(m.id)}">Editar</button>`:''}</article>`;
-  B.innerHTML=`<div class="jrBanca" role="tablist" aria-label="Edições">${eds.map(e=>`<button class="jrCapa${e.id===ed.id?' on':''}${jorSaiu(e)?'':' rasc'}" data-ed="${esc(e.id)}" role="tab" aria-selected="${e.id===ed.id}"><b>Nº ${e.num}</b><small>${esc(e.data)}</small>${!e.pub?'<em>rascunho</em>':jorAgenda(e)?`<em>sai ${esc(jorAgenda(e))}</em>`:''}</button>`).join('')}</div>
-  <div class="jrPapel">
-    <header class="jrCab"><div class="jrFaixa"><span>Edição nº ${ed.num}</span><span>${esc(ed.data)}</span><span>${Number(ed.preco)||5} ryō</span></div>
-      <h2 class="jrNome"><i aria-hidden="true">報</i>A FOLHA<small>o jornal da Vila Oculta da Folha</small></h2>
-      ${M?`<div class="jrMestre"><button class="bt mini" id="jrAdd">+ Matéria</button><button class="bt mini" id="jrEdEd">Edição</button><button class="bt mini${ed.pub?'':' pri'}" id="jrPub">${ed.pub?'Voltar a rascunho':'Publicar'}</button></div>`:''}</header>
-    ${dest?`<section class="jrManchete">${mat(dest,true)}</section>`:'<p class="trv">Edição sem matérias.</p>'}
-    <div class="jrColunas">${Object.entries(porSec).map(([k,L])=>`<section class="jrSec"><h4><i>${(JOR_SEC[k]||['','記'])[1]}</i>${esc((JOR_SEC[k]||[k])[0])}</h4>${L.map(m=>mat(m)).join('')}</section>`).join('')}</div>
-    <footer class="jrPe">Impresso na gráfica da Torre · distribuído por clones · não aceitamos reclamações de jounin</footer>
-  </div>`;
-  $$('[data-ed]',B).forEach(b=>b.onclick=()=>{jorEd=b.dataset.ed;toca('aba');rJornal()});
-  if(M){
-    $('#jrAdd').onclick=()=>editaMateria(ed);
-    $('#jrEdEd').onclick=()=>editaEdicao(ed);
-    $('#jrPub').onclick=()=>{ed.pub=!ed.pub;if(ed.pub&&!ed.repDado&&typeof repGanha==='function'){const tx=semAcento(JSON.stringify(ed.materias||ed.mat||ed)).toLowerCase(),cit=fichas.filter(f=>f.dono&&f.nome&&f.nome.length>2&&new RegExp('\\b'+semAcento(f.nome).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(tx));cit.forEach(f=>repGanha(f,3,'Saiu no jornal (nº '+ed.num+')'));if(cit.length){ed.repDado=1;salvar()}}salvaJornal();toast(ed.pub?(jorAgenda(ed)?'Edição agendada: sai '+jorAgenda(ed)+'.':'Edição publicada: os players já leem.'):'Voltou a rascunho.');rJornal();rTituloExtra()};
-    $$('[data-edmat]',B).forEach(b=>b.onclick=e=>{e.stopPropagation();editaMateria(ed,mats.find(m=>m.id===b.dataset.edmat))});
-  }
-}
 function novaEdicao(){
   const num=JORNAL.edicoes.reduce((x,e)=>Math.max(x,e.num),0)+1;
   const e={id:'ed'+Date.now().toString(36),num,data:new Date().toLocaleDateString('pt-BR'),pub:false,preco:5,materias:[]};
@@ -49,7 +23,7 @@ function editaEdicao(e){
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EDIÇÃO Nº ${e.num}</h2><div class="campos"><div class="campo"><label for="jeN">Número</label><input id="jeN" type="number" min="1" value="${e.num}"></div><div class="campo"><label for="jeD">Data no mundo</label><input id="jeD" value="${esc(e.data)}"></div><div class="campo"><label for="jeP">Preço (ryō)</label><input id="jeP" type="number" min="0" value="${Number(e.preco)||5}"></div><div class="campo"><label for="jeS">Sai em (opcional)</label><input id="jeS" type="datetime-local" value="${e.sai?new Date(Number(e.sai)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}"><small class="trv">Publicada com data: os players só leem quando chegar a hora.</small></div></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt red" id="jeDel">Apagar edição</button><button class="bt" data-fecha>Cancelar</button></div>`);
   $('[data-ok]',m).onclick=()=>{e.num=Math.max(1,+$('#jeN',m).value||e.num);e.data=$('#jeD',m).value.trim()||e.data;e.preco=Math.max(0,+$('#jeP',m).value||0);{const v=$('#jeS',m).value;if(v)e.sai=new Date(v).getTime();else delete e.sai}salvaJornal();m.remove();rJornal()};
-  $('#jeDel',m).onclick=async()=>{if(!await kfConfirma('Apagar a edição inteira?'))return;JORNAL.edicoes=JORNAL.edicoes.filter(x=>x!==e);jorEd=null;salvaJornal();m.remove();rJornal();rTituloExtra()};
+  $('#jeDel',m).onclick=async()=>{if(!await kfConfirma('Apagar a edição inteira?'))return;JORNAL.edicoes=JORNAL.edicoes.filter(x=>x!==e);jorEd=null;salvaJornal();m.remove();rJornal();rTituloExtra();desfaz7('Edição nº '+e.num+' apagada',()=>{JORNAL.edicoes.push(e);jorEd=e.id;salvaJornal();if(atual==='jornal')rJornal()})};
 }
 function editaMateria(e,M0){
   const n=M0||{id:'m'+Date.now().toString(36),sec:'vila',tit:'',sub:'',txt:'',img:'',dest:!(e.materias||[]).length};let img=n.img;
@@ -72,5 +46,5 @@ function editaMateria(e,M0){
   $('#jmT',m).focus();
   $('[data-ok]',m).onclick=()=>{n.sec=$('#jmS',m).value;n.tit=$('#jmT',m).value.trim()||'Sem título';n.sub=$('#jmU',m).value.trim();n.txt=$('#jmX',m).value;n.img=img;n.dest=$('#jmD',m).checked;
     e.materias||=[];if(n.dest)e.materias.forEach(x=>{if(x!==n)x.dest=false});if(!M0)e.materias.push(n);salvaJornal();m.remove();sfx('ok');rJornal();rTituloExtra()};
-  const d=$('#jmDel',m);if(d)d.onclick=()=>{e.materias=e.materias.filter(x=>x!==M0);salvaJornal();m.remove();rJornal();rTituloExtra()};
+  const d=$('#jmDel',m);if(d)d.onclick=()=>{const i=e.materias.indexOf(M0);e.materias=e.materias.filter(x=>x!==M0);salvaJornal();m.remove();rJornal();rTituloExtra();desfaz7('Matéria apagada',()=>{const d=JORNAL.edicoes.find(x=>x.id===e.id);if(!d)return;d.materias.splice(Math.max(0,i),0,M0);salvaJornal();if(atual==='jornal')rJornal()})};
 }

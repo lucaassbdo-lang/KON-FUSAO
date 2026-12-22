@@ -121,52 +121,13 @@ async function atualizaCofre(){
   arqSessao=t;arqMestre=d.mestre;
   if(atual==='cronica'&&crAba==='arq'&&!digitando())rCronica();
 }
-const salvaArq=()=>{if(arqPasta==='meu'){try{localStorage.setItem(CAD_KEY,JSON.stringify(CAD))}catch(e){toast('Sem espaço: use imagens menores.')}}else if(nuvemOn){cacheArq();nuvemSobe(ARQ_KEY,ARQ)}else guarda(ARQ_KEY,ARQ)};
+const salvaArq=()=>{if(arqPasta==='meu'){try{localStorage.setItem(CAD_KEY,JSON.stringify(CAD))}catch(e){toast('Sem espaço: use imagens menores.')}}/* com o caderno aberto, o que o mestre mudou no Cofre (missão, aviso, visão) também tem que ficar salvo */
+  if(arqPasta==='meu'&&!editaCofre())return;if(nuvemOn){cacheArq();nuvemSobe(ARQ_KEY,ARQ)}else guarda(ARQ_KEY,ARQ)};
 let ARQ=pega(ARQ_KEY,null);
 if(!ARQ||!Array.isArray(ARQ.itens))ARQ={itens:[{id:'i1',pasta:'ind',nome:'Examinador da Academia',img:'',tags:'Konoha · chunin',texto:'Aplica o exame de formatura. Fala pouco, anota tudo.',segredo:''},{id:'i2',pasta:'ini',nome:'O Mascarado',img:'assets/silhueta.webp',tags:'??? · rank S',texto:'Visto na noite da Kyuubi. Ninguém sabe o rosto.',segredo:'Ligado aos olhos azuis. Não revelar antes do arco 3.',rank:'S',nv:90,estilo:'nin',rec:0}]};
 let crAba='linha',arqPasta='ind',arqBusca='';
 const ARQ_FILTRO={tags:new Set(),todas:false,ord:''};
 try{Object.defineProperty(window,'__ARQ',{get(){return ARQ},configurable:true})}catch(e){} /* gancho pros testes */
-function rArquivos(B){
-  const secaoAtiva = ['lore','meu'].includes(arqPasta) ? arqPasta : 'ind';
-  B.innerHTML = `<nav class="loreNav" aria-label="Seções do Cofre">${[['lore','Notas ligadas'],['ind','Arquivos'],['meu','Meu caderno']].map(([id,nome]) =>
-    `<button type="button" class="bt${secaoAtiva === id ? ' on' : ''}" data-secao-cofre="${id}" aria-pressed="${secaoAtiva === id}">${nome}</button>`).join('')}
-    </nav><div data-cofre-conteudo></div>`;
-  const painel = B;
-  for (const secao of $$('[data-secao-cofre]', B)) secao.onclick = () => {
-    arqPasta = secao.dataset.secaoCofre;
-    arqBusca = '';
-    rArquivos(painel);
-  };
-  B = $('[data-cofre-conteudo]', B);
-  if (arqPasta === 'lore') return rLore(B);
-  const M=editaCofre()||arqPasta==='meu',P=PASTAS.find(p=>p[0]===arqPasta);
-  const tx=x=>semAcento([x.nome,x.tags,x.texto,x.ficha?.vila,x.ficha?.cla&&CLA(x.ficha.cla)?.n,x.ficha?.patente,x.rank].join(' '));
-  const tagsDe=x=>String(x.tags||'').split(/[,·;]/).map(t=>t.trim()).filter(Boolean);const temTag=(x,t)=>tagsDe(x).some(y=>semAcento(y)===semAcento(t));
-  const daPasta=arqFonte().filter(x=>arqPasta==='meu'||x.pasta===arqPasta);
-  const conta={},forma={};for(const x of daPasta)for(const t of new Set(tagsDe(x).map(t=>{const k=semAcento(t);if(!forma[k]||forma[k][0]!==forma[k][0].toUpperCase())forma[k]=t[0].toUpperCase()+t.slice(1);return forma[k]})))conta[t]=(conta[t]||0)+1;
-  const tagsTop=Object.entries(conta).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,18);
-  for(const t of ARQ_FILTRO.tags)if(!tagsTop.some(([k])=>k===t))tagsTop.push([t,conta[t]||0]);
-  const busca=semAcento(arqBusca);
-  let L=(ARQ_FILTRO.todas&&busca&&arqPasta!=='meu'?arqFonte().filter(x=>x.pasta!=='meu'):daPasta).filter(x=>(!busca||tx(x).includes(busca))&&[...ARQ_FILTRO.tags].every(t=>temTag(x,t)));
-  if(ARQ_FILTRO.ord==='nome')L=[...L].sort((a,b)=>a.nome.localeCompare(b.nome));
-  else if(ARQ_FILTRO.ord==='nivel')L=[...L].sort((a,b)=>(+(b.ficha?.nivel||b.nv)||0)-(+(a.ficha?.nivel||a.nv)||0));
-  B.innerHTML=`<div class="axPastas">${PASTAS.filter(p=>p[0]!=='meu'&&arqPasta!=='meu').map(p=>`<button class="axPasta${p[0]===arqPasta?' on':''}" data-ap="${p[0]}" style="--c:${p[3]}"><i>${p[4]}</i><b>${p[1]}</b><small>${p[2]} · ${p[0]==='meu'?CAD.itens.length:(ehMestre()?ARQ:filtraArq(ARQ)).itens.filter(x=>x.pasta===p[0]).length}</small></button>`).join('')}</div>
-  <div class="axBarra"><input class="busca" id="axBusca" placeholder="${ARQ_FILTRO.todas?'Buscar em todo o Cofre':'Buscar em '+esc(P[1])} (nome, vila, clã, tag)" value="${esc(arqBusca)}">${arqPasta!=='meu'?`<label class="aChk axTodas"><input type="checkbox" id="axTodas"${ARQ_FILTRO.todas?' checked':''}> Todas as pastas</label>`:''}<select id="axOrd" aria-label="Ordenar"><option value="">Ordem de criação</option><option value="nome"${ARQ_FILTRO.ord==='nome'?' selected':''}>Nome (A–Z)</option><option value="nivel"${ARQ_FILTRO.ord==='nivel'?' selected':''}>Nível (maior primeiro)</option></select>${M?`<button class="bt pri" id="axNovo">+ ${{tec:'Técnica',ini:'Inimigo',not:'Nota',loc:'Local',ite:'Item',mis:'Missão',meu:'Anotação'}[P[0]]||'Pessoa'}</button>${['ini','ind'].includes(P[0])?'<button class="bt" id="axCria">Criador rápido</button>':''}`:''}</div>
-  ${tagsTop.length?`<div class="axTags" aria-label="Filtrar por tag">${tagsTop.map(([t,n])=>`<button type="button" class="bt mini${ARQ_FILTRO.tags.has(t)?' on':''}" data-axt="${esc(t)}" aria-pressed="${ARQ_FILTRO.tags.has(t)}">${esc(t)} <small>${n}</small></button>`).join('')}${ARQ_FILTRO.tags.size?'<button type="button" class="bt mini" id="axTagLimpa">Limpar filtro</button>':''}</div>`:''}
-  ${busca||ARQ_FILTRO.tags.size?`<p class="trv axConta">${L.length} resultado${L.length===1?'':'s'}${ARQ_FILTRO.todas&&busca?' em todas as pastas':''}</p>`:''}
-  <div class="axGrade">${L.map(x=>{const P=PASTAS.find(p=>p[0]===x.pasta)||PASTAS.find(p=>p[0]===arqPasta);return `<button class="axFicha" data-ax="${esc(x.id)}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="kj">${P[4]}</span>`}${M&&verDe(x)!=='tudo'&&x.pasta!=='meu'?`<small>${verDe(x)==='oculto'?'Escondido':'Só o nome'}</small>`:''}${x.pasta==='mis'&&x.st?`<small class="axSt st-${esc(x.st)}">${esc((MIS_ST.find(z=>z[0]===x.st)||['',''])[1])}</small>`:''}${x.rank?`<span class="rk">${esc(x.rank)}</span>`:''}<b>${esc(x.nome)}</b><small>${esc(x.tags||'')}</small>${x.ficha?.nivel?`<small class="axNv">nv ${x.ficha.nivel}</small>`:''}</button>`}).join('')||(busca||ARQ_FILTRO.tags.size?vazioHTML('探','Nada com esse filtro','Tira uma tag ou muda a busca.'):vazioHTML('蔵','Pasta vazia',editaCofre()?'Use “+ Novo” pra guardar o primeiro.':'O mestre ainda não guardou nada aqui.'))}</div>`;
-  $$('[data-axt]').forEach(b=>b.onclick=()=>{const t=b.dataset.axt;ARQ_FILTRO.tags.has(t)?ARQ_FILTRO.tags.delete(t):ARQ_FILTRO.tags.add(t);toca('aba');rCronica()});
-  {const l=$('#axTagLimpa');if(l)l.onclick=()=>{ARQ_FILTRO.tags.clear();rCronica()}}
-  {const t=$('#axTodas');if(t)t.onchange=()=>{ARQ_FILTRO.todas=t.checked;rCronica()}}
-  {const o=$('#axOrd');if(o)o.onchange=()=>{ARQ_FILTRO.ord=o.value;rCronica()}}
-  $$('[data-ap]').forEach(b=>b.onclick=()=>{arqPasta=b.dataset.ap;arqBusca='';ARQ_FILTRO.tags.clear();toca('aba');rCronica()});
-  const bu=$('#axBusca');bu.oninput=()=>{arqBusca=bu.value;clearTimeout(bu._t);bu._t=setTimeout(()=>{rCronica();const n=$('#axBusca');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)};
-  const nv=$('#axNovo');if(nv)nv.onclick=()=>editaArq(null);
-  const cr=$('#axCria');if(cr)cr.onclick=()=>abreCriadorRapido('npc');
-  if(editaCofre()&&arqPasta!=='meu'){const br=$('.axBarra');if(br&&!$('#axExp',br)){br.insertAdjacentHTML('beforeend','<button class="bt" id="axExp">Exportar</button><button class="bt" id="axImp">Importar</button>');$('#axExp').onclick=exportaCofre;$('#axImp').onclick=importaCofre}}
-  $$('[data-ax]').forEach(b=>b.onclick=()=>verArq(arqFonte().find(x=>x.id===b.dataset.ax)));
-}
 /* ---------- Cofre do Mestre: ver, editar, missões e inimigos prontos pra arena ---------- */
 const MIS_ST=[['aberta','Aberta'],['andamento','Em andamento'],['concluida','Concluída'],['falhou','Falhou']];
 const RANKS_ARQ=['D','C','B','A','S','S+'];
@@ -221,34 +182,13 @@ function pagaMissao(x){
     x.pago=Date.now();x.st='concluida';const ednum=noticiaDaMissao(x,quem);salvaArq();salvar();m.remove();toast('Recompensa aplicada em '+quem.length+' ficha'+(quem.length>1?'s':'')+(ednum?` · matéria pronta no jornal (rascunho da edição nº ${ednum})`:''));rCronica();
   };
 }
-function verArq(x){
-  if(!x||(verDe(x)==='oculto'&&!ehMestre()))return;
-  const P=PASTAS.find(p=>p[0]===x.pasta)||PASTAS[0],M=editaCofre()||x.pasta==='meu',mis=x.pasta==='mis',ini=x.pasta==='ini';
-  const st=MIS_ST.find(z=>z[0]===x.st);
-  const part=fichas.filter(f=>(x.part||[]).includes(f.id)).map(f=>f.nome);
-  const rec=[x.ryo?fmt(x.ryo)+' ryō':'',x.niveis?'+'+x.niveis+' nível'+(x.niveis>1?'s':''):'',x.itensRec||''].filter(Boolean);
-  const m=modal(`<div class="axVer${x.img?"":" semImg"}" style="--c:${P[3]}">${x.img?`<img src="${esc(x.img)}" alt="">`:''}<div><small>${esc(P[1])}${x.rank?' · rank '+esc(x.rank):''}${st?' · '+st[1]:''}${x.data?' · '+esc(x.data):''}</small><h2>${esc(x.nome)}</h2><p class="tags">${esc(x.tags||'')}</p>
-  ${(ini||x.ficha)&&M&&x.ficha?fichaCofreTxt(x):''}${ini&&M&&!x.ficha?`<p class="axFicha2">Nível ${x.nv||30} · ${esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}${x.vida?' · vida '+fmt(x.vida):''}${x.qtd>1?' · em grupo de '+x.qtd:''}</p>`:''}
-  ${ini&&x.tecs?`<p><b>Técnicas:</b> ${esc(x.tecs)}</p>`:''}
-  ${mis&&part.length?`<p><b>Quem foi:</b> ${esc(part.join(', '))}</p>`:''}${mis&&rec.length?`<p><b>Recompensa:</b> ${esc(rec.join(' · '))}${x.pago?' (já entregue)':''}</p>`:''}
-  <p style="white-space:pre-wrap">${esc(x.texto||'')}</p>${mis&&x.relatorio?`<h3>Relatório</h3><p style="white-space:pre-wrap">${esc(x.relatorio)}</p>`:''}${M&&x.segredo?`<p class="axSeg"><b>Só o mestre vê:</b> ${esc(x.segredo)}</p>`:''}</div></div>
-  ${M&&x.pasta!=='meu'?`<div class="axRevela" role="group" aria-label="Quem vê"><span>Os players veem:</span>${VER_ARQ.map(([k,n,d])=>`<button class="bt mini${verDe(x)===k?' on':''}" data-av="${k}" title="${d}">${n}</button>`).join('')}</div>`:''}
-  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${ini&&M?'<button class="bt pri" id="axAr">Mandar pra arena</button><button class="bt" id="axBB">Bingo Book</button>':M&&x.ficha?'<button class="bt pri" id="axAr">Mandar pra arena</button>':''}${mis&&ehMestre()?'<button class="bt pri" id="axTime">Mandar pro time</button>':''}${mis&&M&&!x.pago?'<button class="bt pri" id="axPaga">Dar recompensa</button>':''}${M?'<button class="bt" id="axEd">Editar</button>':''}<button class="bt" data-fecha>Fechar</button></div>`);
-  m.classList.add('folha');
-  $$('[data-av]',m).forEach(b=>b.onclick=()=>{x.ver=b.dataset.av;delete x.oculto;salvaArq();toast(x.ver==='oculto'?'Escondido dos players':x.ver==='nome'?'Players veem só o nome':'Players veem tudo (menos o segredo)');m.remove();rCronica();verArq(x)});
-  const bb=$('#axBB',m);if(bb)bb.onclick=async()=>{if(!ehMestre())return;const cv=document.createElement('canvas');cv.width=1080;cv.height=1440;const f={nome:x.nome,ret:x.img,vila:(x.tags||'?').split('·')[0].trim(),nivel:x.nv||40,bbRec:x.rec,bbCond:'Vivo ou morto',bbTx:x.texto,est:{kanji:'敵'}};await Promise.all(['400 92px Anton','400 60px "Yuji Syuku"','700 40px Rajdhani'].map(q=>document.fonts.load(q).catch(()=>0)));await bingoBook(f,cv);const v=modal(`<canvas class="cdPrev"></canvas><div style="display:flex;gap:8px"><button class="bt pri" data-b>Baixar</button><button class="bt" data-fecha>Fechar</button></div>`);const c2=$('canvas',v);c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);$('[data-b]',v).onclick=()=>baixaCanvas(cv,`bingo-book-${slug(x.nome)}.png`)};
-  const ar=$('#axAr',m);if(ar)ar.onclick=()=>{m.remove();mandaPraArena(x)};
-  const tm=$('#axTime',m);if(tm)tm.onclick=()=>{m.remove();redeMandaMissao(null,x)};
-  const pg=$('#axPaga',m);if(pg)pg.onclick=()=>{m.remove();pagaMissao(x)};
-  const ed=$('#axEd',m);if(ed)ed.onclick=()=>{m.remove();editaArq(x)};
-}
 function editaArq(x){
-  if(arqPasta!=='meu'&&!editaCofre())return;
+  if((x?.pasta||arqPasta)!=='meu'&&!editaCofre())return;
   const pasta=x?.pasta||(arqPasta==='meu'?'meu':arqPasta);
   const n=x||{id:'a'+Date.now().toString(36),pasta,nome:'',img:'',tags:'',texto:'',segredo:'',ver:pasta==='meu'?'tudo':'oculto'};let img=n.img;
   const ini=n.pasta==='ini',mis=n.pasta==='mis';
   const sel=(id,ops,v)=>`<select id="${id}">${ops.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ${mis?'MISSÃO':ini?'INIMIGO':'ARQUIVO'}</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags||'')}" placeholder="Vila · grupo · onde"></div><div class="campo"><label for="xMesa">Mesa <small>(quem vê)</small></label><select id="xMesa">${mesaOps(n.mesa)}</select></div></div>
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${x?'EDITAR':'NOVO'} ${mis?'MISSÃO':ini?'INIMIGO':'ARQUIVO'}</h2><div class="campos"><div class="campo"><label for="xN">Nome</label><input id="xN" value="${esc(n.nome)}"></div><div class="campo"><label for="xT">Tags</label><input id="xT" value="${esc(n.tags||'')}" placeholder="Vila · grupo · onde"></div><div class="campo"><label for="xMesa">Mesa <small>(quem vê)</small></label><select id="xMesa">${mesaOps(n.mesa)}</select></div>${x&&n.pasta!=='meu'?`<div class="campo"><label for="xPa">Gaveta</label>${sel('xPa',PASTAS.filter(p=>p[0]!=='meu').map(p=>[p[0],p[1]]),n.pasta)}</div>`:''}</div>
   ${ini||mis?`<div class="campos"><div class="campo"><label for="xR">Rank</label>${sel('xR',RANKS_ARQ.map(r=>[r,r]),n.rank||'C')}</div>
     ${ini?`<div class="campo"><label for="xV">Nível (pra arena)</label><input id="xV" type="number" min="1" max="100" value="${n.nv||30}"></div><div class="campo"><label for="xE">Estilo de luta</label>${sel('xE',Object.entries(NPC_TIPO).map(([k,v])=>[k,v[0]]),n.estilo||'tai')}</div>
       <div class="campo"><label for="xC">Chefe</label>${sel('xC',[[0,'Não é chefe'],...CHEFE_NIVEIS.map((c,i)=>[i+1,c.n])],n.chefe||0)}</div><div class="campo"><label for="xQ">Vem em grupo de</label><input id="xQ" type="number" min="1" max="20" value="${n.qtd||1}"></div>
@@ -271,8 +211,8 @@ function editaArq(x){
     if(ini||mis)n.rank=v('xR');
     if(ini){n.nv=Math.max(1,Math.min(100,+v('xV')||30));n.estilo=v('xE');n.chefe=+v('xC')||0;n.qtd=Math.max(1,Math.min(20,+v('xQ')||1));n.vida=Math.max(0,+v('xHP')||0);n.kanji=(v('xK')||'').trim();n.rec=Math.max(0,+v('xRc')||0);n.tecs=v('xTc').trim()}
     if(mis){n.st=v('xSt');n.data=v('xD').trim();n.part=$$('[data-xp]',m).filter(c=>c.checked).map(c=>c.dataset.xp);n.ryo=Math.max(0,+v('xRy')||0);n.niveis=Math.max(0,Math.min(10,+v('xNv')||0));n.itensRec=v('xIt').trim();n.relatorio=v('xRel');const so=leSoloEditor(m);if(so.length)n.solo=so;else delete n.solo}
-    if(!x)arqFonte().push(n);salvaArq();m.remove();rCronica()};
-  const d=$('#xDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar '+(n.nome||'este arquivo')+'?'))return;if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
+    if(!x)(n.pasta==='meu'?CAD:ARQ).itens.push(n);else if(v('xPa')&&v('xPa')!==n.pasta)n.pasta=v('xPa');salvaArq7(n);m.remove();rCronica()};
+  const d=$('#xDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar '+(n.nome||'este arquivo')+'?'))return;const D=n.pasta==='meu'?CAD:ARQ,i=D.itens.indexOf(x);D.itens=D.itens.filter(q=>q!==x);salvaArq7(x);m.remove();rCronica();desfaz7((n.nome||'Arquivo')+' apagado',()=>{(n.pasta==='meu'?CAD:ARQ).itens.splice(Math.max(0,i),0,x);salvaArq7(x);if(atual==='cronica')rCronica()})};
 }
 /* importar e exportar o Cofre (tudo, uma pasta), com ou sem segredos */
 function exportaCofre(){
@@ -318,12 +258,6 @@ function importaCofre(){
 
 /* ---------- PEDIDOS E GANHOS ---------- */
 function ganho(f,tipo,valor,motivo,u){(f.ganhos=f.ganhos||[]).push({em:Date.now(),tipo,valor:String(valor),motivo:motivo||'',...(u?{u}:{})});if(f.ganhos.length>300)f.ganhos.splice(0,f.ganhos.length-300)}
-function rPedidosTodos(B){
-  const M=ehMestre(),L=fichas.flatMap(f=>(f.pedidos||[]).map(p=>({f,p}))).sort((a,b)=>(a.p.st==='pendente'?0:1)-(b.p.st==='pendente'?0:1)||b.p.em-a.p.em);
-  B.innerHTML=`<p class="trv">${M?'Pedidos dos jogadores. Aprovar ou negar fica registrado na ficha.':'Os pedidos que você fez ao mestre, de todas as suas fichas.'} Por enquanto eles ficam neste aparelho; com a nuvem, chegam no aparelho do mestre.</p>
-  <div class="pdLista">${L.map(({f,p})=>pedidoHTML(f,p,M)).join('')||vazioHTML('願','Nenhum pedido','Pedidos de jutsu, treino e itens aparecem aqui.')}</div>`;
-  bindPedidos(B,()=>rCronica());
-}
 const PD_T={perk:'Perk',jutsu:'Jutsu',item:'Item',nivel:'Nível',treino:'Treino',redis:'Redistribuir pontos',outro:'Outro'};
 function pedidoHTML(f,p,M){return `<article class="pd st-${p.st}"><header><b>${esc(f.nome)}</b><span class="tag">${PD_T[p.tipo]||'Outro'}</span><span class="pdSt">${p.st}</span><time>${new Date(p.em).toLocaleDateString('pt-BR')}</time></header><p>${esc(p.txt)}</p>${p.resp?`<p class="pdResp"><b>Mestre:</b> ${esc(p.resp)}</p>`:''}
   ${M&&p.st==='pendente'?`<div class="pdBt"><input placeholder="Resposta (opcional)" data-pr="${esc(f.id)}|${esc(p.id)}"><button class="bt pri mini" data-pa="${esc(f.id)}|${esc(p.id)}">Aprovar</button><button class="bt red mini" data-pn="${esc(f.id)}|${esc(p.id)}">Negar</button></div>`:''}</article>`}
