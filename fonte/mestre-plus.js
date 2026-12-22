@@ -55,3 +55,33 @@ function abreVisaoMesa(){
   $$('[data-vmh]',m).forEach(b=>b.onclick=()=>abreHistorico(fichas.find(f=>f.id===b.dataset.vmh)));
   $('#vmTreinos',m).onclick=()=>{m.remove();abreTreinosMestre()};
 }
+/* ---------- arena: ordem da luta, de quem é a vez, devolver ação e pausar (regras em arena-merge.js) ---------- */
+function abreOrdem(){
+  if(!AR||!ehMestre())return;const luta=AR.id;
+  const m=modal('<div id="orRaiz"></div>');m.firstElementChild.classList.add('larga');
+  const pinta=()=>{
+    if(!AR||AR.id!==luta){m.remove();return}
+    const fora=AR.comb.filter(c=>!c.caido&&!c.mestreDe&&!AR.ordem.includes(c.id)),R=$('#orRaiz',m);
+    R.innerHTML=`<h2 style="font:400 26px var(--disp);margin:0 0 4px">ORDEM E TURNO</h2><p class="trv">Rodada ${AR.rodada}${AR.pausa?' · luta pausada':''}. Mudar a ordem não muda de quem é a vez, e a ordem arrumada aqui vale pras próximas rodadas.</p>
+      ${AR.ordem.length?`<div class="orLista">${AR.ordem.map((id,i)=>{const c=MOTOR.achar(AR,id);if(!c)return '';const vez=i===AR.vez;
+        return `<div class="mApar" data-orl="${i}"><div><b>${i+1}. ${esc(c.nome)}</b><small>${vez?'é a vez · ':''}${c.lado==='i'?'inimigo':'aliado'}${c.caido?' · caído':''} · ${vez?Math.max(0,MOTOR.acoesDe(c)-c.seq):MOTOR.acoesDe(c)} ação(ões)</small></div>
+          <span class="loreAcoes"><button class="bt mini" data-orm="${i}|-1"${i?'':' disabled'} aria-label="Subir ${esc(c.nome)}">▲</button><button class="bt mini" data-orm="${i}|1"${i<AR.ordem.length-1?'':' disabled'} aria-label="Descer ${esc(c.nome)}">▼</button>${vez?`<button class="bt mini" data-ord="${esc(id)}">Devolver ações</button>`:`<button class="bt mini" data-orv="${i}"${c.caido?' disabled':''}>Age agora</button>`}<button class="bt mini" data-orx="${esc(id)}"${c.caido?' disabled':''} title="Age mais uma vez no fim desta rodada">＋ turno</button></span></div>`}).join('')}</div>`:'<p class="trv">A luta ainda não começou.</p>'}
+      ${AR.ordem.length&&fora.length?`<h3 class="mAparT">Fora desta rodada</h3><div class="loreAcoes">${fora.map(c=>`<button class="bt mini" data-orp="${esc(c.id)}">Pôr ${esc(c.nome)} na ordem</button>`).join('')}</div>`:''}
+      <div class="loreAcoes" style="margin-top:12px"><button class="bt" data-orpausa>${AR.pausa?'Continuar a luta':'Pausar a luta'}</button>${AR.ordemFixa?'<button class="bt" data-orauto>Voltar pra ordem automática</button>':''}<button class="bt pri" data-fecha>Pronto</button></div>`;
+    const faz=fn=>{if(!AR||AR.id!==luta){m.remove();return toast('A luta mudou.')}snapshot();if(fn()===false){arHist.pop();return}salvaAR();rArena();pinta()};
+    $$('[data-orm]',R).forEach(b=>b.onclick=()=>faz(()=>{const [i,d]=b.dataset.orm.split('|').map(Number);return moveNaOrdem(AR,i,d)}));
+    $$('[data-orv]',R).forEach(b=>b.onclick=()=>faz(()=>{if(!daVezPra(AR,+b.dataset.orv))return false;ajustaLib();vezMudou()}));
+    $$('[data-ord]',R).forEach(b=>b.onclick=()=>faz(()=>devolveAcoes(AR,b.dataset.ord)));
+    $$('[data-orx]',R).forEach(b=>b.onclick=()=>faz(()=>poeNaOrdem(AR,b.dataset.orx,true)));
+    $$('[data-orp]',R).forEach(b=>b.onclick=()=>faz(()=>poeNaOrdem(AR,b.dataset.orp)));
+    const au=$('[data-orauto]',R);if(au)au.onclick=()=>faz(()=>{delete AR.ordemFixa;MOTOR.log(AR,'✎ A ordem volta a ser automática na próxima rodada.')});
+    $('[data-orpausa]',R).onclick=()=>faz(alternaPausa);
+  };pinta();
+}
+function vezMudou(){arAcao.autor=MOTOR.daVez(AR)?.id||arAcao.autor;arAcao.alvos=[];arAcao.def={};aplicaPreset({tipo:'soco'});selecionaAutorCombate(arAcao.autor)}
+/* com a luta pausada os players não andam, não rolam e não agem; o mestre continua mexendo em tudo */
+function alternaPausa(){if(AR.pausa)delete AR.pausa;else AR.pausa=true;MOTOR.log(AR,AR.pausa?'‖ O mestre pausou a luta.':'▶ A luta continua.')}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#arOrdem'))abreOrdem();
+  else if(e.target.closest('#arPausa')&&AR&&ehMestre()){snapshot();alternaPausa();salvaAR();rArena()}
+});

@@ -86,7 +86,7 @@ async function acaoQueda(id,botao){
         const v=await req.json();
         if(!req.ok)throw new Error(v.erro||'Não foi possível rolar.');
         if(NUVEM.rev<=v.rev&&!NUVEM.sujo&&!NUVEM.salvando&&AR?.id===luta.id){
-          NUVEM.rev=v.rev;NUVEM.baseS=v.s;AR=JSON.parse(v.s);
+          const eraS=JSON.stringify(AR);NUVEM.rev=v.rev;NUVEM.baseS=v.s;AR=leArena(v.s);anotaRemoto(eraS);
         }
         NUVEM.acorda?.();
       }else{

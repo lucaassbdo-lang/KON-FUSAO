@@ -10,13 +10,15 @@ function xpDe(c){
   return xpPadrao(c.nv||c.st?.nivel||1,c.chefe);
 }
 const XPG=()=>{if(!ARQ.xp||typeof ARQ.xp!=='object')ARQ.xp={pote:0,fontes:[]};return ARQ.xp};
+/* o pote mora no Cofre: grava lá mesmo que a pasta aberta seja o caderno pessoal */
+function salvaPote(){const a=arqPasta;arqPasta='ini';try{salvaArq()}finally{arqPasta=a}}
 /* inimigo que caiu na luta vai pro pote (uma vez só) */
 function xpColhe(){
   if(!AR||!ehMestre())return 0;let n=0;
   for(const c of AR.comb){if(c.lado!=='i'||c.xpDado||c.mestreDe)continue;if(!(c.caido||c.vida<=0))continue;
     const v=xpDe(c);c.xpDado=v;n+=v;const G=XPG();G.pote+=v;G.fontes.unshift({n:c.nome,xp:v,em:Date.now(),luta:AR.nome||''});G.fontes=G.fontes.slice(0,60);
     AR.xpLuta=(AR.xpLuta||0)+v}
-  if(n){salvaArq();MOTOR.log(AR,`✦ +${n} de experiência guardada (total ${XPG().pote}).`)}
+  if(n){salvaPote();MOTOR.log(AR,`✦ +${n} de experiência guardada (total ${XPG().pote}).`)}
   return n;
 }
 /* teto do nível: 25, 45, 65, 80 e 100. Cada Rompimento (f.romp) libera o próximo. Experiência que passa do teto fica guardada na ficha. */
@@ -37,12 +39,12 @@ function abreXp(){
     <div class="campo"><label for="xpModo">Como</label><select id="xpModo"><option value="divide">Dividir entre os marcados</option><option value="cada">Cada um recebe tudo</option></select></div></div>
     <div class="xpQuem">${L.map(f=>`<label><input type="checkbox" value="${esc(f.id)}"${naLuta.size?naLuta.has(f.id)?' checked':'':' checked'}> ${esc(f.nome)} <small>Nv ${f.nivel} · ${Number(f.xp)||0}/${xpProx(f.nivel)}</small></label>`).join('')||'<p class="trv">Nenhuma ficha de player.</p>'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="bt pri" data-ok>Aplicar</button><button class="bt" id="xpZera">Zerar o pote</button><button class="bt" data-fecha>Fechar</button></div>`);
-  $('#xpZera',m).onclick=async()=>{if(!await kfConfirma('Jogar fora a experiência guardada?'))return;G.pote=0;salvaArq();m.remove();abreXp()};
+  $('#xpZera',m).onclick=async()=>{if(!await kfConfirma('Jogar fora a experiência guardada?'))return;G.pote=0;salvaPote();m.remove();abreXp()};
   $('[data-ok]',m).onclick=()=>{const v=Math.max(0,Math.round(+$('#xpV',m).value||0)),ids=$$('.xpQuem input:checked',m).map(c=>c.value),modo=$('#xpModo',m).value;
     if(!v||!ids.length)return toast('Marque quem recebe e quanto.');
     const cada=modo==='cada'?v:Math.floor(v/ids.length),subiu=[];
     for(const id of ids){const f=fichas.find(x=>x.id===id);if(!f)continue;const s=aplicaXp(f,cada,'Experiência da missão');if(s)subiu.push(f.nome+' +'+s)}
-    G.pote=Math.max(0,G.pote-(modo==='cada'?v:cada*ids.length));salvaArq();salvar();m.remove();
+    G.pote=Math.max(0,G.pote-(modo==='cada'?v:cada*ids.length));salvaPote();salvar();m.remove();
     toast(`+${cada} de experiência pra ${ids.length} ninja${ids.length>1?'s':''}`+(subiu.length?' · subiu: '+subiu.join(', '):''));sfx('gongo')};
 }
 
@@ -59,33 +61,42 @@ function abreXp(){
 /* ---------- clima e hora ---------- */
 const CLIMAS=[['limpo','Céu limpo','Nada muda.'],['chuva','Chuva','Suiton +15%, Raiton +10%, Katon −15%.'],['tempestade','Tempestade','Raiton +20%, Fūton +10%, Katon −20%. −1 pra acertar de longe.'],['nevoa','Névoa','−2 pra acertar de longe (dōjutsu ligado ignora).'],['neve','Neve','Anda 2 m a menos de graça. Suiton +10%, Katon −10%.']];
 const HORAS=[['dia','Dia','Nada muda.'],['tarde','Fim de tarde','Só o clima da cena.'],['noite','Noite','−1 pra acertar de longe sem dōjutsu. Kage +1 em tudo.']];
-function abreClima(){
-  if(!AR||!ehMestre())return toast('Abra uma luta primeiro.');const M=mesaDoAR(),c=M.clima||{t:'limpo',h:'dia'};
+function abreClima(cam){
+  if(!AR||!ehMestre())return toast('Abra uma luta primeiro.');const lugar=cam||camadaVista(),c=mesaDaCamada(lugar).clima||{t:'limpo',h:'dia'};
   const op=(L,k,v)=>L.map(([id,n,d])=>`<button type="button" class="clOp${v===id?' on':''}" data-${k}="${id}"><b>${n}</b><small>${d}</small></button>`).join('');
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CLIMA E HORA</h2><h3 class="clT">Clima</h3><div class="clGrade">${op(CLIMAS,'clt',c.t)}</div><h3 class="clT">Hora</h3><div class="clGrade">${op(HORAS,'clh',c.h)}</div><div style="margin-top:12px"><button class="bt pri" data-fecha>Pronto</button></div>`);
-  const muda=(k,v)=>{M.clima={...(M.clima||{t:'limpo',h:'dia'}),[k]:v};if(M.clima.t==='limpo'&&M.clima.h==='dia')delete M.clima;
+  const muda=(k,v)=>{if(!AR){m.remove();return}snapshot();const M=mesaDaCamada(lugar);M.clima={...(M.clima||{t:'limpo',h:'dia'}),[k]:v};if(M.clima.t==='limpo'&&M.clima.h==='dia')delete M.clima;
     const tx=(CLIMAS.find(x=>x[0]===(M.clima?.t||'limpo'))||[])[1]+' · '+(HORAS.find(x=>x[0]===(M.clima?.h||'dia'))||[])[1];
-    MOTOR.log(AR,`☁ O tempo muda: ${tx}.`);salvaAR();m.remove();abreClima();if(atual==='arena')rArena()};
+    MOTOR.log(AR,`☁ O tempo muda${camadas().length?' em '+nomeCamada(lugar):''}: ${tx}.`);salvaAR();m.remove();abreClima(lugar);if(atual==='arena')rArena()};
   $$('[data-clt]',m).forEach(b=>b.onclick=()=>muda('t',b.dataset.clt));$$('[data-clh]',m).forEach(b=>b.onclick=()=>muda('h',b.dataset.clh));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#aMestreClima'))abreClima();else if(e.target.closest('#aMestreXp'))abreXp()});
 
 /* ---------- fim da luta ---------- */
+/* o que foi gasto na luta sai da bolsa pelo nome: se a bolsa mudou no meio da luta (compra, item novo), nada troca de lugar */
+function gastaItensDaLuta(f,c){
+  const usadas=new Set();
+  for(const it of c.itens||[]){const mm=/^fi(\d+)$/.exec(it.id);if(!mm||it.usos===''||it.usos==null||!f.itens)continue;
+    let i=+mm[1];if(f.itens[i]?.n!==it.n||usadas.has(i))i=f.itens.findIndex((x,k)=>x.n===it.n&&!usadas.has(k));
+    if(i<0)continue;usadas.add(i);const x=f.itens[i];
+    x.q=it.q0==null?+it.usos:Math.max(0,(+x.q||0)-(it.q0-it.usos))}
+}
 function encerraLuta(luta,extras={}){
   const id=luta.id;
   return NUVEM.apaga(id).then(()=>{
+    if(AR?.id===id)luta=AR; /* o que chegou da nuvem com a janela aberta vale */
     for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(!f)continue;
-      f.vidaAt=c.vida;f.ckAt=c.ck;(c.itens||[]).forEach(it=>{const mm=/^fi(\d+)$/.exec(it.id);if(mm&&f.itens&&f.itens[+mm[1]]&&it.usos!=='')f.itens[+mm[1]].q=+it.usos})}
+      f.vidaAt=c.vida;f.ckAt=c.ck;gastaItensDaLuta(f,c)}
     for(const [fid,x] of Object.entries(extras)){const f=fichas.find(y=>y.id===fid);if(!f)continue;
       if(x.nota){(f.notasMestre=f.notasMestre||[]).unshift({t:x.nota.slice(0,600),em:Date.now(),luta:luta.nome||''});f.notasMestre=f.notasMestre.slice(0,30)}
       if(x.ryo){f.ryo=(f.ryo||0)+x.ryo;ganho(f,'ryo',x.ryo,'Fim da luta')}
-      if(x.item){f.inv=((f.inv||'').trim()+'\n'+x.item).trim();ganho(f,'item',x.item,'Fim da luta')}
+      if(x.item){const ja=(f.itens=f.itens||[]).find(i=>i.n===x.item&&!i.loja);if(ja)ja.q=(+ja.q||0)+1;else f.itens.push({n:x.item,q:1,t:'item'});ganho(f,'item',x.item,'Fim da luta')}
       for(const n of x.lesoes||[]){if((f.lesoes||[]).some(l=>l.n===n))continue;(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});ganho(f,'lesao',n,'Saiu da luta muito ferido')}}
     salvar();AR=null;arHist=[];rArena();
   });
 }
 function abreFimLuta(){
-  if(!AR)return;const luta=AR;xpColhe();
+  if(!AR)return;let luta=AR;xpColhe();
   const vivos=l=>luta.comb.filter(c=>c.lado===l&&!c.mestreDe&&!c.caido&&c.vida>0).length;
   let res=vivos('i')===0&&vivos('a')>0?'vit':vivos('a')===0&&vivos('i')>0?'der':'fim';
   const P=luta.placar||{},L=luta.comb.filter(c=>!c.mestreDe),top=Math.max(1,...L.map(c=>P[c.id]?.d||0));
@@ -104,7 +115,7 @@ function abreFimLuta(){
     <div class="fmAcoes">${M?`<button class="bt pri" id="fmFecha">Fechar a luta</button><button class="bt" data-fecha>Continuar a luta</button><button class="bt red" id="fmFase">Segunda fase 鬼</button>`:'<button class="bt" data-fecha>Voltar</button>'}</div>`);
   m.classList.add('fmModal');
   $$('[data-fmres]',m).forEach(b=>b.onclick=()=>{res=b.dataset.fmres;$('#fmTit',m).textContent=T[res][0];$('.fmKj',m).textContent=T[res][1];$('.fmCab',m).className='fmCab fm-'+res;$$('[data-fmres]',m).forEach(x=>x.classList.toggle('on',x===b))});
-  const fs=$('#fmFase',m);if(fs)fs.onclick=()=>{snapshot();let n=0;for(const c of luta.comb)if(c.lado==='i'&&!c.mestreDe&&(c.caido||c.vida<=0)){c.caido=false;c.vida=Math.round(c.st.vidaMax*.4);c.cond=[];n++}
+  const fs=$('#fmFase',m);if(fs)fs.onclick=()=>{if(AR?.id!==luta.id){m.remove();return toast('A luta mudou.')}luta=AR;snapshot();let n=0;for(const c of luta.comb)if(c.lado==='i'&&!c.mestreDe&&(c.caido||c.vida<=0)){c.caido=false;c.vida=Math.round(c.st.vidaMax*.4);c.cond=[];delete c.queda;n++}
     for(const c of luta.comb)if(c.lado==='i'&&c.chefe&&!c.fase2){c.fase2=true;c.st.acoes=Math.min(4,(c.st.acoes||1)+1)}
     MOTOR.log(luta,`鬼 SEGUNDA FASE! ${n?n+' inimigo'+(n>1?'s':'')+' se levanta'+(n>1?'m':'')+' com 40% da vida':'Os inimigos se reerguem'}${luta.comb.some(c=>c.fase2)?' e os chefes ganham +1 ação':''}.`);
     salvaAR();m.remove();if(typeof fxLetreiro==='function')fxLetreiro('A luta não acabou','SEGUNDA FASE','');rArena()};
