@@ -254,4 +254,4 @@ body:has(.modal) :is(#dadoBt,#sinoAvisos),body.comGuia #dadoBt{visibility:hidden
 #ficha{overflow-x:hidden}
 body:has(#arena[hidden]) #d20Mesa{display:none}
 /* paleta clara: o dossiê continua papel com tinta */
-:root[data-pal=papel] #ficha{--f6papel:var(--vz-papel,#fbf6e6);--f6tinta:var(--vz-tinta,#1d1712)}
+:root[data-pal=papel] #ficha:not([data-vz-tom]){--f6papel:#fbf6e6}:root[data-pal=papel] #ficha{--f6tinta:#1d1712}
