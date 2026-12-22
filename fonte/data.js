@@ -553,6 +553,9 @@ const JT_FX = {
   'Kazekiri no Jutsu': { tipo: 'jutsu', elem: 'fuuton', conds: ['Sangrando'] },
   'Rasenshuriken': { tipo: 'jutsu', elem: 'fuuton', conds: ['Sangrando', 'Chakra bloqueado'] },
   'Chidori': { tipo: 'jutsu', elem: 'raiton', ignora: .5 },
+  'Raikiri': { tipo: 'jutsu', elem: 'raiton', ignora: .75 },
+  'Shinkūha': { tipo: 'jutsu', elem: 'fuuton', ignora: .5 },
+  'Mizu Bunshin': { tipo: 'habil' }, 'Kage Bunshin': { tipo: 'habil' }, 'Tajū Kage Bunshin': { tipo: 'habil' },
   'Kajū Gan': { tipo: 'jutsu', elem: 'doton', conds: ['Derrubado'] },
   'Kirigakure': { tipo: 'jutsu', elem: 'suiton', conds: ['Cego'] },
   'Daibakufu': { tipo: 'jutsu', elem: 'suiton', conds: ['Derrubado'] },
@@ -618,6 +621,7 @@ const JT_TATICOS = {
   'Magen: Kasegui no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
   'Tessenka no Mai': { tipo: 'tecnica', ignora: .3, recarga: 2, conds: ['Sangrando'], aoAcertar: true },
   'Kanashibari no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
+  'Inyu Shōmetsu': { tipo: 'cura', recarga: 0, soProprio: true },
   'Mateki: Mugen Onsa': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
   'Dokugiri': { tipo: 'jutsu', recarga: 1, conds: ['Envenenado'], aoAcertar: true },
   'Iai': { tipo: 'tecnica', ignora: .25, recarga: 1 },
@@ -627,6 +631,52 @@ const JT_TATICOS = {
   'Konoha Shōfū': { tipo: 'tecnica', recarga: 1, conds: ['Derrubado'], aoAcertar: true },
   'Konoha Gōriki Senpū': { tipo: 'tecnica', ignora: .15, recarga: 1 },
   'Asa Kujaku': { tipo: 'tecnica', ignora: .30, recarga: 3, conds: ['Derrubado'], aoAcertar: true },
+};
+/* rank A e S pedem 2 ações (Guia, Ranks). Quem só tem 1 ação no turno gasta o turno todo. */
+const JT_ACOES={A:2,S:2};
+/* duração em turnos do alvo quando o texto do jutsu não diz outra: igual à tabela de condições */
+const COND_DURA={'Atordoado':1,'Envenenado':3,'Queimado (Katon)':2};
+/* O resto que o texto de cada jutsu promete e não cabe em tipo, condição e recarga. O motor lê daqui.
+   dura: turnos da condição · projeteis/mult: tiros de dano parcial · custaVida: parte da vida máxima paga por quem usa
+   copias: clone que recebe o golpe (chance, t = turnos, ilusao = quem enxerga chakra não cai) · sombra: clones com peça própria, pela maestria */
+const JT_EFEITOS = {
+  'Hōsenka': { projeteis: 3, mult: .5, distintos: true },
+  'Shinkūgyoku': { projeteis: 3, mult: .5 },
+  'Karyū Endan': { dura: { 'Queimado (Katon)': 3 } },
+  'Kasumi Enbu': { dura: { Cego: 1 } },
+  'Katon: Haisekishō Bakuen': { dura: { Cego: 1 } },
+  'Raiton: Kangekiha': { dura: { Cego: 1 } },
+  'Nehan Shōja': { dura: { Atordoado: 2 } },
+  'Kanashibari no Jutsu': { dura: { Preso: 1 } },
+  'Katon: Endan': { atk: 1 },
+  'Raikiri': { semOlho: -2 },
+  'Kirin': { soKawarimi: true, tempestade: true },
+  'Rasenshuriken': { custaVida: .1 },
+  'Omote Renge': { custaVida: .1 },
+  'Ura Renge': { custaVida: .2 },
+  'Asa Kujaku': { custaVida: .2 },
+  'Fuuja Hōin': { custaVida: .3 },
+  'Jubaku Satsu': { critico: true },
+  'Rasengan': { umaAcao: 'Avançado' },
+  'Silent Killing': { ocultoNevoa: true },
+  'Kirigakure': { semDano: true, furtivo: 2 },
+  'Kasumi Jūsha': { miragem: 2 },
+  'Bunshin': { copias: { n: 1, chance: .5, ilusao: true, proximo: true } },
+  'Mizu Bunshin': { copias: { n: 1, chance: 1 }, lembra: 'Só perto de água.' },
+  'Moku Bunshin': { copias: { n: 1, chance: 1 } },
+  'Mushi Bunshin': { copias: { n: 1, chance: 1, t: 3, marca: true } },
+  'Jūjin Bunshin': { copias: { chance: .5, t: 3, ilusao: true, ninken: true } },
+  'Kage Bunshin': { sombra: [1, 2, 4], dano: .3, porClone: 100 },
+  'Tajū Kage Bunshin': { sombra: [2, 4, 8], dano: .3, ckParte: .5 },
+  'Chakra Kyūshū': { drena: .1 },
+  'Shinranshin no Jutsu': { resiste: 13, tiraAcao: 1 },
+  'Byakugō no Jutsu': { regen: .1, t: 3 },
+  'Mikazuki no Mai': { lembra: 'São 3 cortes ao mesmo tempo: o alvo precisa defender os 3.' },
+  'Dynamic Entry': { lembra: 'Entra atacando sem gastar o movimento.' },
+  'Kage Buyō': { lembra: 'Quem usa termina atrás do alvo, no ar.' },
+  'Dochū Eigyo': { lembra: 'Quem usa some na terra e reaparece atrás do alvo.' },
+  'Daitoppa': { lembra: 'A rajada empurra: o mestre move a peça.' },
+  'Suiton Suishōha': { lembra: 'A onda arrasta quem está na frente: o mestre move a peça.' },
 };
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
 /* Punho Suave: quantos tenketsu cada golpe fecha no alvo quando acerta (ou raspa) */
