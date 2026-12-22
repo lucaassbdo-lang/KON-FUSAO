@@ -42,7 +42,7 @@ function rMapa(){
     pinos.innerHTML=grupos.map((grupo,i)=>{
       const [p]=grupo, cor=grupo.length>1?'#efe5cf':PIN_T[p.t]?.[1]||'#efe5cf';
       const nome=grupo.length>1?grupo.length+' pontos':p.n;
-      return `<button class="pin p-${esc(p.t)}" data-pin="${i}" style="left:${Number(p.x)}%;top:${Number(p.y)}%;--c:${cor}" aria-label="${esc(nome)}"><i>${grupo.length===1?'◆':grupo.length}</i><span>${esc(nome)}</span></button>`;
+      return `<button class="pin p-${esc(p.t)}" data-pin="${i}" style="left:${Number(p.x)}%;top:${Number(p.y)}%;--c:${cor}" aria-label="${esc(nome)}"><i>${grupo.length===1?esc(PIN_T[p.t]?.[2]||'忍'):grupo.length}</i><span>${esc(nome)}</span></button>`;
     }).join('');
     $$('[data-pin]',pinos).forEach((b,i)=>b.onclick=e=>{
       e.stopPropagation();

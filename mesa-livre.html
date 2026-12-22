@@ -241,7 +241,8 @@ function monta(host,op){
   /* uma ponta de seta por cor (context-stroke não funciona em todo navegador) */
   const ponta=c=>{c=String(c||'#fff');const id='msP'+c.replace(/[^a-z0-9]/gi,'');if(!defs.querySelector('#'+id)){const m=document.createElementNS(NS,'marker');m.id=id;['viewBox','0 0 10 10','refX','6','refY','5','markerWidth','4.5','markerHeight','4.5','orient','auto-start-reverse'].reduce((a,v,i,arr)=>{if(i%2===0)m.setAttribute(v,arr[i+1]);return a},0);m.innerHTML=`<path d="M0 0L10 5L0 10Z" fill="${c}"/>`;defs.append(m)}return `url(#${id})`};
   const tokens=()=>{const e=E();return O.tokens().map(t=>({...t,p:e.pos[t.id]})).filter(t=>t.p)};
-  const raio=t=>e0().cel*.42*(t.tam||1);
+  /* a peça nunca fica menor que 34 px na tela, em qualquer zoom (até o tamanho da própria casa, pra não cobrir a vizinha) */
+  const raio=t=>{const e=e0(),px=vb&&svg.clientWidth?Math.max(vb.w/svg.clientWidth,vb.h/(svg.clientHeight||1)):0;return Math.max(e.cel*.42,Math.min(e.cel*.72,17*px))*(t.tam||1)};
   const e0=()=>E()||novo();
   /* letras legíveis em qualquer zoom: nunca menores que ~11px na tela */
   const F=n=>{const e=e0(),px=vb&&svg.clientWidth?Math.max(vb.w/svg.clientWidth,vb.h/(svg.clientHeight||1)):1;return Math.max(e.cel*n,11*px).toFixed(1)};
@@ -268,7 +269,7 @@ function monta(host,op){
   const enquadra=(tudo)=>{const e=e0(),W=e.w*e.cel,H=e.h*e.cel,m=e.cel*.6;vb={x:-m,y:-m,w:W+m*2,h:H+m*2};
     const r=svg.getBoundingClientRect(),ps=Object.values(e.pos);nAuto=ps.length;auto=true;
     if(!tudo&&ps.length&&r.width&&r.height){let x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y));
-      const pad=e.cel*3.4,cx=(x0+x1)/2,cy=(y0+y1)/2,asp=r.width/r.height;let w=Math.max(x1-x0+pad*2,e.cel*12),h=Math.max(y1-y0+pad*2,e.cel*9);if(w/h<asp)w=h*asp;else h=w/asp;
+      const cel=r.width<520,pad=e.cel*(cel?1.7:3.4),cx=(x0+x1)/2,cy=(y0+y1)/2,asp=r.width/r.height;let w=Math.max(x1-x0+pad*2,e.cel*(cel?7:12)),h=Math.max(y1-y0+pad*2,e.cel*9);if(w/h<asp)w=h*asp;else h=w/asp;
       if(w<vb.w||h<vb.h)vb={x:cx-w/2,y:cy-h/2,w,h}}
     aplicaVb()};
   const aplicaVb=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
@@ -384,7 +385,9 @@ function monta(host,op){
     const g=document.createElementNS(NS,'g');g.innerHTML=[0,1,2].map(k=>`<circle cx="${p.x}" cy="${p.y}" r="10" fill="none" stroke="${p.c||'#ff6a13'}" stroke-width="5"><animate attributeName="r" from="${c*.2}" to="${c*2.2}" dur="1.3s" begin="${k*.35}s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur="1.3s" begin="${k*.35}s" fill="freeze"/></circle>`).join('')+`<circle cx="${p.x}" cy="${p.y}" r="${c*.16}" fill="${p.c||'#ff6a13'}"><animate attributeName="opacity" values="1;1;0" dur="2.4s" fill="freeze"/></circle>`;
     ef.append(g);setTimeout(()=>g.remove(),2600)}
   /* fx = {de, alvos:[{id,txt,cor}], cor} — projétil do autor até cada alvo, impacto e número subindo */
-  function efAtaque(fx){const e=e0(),T=tokens(),de=T.find(t=>t.id===fx.de),c=e.cel;if(!de)return;
+  /* dado primeiro, golpe depois: espera o d20 da mesa pousar */
+  function efAtaque(fx){if(!fx.espera&&typeof AR!=='undefined'&&AR?.rolagem&&AR.rolagem.origem!=='dc'&&Math.abs(Date.now()-AR.rolagem.t)<1500&&!(typeof cfg!=='undefined'&&cfg.semD20Mesa)&&(!O.efeitos||O.efeitos()))return void setTimeout(()=>efAtaque({...fx,espera:1}),620);
+    const e=e0(),T=tokens(),de=T.find(t=>t.id===fx.de),c=e.cel;if(!de)return;
     (fx.alvos||[]).forEach((al,k)=>{const t=T.find(x=>x.id===al.id);if(!t)return;
       const g=document.createElementNS(NS,'g');g.classList.add('msImpacto');
       if(O.efeitos&&!O.efeitos()){

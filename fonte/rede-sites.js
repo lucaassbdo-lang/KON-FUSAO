@@ -16,7 +16,7 @@ function redeNavegador(nomes){
       return `<button type="button" class="kAba${a===redeAba?' on':''}" data-kaba="${a}" role="tab" aria-selected="${a===redeAba}">${a==='inicio'?'<i>⌂</i>Início':`<i style="--c:${s.c}">${s.kj}</i>${esc(siteNome(s,nomes))}`}${a!=='inicio'?`<span class="kFecha" data-kfecha="${a}" aria-label="Fechar aba">✕</span>`:''}</button>`}).join('')}
       <button type="button" class="kAba mais" data-kaba="inicio" aria-label="Nova aba">+</button></div>
     <div class="kBarra"><button type="button" class="kB" data-kaba="inicio" aria-label="Início">⌂</button><button type="button" class="kB" id="kRec" aria-label="Recarregar">↻</button>
-      <div class="kUrl"><span aria-hidden="true">🔒</span>${esc(url)}</div><span class="kSinal" title="${redeNuvem()?'conectado à rede da mesa':'só neste aparelho'}"><i></i><i></i><i></i><i></i></span></div></div>
+      <div class="kUrl"><span aria-hidden="true">封</span>${esc(url)}</div><span class="kSinal" title="${redeNuvem()?'conectado à rede da mesa':'só neste aparelho'}"><i></i><i></i><i></i><i></i></span></div></div>
     <div id="rdApp" class="kPag" data-site="${redeAba}"></div>`;
 }
 function redeVai(id){if(id==='folha'){ir('jornal');return}if(!redeAbas.includes(id))redeAbas.push(id);redeAba=id;redePinta(true)}
@@ -49,9 +49,9 @@ const CORVO_CASA=[ /* contas oficiais da vila: posts de ambiente que aparecem po
   {id:'of-hospital',nome:'Hospital de Konoha',h:'hospital',kj:'医',c:'#5fe08a',seg:9310}];
 const CORVO_AMB=[['of-konoha','Lembrete do Escritório do Hokage: pedidos de missão rank C e acima passam pela mesa de missões, não pelo portão. #Konoha',3],
   ['of-academia','Formatura desta turma confirmada. Os times saem na lista do quadro da Academia. Boa sorte, novos genin! #Genin',7],
-  ['of-ichiraku','Hoje tem promoção: segundo prato de missô pela metade pra quem chegar de bandana. 🍜',10],
+  ['of-ichiraku','Hoje tem promoção: segundo prato de missô pela metade pra quem chegar de bandana.',10],
   ['of-hospital','Campanha de doação de sangue no hospital até o fim da semana. Ninja médico de plantão o dia todo.',20],
-  ['of-yamanaka','Chegaram crisântemos e lírios. Pra visita no memorial ou pra pedir desculpa pro time. 🌸',27],
+  ['of-yamanaka','Chegaram crisântemos e lírios. Pra visita no memorial ou pra pedir desculpa pro time.',27],
   ['of-konoha','Treinos com explosivo só nos campos 3, 7 e 44 (o 44 por sua conta e risco). #Konoha',41],
   ['of-academia','Aula aberta de controle de chakra: subir em árvore sem as mãos. Tragam sapato velho.',55],
   ['of-ichiraku','Quem pediu 7 tigelas ontem e saiu correndo: o professor da Academia pagou. Agradeça ele.',70]];
@@ -70,7 +70,7 @@ function redeCorvo(){
       <div><header><b>${esc(c.nome)}</b>${of||c.npc?'<i class="cvV" title="perfil verificado">✓</i>':''}${redeSelo(c)}<u>@${esc(c.h)} · ${redeQuando(p.em)}</u>${!p.casa&&(Q.mestre||p.de===Q.id)?`<button class="rdX" data-rdap="${esc(p.id)}" aria-label="Apagar">✕</button>`:''}</header>
       <p>${redeFmt(p.txt)}</p>
       ${(p.coms||[]).map(x=>{const cc=redeConta(x.de);return `<p class="cvResp"><b>@${esc(cc.h)}</b> ${redeFmt(x.txt)}</p>`}).join('')}
-      <footer>${p.casa?`<span>💬 ${(p.lk.length%9)}</span><span>♥ ${p.lk.length}</span>`:`<button class="cvLk${lk?' on':''}" data-rdlk="${esc(p.id)}">♥ ${(p.lk||[]).length}</button><form class="cvRF" data-rdcm="${esc(p.id)}"><input maxlength="300" placeholder="Responder…" aria-label="Responder"></form>`}</footer></div></article>`};
+      <footer>${p.casa?`<span>返 ${(p.lk.length%9)}</span><span>♥ ${p.lk.length}</span>`:`<button class="cvLk${lk?' on':''}" data-rdlk="${esc(p.id)}">♥ ${(p.lk||[]).length}</button><form class="cvRF" data-rdcm="${esc(p.id)}"><input maxlength="300" placeholder="Responder…" aria-label="Responder"></form>`}</footer></div></article>`};
   A.innerHTML=`<div class="cvGrade"><div class="cvFeed">
     ${eu||Q.mestre?`<div class="cvComp">${redeAv(redeConta(Q.mestre?redeComo||'mestre':Q.id))}<div><textarea id="cvTxt" maxlength="280" rows="2" placeholder="O que está rolando? (#assunto, @alguém)"></textarea>
       <div class="cvCompPe"><span id="cvConta">280</span>${redeComoSel()}<button class="bt pri" id="cvPosta">Corvar</button></div></div></div>`:`<div class="rdAviso">Crie seu perfil pra corvar. <button class="bt mini" id="rdCriaP">Criar perfil</button></div>`}
@@ -96,7 +96,7 @@ function redeBoatos(){
     ${Q.id||Q.mestre?`<div class="bmComp"><textarea id="bmTxt" maxlength="280" rows="2" placeholder="Ouvi dizer que…"></textarea><button class="bt pri" id="bmVai">Pregar no mural</button></div>`:''}
     <div class="bmGrade">${L.map((p,i)=>`<article class="bmNota" style="--n:${cores[i%cores.length]};--r:${gira(i)}deg"><p>${redeFmt(p.txt)}</p>
       ${(p.coms||[]).map(c=>`<p class="bmResp">↳ ${redeFmt(c.txt)}${Q.mestre&&c.de!=='anon'?` <small>(${esc(redeConta(c.de).nome)})</small>`:''}</p>`).join('')}
-      <footer><time>${redeQuando(p.em)}</time>${Q.mestre&&p.de!=='anon'?`<small class="bmQuem">por ${esc(redeConta(p.de).nome||p.de)}</small>`:''}<button class="bmLk" data-rdlk="${esc(p.id)}">👂 ${(p.lk||[]).length}</button>${Q.mestre?`<button class="bmRep" data-bmrep="${esc(p.id)}" title="Mexer na reputação de quem o boato cita">± fama</button>`:''}${Q.mestre?`<button class="rdX" data-rdap="${esc(p.id)}" aria-label="Apagar boato">✕</button>`:''}</footer>
+      <footer><time>${redeQuando(p.em)}</time>${Q.mestre&&p.de!=='anon'?`<small class="bmQuem">por ${esc(redeConta(p.de).nome||p.de)}</small>`:''}<button class="bmLk" data-rdlk="${esc(p.id)}">聞 ${(p.lk||[]).length}</button>${Q.mestre?`<button class="bmRep" data-bmrep="${esc(p.id)}" title="Mexer na reputação de quem o boato cita">± fama</button>`:''}${Q.mestre?`<button class="rdX" data-rdap="${esc(p.id)}" aria-label="Apagar boato">✕</button>`:''}</footer>
       <form data-rdcm="${esc(p.id)}"><input maxlength="200" placeholder="responder anônimo…" aria-label="Responder anônimo"></form></article>`).join('')||'<p class="bmVazio">O mural está limpo. Por enquanto.</p>'}</div></div>`;
   const v=$('#bmVai',A);if(v)v.onclick=async()=>{const t=$('#bmTxt',A).value;if(!t.trim())return toast('Escreva o boato.');v.disabled=true;if(await redeFaz({acao:'post',site:'boato',txt:t})){sfx('ok');redeBoatos()}else v.disabled=false};
   $$('[data-rdlk]',A).forEach(b=>b.onclick=async()=>{if(await redeFaz({acao:'curte',id:b.dataset.rdlk}))redeBoatos()});

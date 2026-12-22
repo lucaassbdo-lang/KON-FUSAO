@@ -124,6 +124,7 @@ function montaMesaAR(){
     if(antes==null||antes===c.vida||!anima)continue;
     const d=c.vida-antes,forte=d<0&&Math.abs(d)>=c.st.vidaMax*.25;
     for(const el of $$(`[data-lc="${c.id}"],[data-turno-id="${c.id}"],[data-tk="${c.id}"]`)){
+      if(mesaDe(c)?.fx&&Date.now()-mesaDe(c).fx.t<3000){if(d<0&&el.tagName!=='g'){el.classList.remove('levaGolpe');void el.offsetWidth;el.classList.add('levaGolpe')}continue} /* a própria mesa já escreve o número desse golpe */
       const r=el.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)continue;
       const n=document.createElement('span');n.className='numFlut '+(d<0?'dano':'cura')+(forte?' forte':'');n.setAttribute('aria-hidden','true');
       n.textContent=(d<0?'−':'+')+fmt(Math.abs(d));

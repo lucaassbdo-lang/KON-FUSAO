@@ -85,7 +85,7 @@ function mostraRolagem(R){
   document.body.append(el);el.onclick=()=>el.remove();
   if(anima){const bs=el.querySelectorAll('.d20 b'),fin=[...bs].map(b=>b.textContent);let n=0;const tm=setInterval(()=>{bs.forEach(b=>b.textContent=1+Math.floor(Math.random()*20));if(++n>9){clearInterval(tm);bs.forEach((b,i)=>b.textContent=fin[i]);el.classList.add('pousou');try{sfx('dado')}catch(e){}}},55)}
   else el.classList.add('pousou');
-  setTimeout(()=>{el.classList.add('sai');setTimeout(()=>el.remove(),400)},3200);
+  setTimeout(()=>{el.classList.add('sai');setTimeout(()=>el.remove(),400)},2700);
 }
 function checaRolagem(){
   if(!AR?.rolagem||cfg.semD20Mesa)return;const R=AR.rolagem;
