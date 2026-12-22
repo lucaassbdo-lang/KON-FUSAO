@@ -6,8 +6,8 @@ import {runInNewContext} from 'node:vm';
 const ler=n=>readFileSync(new URL('../fonte/'+n+'.js',import.meta.url),'utf8');
 const corta=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i,'trecho sumiu: '+a);return s.slice(i,j)};
 const app=ler('app'),ext=ler('extra');
-const src=['data','criacao-regras','loja-regras','linhagem-regras','conta-combate','queda','movimento','balanco-dados','controle-ck','taticas','motor'].map(ler).join('\n')
- +"\nconst CLA=id=>CLAS.find(c=>c.id===id),CLSF=id=>CLS.find(c=>c.id===id);\n"
+const src=['data','bijuu-dados','clas-regras','criacao-regras','loja-regras','linhagem-regras','conta-combate','queda','movimento','balanco-dados','controle-ck','taticas','motor'].map(ler).join('\n')
+ +"\nconst CLA=id=>CLAS.find(c=>c.id===id),CLSF=id=>CLS.find(c=>c.id===id),ramoDe=f=>CLA(f.cla)?.ramos?.find(r=>r.id===f.ramo)||null;\n"
  +corta(app,'const tierDe=','\n')+'\n'+corta(app,'const pl=(f,n)','const livresTot=')
  +corta(ext,'function numerosDeFicha','function atualizaNumerosFicha')+corta(ext,'function parcStats','const parcPts=')
  +corta(ext,'function atualizaNumerosFicha','function lutadorDeFicha');

@@ -10,6 +10,7 @@ const TIPOS={soco:'Soco',arma:'Arma',tecnica:'Técnica física',jutsu:'Jutsu',ge
 const DEFS={nenhuma:'Sem defesa',esquiva:'Desviar',bloqueio:'Defender',kawarimi:'Kawarimi',negar:'Negar',aparar:'Aparar (Kenjutsu)',madeira:'Escudo de Madeira (Kugutsu)',muralha:'Muralha (Shīrudoāto toma o golpe)'};
 const FISICO=['soco','arma','tecnica'];
 const ESTAGIOS={I:[.2,.10,0,12],II:[.4,.20,0,14],III:[.7,.35,1,16],IV:[1,.5,1,18],V:[1.5,1,1,20]};/* dano, escudo, ação extra, DT */
+const ESTAGIO_LEMBRA={II:'1 imunidade, a condição ele escolhe.',IV:'os golpes podem pegar em área.',V:'o extra do estágio V é decidido na hora.'};
 const MAESTRIA={Iniciante:[1.5,-2],'Intermediário':[1,0],'Avançado':[.75,1],'Oculto I':[.75,1],'Oculto II':[.75,1]};
 
 /* monta um lutador a partir dos números já calculados da ficha */
@@ -176,6 +177,7 @@ function zerou(A,c,L){
   c.ferida=FER.length-1;
   c.quedas=(c.quedas||0)+1;
   c.queda={estado:'pendente'};
+  if(!c.mestreDe)for(const u of A.comb)if(u.st?.cla==='uchiha'&&u.id!==c.id&&u.lado===c.lado&&!u.mestreDe&&!u.odio){u.odio=true;L('怒 Maldição do Ódio: '+u.nome+' vê '+c.nome+' cair e ganha +1 em todos os dados até o fim da luta.')}
   L(c.nome+' caiu com 0 de vida. O mestre precisa definir a DT de queda.');
 }
 
@@ -223,6 +225,7 @@ function comecaTurno(A,c){
     if(p){const d=perdeVida(c,Math.round(c.st.vidaMax*p*fc),k.inimigo===true);msgs.push(`${k.n} −${d}`)}
   }}
   if(c.vida>0)testaSaidaGenjutsu(c,msgs);
+  {const p=c.cond.find(k=>k.n==='Preso'&&k.dt);if(p&&c.vida>0){const bn=c.st.bijuu?.id==='saiken'?2:0,d=d20(),ok=d+bn>=p.dt;if(ok)c.cond=c.cond.filter(k=>k!==p);msgs.push(`${ok?'se solta':'continua Preso'}: d20=${d}${bn?' +2 (Corpo viscoso)':''} contra DT ${p.dt}`)}}
   if(c.olho&&c.vida>0){
     const ck=Math.round(c.olho.custo||0),vd=Math.round((c.olho.custoVida||0)*c.st.vidaMax);
     if(ck>c.ck||(vd&&vd>=c.vida)){msgs.push(`${c.olho.nome} desliga (sem ${ck>c.ck?'chakra':'vida'})`);c.olho=null}
@@ -247,12 +250,11 @@ function comecaTurno(A,c){
   if(mk){const ab=A.comb.find(x=>x.id===mk.por&&vivo(x));
     if(ab&&!(ab.colmeiaOff>0)){const g=Math.min(c.ck,mk.dreno||100);c.ck-=g;ab.ck=Math.min(ab.st.ckMax,ab.ck+g);msgs.push(`Marcado: os insetos drenam ${g} chakra (vão pra ${ab.nome})`)}
     else msgs.push('Marcado, mas a colmeia está fora de combate')}
-  if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)L(`蟲 A colmeia de ${c.nome} se recupera.`)}
   /* marionetes custam chakra pra manter */
   const fios=A.comb.filter(m=>m.mestreDe===c.id&&vivo(m)&&m.parceiro==='marionete');
   if(fios.length){let g=0;for(const m of fios){delete m.semFio;if(c.ck>=30){c.ck-=30;g+=30}else{m.semFio=true;msgs.push(`sem chakra pros fios: ${m.nome} fica parada neste turno`)}}
     if(g)msgs.push(`fios −${g} chakra`)}
-  if(c.modo){const [,,,dt]=ESTAGIOS[c.modo.est];const bc=c.st.cls==='bar'?1:0,d=d20()+bc;msgs.push(`Controle do estágio ${c.modo.est}: d20=${bc?(d-1)+' +1 Baransu = '+d:d} contra DT ${dt}${d>=dt?' (no controle)':' (FALHOU: o poder escapa, mestre decide)'}`)}
+  if(c.modo){const [,,,dt]=ESTAGIOS[c.modo.est];const bc=c.st.cls==='bar'?1:0,lc=c.st.bijuu?.laco>=60?1:0,d=d20()+bc+lc;msgs.push(`Controle do estágio ${c.modo.est}: d20=${bc||lc?(d-bc-lc)+(bc?' +1 Baransu':'')+(lc?' +1 (laço com a bijū)':'')+' = '+d:d} contra DT ${dt}${d>=dt?' (no controle)':' (FALHOU: o poder escapa, mestre decide)'}`)}
   if(msgs.length)L(`⏱ ${c.nome}: ${msgs.join(', ')}.`);
   if(c.vida<=0){const ls=[];zerou(A,c,t=>ls.push(t));ls.forEach(L)}
   if(temC(c,'Atordoado')&&!furia(c).imune)L(`眩 ${c.nome} está Atordoado: perde as ações deste turno (ainda se defende).`);
@@ -265,6 +267,7 @@ function fimTurno(A,c){
   if(c.clones){c.clones.forEach(k=>{if(k.t<90)k.t--});c.clones=clonesDe(c);if(!c.clones.length)delete c.clones}
   const tick=x=>{if(x.efeitos)x.efeitos=x.efeitos.filter(e=>--e.t>0);x.cond.forEach(k=>{if(k.t<90)k.t--});x.cond=x.cond.filter(k=>k.t>0);if(x.escudo.t>0){x.escudo.t--;if(!x.escudo.t)x.escudo.v=0}};
   tick(c);A.comb.filter(m=>m.mestreDe===c.id).forEach(tick);
+  if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)log(A,`蟲 A colmeia de ${c.nome} se recupera.`)}
   if(c.modo){c.modo.t--;if(c.modo.t<=0){log(A,`⇣ ${c.nome} sai do estágio ${c.modo.est} e fica Exausto.`);c.modo=null;poeCond(c,'Exausto',2)}}
 }
 function iniciar(A){A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`戦 Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
@@ -469,7 +472,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(autor.st.cla==='hoshigaki'&&fis)b(.1,'Dentes de Tubarão');
   if(autor.st.cla==='yamanaka'&&tipo==='genjutsu')b(.1,'Mente Invasora');
   if(autor.st.cla==='sarutobi'&&tipo==='jutsu'&&acao.elem&&!['neutro','med','cla'].includes(acao.elem))b(.1,'Versatilidade Elemental');
-  {const dono=autor.mestreDe?achar(A,autor.mestreDe):autor;if(dono?.st?.cla==='kazekage'&&(tipo==='arma'||autor.mestreDe))b(.1,'Herança Magnética')}
+  {const dono=autor.mestreDe?achar(A,autor.mestreDe):autor;if(dono?.st?.cla==='kazekage'&&(autor.mestreDe?autor.parceiro==='marionete':tipo==='arma'))b(.1,'Herança Magnética')}
   const soma=B.reduce((t,[,x])=>t+x,0),teto=typeof DANO_TETO==='number'?DANO_TETO:1,usado=Math.min(soma,teto);
   for(const [t,x] of B)L.push([t,pctTxt(x)]);
   if(soma>teto)L.push(['teto de bônus (somava '+pctTxt(soma)+')',pctTxt(teto)]);
@@ -477,6 +480,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(tipo==='jutsu'&&autor.supremo)corte(autor.supremo,'Jutsu Supremo');
   if(autor.aj?.dano)corte(1+autor.aj.dano/100,'ajuste do mestre');
   if(alvoDano.aj?.reduz)corte(1-Math.min(100,alvoDano.aj.reduz)/100,'ajuste do mestre (alvo)');
+  if(alvoDano.casco)corte(.5,'Casco de Coral');
   if(vontadeSenju(alvoDano))corte(.9,'Vontade Senju');
   if(crit){const anat=perk(autor,'Anatomia Shinobi')===3&&analisado(autor,alvo);const x=o.mult>0?o.mult:anat?2:1.5;corte(x,anat?'crítico (Anatomia Shinobi)':'crítico')}
   if(raspao)corte(.5,'raspão');
@@ -484,7 +488,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   return {f,L};
 }
 /* passivas de clã com número na arena */
-const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0));
+const odioUchiha=(A,c)=>c?.st?.cla==='uchiha'&&!c.mestreDe&&(!!c.odio||!!A?.comb?.some(x=>x.lado===c.lado&&x.id!==c.id&&!x.mestreDe&&(x.caido||x.vida<=0)));
 const sangueDeGuerra=(A,c,fis)=>fis&&c?.st?.cla==='kaguya'?Math.min(.12,.03*Math.max(0,(A?.rodada||1)-1)):0;
 const vontadeSenju=c=>c?.st?.cla==='senju'&&c.vida>0&&c.vida<c.st.vidaMax*.25;
 const bonusPunho=(tai,nivel)=>[0,2,3,3][Math.min(3,nivel)]*tai||0;
@@ -507,6 +511,8 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
   o=o||{};let b=0;const nota=[];nota._fis=FISICO.includes(tipo);
   if(turnoDe(A,autor)&&!autor.mestreDe){b+=1;nota.push('+1 dono')}
   if(odioUchiha(A,autor)){b+=1;nota.push('+1 Maldição do Ódio')}
+  if(autor.naAgua&&autor.st.cla==='hoshigaki'){b+=2;nota.push('+2 Filho do Mar')}
+  if(autor.st.bijuu?.id==='kokuo'&&!autor.usos.investida&&!['cura','escudo'].includes(tipo)){b+=1;nota.push('+1 Investida (Kokuō)')}
   if(tipo==='cura'&&autor.st.cla==='haruno'){b+=2;nota.push('+2 Mãos que Curam')}
   if(tipo==='genjutsu'&&autor.st.cla==='yamanaka'){b+=1;nota.push('+1 Mente Invasora')}
   const cls=autor.st.cls,desarmado=temC(autor,'Desarmado');
@@ -543,6 +549,7 @@ function bonusAtaque(A,autor,tipo,extra,alvo,o){
 function bonusDefesa(A,alvo,tipo,extra,atk,o){
   let b=0;const nota=[];
   if(odioUchiha(A,alvo)){b+=1;nota.push('+1 Maldição do Ódio')}
+  if(alvo.naAgua&&alvo.st.cla==='hoshigaki'){b+=2;nota.push('+2 Filho do Mar')}
   if(temC(alvo,'Guarda quebrada')){nota.push('guarda quebrada')}
   else{
     if(alvo.st.cls==='shi'){b+=2;nota.push('+2 classe')}
@@ -593,6 +600,7 @@ function danoBase(autor,tipo,rank,{distancia=false,nomeTec='',fixo=0}={}){
 /* Controle de Chakra (Refino / Controle Total) e modo de olho ligado */
 const ctrlDe=c=>{const k=c?.st?.ctrl;if(!k||!k.ramo||typeof CONTROLE_CK==='undefined')return null;const r=CONTROLE_CK[k.ramo];if(!r)return null;const m=Math.max(0,Math.min(2,+k.m||0));return {r,m,ramo:k.ramo}};
 const olhoV=(c,campo)=>{const o=c?.olho;return o&&Number(o[campo])||0};
+const katonDe=n=>n==='Chama Fantasma'||!!n&&typeof infoJutsu==='function'&&naturezaJutsu(infoJutsu(n))==='katon';
 /* custo com a conta aberta: bruto do rank, o que desconta e o que soma (mesma ordem do custo) */
 function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
   const c=RKM[rank]?.[1]??0;let v=0;const passos=[];
@@ -603,6 +611,7 @@ function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
   const m=MAESTRIA[maestria];if(m&&m[0]!==1)passo(v*m[0],'maestria '+maestria);
   if(autor){const cls=autor.st.cls,as=autor.st.assin||0;
     if(autor.st.cla==='haruno'&&(tipo==='cura'||tipo==='tecnica'))passo(v*.8,'Controle Perfeito (Haruno)');
+    if(autor.st.bijuu?.id==='matatabi'&&tipo==='jutsu'&&katonDe(nomeTec))passo(v*.9,'Fogo azul (Matatabi)');
     if(cls==='tai'&&(tipo==='jutsu'||tipo==='genjutsu'))passo(v*2,'Pouco Chakra (Taijutsu)');
     if(cls==='tai'&&tipo==='tecnica')passo(v*.5,'Corpo Treinado (Taijutsu)');
     if(cls==='nin'&&tipo==='jutsu')passo(v*(as>=2?.7:.9),'Selos Rápidos (Ninjutsu)');
@@ -614,7 +623,8 @@ function custoDetalhe(tipo,rank,autor,maestria,nomeTec){
     const ci=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.instavel(autor):0;if(ci)passo(v*(1+ci),'chakra instável (lesão)');
     const ce=typeof TATICA!=='undefined'&&['jutsu','genjutsu','cura','escudo'].includes(tipo)?TATICA.ckCusto(autor,nomeTec):null;if(ce&&ce.custo)passo(v*(1+ce.custo),ce.t);
     const tk=tenketsuDe(autor);if(tk&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*(1+TENKETSU.custo*tk),'tenketsu fechados ('+tk+')');
-    /* fadiga, lesão, controle e tenketsu juntos mexem no máximo de −40% a +60% (fonte/balanco-dados.js) */
+    if(autor.cond&&temC(autor,'Exausto')&&['jutsu','genjutsu','cura','escudo'].includes(tipo))passo(v*1.25,'Exausto');
+    /* fadiga, lesão, controle, tenketsu e Exausto juntos mexem no máximo de −40% a +60% (fonte/balanco-dados.js) */
     {const [mn,mx]=typeof BALANCO!=='undefined'&&BALANCO.custoBanda||[-.4,.6];if(v>vSit*(1+mx))passo(vSit*(1+mx),'teto do custo (+'+Math.round(mx*100)+'% de situação)');else if(v<vSit*(1+mn))passo(vSit*(1+mn),'piso do custo ('+Math.round(mn*100)+'% de situação)')}}
   const final=Math.round(v);
   return {bruto:Math.round(bruto),final,passos,
@@ -701,7 +711,9 @@ function defesaDireta(A, alvo, bruto, { defendendo = false, genjutsu = false, ig
   if (reducao) { bruto *= 1 - reducao / 100; passos.push(['Apoio defensivo', '−' + reducao + '%']); }
   const pele=area&&perk(alvo,'Pele de Ferro')===3?3*(alvo.st.con||0):0;
   if(pele&&!genjutsu)passos.push(['Pele de Ferro em área','+'+pele]);
-  const base = genjutsu ? alvo.st.cha : (alvo.st.res||0)+pele;
+  const derrete=genjutsu?0:Math.max(-100,Math.min(0,bonusEfeito(alvo,'resist')));
+  if(derrete)passos.push(['Armadura derretida','resistência '+derrete+'%']);
+  const base = genjutsu ? alvo.st.cha : ((alvo.st.res||0)+pele)*(1+derrete/100);
   const quebra=fisico?perk(autor,'Quebra-Guarda'):0;
   const bloqueio=multBloqueio(autor,alvo,fisico);
   if(defendendo&&quebra)passos.push(['Quebra-Guarda','×'+bloqueio]);
@@ -771,6 +783,10 @@ function imuneAoGolpe(alvo,tipo,rank){
   return tipo==='genjutsu' && ['C','D'].includes(rank) && perk(alvo,'Mente Fortaleza')===3;
 }
 function refleteGolpe(A,autor,alvo,acao,vida,L){
+  if(hostil(autor,alvo)&&FISICO.includes(acao.tipo)&&!acao.distancia&&vida>0){
+    if(alvo.st.bijuu?.id==='songoku'){const p=perdeVida(autor,Math.round(vida*.05),true);registraAdaptacao(autor,alvo,p);if(p)L('   ↳ Pele quente (Son Gokū): '+autor.nome+' leva '+p+' de volta.');zerou(A,autor,L)}
+    if((alvo.efeitos||[]).some(e=>e.queima&&e.t>0)&&poeCond(autor,'Queimado (Katon)',2,{inimigo:true}))L('   ↳ Armadura de Vapor: '+autor.nome+' fica Queimado (Katon).');
+  }
   const nivel=perk(alvo,'Corpo Endurecido');
   if(!nivel||!hostil(autor,alvo)||!FISICO.includes(acao.tipo)||acao.distancia||vida<=0)return;
   const perda=perdeVida(autor,Math.round(vida*.05*nivel),true);
@@ -874,7 +890,7 @@ function previa(A,autor,acao,alvo){
   const D={acerto:dano('acerto',false),raspao:dano('raspao',false),crit:dano('acerto',true),bloq:dano('bloq',false),critBloq:dano('bloq',true)};
   r.dano={acerto:D.acerto.v,raspao:D.raspao.v,crit:D.crit.v,bloq:D.bloq.v,critBloq:D.critBloq.v};
   r.conta={acerto:D.acerto.P,raspao:D.raspao.P,crit:D.crit.P,bloq:D.bloq.P,critBloq:D.critBloq.P};
-  r.escudo=alvoDano.escudo.v||0;
+  r.escudo=Math.max(alvoDano.escudo.v||0,areiaDe(A,alvoDano,autor));
   r.alvoDano=alvoDano.id;
   /* com os dados já digitados só existe um resultado: é ele que a tela mostra */
   if(n===1){const [res,crit]=ult,k=res==='erro'||res==='evitou'?'':res==='raspao'?'raspao':res==='bloq'?crit?'critBloq':'bloq':crit?'crit':'acerto';r.fim={res,crit,k,dano:k?r.dano[k]:0}}
@@ -917,6 +933,30 @@ function efeitoHabil(A,autor,acao,L){
   }
   if(e.regen){autor.byakugo={t:e.t,p:e.regen};L(`   癒 Por ${e.t} turnos, ${autor.nome} recupera ${Math.round(e.regen*100)}% da vida no começo do turno, e a primeira queda vira 1 de vida.`)}
 }
+/* Escudo de Areia (Shukaku): uma vez por rodada, 10% da vida máxima quando um inimigo ataca */
+const areiaDe=(A,c,autor)=>c?.st?.bijuu?.id==='shukaku'&&c.usos?.areia!==A.rodada&&hostil(autor,c)&&vivo(c)?Math.round(c.st.vidaMax*.1):0;
+function areiaReage(A,c,autor,L){const v=areiaDe(A,c,autor);if(!v)return;c.usos.areia=A.rodada;if(v<=c.escudo.v)return;
+  c.escudo={v,t:Math.max(1,c.escudo.t)};L(`   守 Escudo de Areia: a areia protege ${c.nome} (escudo ${v}).`)}
+/* golpes de bijū: o que o alvo atingido leva além da condição */
+const BIJUU_GOLPE={'Punho de Lava':['resist',-20,2],'Bolhas Corrosivas':['resist',-15,2]};
+/* habilidades de clã, da casa Hyūga e da bijū (aba Além e Habil. da arena). Devolve erro ou '' */
+function habilClasse(A,autor,acao,L){
+  const h=acao.clanHab,bj=autor.st.bijuu?.id,alvo=achar(A,acao.alvos?.[0]);
+  if(h==='mar'){if(autor.st.cla!=='hoshigaki')return 'Só Hoshigaki.';autor.naAgua=!autor.naAgua;L(`鮫 Filho do Mar: ${autor.nome} ${autor.naAgua?'luta dentro da água, +2 em todos os dados':'saiu da água'}.`);return ''}
+  if(h==='selo'){if(!autor.st.selo)return 'Só quem tem o selo do Pássaro Engaiolado.';if(autor.usos.selo)return 'O selo já foi ativado nesta sessão.';
+    autor.usos.selo=true;poeCond(autor,'Atordoado',1);L(`籠 O selo do Pássaro Engaiolado queima: ${autor.nome} fica Atordoado por 1 turno.`);return ''}
+  if(h==='escudoCasa'){if(!autor.st.casaSec)return 'Só a Casa Secundária.';if(autor.usos.escudoCasa)return 'Escudo da Casa já usado nesta luta.';
+    if(!vivo(alvo)||hostil(autor,alvo)||alvo.id===autor.id)return 'Escolha um aliado.';
+    autor.usos.escudoCasa=true;alvo.muralha={por:autor.id,ate:99999,reduz:0,n:'Escudo da Casa'};L(`盾 Escudo da Casa: ${autor.nome} vai tomar o próximo golpe destinado a ${alvo.nome}.`);return ''}
+  if(h==='casco'){if(bj!=='isobu')return 'Só com o Isobu.';if(autor.usos.casco)return 'Casco de Coral já usado nesta luta.';autor.usos.casco=true;autor.casco=true;L(`磯 Casco de Coral: o próximo golpe em ${autor.nome} tem o dano cortado pela metade.`);return ''}
+  if(h==='vapor'){if(bj!=='kokuo')return 'Só com a Kokuō.';autor.efeitos=(autor.efeitos||[]).filter(e=>e.n!=='Armadura de Vapor');autor.efeitos.push({n:'Armadura de Vapor',t:2,danoFisico:20,queima:1});L(`馬 Armadura de Vapor: ${autor.nome} causa +20% de dano físico por 2 turnos, e quem o acertar corpo a corpo fica Queimado.`);return ''}
+  if(h==='tinta'){if(bj!=='gyuki')return 'Só com o Gyūki.';if(autor.usos.tinta)return 'Tinta já usada nesta luta.';const foge=['Preso','Agarrado','Enrolado no fio','Em genjutsu'].filter(n=>temC(autor,n));if(!foge.length)return autor.nome+' não está preso nem em genjutsu.';
+    autor.usos.tinta=true;autor.cond=autor.cond.filter(k=>!foge.includes(k.n));L(`牛 Tinta: ${autor.nome} escapa sem teste (${foge.join(', ')}).`);return ''}
+  const alvos=[...new Set(acao.alvos||[])].map(id=>achar(A,id)).filter(x=>vivo(x)&&hostil(autor,x));
+  if(h==='escamas'){if(bj!=='chomei')return 'Só com o Chōmei.';if(!alvos.length)return 'Escolha os inimigos na área.';for(const x of alvos)(x.buffs||=[]).push({v:-2,de:autor.id,n:'Pó de Escamas'});L(`虫 Pó de Escamas: ${alvos.map(x=>x.nome).join(', ')} leva −2 no próximo dado.`);return ''}
+  if(h==='tentaculos'){if(bj!=='gyuki')return 'Só com o Gyūki.';if(!alvos.length||alvos.length>2)return 'Escolha 1 ou 2 inimigos.';for(const x of alvos)poeCond(x,'Preso',98,{dt:14,inimigo:true});L(`牛 Tentáculos da Bijū: ${alvos.map(x=>x.nome).join(' e ')} Preso até passar num teste DT 14 (testa no começo do turno).`);return ''}
+  return 'Habilidade desconhecida.';
+}
 /* ações de apoio sem alvo inimigo */
 function apoio(A,autor,acao,L){
   if(acao.tipo==='habil'){const g=custoAcao(autor,acao);if(g>autor.ck)return `Chakra insuficiente (${autor.ck} de ${g}).`;
@@ -927,6 +967,7 @@ function apoio(A,autor,acao,L){
       L(autor.nome+' prepara Sobrecarga: −'+perda+' de vida, +'+autor.sobrecarga+'% no próximo jutsu ofensivo.');
       return '';
     }
+    if(acao.clanHab&&!['calorias','tatico'].includes(acao.clanHab))return habilClasse(A,autor,acao,L);
     if(acao.clanHab==='calorias'){
       if(autor.st.cla!=='akimichi')return 'Só Akimichi.';
       if((autor.calorias||0)>=2)return 'Já comeu 2 vezes nesta luta.';
@@ -948,6 +989,7 @@ function apoio(A,autor,acao,L){
       const o=acao.olho,ck=Math.round(o.custo||0);if(ck>autor.ck)return `Chakra insuficiente pra ligar (${autor.ck} de ${ck}).`;
       autor.ck-=ck;autor.olho={...o};
       L(`眼 ${autor.nome} ativa o ${o.nome} (${o.est}, ${o.maestria})${ck?` −${ck} chakra`:''}: ${[o.def?'+'+o.def+' na defesa':'',o.atk?'+'+o.atk+' no ataque':'',o.gen?'+'+o.gen+' no genjutsu':'',o.ign?'golpes físicos ignoram '+Math.round(o.ign*100)+'% da resistência':'',o.antiOculto?'enxerga o Oculto':''].filter(Boolean).join(', ')}.`);
+      if(o.cega&&!autor.usos.cegueira){autor.usos.cegueira=true;L('   ↳ 1 marca de cegueira nesta luta (o mestre anota; o Eterno não marca).')}
       return '';
     }
     if(acao.nomeTec==='Olhar Atento'&&!acao.perkNome){
@@ -1002,7 +1044,10 @@ function apoio(A,autor,acao,L){
     if(it&&it.usos!=null&&it.usos!==''){it.usos=+it.usos-1;L(`   ↳ ${it.n}: restam ${it.usos} uso(s).`)}
     return ''}
   if(acao.tipo==='plano'){if(autor.st.cls!=='chi')return 'Só o Chisei prepara planos.';const mx=1+(autor.st.assin||0);if(autor.planos>=mx)return `Já tem ${mx} plano(s) pronto(s).`;autor.planos++;L(`巻 ${autor.nome} prepara um plano (${autor.planos}/${mx}).`);return ''}
-  if(acao.tipo==='alem'){const est=acao.est||'I';if(!ESTAGIOS[est])return 'Estágio inválido.';const [,esc]=ESTAGIOS[est];autor.modo={est,t:acao.dur||4};const v=Math.round(autor.st.vidaMax*esc);autor.escudo={v:Math.max(autor.escudo.v,v),t:acao.dur||4};L(`力 ${autor.nome} libera o estágio ${est}${acao.nomeTec?' ('+acao.nomeTec+')':''}: +${String(ESTAGIOS[est][0]).replace('.',',')}x de dano e escudo de ${v}. Testa Controle a cada turno.`);return ''}
+  if(acao.tipo==='alem'){const est=acao.est||'I';if(!ESTAGIOS[est])return 'Estágio inválido.';const EO=Object.keys(ESTAGIOS);if(autor.modo&&EO.indexOf(est)<=EO.indexOf(autor.modo.est))return `${autor.nome} já está no estágio ${autor.modo.est}: espere acabar ou suba de estágio.`;const [,esc]=ESTAGIOS[est];autor.modo={est,t:acao.dur||4};const v=Math.round(autor.st.vidaMax*esc);autor.escudo={v:Math.max(autor.escudo.v,v),t:acao.dur||4};L(`力 ${autor.nome} libera o estágio ${est}${acao.nomeTec?' ('+acao.nomeTec+')':''}: +${String(ESTAGIOS[est][0]).replace('.',',')}x de dano e escudo de ${v}. Testa Controle a cada turno.`);
+    if(ESTAGIO_LEMBRA[est])L('   ↳ O mestre aplica: '+ESTAGIO_LEMBRA[est]);if(acao.txt)L('   ↳ '+acao.txt);
+    const bj=autor.st.bijuu,i=EO.indexOf(est);if(bj&&(bj.laco<20&&i>=1||bj.laco<40&&bj.laco>=20&&i>=2)){const dt=bj.laco<20?14:12,d=d20();L(`   ↳ Laço baixo com a bijū: d20=${d} contra DT ${dt}${d>=dt?', mantém o controle':'. FALHOU: a bijū toma a frente, o mestre decide'}.`)}
+    return ''}
   return null;
 }
 
@@ -1289,12 +1334,14 @@ function agir(A,acao){
         if(k){k.q--;a.clones=clonesDe(a);L(`   鏡 O golpe acerta o clone de ${a.nome} (${k.n}), que se desfaz.`);
           if(k.marca&&!a.colmeiaOff&&fisCorpo(tipo,acao))marca(A,a,autor,{},L);continue}}
       let reducaoMuralha=0;
-      if(a.muralha&&A.rodada<=a.muralha.ate&&alvoDano===a){const m=achar(A,a.muralha.por);if(vivo(m)){alvoDano=m;reducaoMuralha=a.muralha.reduz;L(`   盾 Muralha Viva: ${m.nome} entra na frente de ${a.nome}.`)}delete a.muralha}
+      if(a.muralha&&A.rodada<=a.muralha.ate&&alvoDano===a){const m=achar(A,a.muralha.por);if(vivo(m)){alvoDano=m;reducaoMuralha=a.muralha.reduz;L(`   盾 ${a.muralha.n||'Muralha Viva'}: ${m.nome} entra na frente de ${a.nome}.`)}delete a.muralha}
+      areiaReage(A,alvoDano,autor,L);
       /* dano */
       let d=base0;const passo=[`base ${Math.round(base0)}`];
       const fis=FISICO.includes(tipo);
       const encharcado=acao.elem==='raiton'&&temC(a,'Encharcado (Suiton)');
       const fd=fatorDano(A,autor,a,alvoDano,acao,{tipo,fis,crit:crit||!!ej.critico,raspao:resultado==='raspao',carga,muralha:reducaoMuralha});
+      if(alvoDano.casco)delete alvoDano.casco;
       if(encharcado)a.cond=a.cond.filter(k=>k.n!=='Encharcado (Suiton)');
       d*=ej.semDano?0:fd.f;passo.push(...fd.L.map(([t,v])=>v+' '+t));
       if(fd.L.length)passo.push('= '+Math.round(d));
@@ -1315,7 +1362,7 @@ function agir(A,acao){
       /* efeitos de classe depois do golpe */
       if(resultado==='acerto'||resultado==='raspao'){
         if(autor.st.cla==='aburame'&&!autor.colmeiaOff){marca(A,autor,alvoDano,acao,L)}
-        if(a.st.cla==='aburame'&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,a,L)}
+        if(alvoDano.st.cla==='aburame'&&!alvoDano.mestreDe&&acao.elem==='katon'&&d+ab>0){queimaColmeia(A,alvoDano,L)}
         {const dr=typeof JT_DRENA==='object'&&Object.hasOwn(JT_DRENA,acao.nomeTec||'')?JT_DRENA[acao.nomeTec]:0;if(dr&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*dr));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ ${acao.nomeTec}: drena ${v} de chakra.`)}}
         if(autor.st.cla==='hoshigaki'&&fis&&alvoDano.st.ckMax>0&&alvoDano.ck>0){const v=Math.min(alvoDano.ck,Math.round(alvoDano.st.ckMax*.08));alvoDano.ck-=v;autor.ck=Math.min(autor.st.ckMax,autor.ck+v);L(`   ↳ Fome de Chakra: ${autor.nome} drena ${v} de chakra.`)}
         encaixou=true;
@@ -1341,6 +1388,7 @@ function agir(A,acao){
         if(poeCond(alvoDano,cn,duraCond(acao,cn)+turnoSelo,{inimigo:hostil(autor,alvoDano)}))L(`   ↳ ${alvoDano.nome} fica ${cn}.`);
       }
       if(golpeTenketsu(acao.nomeTec)&&['acerto','raspao'].includes(resultado)&&d+ab>0)fechaTenketsu(alvoDano,golpeTenketsu(acao.nomeTec),hostil(autor,alvoDano),L);
+      {const g=Object.hasOwn(BIJUU_GOLPE,acao.nomeTec||'')&&acao.bijuu?BIJUU_GOLPE[acao.nomeTec]:null;if(g&&d+ab>0&&vivo(alvoDano)){alvoDano.efeitos=(alvoDano.efeitos||[]).filter(e=>e.n!==acao.nomeTec);alvoDano.efeitos.push({n:acao.nomeTec,[g[0]]:g[1],t:g[2]});L(`   ↳ ${acao.nomeTec}: ${alvoDano.nome} perde ${-g[1]}% da resistência por ${g[2]} turnos.`)}}
       zerou(A,alvoDano,L);
       if(ej.miragem&&['acerto','raspao'].includes(resultado)){alvoDano.miragem=ej.miragem;L(`   鏡 Os ${ej.miragem} próximos ataques de ${alvoDano.nome} têm 50% de mirar numa cópia.`)}
     }
@@ -1348,6 +1396,7 @@ function agir(A,acao){
     if(acao.elem==='katon')A.katonUsado=true;
     {const lb=lembreteJutsu(acao);if(lb)L('   ↳ '+lb)}
     fechaClasse(autor,alvos,acao,parado,encaixou,L);
+    if(autor.st.bijuu?.id==='kokuo')autor.usos.investida=true;
     if(autor.buffs?.length)autor.buffs.shift();
     if(tipo==='jutsu'&&autor.supremo){const tres=autor.supremo===3&&perk(autor,'Jutsu Supremo')===3;delete autor.supremo;if(tres){(autor.efeitos||=[]).push({n:'Jutsu Supremo',t:3,dado:-2});L('   ↳ Jutsu Supremo cobra o preço: −2 em todos os dados de '+autor.nome+' por 3 turnos.')}}
     if(acao.bisturi)autor.usos.bisturi=true;
@@ -1444,6 +1493,6 @@ function agirComTatica(A,acao){const au=acao&&achar(A,acao.autor);
   /* item de ataque (pergaminho selado) gasta 1 uso */
   if(r&&r.ok&&au&&acao?.item&&acao.tipo!=='habil'){const it=(au.itens||[]).find(x=>x.id===acao.item);if(it&&it.usos!==''&&it.usos!=null){it.usos=Math.max(0,+it.usos-1);log(A,`   ↳ ${it.n}: restam ${it.usos} uso(s).`)}}
   return r}
-return {acoesPede,custoAcao,vidaPaga,lembreteJutsu,parcelasGolpe,duraCond,efeitoJutsu,clonesDe,quantosClones,catalogo,custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,contaGolpe,golpeSolto,recebeSolto,defesasDe,corteClasse,estiloKen,contaOculto,marioneteDe,muralhaDe,bonusResistir,fumaca,descobre,semSelos,surpresa,cortaFios,dtFios,socorre,maxMarionetes,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir:agirComTatica,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas};
+return {acoesPede,custoAcao,vidaPaga,lembreteJutsu,parcelasGolpe,duraCond,efeitoJutsu,clonesDe,quantosClones,catalogo,custoDetalhe,custoTexto,curaVida,previaCura,modCura,feridaDe,marcaFerida,analisado,cirurgiaoDe,FER,tenketsuDe,fechaTenketsu,previa,contaGolpe,golpeSolto,recebeSolto,defesasDe,corteClasse,estiloKen,contaOculto,marioneteDe,muralhaDe,bonusResistir,fumaca,descobre,semSelos,surpresa,cortaFios,dtFios,socorre,maxMarionetes,armaInquebravel,limitaAcertos,imuneAoGolpe,limitePerk,adaptacao,bonusPunho,extrasArremesso,requisitoTecnica,multBloqueio,propriedadeAssinatura,ignoraResistencia,criticoMinimo,furia,bonusExecutor,perk,hostil,recuperaVida,defesaDireta,recargaDe,bonusEfeito,descontaDano,zerou,fimTurno,RKM,TIPOS,DEFS,ESTAGIOS,MAESTRIA,ESTILO_KEN,CLS_TIPO,d20,clone,lutador,novaArena,ordem,achar,daVez,turnoDe,iniciar,proximo,agir:agirComTatica,acoesDe,bonusAtaque,bonusDefesa,danoBase,custo,poeCond,log,comecaTurno,postura,entraOculto,usaPlano,temC,camadas,GEN,dtGenjutsu,testaSaidaGenjutsu,ctrlDe,fatorDano,penalCamadas,odioUchiha,sangueDeGuerra,vontadeSenju};
 })();
 if(typeof module!=='undefined')module.exports=MOTOR;

@@ -40,10 +40,10 @@ function lhEstado(f,t,id){
 function lhDetalhe(f,t,id){
   const no=nosLinhagem.get(id);if(!no)return '';
   const [,nome,custo,nivel,antes,marco,efeito]=no.n,tem=etapasDaLinhagem(f,t),est=lhEstado(f,t,id);
-  const req=[[`Nível ${nivel}`,(f.nivel||0)>=nivel],...antes.map(a=>[nosLinhagem.get(a)?.n[1]||a,tem.has(a)]),
+  const req=[[`Nível ${nivel}`,(f.nivel||0)>=nivel],...antes.map(a=>[lhNome(f,a),tem.has(a)]),
     ...(marco?[[reqVisivel(f,id,marco),marcosLinhagemValidos(f).includes(id)]]:[]),[`${custo} ponto${custo>1?'s':''} de linhagem`,est==='on'||saldoLinhagem(f)>=custo]];
-  const jt=infoJutsu(nome);
-  return `<div class="lhDet lh-${est}"><div class="lhDetTop"><span class="lhDetSt">${est==='on'?'Liberado':est==='pronto'?'Pronto pra liberar':'Travado'}</span><h4>${esc(nome)}</h4><p>${esc(efeito)}</p></div>
+  const aberto=lhVisto(f,id),jt=aberto&&infoJutsu(nome),tx=!aberto?'Alguém na vila sabe o que precisa pra chegar aqui.':ehMestre()||est==='on'||marcosLinhagemValidos(f).includes(id)?efeito:semSegredo(efeito);
+  return `<div class="lhDet lh-${est}"><div class="lhDetTop"><span class="lhDetSt">${est==='on'?'Liberado':est==='pronto'?'Pronto pra liberar':'Travado'}</span><h4>${esc(aberto?nome:'???')}</h4><p>${esc(tx)}</p></div>
     ${jt&&typeof cartaJutsu==='function'?cartaJutsu(f,{n:nome,m:'Iniciante'}):''}
     ${est==='on'?'':`<ul class="lhReq">${req.map(([t,ok])=>`<li class="${ok?'ok':''}"><span aria-hidden="true">${ok?'✓':'✕'}</span>${esc(t)}</li>`).join('')}</ul>
     <button class="bt pri" data-compra-linhagem="${id}" ${est!=='pronto'||!podeIni(f)?'disabled':''}>Desbloquear · ${custo} pt</button>`}${est==='on'?'':reqMestreHTML(f,id,marco)}</div>`;
@@ -60,9 +60,9 @@ const painelLinhagem = {
       const colunas=[...Array(cols)].map((_,c)=>`<div class="lhCol">${nos.filter(x=>x.d===c).map(({n:[id,nome,custo,nivel]})=>{
         const st=lhEstado(f,t,id);
         return `<button type="button" class="lhNo lh-${st}${lhSel[t.id]===id?' sel':''}" data-lh="${id}" data-tr="${t.id}" aria-pressed="${lhSel[t.id]===id}">
-          <span class="lhHex"><i>${st==='off'?'封':kan}</i></span><b>${esc(nome)}</b><small>Nv ${nivel} · ${custo} pt</small></button>`}).join('')}</div>`).join('');
+          <span class="lhHex"><i>${st==='off'?'封':kan}</i></span><b>${esc(lhNome(f,id))}</b><small>Nv ${nivel} · ${custo} pt</small></button>`}).join('')}</div>`).join('');
       return `<section class="lhTrilha" style="--lh:${cor}" data-trilha="${t.id}">
-        <header><span class="lhKan" aria-hidden="true">${kan}</span><div><h3>${esc(t.nome)}</h3><small>${feitos} de ${t.nos.length} etapas</small></div>
+        <header><span class="lhKan" aria-hidden="true">${kan}</span><div><h3>${esc(lhTrilhaNome(f,t))}</h3><small>${feitos} de ${t.nos.length} etapas</small></div>
           <div class="lhProg" aria-hidden="true"><i style="width:${Math.round(feitos/t.nos.length*100)}%"></i></div></header>
         <div class="lhArv"><svg class="lhFios" aria-hidden="true"></svg>${colunas}</div>
         <div class="lhDetBox" data-det="${t.id}">${lhDetalhe(f,t,lhSel[t.id])}</div>

@@ -368,7 +368,10 @@ function monta(host,op){
     for(const [lado,ts] of Object.entries(porLado)){
       ts.forEach((t,i)=>{
         const ancora=t.dono&&e.pos[t.dono];
-        if(ancora){e.pos[t.id]={x:ancora.x+e.cel*.9,y:ancora.y+e.cel*.6};return}
+        if(ancora){ /* clones e parceiros abrem em volta do dono, sem empilhar */
+          for(let k=0;k<24;k++){const g=[33,-33,100,-100,147,-147,180,0][k%8]*Math.PI/180,d=e.cel*(1.35+Math.floor(k/8)*1.2),x=Math.round(ancora.x+Math.cos(g)*d),y=Math.round(ancora.y+Math.sin(g)*d);
+            if(k===23||!Object.values(e.pos).some(p=>Math.hypot(p.x-x,p.y-y)<e.cel*1.15)&&x>0&&y>0&&x<e.w*e.cel&&y<e.h*e.cel){e.pos[t.id]={x,y};break}}
+          return}
         const x=Math.round(lado==='a'?e.w*e.cel*.34:lado==='i'?e.w*e.cel*.66:e.w*e.cel*.5);let y=e.h*e.cel/2,k=0;
         const livre=yy=>!Object.values(e.pos).some(p=>Math.hypot(p.x-x,p.y-yy)<e.cel*1.5);
         while(!livre(y)&&k<40){k++;y=e.h*e.cel/2+Math.ceil(k/2)*(k%2?1:-1)*e.cel*1.7}
