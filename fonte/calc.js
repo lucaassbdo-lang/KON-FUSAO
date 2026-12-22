@@ -10,7 +10,7 @@ const PERKS_CALCULADOS={
   'Corpo Endurecido':'Reflete 5%, 10% ou 15% da vida perdida em golpe inimigo corpo a corpo como dano verdadeiro.',
   'Dor Fantasma':'O alvo perde 5%, 8% ou 10% de vida por turno enquanto a condição de genjutsu do usuário durar.',
   'Selo de Domínio':'Na resolução Kon, as condições de jutsu duram um turno extra. Nos níveis II e III, o alvo sofre −1 ou −3 para negar o jutsu.',
-  'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. O mestre arbitra reforçar a mente e a quebra livre.',
+  'Kai':'Na defesa contra genjutsu pela opção Negar, soma +2 a partir do nível II. Negar genjutsu custa metade do chakra. No III, 1x por luta quebra um genjutsu sem teste.',
   'Mente Fortaleza':'Na defesa Negar contra genjutsu soma +2 ou +4. No nível III, genjutsus D e C não causam dano nem ilusão.',
   'Inquebrável':'Cada acerto tira no máximo 50%, 40% ou 30% da vida máxima após o escudo. No III, quando o limite segura um golpe, você ganha +1 em todos os seus dados (ataque e defesa) no seu próximo turno.',
   'Sobrecarga':'Preparar custa 10% da vida máxima e gasta 1 ação. O próximo jutsu de dano consome o bônus mesmo se errar. Cura, escudo e genjutsu não gastam.',
@@ -39,7 +39,7 @@ const PERKS_CALCULADOS={
   'Fio da Navalha':'Faixa de crítico.',
   'Quebra-Guarda':'Bloqueio do alvo não dobra a resistência. Nível 2: −1 no próximo dado de quem bloqueou; nível 3: −2.',
   'Postura de Montanha':'Resistência ao defender e imunidade a Derrubado. O mestre arbitra empurrões.',
-  'Golpe Executor':'Bônus de dano contra alvo com vida baixa. No nível 3, o mestre resolve o teste de queda.',
+  'Golpe Executor':'Bônus de dano contra alvo com vida baixa. No nível 3, contra alvo abaixo de 10% da vida, a arena rola o d20 no acerto e o mestre confirma a queda no cartão.',
   'Fúria da Juventude':'Dano físico, dado e imunidade conforme a vida perdida para inimigos.',
 };
 function listaPerksCalculadora(perks,combatente){
@@ -51,14 +51,14 @@ function listaPerksCalculadora(perks,combatente){
     const limite=combatente&&MOTOR.limitePerk(combatente,nome);
     const usos=limite?' · '+(combatente.usos?.[nome]||0)+'/'+limite+' usos na luta':'';
     const estado=nome==='Fúria da Juventude'&&combatente?(furia.dano?` · ativa (+${Math.round(furia.dano*100)}% no físico)`:' · inativa'):'';
-    return `<li><b>${esc(nome)} · ${nivel}${estado}${usos}</b><p>${esc(p.slice(2,2+nivel).map((v,i)=>['I','II','III'][i]+' · '+v).join(' / '))}</p><small>${regra?esc(regra):'Efeito resolvido na cena.'}</small></li>`;
+    return `<li><b>${esc(nome)} · ${nivel}${estado}${usos}</b><p>${esc(p.slice(2,2+nivel).map((v,i)=>['I','II','III'][i]+' · '+v).join(' / '))}</p><small><b>${({p:'Passiva.',a:'Uso: 1 ação.',l:'Uso sem gastar ação.',m:'O mestre resolve.',c:'Cena.'})[usoPerk(nome,nivel)]}</b> ${regra?esc(regra):usoPerk(nome,nivel)==='c'?'O mestre aplica quando a cena pedir.':'A arena aplica sozinha.'}</small></li>`;
   }).join('')}</ul></details>`;
 }
 function combatenteCalc(orig){
   const [t,id]=String(orig||'').split(':');
   if(t==='l')return AR?.comb.find(x=>x.id===id);
   const f=fichas.find(x=>x.id===id)||fichas.find(x=>x.id===fAtual);
-  if(f)return {st:estadoDeFicha(f),vida:f.vidaAt};
+  if(f)return {st:estadoDeFicha(f),vida:f.vidaAt,ck:f.ckAt,cond:[],lesoes:(f.lesoes||[]).map(l=>l.n),ferida:+f.ferida||0};
 }
 /* origem: 'f:<idFicha>' ou 'l:<idLutador>' */
 function kcVars(orig, salvas = cfg.variaveisCalc || {}){
@@ -67,7 +67,7 @@ function kcVars(orig, salvas = cfg.variaveisCalc || {}){
     b=[['vida','Vida agora',c.vida],['vidamax','Vida máxima',s.vidaMax],['ck','Chakra agora',c.ck],['ckmax','Chakra máximo',s.ckMax],['soco','Soco',s.soco],['arma','Arma',s.arma],['jut','Jutsu (rank C)',s.jut],['gen','Genjutsu (C)',s.gen],['cura','Cura (C)',s.cura],['res','Resistência',s.res],['acoes','Ações',s.acoes],['nivel','Nível',c.nv],
        ['tai','Taijutsu',s.tai],['agi','Agilidade',s.agi],['con','Constituição',s.con],['cha','Chakra (atributo)',s.cha],['nin','Ninjutsu',s.nin],['agen','Genjutsu (atributo)',s.genA],['men','Mente',s.men]]}}
   if(!b){const f=fichas.find(x=>x.id===id)||fichas.find(x=>x.id===fAtual);
-    if(f){const k=calc(f),a=attrs(f);
+    if(f){const n=numerosDeFicha(f),k={...n,vida:n.vidaMax,ck:n.ckMax,acoes:calc(f).acoes},a=attrs(f); /* arredondado igual na luta: a conta pronta bate com o golpe */
       b=[['vida','Vida atual',f.vidaAt??k.vida],['vidamax','Vida máxima',k.vida],['ck','Chakra atual',f.ckAt??k.ck],['ckmax','Chakra máximo',k.ck],['soco','Soco',k.soco],['arma','Arma',k.arma],['jut','Jutsu (rank C)',k.jut],['gen','Genjutsu (C)',k.gen],['cura','Cura (C)',k.cura],['res','Resistência',k.res],['acoes','Ações',k.acoes],['nivel','Nível',f.nivel],
          ['tai','Taijutsu',a.tai],['agi','Agilidade',a.agi],['con','Constituição',a.con],['cha','Chakra (atributo)',a.cha],['nin','Ninjutsu',a.nin],['agen','Genjutsu (atributo)',a.gen],['men','Mente',a.men]]}}
   const fonte=combatenteCalc(orig);
@@ -101,7 +101,7 @@ function kcVars(orig, salvas = cfg.variaveisCalc || {}){
 function kcConta(src,vars){
   if (String(src).length > 440) throw 'conta longa demais';
   let t=String(src).toLowerCase().replace(/×|\bx\b|(?<=\d)x(?=\d)/g,'*').replace(/÷/g,'/').replace(/−|–/g,'-').replace(/\s+/g,' ');
-  t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').replace(/(\d),(\d)/g,'$1.$2');
+  t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').replace(/(\d),(\d)/g,'$1.$2').replace(/(^|[^\d]),(\d)/g,'$10.$2').replace(/(\d),(?!\d)/g,'$1');
   const tk=[];let i=0;
   while(i<t.length){const c=t[i];
     if(c===' '){i++;continue}
@@ -162,37 +162,39 @@ function kcProntas(orig){
 }
 
 /* ===== simulador de golpe (igual ao da calculadora do API//CULTURA): nada aqui é salvo ===== */
-const kcSim={acao:'soco',bonus:0,fixo:0,crit:false,mult:2,red:0,res:0,alvoDef:false,dano:0,def:false};
+const kcSim={acao:'soco',bonus:0,fixo:0,crit:false,mult:0,red:0,res:0,alvoDef:false,adapt:false,dano:0,def:false};
 const KC_ACOES=[['soco','Soco','soco','C'],['arma','Arma','arma','C'],['arremesso','Arremesso','arma','C',1],
   ...['D','C','B','A','S'].map(r=>['jut'+r,'Ninjutsu '+r,'jutsu',r]),...['D','C','B','A','S'].map(r=>['gen'+r,'Genjutsu '+r,'genjutsu',r])];
 function kcSimHTML(orig){
   const f=combatenteCalc(orig);if(!f)return '';
   const S=kcSim,a=KC_ACOES.find(x=>x[0]===S.acao)||KC_ACOES[0];
-  const base=Math.round(MOTOR.danoBase(f,a[2],a[3],{distancia:!!a[4]}));
-  const fis=['soco','arma'].includes(a[2]);
-  const G=contaApiCombate({base,fixo:S.fixo,bonus:S.bonus,critico:S.crit,multCritico:S.mult,corpo:a[2]==='soco'||a[2]==='arma'&&!a[4],
-    resistencia:S.res,reducao:S.red,defendendo:S.alvoDef,multDefesa:MOTOR.multBloqueio(f,null,fis),ignora:MOTOR.ignoraResistencia(f,{tipo:a[2]})*100}).acertos[0];
-  const R=defesaApiCombate(S.dano,{resistencia:f.st.res||0,defendendo:S.def,multDefesa:MOTOR.multBloqueio(null,f,true)});
+  /* a mesma conta da arena (motor.js): classe, clã, perks, teto de bônus, crítico e resistência até metade do golpe */
+  const L=f.id?f:MOTOR.lutador({id:'eu',nome:'Eu',lado:'a',st:f.st,vida:f.vida??f.st.vidaMax});
+  const G=MOTOR.golpeSolto(L,{tipo:a[2],rank:a[3],distancia:!!a[4]},{res:S.res,red:S.red,defendendo:S.alvoDef,crit:S.crit,mult:S.mult,bonus:S.bonus,fixo:S.fixo,adaptado:S.adapt&&f.st.cls==='bar'});
+  const R=MOTOR.recebeSolto(L,S.dano,{defendendo:S.def});
   const vida=f.vida??f.st.vidaMax??0;
-  const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${esc(String(v||0))}" ${ex}></label>`;
+  const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${v?esc(String(v)):''}" placeholder="0" ${ex}></label>`;
   const ck=(k,rot,v)=>`<label class="smChk"><input type="checkbox" data-ks="${k}" ${v?'checked':''}><span>${esc(rot)}</span></label>`;
   const ps=L=>`<ol class="smPassos">${L.map(([n,v])=>`<li><span>${esc(n)}</span><b>${typeof v==='number'?kcFmt(v):esc(String(v))}</b></li>`).join('')}</ol>`;
   return `<details class="kcSim" open><summary>Simulador de golpe <small>nada aqui é salvo</small></summary>
   <div class="smDuas"><div class="smGrupo"><b>um golpe seu</b>
     <div class="smLinha"><label class="smNum"><span>ação</span><select data-ks="acao">${KC_ACOES.map(x=>`<option value="${x[0]}"${x[0]===S.acao?' selected':''}>${x[1]}</option>`).join('')}</select></label>
-      ${nm('bonus','bônus %',S.bonus,'step="1"')}${nm('fixo','dano fixo extra',S.fixo)}${ck('crit','crítico',S.crit)}${S.crit?nm('mult','multiplicador crítico',S.mult,'min="1" step="0.1"'):''}</div>
-    <div class="smLinha">${nm('red','redução % do alvo',S.red,'min="0" max="100"')}${nm('res',a[2]==='genjutsu'?'chakra do alvo':'resistência do alvo',S.res)}${ck('alvoDef','alvo defendendo',S.alvoDef)}</div>
+      ${nm('bonus','bônus %',S.bonus,'step="1"')}${nm('fixo','dano fixo extra',S.fixo)}${ck('crit','crítico',S.crit)}${S.crit?nm('mult','multiplicador crítico (0 = o da ficha)',S.mult,'min="0" step="0.1"'):''}</div>
+    <div class="smLinha">${nm('red','redução % do alvo',S.red,'min="0" max="100"')}${nm('res',a[2]==='genjutsu'?'chakra do alvo':'resistência do alvo',S.res)}${ck('alvoDef','alvo defendendo',S.alvoDef)}${f.st.cls==='bar'?ck('adapt','adaptado a ele',S.adapt):''}</div>
     ${ps(G.passos)}<div class="smRes"><small>sai da sua mão</small><b>${kcFmt(G.bruto)}</b><small>chega no alvo</small><b class="g">${kcFmt(G.total)}</b></div></div>
   <div class="smGrupo"><b>recebendo um golpe</b>
     <div class="smLinha">${nm('dano','dano do ataque',S.dano)}${ck('def','defendendo',S.def)}</div>
-    ${ps(R.passos)}<div class="smRes"><small>você perde</small><b class="r">${kcFmt(R.total)}</b><small>vida depois</small><b>${kcFmt(Math.max(0,vida-R.total))}</b></div></div></div>
-  <p class="smNota">Ordem da conta: soma tudo, aplica os bônus em %, o crítico por último; do lado de quem recebe, primeiro as reduções em %, depois a resistência.</p></details>`;
+    ${ps(R.passos)}<div class="smRes"><small>você perde</small><b class="r">${kcFmt(R.vida)}</b><small>vida depois</small><b>${kcFmt(Math.max(0,vida-R.vida))}</b></div></div></div>
+  <p class="smNota">É a mesma conta da arena: dano base, bônus em % somados até o teto, crítico, redução do alvo e a resistência por último (ela segura no máximo metade do golpe).</p></details>`;
 }
 function kcSimLiga(m,orig){
   const box=$('#kcSimBox',m);if(!box)return;
   const muda=e=>{const el=e.target.closest('[data-ks]');if(!el)return;const k=el.dataset.ks;
     kcSim[k]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.value:Math.max(-1e9,Math.min(1e9,+String(el.value).replace(',','.')||0));
-    const pos=el.selectionStart;box.innerHTML=kcSimHTML(orig);const n=box.querySelector(`[data-ks="${k}"]`);if(n&&el.type==='number'){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}};
+    if(el.type!=='number'){box.innerHTML=kcSimHTML(orig);box.querySelector(`[data-ks="${k}"]`)?.focus();return}
+    /* digitando: troca só os resultados. O campo fica como a pessoa deixou (vazio, "1," ou com o cursor no meio) */
+    const novo=document.createElement('div');novo.innerHTML=kcSimHTML(orig);
+    const de=novo.querySelectorAll('.smPassos,.smRes'),pra=box.querySelectorAll('.smPassos,.smRes');pra.forEach((x,i)=>de[i]&&x.replaceWith(de[i]))};
   box.oninput=e=>{if(e.target.type==='number')muda(e)};box.onchange=e=>{if(e.target.type!=='number')muda(e)};
 }
 
@@ -204,14 +206,23 @@ function abreCalc(orig) {
 
 function montaCalc(m, orig, acoplada = false) {
   kcOrig = orig || kcOrig;
-  const ors = kcOrigens();
-  if (!ors.some((o) => o[0] === kcOrig)) kcOrig = ors[0]?.[0] || '';
-  const alvoInicial = AR && arAcao.alvos.find((id) => AR.comb.some((c) => c.id === id));
-  let alvoCalc = alvoInicial || AR?.comb[0]?.id || '';
+  let ors = kcOrigens(), alvoCalc = '';
+  const ativosCalc = () => AR ? AR.comb.filter((c) => !c.caido) : [];
+  /* alvo: o que já está marcado na arena; senão, o primeiro inimigo de quem está na conta. Nunca o próprio por engano. */
+  const acertaAlvos = () => {
+    ors = kcOrigens();
+    if (!ors.some((o) => o[0] === kcOrig)) kcOrig = ors[0]?.[0] || '';
+    const L = ativosCalc();
+    if (L.some((c) => c.id === alvoCalc)) return;
+    const eu = L.find((c) => 'l:' + c.id === kcOrig), marcado = L.find((c) => arAcao.alvos.includes(c.id) && c.id !== eu?.id);
+    alvoCalc = (marcado || L.find((c) => eu ? MOTOR.hostil(eu, c) : c.lado === 'i'))?.id || '';
+  };
+  acertaAlvos();
   const fichaId = () => kcOrig.startsWith('f:') ? kcOrig.slice(2) : AR?.comb.find((c) => 'l:' + c.id === kcOrig)?.fichaId;
   const fixadas = () => (cfg.contasFixadas || {})[fichaId()] || [];
   const calcula = () => kcConta(kcExp.trim().split('=').at(-1), kcVars(kcOrig));
   const pinta=()=>{
+    acertaAlvos();
     const vars=kcVars(kcOrig),H=kcHist(),pr=kcProntas(kcOrig);
     $('#kcRaiz',m).innerHTML=`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CALCULADORA</h2>
     <p class="kcLead">Escreva do jeito que fala: <b>45k − 12.500</b>, <b>jut × rb</b>, <b>soco + 10%</b>.</p>
@@ -221,7 +232,7 @@ function montaCalc(m, orig, acoplada = false) {
       <button class="bt" type="button" id="kcCopia">Copiar pro Discord</button>
       ${fichaId() ? '<button class="bt" type="button" id="kcFixa">Fixar nesta ficha</button>' : ''}
     </div><p class="trv">Para salvar uma variável, use <code>meuDano = jut × rb</code> e pressione Enter.</p>
-    ${acoplada && ehMestre() && AR?.comb.length ? `<div class="loreAcoes"><label>Alvo <select id="kcAlvo">${AR.comb.map((c) => `<option value="${esc(c.id)}"${c.id===alvoCalc?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+    ${acoplada && ehMestre() && AR?.comb.length ? `<div class="loreAcoes"><label>Alvo <select id="kcAlvo"><option value="">Escolha</option>${ativosCalc().map((c) => `<option value="${esc(c.id)}"${c.id===alvoCalc?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
       <button class="bt red" type="button" id="kcDano">Causar dano</button><button class="bt" type="button" id="kcCura">Curar</button></div>` : ''}
     ${fixadas().length ? `<div class="kcLab">Fixadas nesta ficha</div><div class="kcChips">${fixadas().map((e,i) => `<button class="bt" data-kc-fixada="${i}">${esc(e)}</button><button class="bt" data-kc-desfixa="${i}" aria-label="Desafixar ${esc(e)}">×</button>`).join('')}</div>` : ''}
     ${Object.entries(cfg.variaveisCalc || {}).length ? `<details><summary>Variáveis salvas</summary>${Object.entries(cfg.variaveisCalc).map(([nome,exp]) => `<div class="linha"><span>${esc(nome)} = ${esc(exp)}</span><button class="bt" data-kc-var="${esc(nome)}">Remover</button></div>`).join('')}</details>` : ''}
@@ -325,7 +336,14 @@ function montaCalc(m, orig, acoplada = false) {
     bt('#kcFechaPainel', () => { m.hidden=true; $('#arena').classList.remove('kcAcoplada'); });
   };
   pinta();const i=$('#kcIn',m);if(i)i.focus();
+  /* a luta andou com a calculadora aberta: vida, chakra e alvos acompanham sem tirar o cursor do lugar */
+  m._atualiza=()=>{
+    const el=document.activeElement,campo=m.contains(el)?el.id:'',pos=campo==='kcIn'?[el.selectionStart,el.selectionEnd]:null,topo=m.scrollTop;
+    if(campo==='kcAlvo'||campo==='kcOrig')return;
+    pinta();m.scrollTop=topo;if(campo){const n=$('#'+campo,m);n?.focus({preventScroll:true});if(pos&&n)try{n.setSelectionRange(...pos)}catch(e){}}
+  };
 }
+{const rA=rArena;rArena=function(){const r=rA.apply(this,arguments);const p=$('#kcArena');if(AR&&p&&!p.hidden&&p._atualiza)try{p._atualiza()}catch(e){console.error(e)}return r}}
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('#fCalc,#arCalc');if(!b)return;
   if(b.id==='fCalc'){const f=fichas.find(x=>x.id===fAtual);return f?abreBatalha(f):abreCalc('')}

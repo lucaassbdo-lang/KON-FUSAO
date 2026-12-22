@@ -169,6 +169,21 @@ const PK=[
 /* perks: igual ao API//CULTURA. A proficiência só compra perks dos atributos da classe;
    estas classes também compram as gerais. Os pontos extras do mestre compram qualquer uma. */
 const PK_GER=['kag','chi','kug','iya'];
+/* como cada perk funciona na arena, por nível (I, II, III):
+   p = passiva, dispara sozinha · a = uso que gasta 1 ação · l = uso livre · m = o mestre resolve na janela · c = cena, só lembrete.
+   Quem não está aqui é 'ccc'. */
+const PK_USO={'Punho de Aço':'ppp','Quebra-Guarda':'ppp','Terremoto':'mmm','Fúria da Juventude':'ppp','Golpe Executor':'ppp','Agarrão':'aaa','Retaliação':'ppp','Pesos de Treino':'ccl','Mão de Gigante':'cpp',
+  'Pele de Ferro':'ppp','Fôlego de Fornalha':'ppp','Teimosia':'ppp','Muralha Viva':'aaa','Sangue Grosso':'ppp','Coração de Mamute':'ppp','Inquebrável':'ppp','Estômago de Pedra':'ccp','Corpo Endurecido':'ppp','Postura de Montanha':'ppp',
+  'Passo Fantasma':'ppp','Saque Relâmpago':'ppp','Chuva de Aço':'ppp','Mira de Agulha':'cpp','Gume de Aço':'ppp','Dança das Lâminas':'cpp','Reflexo de Gato':'ppp','Shunshin':'pll','Fio de Aço':'aaa','Velocidade Cegante':'ppp',
+  'Afinidade Primordial':'ppp','Sobrecarga':'aaa','Eco de Jutsu':'lll','Mão Dupla':'lll','Mãos de Cura':'ppp','Explosão em Área':'ppp','Jutsu Prolongado':'ppp','Ruptura':'ppp','Selo de Domínio':'ppp','Clones Sólidos':'cpp','Jutsu Supremo':'lll','Natureza Moldada':'ppl',
+  'Reserva Profunda':'ppp','Controle Refinado':'ppp','Respiração de Chakra':'ppp','Kai':'ppl','Transferência':'aal','Explosão de Chakra':'lll','Além da Reserva':'ppp',
+  'Ilusão Sutil':'ppp','Prisão Duradoura':'ppp','Dor Fantasma':'ppp','Reflexo da Ilusão':'ppp','Medo Implantado':'ppp','Falsa Imagem':'aaa','Genjutsu Instantâneo':'lll','Ferida na Mente':'ppp',
+  'Olho Analítico':'lll','Mente Estrategista':'cll','Previsão Calculada':'lll','Anatomia Shinobi':'ppp','Mente Fortaleza':'ppp','Voz de Comando':'lll','Presença Esmagadora':'cll','Cirurgião de Campo':'ppp',
+  'Medicina de Campo':'cpl','Armadilheiro':'aaa','Ambidestro':'ccp','Pergaminho de Armazenamento':'ccl','Provocação':'aaa','Coração do Grupo':'lll','Moeda Viciada':'lll','Sorte do Diabo':'ppp','Gato Preto':'lll','Fio da Navalha':'ppp'};
+const usoPerk=(n,nivel)=>(PK_USO[n]||'ccc')[Math.max(1,Math.min(3,nivel))-1];
+/* quantos turnos dura a condição que um golpe causa (o resto dura 2) */
+const COND_DURA={'Atordoado':1,'Paralisado (Raiton)':1,'Envenenado':3};
+const DT_CONDICAO=13; /* teste pra largar o medo no começo do turno: a mesma DT de Provocação e Presença Esmagadora */
 const EL_BASE=['Katon','Fūton','Raiton','Doton','Suiton'];
 const EL_KG=['Hyōton','Mokuton','Jiton','Yōton','Futton','Bakuton','Ranton','Shakuton'];
 const PKCAT={tai:'Taijutsu',con:'Constituição',agi:'Agilidade',nin:'Ninjutsu',cha:'Chakra',gen:'Genjutsu',men:'Mente',ger:'Gerais'};
@@ -553,6 +568,9 @@ const JT_FX = {
   'Kazekiri no Jutsu': { tipo: 'jutsu', elem: 'fuuton', conds: ['Sangrando'] },
   'Rasenshuriken': { tipo: 'jutsu', elem: 'fuuton', conds: ['Sangrando', 'Chakra bloqueado'] },
   'Chidori': { tipo: 'jutsu', elem: 'raiton', ignora: .5 },
+  'Raikiri': { tipo: 'jutsu', elem: 'raiton', ignora: .75 },
+  'Shinkūha': { tipo: 'jutsu', elem: 'fuuton', ignora: .5 },
+  'Mizu Bunshin': { tipo: 'habil' }, 'Kage Bunshin': { tipo: 'habil' }, 'Tajū Kage Bunshin': { tipo: 'habil' },
   'Kajū Gan': { tipo: 'jutsu', elem: 'doton', conds: ['Derrubado'] },
   'Kirigakure': { tipo: 'jutsu', elem: 'suiton', conds: ['Cego'] },
   'Daibakufu': { tipo: 'jutsu', elem: 'suiton', conds: ['Derrubado'] },
@@ -565,7 +583,7 @@ const JT_FX = {
   'Kinobori': { tipo: 'habil' }, 'Suimen Hokō': { tipo: 'habil' }, 'Kawarimi': { tipo: 'habil' }, 'Chakra Kyūshū': { tipo: 'habil' }, 'Kuchiyose': { tipo: 'habil' },
 };
 const JT_TATICOS = {
-  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
+  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], dura: 2, aoAcertar: true },
   'Jubaku Satsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
   'Kai': { recarga: 0, efeito: { limpa: ['Em genjutsu'] } },
   /* controle forte que o texto prometia: só ao acertar e com recarga (revisão de 03/12) */
@@ -618,6 +636,7 @@ const JT_TATICOS = {
   'Magen: Kasegui no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
   'Tessenka no Mai': { tipo: 'tecnica', ignora: .3, recarga: 2, conds: ['Sangrando'], aoAcertar: true },
   'Kanashibari no Jutsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
+  'Inyu Shōmetsu': { tipo: 'cura', recarga: 0, soProprio: true },
   'Mateki: Mugen Onsa': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
   'Dokugiri': { tipo: 'jutsu', recarga: 1, conds: ['Envenenado'], aoAcertar: true },
   'Iai': { tipo: 'tecnica', ignora: .25, recarga: 1 },
@@ -628,11 +647,58 @@ const JT_TATICOS = {
   'Konoha Gōriki Senpū': { tipo: 'tecnica', ignora: .15, recarga: 1 },
   'Asa Kujaku': { tipo: 'tecnica', ignora: .30, recarga: 3, conds: ['Derrubado'], aoAcertar: true },
 };
+/* rank A e S pedem 2 ações (Guia, Ranks). Quem só tem 1 ação no turno gasta o turno todo. */
+const JT_ACOES={A:2,S:2};
+/* duração em turnos do alvo quando o texto do jutsu não diz outra: igual à tabela de condições */
+const JT_DURA={'Atordoado':1,'Envenenado':3,'Queimado (Katon)':2};
+/* O resto que o texto de cada jutsu promete e não cabe em tipo, condição e recarga. O motor lê daqui.
+   dura: turnos da condição · projeteis/mult: tiros de dano parcial · custaVida: parte da vida máxima paga por quem usa
+   copias: clone que recebe o golpe (chance, t = turnos, ilusao = quem enxerga chakra não cai) · sombra: clones com peça própria, pela maestria */
+const JT_EFEITOS = {
+  'Hōsenka': { projeteis: 3, mult: .5, distintos: true },
+  'Shinkūgyoku': { projeteis: 3, mult: .5 },
+  'Karyū Endan': { dura: { 'Queimado (Katon)': 3 } },
+  'Kasumi Enbu': { dura: { Cego: 1 } },
+  'Katon: Haisekishō Bakuen': { dura: { Cego: 1 } },
+  'Raiton: Kangekiha': { dura: { Cego: 1 } },
+  'Nehan Shōja': { dura: { Atordoado: 2 } },
+  'Kanashibari no Jutsu': { dura: { Preso: 1 } },
+  'Katon: Endan': { atk: 1 },
+  'Raikiri': { semOlho: -2 },
+  'Kirin': { soKawarimi: true, tempestade: true },
+  'Rasenshuriken': { custaVida: .1 },
+  'Omote Renge': { custaVida: .1 },
+  'Ura Renge': { custaVida: .2 },
+  'Asa Kujaku': { custaVida: .2 },
+  'Fuuja Hōin': { custaVida: .3 },
+  'Jubaku Satsu': { critico: true },
+  'Rasengan': { umaAcao: 'Avançado' },
+  'Silent Killing': { ocultoNevoa: true },
+  'Kirigakure': { semDano: true, furtivo: 2 },
+  'Kasumi Jūsha': { miragem: 2 },
+  'Bunshin': { copias: { n: 1, chance: .5, ilusao: true, proximo: true } },
+  'Mizu Bunshin': { copias: { n: 1, chance: 1 }, lembra: 'Só perto de água.' },
+  'Moku Bunshin': { copias: { n: 1, chance: 1 } },
+  'Mushi Bunshin': { copias: { n: 1, chance: 1, t: 3, marca: true } },
+  'Jūjin Bunshin': { copias: { chance: .5, t: 3, ilusao: true, ninken: true } },
+  'Kage Bunshin': { sombra: [1, 2, 4], dano: .3, porClone: 100 },
+  'Tajū Kage Bunshin': { sombra: [2, 4, 8], dano: .3, ckParte: .5 },
+  'Chakra Kyūshū': { drena: .1 },
+  'Shinranshin no Jutsu': { resiste: 13, tiraAcao: 1 },
+  'Byakugō no Jutsu': { regen: .1, t: 3 },
+  'Mikazuki no Mai': { lembra: 'São 3 cortes ao mesmo tempo: o alvo precisa defender os 3.' },
+  'Dynamic Entry': { lembra: 'Entra atacando sem gastar o movimento.' },
+  'Kage Buyō': { lembra: 'Quem usa termina atrás do alvo, no ar.' },
+  'Dochū Eigyo': { lembra: 'Quem usa some na terra e reaparece atrás do alvo.' },
+  'Daitoppa': { lembra: 'A rajada empurra: o mestre move a peça.' },
+  'Suiton Suishōha': { lembra: 'A onda arrasta quem está na frente: o mestre move a peça.' },
+};
 const ABURAME={dreno:100,drenoGrande:200,dura:3};
 /* Punho Suave: quantos tenketsu cada golpe fecha no alvo quando acerta (ou raspa) */
 const TENKETSU={max:6,penal:3,dura:3,custo:.1,bloqueio:1,golpes:{'Jūken':1,'Jūho Sōshiken':2,'Hakke Rokujūyon Shō':3,'Hakke Hyaku Nijūhachi Shō':4}};
 
-const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.']];
+const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.'],
+  ['Agarrado','−2 no dado de esquiva. Com o Agarrão II, toma dano no começo de cada turno.','2 turnos, ou Explosão de Chakra.'],['Provocado','Só pode atacar quem provocou no próximo turno dele.','Passa sozinho.'],['Exposto','−2 em todos os dados de defesa.','Passa sozinho.'],['Desarmado','Kenjutsu sem arma perde o +2 de classe e metade do dano físico.','Pegar a arma de volta.']];
 
 const DJ_BASE=[
  {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#c0262c',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. Mangekyō e Susanoo dão 1 marca de cegueira por luta em que ficam ligados (o mestre conta; o Eterno não marca).',est:[

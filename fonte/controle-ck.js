@@ -14,7 +14,7 @@ const CK_NIVEIS={
     passos:[['Iniciante','Jutsu afinado com Controle Total bate +10%.'],['Intermediário','Jutsu afinado bate +15%. Todo jutsu ganha +1 no dado e +15% de dano, custando +15%.'],['Avançado','Jutsu afinado bate +25% e ganha +1 no dado. Todo jutsu bate +25%.']]}};
 /* pra subir de maestria: atributo Chakra e nível mínimos, mais o mestre confirmar o treino */
 const CK_SOBE=[null,{cha:20,nv:15},{cha:40,nv:35}];
-const ckAfinado=n=>CK_AFINADO[n]||'';
+const ckAfinado=n=>Object.hasOwn(CK_AFINADO,n||'')?CK_AFINADO[n]:'';
 /* efeito do controle num jutsu: {custo, dado, dano, t} */
 function ckEfeito(ctrl,nomeTec){
   const af=ckAfinado(nomeTec);if(!af||!ctrl||!ctrl.ramo)return null;

@@ -4,7 +4,9 @@
 const TREINO_DT=12;
 const SOLO_ATR=[['tai','Taijutsu'],['agi','Agilidade'],['con','Constituição'],['cha','Chakra'],['nin','Ninjutsu'],['gen','Genjutsu'],['men','Mente']];
 /* bônus no d20: +1 a cada 25 no atributo, teto +5 (mesmo teto dos dados da ficha) */
-function bonusTreino(f,atr){let a=0;try{a=calc(f).a[atr]||0}catch(e){}return Math.max(0,Math.min(5,Math.floor(a/25)))}
+function bonusTreino(f,atr,treino){let a=0;try{a=calc(f).a[atr]||0}catch(e){}return Math.max(0,Math.min(5,Math.floor(a/25)+(treino?treinoCla(f):0)))}
+/* Trabalho Duro (sem clã) e Disciplina Hyuuga: +2 no teste de treino, dentro do teto. Sem clã aprende 25% a mais por treino */
+const treinoCla=f=>['semcla','hyuuga'].includes(f?.cla)?2:0,treinoRende=(f,v)=>f?.cla==='semcla'?Math.round(v*1.25):v;
 const d20=()=>1+Math.floor(Math.random()*20);
 function resTeste(d,tot,dt){return d===20?'critico':d===1?'desastre':tot>=dt?'ok':'falha'}
 const RES_TXT={critico:'Sucesso crítico',ok:'Sucesso',falha:'Falha',desastre:'Desastre'};
@@ -31,21 +33,21 @@ function abreTreino(f){
   if(!podeIni(f))return toast('Só o dono da ficha treina.');
   const jts=(f.jutsus||[]).map(j=>j.n);
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">TREINO DA SEMANA</h2>
-    <p class="trv">${f.treinoLib.nota?esc(f.treinoLib.nota)+' · ':''}Escolha um foco e role 1d20 + bônus contra DT ${TREINO_DT}. O mestre vê o resultado e decide a recompensa.</p>
+    <p class="trv">${f.treinoLib.nota?esc(f.treinoLib.nota)+' · ':''}Escolha um foco e role 1d20 + bônus contra DT ${TREINO_DT}. O mestre vê o resultado e decide a recompensa.${treinoCla(f)?' Seu clã dá +2 (já contado).':''}</p>
     <div class="campo"><label for="trTipo">O que treinar</label><select id="trTipo"><option value="atr">Um atributo</option>${jts.length?'<option value="jut">Um jutsu (maestria)</option>':''}<option value="laco">Laço com alguém (sensei, colega)</option></select></div>
     <div class="campo" id="trAlvoBox"></div>
     <div class="campo"><label for="trNota">Como foi o treino <small>(opcional, o mestre lê)</small></label><textarea id="trNota" style="min-height:70px" placeholder="Treinou com a Reina no campo 3 até cair de cansaço…"></textarea></div>
     <div class="trRola" id="trRola" hidden></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" id="trVai">Rolar o treino</button><button class="bt" data-fecha>Fechar</button></div>`);
   const alvo=()=>{const t=$('#trTipo',m).value,B=$('#trAlvoBox',m);
-    B.innerHTML=t==='atr'?`<label for="trAlvo">Atributo</label><select id="trAlvo">${SOLO_ATR.map(([k,n])=>`<option value="${k}">${n} (+${bonusTreino(f,k)})</option>`).join('')}</select>`
+    B.innerHTML=t==='atr'?`<label for="trAlvo">Atributo</label><select id="trAlvo">${SOLO_ATR.map(([k,n])=>`<option value="${k}">${n} (+${bonusTreino(f,k,true)})</option>`).join('')}</select>`
       :t==='jut'?`<label for="trAlvo">Jutsu</label><select id="trAlvo">${jts.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`
       :`<label for="trAlvo">Com quem</label><input id="trAlvo" placeholder="Sensei, colega de time…" maxlength="60">`};
   $('#trTipo',m).onchange=alvo;alvo();
   $('#trVai',m).onclick=()=>{
     const tipo=$('#trTipo',m).value,av=($('#trAlvo',m).value||'').trim().slice(0,60);
     if(!av)return toast('Escolha o foco do treino.');
-    const atr=tipo==='atr'?av:tipo==='jut'?'nin':'men',bn=bonusTreino(f,atr),d=d20(),tot=d+bn,r=resTeste(d,tot,TREINO_DT);
+    const atr=tipo==='atr'?av:tipo==='jut'?'nin':'men',bn=bonusTreino(f,atr,true),d=d20(),tot=d+bn,r=resTeste(d,tot,TREINO_DT);
     f.treinoRes={lib:f.treinoLib.id,tipo,alvo:av,d,bn,tot,dt:TREINO_DT,r,nota:($('#trNota',m).value||'').trim().slice(0,600),em:Date.now()};
     ganho(f,'treino',`${RES_TXT[r]} (${d}+${bn}=${tot})`,'Treino: '+(tipo==='atr'?AN[av]:av));
     salvar();
@@ -103,7 +105,7 @@ function abreTreinosMestre(){
       <h3 style="margin:16px 0 6px">Esperando tua decisão (${pend.length})</h3>
       ${pend.map(f=>{const t=f.treinoRes&&!f.treinoRes.visto?f.treinoRes:null,s=f.soloRes?.fim&&!f.soloRes.visto?f.soloRes:null;
         return `<div class="tmPend">${t?`<div><b>${esc(f.nome)} · treino</b> ${esc(t.tipo==='atr'?AN[t.alvo]:t.alvo)} · ${t.d}+${t.bn}=${t.tot} · <strong class="r-${t.r}">${RES_TXT[t.r]}</strong>${t.nota?`<p>“${esc(t.nota)}”</p>`:''}
-          <div class="tmPrem"><select data-tmp="${esc(f.id)}">${t.tipo==='jut'?`<option value="ma10"${t.r==='ok'?' selected':''}>+10% maestria em ${esc(t.alvo)}</option><option value="ma20"${t.r==='critico'?' selected':''}>+20% maestria em ${esc(t.alvo)}</option>`:''}
+          <div class="tmPrem"><select data-tmp="${esc(f.id)}">${t.tipo==='jut'?`<option value="ma10"${t.r==='ok'?' selected':''}>+${treinoRende(f,10)}% maestria em ${esc(t.alvo)}</option><option value="ma20"${t.r==='critico'?' selected':''}>+${treinoRende(f,20)}% maestria em ${esc(t.alvo)}</option>`:''}
             <option value="pk1"${t.tipo!=='jut'&&t.r==='critico'?' selected':''}>+1 ponto de perk do mestre</option><option value="ryo">+500 ryō</option><option value="nada"${t.r==='falha'||t.r==='desastre'?' selected':''}>Sem recompensa (só registra)</option></select>
             <button class="bt mini pri" data-tmok="${esc(f.id)}">Aplicar</button></div></div>`:''}
           ${s?`<div><b>${esc(f.nome)} · missão solo: ${esc(s.nome||'')}</b> ${s.etapas.map(x=>`<span class="r-${x.r}">${RES_TXT[x.r]}</span>`).join(' · ')}
@@ -119,7 +121,7 @@ function abreTreinosMestre(){
       salvar();toast('Missão liberada pra '+q.length+' ficha'+(q.length>1?'s':''));desenha()};
     $('#tmTira',m).onclick=()=>{const q=marcados();if(!q.length)return toast('Marque as fichas.');for(const f of q){delete f.treinoLib;delete f.soloLib}salvar();desenha()};
     $$('[data-tmok]',m).forEach(b=>b.onclick=()=>{const f=fichas.find(x=>x.id===b.dataset.tmok),t=f?.treinoRes;if(!t)return;const v=$(`[data-tmp="${CSS.escape(f.id)}"]`,m).value;
-      if(v==='ma10'||v==='ma20'){const j=(f.jutsus||[]).find(j=>j.n===t.alvo);if(j){j.ma=Math.min(100,(j.ma||0)+(v==='ma10'?10:20));ganho(f,'maestria','+'+(v==='ma10'?10:20)+'%','Treino: '+t.alvo)}}
+      if(v==='ma10'||v==='ma20'){const j=(f.jutsus||[]).find(j=>j.n===t.alvo);const mais=treinoRende(f,v==='ma10'?10:20);if(j){j.ma=Math.min(100,(j.ma||0)+mais);ganho(f,'maestria','+'+mais+'%','Treino: '+t.alvo)}}
       else if(v==='pk1'){f.pkExtra=(f.pkExtra||0)+1;ganho(f,'perk','+1','Treino')}
       else if(v==='ryo'){f.ryo=(f.ryo||0)+500;ganho(f,'ryo',500,'Treino')}
       t.visto=Date.now();t.premio=v;salvar();desenha()});

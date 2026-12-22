@@ -13,14 +13,14 @@ async function enviaMovimentoMesa(id){
     })});
     const v=await r.json();
     if(AR!==atual||NUVEM.rev!==base)return;
-    if(r.ok&&v.s){NUVEM.rev=v.rev;NUVEM.baseS=v.s;AR=JSON.parse(v.s)}
+    if(r.ok&&v.s){NUVEM.rev=v.rev;NUVEM.baseS=v.s;AR=leArena(v.s)}
     else{
-      AR=JSON.parse(v.atual?.s||NUVEM.baseS||'null');
+      AR=leArena(v.atual?.s||NUVEM.baseS);
       if(v.atual){NUVEM.rev=v.atual.rev;NUVEM.baseS=v.atual.s}
       toast(v.erro||'A vez mudou. Confira a arena.');
     }
   }catch{
-    if(AR===atual&&NUVEM.rev===base)AR=JSON.parse(NUVEM.baseS||'null');
+    if(AR===atual&&NUVEM.rev===base)AR=leArena(NUVEM.baseS);
     toast('Não deu para mover a peça.');
   }
   if(atual!==null)rArena();
@@ -34,13 +34,14 @@ function montaMesaAR(){
       if(!ehMestre()){enviaMovimentoMesa(id);return}
       clearTimeout(tMesa);tMesa=setTimeout(()=>{if(AR)salvaAR()},250)
     },
+    antes:()=>{if(ehMestre())snapshot()},
     podeUsar:ferr=>ehMestre()||['mover','mira','regua'].includes(ferr),
-    tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c))).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
+    tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c)||enxergaOculto(c))).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
       return {apagado:typeof arFiltroEsconde==='function'&&!!arFiltroEsconde(c),id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:c.ret||f?.ret||'',lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
     movTexto:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return '';const k=movCusto(AR,c,d);if(!k.cobra)return '';
       return k.acoes===0?` · livre (sobram ${String(Math.floor(k.sobra*10)/10).replace(".",",")} m)`:k.acoes>k.restam?' · sem ação pra isso':` · gasta ${k.acoes} ação`},
     aoMover:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return false;
-      if(ehMestre()){const r=movCobra(AR,c,d);if(!r.ok){toast(r.erro);return false}
+      if(ehMestre()){snapshot();const r=movCobra(AR,c,d);if(!r.ok){arHist.pop();toast(r.erro);return false}
         if(r.acoes){MOTOR.log(AR,`走 ${c.nome} andou além do limite e gastou ${r.acoes} ação(ões) no deslocamento.`);toast(`${c.nome} gastou ${r.acoes} ação andando.`);setTimeout(()=>rArena(),0)}return true}
       const k=movCusto(AR,c,d);if(k.cobra&&k.acoes>k.restam){toast(`Sem ação sobrando pra andar tanto (livre: ${k.livre} m por ação).`);return false}
       if(k.cobra&&k.acoes)toast(`Andar isso gasta ${k.acoes} ação.`);return true},
@@ -95,9 +96,23 @@ function montaMesaAR(){
   if(!mesaVisivel()&&ehMestre())return;
   montaMesaAR();topo.after(arMesaHost);atualizaOrdemAtaque(arMesaHost,anterior,foco);arMesa.desenha();
 }}
+/* alcance que o texto do jutsu dá, em metros. Sem número no texto, golpe físico é corpo a corpo e o resto o mestre julga. */
+function alcanceMetros(acao,M){
+  if(!acao)return null;const j=MOTOR.catalogo(acao.nomeTec),t=/Alcance: ([^.]+)\./.exec(j?.[3]||'')?.[1]||'';
+  const km=/(\d+) km/.exec(t),m=/(\d+) m\b/.exec(t);
+  if(km)return +km[1]*1000;if(m)return +m[1];if(/toque/i.test(t))return M?.faixas?.[0]?.[0]||2;
+  if(t)return null;return ['soco','tecnica'].includes(acao.tipo)||acao.tipo==='arma'&&!acao.distancia?M?.faixas?.[0]?.[0]||2:null;
+}
+/* aviso quando a peça está longe demais: não trava, porque o mestre pode querer assim */
+function avisoAlcance(autor,alvo,acao){
+  const M=AR&&autor&&mesaDe(autor),a=M?.pos?.[autor.id],b=M?.pos?.[alvo?.id];if(!a||!b||autor.id===alvo.id||camadaDe(alvo)!==camadaDe(autor))return '';
+  const lim=alcanceMetros(acao,M);if(lim==null)return '';const d=Mesa.metros(M,a,b);
+  return d>lim+.25?`${alvo.nome} está a ${String(Math.round(d*10)/10).replace('.',',')} m e o alcance é ${lim} m`:'';
+}
 /* distância de quem age até cada alvo, na prévia da ação */
 {const _p=previa;previa=function(autor){let s=_p(autor);const M=AR&&mesaDe(autor);if(!M||!arAcao.alvos.length)return s;const pa=M.pos[autor.id];if(!pa)return s;
   const ds=arAcao.alvos.map(id=>{const a=MOTOR.achar(AR,id),pb=M.pos[id];if(a&&camadaDe(a)!==camadaDe(autor))return `${esc(a.nome)} está em ${esc(nomeCamada(camadaDe(a)))}`;if(!a||!pb||id===autor.id)return '';const d=Mesa.metros(M,pa,pb);return `${esc(a.nome)} a ${String(Math.round(d*10)/10).replace('.',',')} m (${esc(Mesa.faixa(M,d))})`}).filter(Boolean);
+  const longe=arAcao.alvos.map(id=>avisoAlcance(autor,MOTOR.achar(AR,id),arAcao)).filter(Boolean);if(longe.length)s+=`<br><span class="aDist longe">距 ${esc(longe.join(' · '))}</span>`;
   return ds.length?s+'<br><span class="aDist">距 '+ds.join(' · ')+'</span>':s}}
 /* efeito na mesa quando uma ação resolve: projétil, impacto e número (todo mundo online vê) */
 {const _agir=MOTOR.agir;MOTOR.agir=function(A,o){

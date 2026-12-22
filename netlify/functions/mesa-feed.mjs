@@ -20,7 +20,7 @@ export function criar(abrir=()=>getStore({name:'konfusao',consistency:'strong'})
     }
     if(req.method!=='POST')return json({erro:'Método não aceito.'},405);
     let b;
-    try{const t=await req.text();if(t.length>9000)throw new Error();b=JSON.parse(t)}catch{return json({erro:'Evento inválido.'},400)}
+    try{const t=await req.text();if(t.length>9000)throw new Error();b=JSON.parse(t);if(!b||typeof b!=='object')throw new Error()}catch{return json({erro:'Evento inválido.'},400)}
     const eu=await perfilDaMesa(store,b);
     if(!mestre&&!eu)return json({erro:'Entre com seu apelido e PIN para participar.'},401);
     const evento={id:randomUUID(),em:Date.now(),autor:mestre?'Mestre':eu.nome,tipo:b?.tipo};
@@ -40,6 +40,7 @@ export function criar(abrir=()=>getStore({name:'konfusao',consistency:'strong'})
       const registro=await store.get('arena',{type:'json'});
       const luta=JSON.parse(registro?.s||'null');
       const c=luta?.comb?.find(p=>p.id===b.combatente);
+      if(!mestre&&luta?.pausa&&luta.id===b.luta)return json({erro:'O mestre pausou a luta.'},403);
       if(!c||luta.id!==b.luta||c.caido||(!mestre&&!podeJogarMesa(luta,c,eu)))
         return json({erro:'Escolha seu combatente liberado e aguarde a sua vez.'},403);
       const lados=Number(b.lados);

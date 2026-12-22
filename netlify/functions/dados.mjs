@@ -16,10 +16,11 @@ import { aparelhoDoMestre } from "../lib/mestre.mjs";
 import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
 import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica, numeraFicha, lojaItens, motivoCompra, aplicaCompra, itensDoPlayer } from "../lib/catalogo-inicial.mjs";
 import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
+import { limpaMesa } from "../lib/arena-limpa.mjs";
 import { lerMesas, fichaVisivel, itemVisivel } from "../lib/mesas.mjs";
 
 const CHAVES = ["fichas", "cronica", "mapa", "arquivos", "doujutsus", "jornal", "loja"];
-const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal", "loja"]); /* só aparelho do mestre grava */
+const SO_MESTRE = new Set(["doujutsus", "arquivos", "jornal", "loja", "cronica", "mapa"]); /* só aparelho do mestre grava */
 const AVULSAS = new Set(["mesa"]);
 const TESTE_ID = "ficha-teste"; /* a ficha de teste (Ryuu) não vai mais pra nuvem */
 const ok = (k) => CHAVES.includes(k) || AVULSAS.has(k);
@@ -341,6 +342,7 @@ return async (req) => {
     });
     return modified ? json({ ok: true, rev }) : json({ erro: "Outra pessoa salvou o Cofre enquanto você editava." }, 409);
   }
+  if (b.k === "mesa" && b.v && typeof b.v === "object") { if (!Array.isArray(b.v.pecas)) return json({ erro: "Mesa inválida" }, 400); b.v.mesa = limpaMesa(b.v.mesa) || limpaMesa({}); }
   await store.setJSON("dados:" + b.k, { v: b.v, em: Date.now() });
   return json({ ok: true, rev: CHAVES.includes(b.k) ? await marcaRev(store, b.k) : 0 });
 };
