@@ -227,7 +227,7 @@
 @media(prefers-reduced-motion:no-preference){.a7D20.gira svg{animation:a7Gira .4s linear infinite}}
 .a7gOrig{display:flex;gap:0;margin-bottom:6px}.a7gOrig button{flex:1;padding:0 6px;font-size:13px}
 #guiaTurno .a7gDado label{display:grid;gap:3px;font:600 13px/1.1 var(--body);color:var(--mut)}#guiaTurno .a7gDado input{min-height:44px;padding:4px 12px;font:400 22px/1 var(--disp)}
-.a7gSoma{display:flex;align-items:baseline;gap:9px;margin:0;font:600 14px/1 var(--body);color:var(--mut)}.a7gSoma b{font:400 23px/1 var(--disp);color:var(--txt)}
+.a7gSoma{display:flex;flex:none;white-space:nowrap;align-items:baseline;gap:9px;margin:0;font:600 14px/1 var(--body);color:var(--mut)}.a7gSoma b{font:400 23px/1 var(--disp);color:var(--txt)}
 .a7gBonus ul{display:flex;flex-wrap:wrap;gap:3px;list-style:none;margin:6px 0 0;padding:0}.a7gBonus li{padding:3px 7px;background:var(--sumi3);font:600 12px/1.25 var(--body)}.a7gBonus li.neg{background:#5b1521;color:#ffd9dc}
 .a7gBx{display:flex;align-items:center;gap:4px;font:600 13px/1 var(--body);color:var(--mut)}.a7gBx span{margin-right:auto}.a7gBx button{width:40px;height:40px;background:var(--sumi3);color:var(--txt);font:700 20px/1 var(--rot)}#guiaTurno .a7gBx input{width:54px;min-height:40px;padding:0;text-align:center;font:400 18px/1 var(--disp);appearance:textfield;-moz-appearance:textfield}.a7gBx input::-webkit-inner-spin-button{display:none}
 .a7gDef{min-width:0;margin:0;padding:0;border:0}.a7gDef legend{padding:0 0 5px;font:700 13px/1.2 var(--body)}.a7gDef legend em{font-style:normal;color:var(--ouro)}
@@ -341,9 +341,9 @@ body:has(#arena.emBatalha:not([hidden])) #toast#toast{top:calc(110px + env(safe-
   #quedasMesa.wrap.wide{left:4px;right:4px;top:calc(var(--a7topo) + 50px);width:auto}#arena:has(.camAba,.camAcoes) #quedasMesa.wrap.wide{top:calc(var(--a7topo) + 98px)}
   /* folha: um passo por vez; o mapa não encolhe além disso */
   #arena:has(#guiaTurno.a7G:not([hidden])){--a7pe:min(calc(var(--a7folha) + 8px),360px)}
-  .a7gCab{flex-wrap:wrap;gap:4px 10px;padding:4px 6px 0 10px;position:relative}.a7gCab>i{font-size:27px}#guiaTurno .a7gCab h3{font-size:19px}.a7gCab nav{order:5;flex:1 0 100%;margin:2px -6px 0 -10px}.a7gCab nav button{display:flex;align-items:center;gap:7px;flex:1 1 0;min-width:0;min-height:46px;padding:3px 7px;text-align:left;background:var(--sumi3);color:var(--txt);border-bottom:3px solid transparent}
+  .a7gCab{flex-wrap:wrap;gap:4px 10px;padding:4px 56px 0 10px;position:relative;min-height:50px}#guiaTurno .sairGuia{position:absolute;right:5px;top:3px}#guiaTurno .a7gQuem{font-size:0;gap:0}.a7gCab>i{font-size:27px}#guiaTurno .a7gCab h3{font-size:19px}.a7gCab nav{order:5;flex:1 0 calc(100% + 66px);margin:2px -56px 0 -10px}.a7gCab nav button{display:flex;align-items:center;gap:7px;flex:1 1 0;min-width:0;min-height:46px;padding:3px 7px;text-align:left;background:var(--sumi3);color:var(--txt);border-bottom:3px solid transparent}
   .a7gCab nav span{display:grid;min-width:0}.a7gCab nav small{font:600 12px/1.1 var(--body);color:var(--mut)}.a7gCab nav b{font:400 15px/1.15 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a7gCab nav .on{background:var(--sumi);border-color:var(--selo)}.a7gCab nav button:not(.on) em{background:var(--sumi);color:var(--mut)}
-  #guiaTurno .a7gQuem select{max-width:120px}#guiaTurno .sairGuia{margin-left:auto}
+  #guiaTurno .a7gQuem select{max-width:116px;font-size:15px}
   #guiaTurno form.a7gCorpo,#guiaTurno.a7Gd form.a7gCorpo{display:block;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
   .a7gS{padding:10px;border:0!important;height:100%}.a7gS>h4,.a7gCol>h4{display:none}
   #guiaTurno[data-passo=alvo] .a7gS:not(.s-alvo),#guiaTurno[data-passo=jeito] .a7gS:not(.s-jeito),#guiaTurno[data-passo=dado]:not(.a7Gd) .a7gS:not(.s-dado){display:none}
@@ -373,7 +373,7 @@ body:has(#arena.emBatalha:not([hidden])) #toast#toast{top:calc(110px + env(safe-
   #a7Vez{left:28%;right:28%;bottom:64px;min-height:40px}#a7Vez .a7Kj{display:none}#a7Vez b,#arena[data-a7s=vez] #a7Vez b,#arena[data-a7s=reage] #a7Vez b{font-size:15px;white-space:nowrap}#a7Vez>div{padding-left:10px}
   :is(#a7Eu,#a7Alvo){bottom:2px;width:27%}:is(#a7Eu,#a7Alvo).aberto{bottom:2px;width:auto}#arena#arena.emBatalha .turnoRapido{left:28%;right:28%}#arena#arena.emBatalha .turnoRapido .a7Cmd{min-height:60px}#arena#arena.emBatalha .turnoRapido .a7Cmd small.a7Cu{display:none}.a7Cmd i{font-size:25px}
   #a7Reg{left:4px;right:auto;width:230px}#arena#arena.emBatalha .camBar{left:240px;right:200px;top:calc(var(--a7topo) + 2px)}#quedasMesa.wrap.wide,#arena:has(.camAba,.camAcoes) #quedasMesa.wrap.wide{top:calc(var(--a7topo) + 50px);right:auto;width:330px}
-  #arena:has(#guiaTurno.a7G:not([hidden])){--a7folha:86dvh!important}#guiaTurno:not(.a7Gd) .s-dado{display:grid;grid-template-columns:1fr 1fr;padding-bottom:70px}#guiaTurno:not(.a7Gd) .s-dado .a7gCol{display:flex;min-height:0}.a7gCab{flex-wrap:nowrap}.a7gCab nav{order:0;flex:1}}
+  #arena:has(#guiaTurno.a7G:not([hidden])){--a7folha:86dvh!important}#guiaTurno:not(.a7Gd) .s-dado{display:grid;grid-template-columns:1fr 1fr;padding-bottom:70px}#guiaTurno:not(.a7Gd) .s-dado .a7gCol{display:flex;min-height:0}.a7gCab{flex-wrap:nowrap}.a7gCab nav{order:0;flex:1;margin:0}}
 
 /* ---------- janelas da arena ---------- */
 .a7M>.caixa{border-radius:0;border:0;border-top:4px solid var(--selo);background:var(--sumi2);color:var(--txt)}
@@ -420,3 +420,10 @@ body>.quedaRolagem{top:24%;left:calc(50% + var(--m6E,0px)/2);padding:18px 22px;b
 #arena#arena.emBatalha :is(#a7Vez .bt.mini,.camAcoes .bt.mini,.grupoAcoes>summary.bt,.arTopoInfo>.bt,#quedasMesa .bt.mini,.msInfo button){min-height:44px}
 .a7Bts .bt.mini.bt{min-height:36px}
 @media(pointer:coarse),(max-width:1000px){.a7Bts .bt.mini.bt{min-height:44px}.a7Bts [data-a7]:not(.pri){min-width:44px}.a7gT,.a7gBusca button,.a7gOrig button,.a7gDk button,.a7gBx button,#guiaTurno :is(input,select){min-height:44px!important}.a7Chip::after{inset:-9px -3px}}
+/* o site força altura mínima por --compacto; aqui cada peça diz a sua */
+.a7Chip{--compacto:26px}:is(#a7Vez,.camAcoes,.arTopoInfo,#quedasMesa,.msInfo,.a7gCab,.a7gFim,.a7gPeA,#a7Lob,.a7M) :is(button,select,summary){--compacto:44px}
+@media(pointer:coarse),(max-width:1000px){:is(.a7Bts,.a7Cls,#guiaTurno,#a7Reg) :is(button,select,summary,input){--compacto:44px}.aberto .a7Chip{--compacto:34px}}
+@media(max-width:1000px){:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip{--compacto:18px}}
+#arena.a7SemMapa .camBar{display:none!important}#arena#arena.emBatalha.a7SemMapa:has(#quedasMesa:not([hidden])) #arCorpo:not(.elencoAberto) .arCampo{top:134px}#arena#arena.a7SemMapa #quedasMesa.wrap.wide{top:70px}
+@media(max-width:1000px){#arena#arena.emBatalha.a7SemMapa:has(#quedasMesa:not([hidden])) #arCorpo:not(.elencoAberto) .arCampo{top:156px}#arena#arena.a7SemMapa #quedasMesa.wrap.wide{top:98px}}
+#a7Vez b{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

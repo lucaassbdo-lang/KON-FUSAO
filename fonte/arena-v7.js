@@ -84,7 +84,7 @@ const grau7=c=>{const p=c.vida/(c.st.vidaMax||1);return p<=0?4:p<.25?3:p<.5?2:p<
 function a7Dossie(c,lado,rot){
   if(!c)return `<div class="a7Vazio"><i aria-hidden="true">${lado==='eu'?'観':'的'}</i><p>${lado==='eu'?'Você está assistindo.':'Toque numa peça pra ver o lutador.'}</p></div>`;
   const vez=MOTOR.daVez(AR),daVez=vez?.id===c.id,n=MOTOR.acoesDe(c)+(daVez?c.movAcoes||0:0),r=daVez?a7Restam(c):n,f=a7Ficha(c),vp=f&&vilaInfoF(f.vila);
-  const pk=c.st.ckMax?Math.max(0,Math.min(1,c.ck/c.st.ckMax)):0,fer=c.ferida||0,tp=tipoLutador(c),est=a7Estados(c);
+  const pk=c.st.ckMax?Math.max(0,Math.min(1,c.ck/c.st.ckMax)):0,fer=a7Num(c.ferida),tp=tipoLutador(c),est=a7Estados(c);
   const chip=(kj,nome,num,txt,cl)=>`<button type="button" class="a7Chip ${cl}" data-a7="diz" data-t="${esc(nome+(num!==''&&num!=null?' ('+num+')':'')+'. '+txt)}" aria-label="${esc(nome+(num?', '+num:''))}"><i aria-hidden="true">${esc(kj)}</i><span>${esc(nome)}</span>${num!==''&&num!=null&&num<90?`<em>${esc(num)}</em>`:''}</button>`;
   const cond=c.cond.map(k=>{const d=COND.find(x=>x[0]===k.n);return chip(a7KjCond(k.n),k.n.replace(/ \(.*/,''),k.p||k.t,(d?d[1]+' Sai: '+d[2]:'Condição ativa')+(k.t<90?' Turnos: '+k.t+'.':''),'ruim')}).join('');
   return `<button type="button" class="a7Abre" data-a7="abre" aria-label="Ver ${esc(c.nome)} inteiro"></button>
@@ -121,7 +121,7 @@ function a7Situacao(){
   const r=a7Restam(v),ac=r===1?'1 ação':r+' ações';
   if(M)return {k:'mestre',kj:'番',t:'Vez de '+nomeV,s:ac+(v.lado==='a'&&v.dono&&!liberado(v)?' · player travado':''),bt:[...(v.lado==='a'&&v.dono&&!liberado(v)?[['solta','Liberar','']]:[]),['passa','Passar a vez','pri']]};
   if(podeMexer(v)){
-    if(!liberado(v))return {k:'espera',kj:'封',t:'Luta em pausa',s:'É a sua vez. Falta o mestre liberar.'};
+    if(!liberado(v))return {k:'espera',kj:'封',t:'É a sua vez',s:'Falta o mestre liberar.'};
     if(A7.enviado?.turno===turnoMesa(v))return {k:'enviado',kj:'送',t:'Jogada enviada',s:A7.enviado.txt+' · o mestre resolve agora'};
     return r?{k:'vez',kj:'番',t:'Sua vez',s:ac+' pra usar'}:{k:'espera',kj:'止',t:'Sem ações',s:'O mestre passa a vez.'}}
   const eu=a7Reator();
@@ -245,7 +245,7 @@ function a7Comandos(vez,sit){
   const mn=L=>{const v=(L||[]).map(p=>a7Info(a,p).ck).filter(x=>x>0);return v.length?fmt(Math.min(...v))+'+ ck':'1 ação'};
   const k=a&&movCusto(AR,a,0),T={
     soco:a?'1 ação':'',jutsu:a?mn(G.jut.filter(p=>p.nomeTec).length?G.jut.filter(p=>p.nomeTec):G.jut):'',defesa:reage?'Reagir':a?'sem custo':'',
-    cura:a?mn(G.apo):'',item:a?(G.hab.filter(p=>!a7Util(p)).length-1+G.alem.length)+' prontos':'',
+    cura:a?mn(G.apo):'',item:a?(n=>n+(n===1?' pronto':' prontos'))(G.hab.filter(p=>!a7Util(p)).length-1+G.alem.length):'',
     mover:a?(k?.cobra?(k.andou>=k.livre?'gasta ação':Math.max(0,Math.floor((k.livre-k.andou)*10)/10).toString().replace('.',',')+' m livres'):'livre'):''};
   for(const b of $$('.a7Cmd')){const t=b.dataset.turno,liga=t==='defesa'?!!a||reage:t==='mover'||t==='item'?!!a:!!a&&r>0;
     b.setAttribute('aria-disabled',String(!liga));b.classList.toggle('viva',t==='defesa'&&reage);
