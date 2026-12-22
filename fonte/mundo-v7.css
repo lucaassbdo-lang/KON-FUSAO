@@ -373,3 +373,19 @@ html.m6On #creditos .cdRolo{width:min(760px,calc(100vw - var(--m6E) - 28px))}
 @media(min-width:761px) and (max-width:900px){#rede .rdZap{height:max(420px,calc(100dvh - 376px))}}
 #rede .rdMissao .rdAce{flex:1 1 150px;min-width:150px}#rede .rdMissao footer .bt{flex:none}
 @media(max-width:560px){#rede .rdMissao footer .bt{flex:1 1 100%}#rede .rdChatCab{gap:6px;padding:8px}#rede .rdChatCab div>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rede .rdChatCab:has(#rdMis) .rdAv{display:none}#rede .rdChatCab .bt{padding-inline:9px;letter-spacing:0}}
+
+/* placa do sensei e janela de editar time */
+.mfTime>header{gap:10px 14px}
+.mfRosto{flex:none;display:grid;place-items:center;width:44px;height:44px;overflow:hidden;background:#17120c;color:var(--ora2,#ff9a3c);box-shadow:0 0 0 2px var(--m7p,#f2ead6)}
+.mfRosto img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.mfRosto i{font:400 22px/1 var(--nzFonte,var(--disp));font-style:normal}
+.mfTime .mfSensei{display:flex;align-items:center;gap:11px;min-width:0}.mfTime .mfSensei>span:last-child{display:grid;gap:3px;min-width:0}
+.mfTime .mfSensei small{font:700 13px/1 var(--rot);color:#f0cf9d}.mfTime .mfSensei b{font-size:17px;line-height:1.1;overflow-wrap:anywhere}.mfTime .mfSensei.vazio{opacity:.75}
+.mfTime .mfEdita{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border:0;background:#0005;color:#fff0d6;font:700 14px/1 var(--rot);cursor:pointer}.mfEdita i{font-style:normal;font-size:16px}
+.mfTime .mfEdita:hover{background:#0008}.mfEdita:focus-visible{outline:3px solid var(--ora);outline-offset:2px}
+.mtNome{display:flex;gap:12px;align-items:center}.mtNome input{flex:1;min-width:0}
+.mtLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px;max-height:min(38vh,340px);overflow:auto;overscroll-behavior:contain;margin:0 0 14px;padding:3px}
+.mtLista button{display:flex;align-items:center;gap:11px;min-width:0;padding:6px;border:0;background:#ffffff0d;color:inherit;text-align:left;cursor:pointer}.mtLista button:hover{background:#ffffff1c}
+.mtLista button[aria-pressed=true]{background:var(--washi,#f2ead6);color:var(--sumi,#17120c)}.mtLista button>span:last-child{display:grid;gap:3px;min-width:0}
+.mtLista b{font-size:15px;line-height:1.15;overflow-wrap:anywhere}.mtLista small{font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtLista button:focus-visible{outline:3px solid var(--ora);outline-offset:0}
+.mtPe{display:flex;flex-wrap:wrap;gap:8px}
+.modal .campo:has(#mtN),.modal .campo:has(#mfS){margin-bottom:14px}.modal .campo:has(#mtQ){margin-bottom:8px}
