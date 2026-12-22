@@ -1,6 +1,6 @@
 /* ===================== menus v6 =====================
    Regra: a navegação ocupa espaço próprio (a cena encolhe), então nunca cobre conteúdo. */
-:root{--m6E:0px;--m6B:0px;--m6sobre:var(--sobreSelo,#fff);--m6corte:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);--m6mestre:#b48cff}
+:root{--m6E:0px;--m6B:0px;--m6sobre:var(--sobreSelo,#fff);--m6corte:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);--m6mestre:#d7263d}
 @media(min-width:901px) and (min-height:560px){html.m6On{--m6E:84px}}
 @media(max-width:900px),(max-height:559px){html.m6On{--m6B:calc(60px + env(safe-area-inset-bottom))}
   html.m6On.mestre{--m6B:calc(72px + env(safe-area-inset-bottom))}
@@ -35,7 +35,7 @@ html.m6On.mestre .topo::after{content:none}
 .m6Tira .m6Marca{min-height:60px;border-bottom:2px solid var(--selo)}.m6Tira .m6Marca>i{font-size:26px;color:var(--selo)}
 .m6Meio{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--risco) transparent;padding:4px 0;display:flex;flex-direction:column}
 .m6Mestre{margin-top:6px;border-top:1px solid var(--m6mestre)}
-.m6Mestre>small{display:block;padding:3px 0;background:var(--m6mestre);color:#140c22;font:700 12px/1 var(--rot);text-align:center;letter-spacing:.06em}
+.m6Mestre>small{display:block;padding:3px 0;background:var(--m6mestre);color:#fff4df;font:700 12px/1 var(--rot);text-align:center;letter-spacing:.06em}
 .m6Pe{flex:none;padding:4px 0 6px;border-top:1px solid var(--risco)}
 .m6Tira.m6Alerta .m6Pe{border-top:3px solid var(--ouro)}
 @media(max-height:760px){.m6Tira .m6It{min-height:44px}.m6Tira .m6It>i{font-size:19px}.m6Tira .m6Marca{min-height:48px}.m6Tira .m6Selo>i{width:27px;height:26px;font-size:18px}.m6Mestre{margin-top:2px}}
@@ -49,7 +49,7 @@ html.m6On.mestre .topo::after{content:none}
 .m6Barra .m6Selo>i{width:42px;height:40px;margin-top:-16px;font-size:25px;outline:3px solid var(--sumi2)}
 .m6Barra .m6Selo{overflow:visible}
 html.mestre .m6Barra{border-top:0;padding-top:14px}.m6Barra .m6Selo{z-index:1}
-.m6Tag{position:absolute;inset:0 0 auto;padding:0 10px;height:14px;background:var(--m6mestre);color:#140c22;font:700 12px/14px var(--rot);font-style:normal;pointer-events:none}
+.m6Tag{position:absolute;inset:0 0 auto;padding:0 10px;height:14px;background:var(--m6mestre);color:#fff4df;font:700 12px/14px var(--rot);font-style:normal;pointer-events:none}
 .m6Barra.m6Alerta{border-top-color:var(--ouro)}
 @media(max-height:559px){html.m6On{--m6B:calc(48px + env(safe-area-inset-bottom))}html.m6On.mestre{--m6B:calc(60px + env(safe-area-inset-bottom))}.m6Barra .m6It{grid-auto-flow:column;justify-content:center;gap:8px}.m6Barra .m6Selo>i{margin-top:0;width:34px;height:32px}.m6Barra .m6It .sinoN{top:0}}
 
@@ -82,7 +82,7 @@ html.m6On #espectBanner{bottom:calc(var(--m6B) + 10px);border-radius:0;clip-path
 #toast{--c:var(--sinal);display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 20px 8px 58px;background:var(--sumi3);color:var(--txt);font:600 15px/1.35 var(--body);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-top:2px solid var(--c);z-index:64}
 #toast::before{content:attr(data-kj);content:attr(data-kj) / "";position:absolute;inset:0 auto 0 0;width:46px;display:grid;place-items:center;background:var(--c);color:var(--sumi);font:400 25px/1 var(--brush);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
 #toast[data-tipo=ok]{--c:var(--sinal)}#toast[data-tipo=erro]{--c:var(--selo2)}#toast[data-tipo=ganho]{--c:var(--ouro)}#toast[data-tipo=aviso]{--c:var(--washi)}#toast[data-tipo=mestre]{--c:var(--m6mestre)}
-:root[data-pal=papel] #toast::before{color:#fff}:root[data-pal=papel] #toast[data-tipo=mestre]::before{color:#140c22}
+:root[data-pal=papel] #toast::before{color:#fff}:root[data-pal=papel] #toast[data-tipo=mestre]::before{color:#fff4df}
 #toast.on{animation:m6Toast .2s var(--ease-sai)}
 /* o botão Desfazer herdava pointer-events:none e não recebia o clique */
 #toast.on .bt{pointer-events:auto;flex:none;margin:0!important;min-height:44px}

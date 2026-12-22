@@ -221,8 +221,8 @@ body:has(.modal) :is(#dadoBt,#sinoAvisos),body.comGuia #dadoBt{visibility:hidden
 @media(max-width:700px){
   #arena.emBatalha .mesaConjunto{padding:0 8px}
   #arena.emBatalha #arCorpo .arTopoInfo{padding:4px;border:0;background:none;border-bottom:1px solid var(--risco)}
-  #arena.emBatalha #arCorpo>.arMesa{height:calc(100dvh - 176px - env(safe-area-inset-bottom));grid-template-rows:62px minmax(0,1fr)}
-  .turnoRapido,#arena.emBatalha .turnoRapido{position:fixed;left:0;right:0;bottom:0;z-index:30;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--sumi);border-top:2px solid var(--selo)}
+  #arena.emBatalha #arCorpo>.arMesa{height:calc(100dvh - 176px - var(--m6B,0px));grid-template-rows:62px minmax(0,1fr)}
+  .turnoRapido,#arena.emBatalha .turnoRapido{position:fixed;left:0;right:0;bottom:var(--m6B,0px);z-index:30;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 8px;background:var(--sumi);border-top:2px solid var(--selo)}
   .turnoRapido button,#arena.emBatalha .turnoRapido button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:58px;padding:4px 2px;font:400 15px/1 var(--disp)!important;letter-spacing:0!important;white-space:nowrap}
   [data-turno]::before{margin:0;font-size:22px;line-height:1}
   body:has(#arena.emBatalha:not([hidden])) #sinoAvisos{display:none!important}
@@ -244,3 +244,14 @@ body:has(.modal) :is(#dadoBt,#sinoAvisos),body.comGuia #dadoBt{visibility:hidden
 @media(max-width:640px){.ljSaldo{position:static;order:-1;margin:0 8px 0 0;padding:0;flex:none;background:none}.ljSaldo b{font-size:22px}}
 .mpCamadas .bt.on{background:color-mix(in srgb,var(--selo) 15%,transparent)!important;color:var(--selo2)!important;border-color:var(--selo)!important}
 .lt6.nzLogo{font-family:var(--nzFonte)!important;isolation:isolate;text-shadow:none!important;letter-spacing:.02em}.lgArte .lt6 .nzTit{position:relative;left:auto;bottom:auto;font:inherit}
+.rPapel .bloco,.rPapel .invLoja{box-shadow:none!important}
+.f6 .rPapel .bloco:not(.av6){border:0;border-top:2px solid color-mix(in srgb,#2a1a12 70%,transparent);background:transparent}
+#ficha .rPapel :is(h2,h3){text-shadow:none}
+/* camarim junto da ficha nova */
+#ficha#ficha#ficha[data-vz-nome=limpa] .f6Reg .f6Nome,#ficha#ficha#ficha[data-vz-nome=limpa] .f6Nome{color:#14170f!important;text-shadow:0 0 6px #ecebd6,0 0 2px #ecebd6!important}
+#ficha .f6Ret label{z-index:9!important}
+#ficha .fcN small{white-space:nowrap;letter-spacing:0;font-size:12px}
+#ficha{overflow-x:hidden}
+body:has(#arena[hidden]) #d20Mesa{display:none}
+/* paleta clara: o dossiê continua papel com tinta */
+:root[data-pal=papel] #ficha{--f6papel:var(--vz-papel,#fbf6e6);--f6tinta:var(--vz-tinta,#1d1712)}

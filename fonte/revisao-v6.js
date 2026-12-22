@@ -198,3 +198,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-painel-mes
 const letreiro6=()=>{for(const e of $$('.lgArte>span,.cdLogo')){if(e.closest('.lt6'))continue;e.innerHTML='<span class="nzTit" data-t="KON//FUSÃO">KON//FUSÃO</span>';e.classList.add('nzLogo','lt6')}};
 {const mo=modal;modal=function(){const r=mo.apply(this,arguments);letreiro6();return r}}
 {const i6=ir;ir=function(){const r=i6.apply(this,arguments);setTimeout(letreiro6,60);return r}}
+
+/* saiu da arena: a faixa do dado não vai junto */
+{const i6=ir;ir=function(n){if(n!=='arena')$('#d20Mesa')?.remove();return i6.apply(this,arguments)}}
