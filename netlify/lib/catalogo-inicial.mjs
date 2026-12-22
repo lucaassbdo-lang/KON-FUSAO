@@ -131,7 +131,7 @@ function validaEquipamento(f,e){
 
 const camposBingo=['bbRec','bbCond','bbTx'];
 /* o que é número na ficha tem que ser número: a tela escreve esses campos direto, e texto ali viraria código */
-const FICHA_NUM=['nivel','vidaAt','ckAt','ryo','pkExtra','djEst','romp','xp','iniOk','em'],FICHA_NUM_OBJ=['livres','clsp','perks','rep'];
+const FICHA_NUM=['nivel','vidaAt','ckAt','ryo','pkExtra','djEst','romp','xp','iniOk','ferida','em'],FICHA_NUM_OBJ=['livres','clsp','perks','rep'];
 function numeraFicha(f){
   if(!f||typeof f!=='object')return f;
   const n=v=>v===null||v===undefined||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))?v:(Number.isFinite(+v)&&typeof v!=='object'?+v:0);

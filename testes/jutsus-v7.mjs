@@ -4,7 +4,7 @@ import { S, luta, acaoDe, auditaTudo, numeroRuim } from '../ferramentas/audita-j
 /* Todos os jutsus na arena: o texto que o jogador lê, a prévia e o golpe de verdade são a mesma conta. */
 const { M, JT } = S;
 let semente = 11;
-const rnd = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; };
+const rnd = () => { semente = (semente + 0x6D2B79F5) | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pega = (L) => L[Math.floor(rnd() * L.length)];
 const usa = (L, j, extra) => M.agir(L.A, acaoDe(j, L, extra));
 const registro = (A) => A.log.map((x) => x.t).join('\n');
@@ -47,7 +47,8 @@ test('prévia, custo e golpe iguais em qualquer situação (jutsu × perk × cla
     const ruim = numeroRuim(A); if (ruim) erros.push(ctx + ': ' + ruim);
     /* quem bate também leva reflexo e contra-ataque: compara só o lado do alvo, sem o que vai além da vida */
     const tirou = antes - quem.vida - quem.escudo.v, espera = Math.min(antes, pv.fim.dano);
-    if (!meio && Math.abs(tirou - espera) > 1) erros.push(`${ctx}: prévia ${espera} (${pv.fim.res}), tirou ${tirou}`);
+    const sorte = /Sorte do Diabo: .*o golpe erra|acerta uma cópia/.test(r.linhas.join(' ')); /* sorteio de perk, não é conta */
+    if (!meio && !sorte && Math.abs(tirou - espera) > 1) erros.push(`${ctx}: prévia ${espera} (${pv.fim.res}), tirou ${tirou}`);
     if (espera > 0) comDano++;
     if (!M.efeitoJutsu(acao).drena && !S.JT_DRENA[acao.nomeTec] && p.st.cla !== 'hoshigaki' && ck >= pv.custo && ck - p.ck !== pv.custo) erros.push(`${ctx}: custo ${pv.custo}, gastou ${ck - p.ck}`);
     if (p.vida > vp) erros.push(ctx + ': atacar curou');

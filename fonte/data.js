@@ -169,6 +169,21 @@ const PK=[
 /* perks: igual ao API//CULTURA. A proficiência só compra perks dos atributos da classe;
    estas classes também compram as gerais. Os pontos extras do mestre compram qualquer uma. */
 const PK_GER=['kag','chi','kug','iya'];
+/* como cada perk funciona na arena, por nível (I, II, III):
+   p = passiva, dispara sozinha · a = uso que gasta 1 ação · l = uso livre · m = o mestre resolve na janela · c = cena, só lembrete.
+   Quem não está aqui é 'ccc'. */
+const PK_USO={'Punho de Aço':'ppp','Quebra-Guarda':'ppp','Terremoto':'mmm','Fúria da Juventude':'ppp','Golpe Executor':'ppp','Agarrão':'aaa','Retaliação':'ppp','Pesos de Treino':'ccl','Mão de Gigante':'cpp',
+  'Pele de Ferro':'ppp','Fôlego de Fornalha':'ppp','Teimosia':'ppp','Muralha Viva':'aaa','Sangue Grosso':'ppp','Coração de Mamute':'ppp','Inquebrável':'ppp','Estômago de Pedra':'ccp','Corpo Endurecido':'ppp','Postura de Montanha':'ppp',
+  'Passo Fantasma':'ppp','Saque Relâmpago':'ppp','Chuva de Aço':'ppp','Mira de Agulha':'cpp','Gume de Aço':'ppp','Dança das Lâminas':'cpp','Reflexo de Gato':'ppp','Shunshin':'pll','Fio de Aço':'aaa','Velocidade Cegante':'ppp',
+  'Afinidade Primordial':'ppp','Sobrecarga':'aaa','Eco de Jutsu':'lll','Mão Dupla':'lll','Mãos de Cura':'ppp','Explosão em Área':'ppp','Jutsu Prolongado':'ppp','Ruptura':'ppp','Selo de Domínio':'ppp','Clones Sólidos':'cpp','Jutsu Supremo':'lll','Natureza Moldada':'ppl',
+  'Reserva Profunda':'ppp','Controle Refinado':'ppp','Respiração de Chakra':'ppp','Kai':'ppl','Transferência':'aal','Explosão de Chakra':'lll','Além da Reserva':'ppp',
+  'Ilusão Sutil':'ppp','Prisão Duradoura':'ppp','Dor Fantasma':'ppp','Reflexo da Ilusão':'ppp','Medo Implantado':'ppp','Falsa Imagem':'aaa','Genjutsu Instantâneo':'lll','Ferida na Mente':'ppp',
+  'Olho Analítico':'lll','Mente Estrategista':'cll','Previsão Calculada':'lll','Anatomia Shinobi':'ppp','Mente Fortaleza':'ppp','Voz de Comando':'lll','Presença Esmagadora':'cll','Cirurgião de Campo':'ppp',
+  'Medicina de Campo':'cpl','Armadilheiro':'aaa','Ambidestro':'ccp','Pergaminho de Armazenamento':'ccl','Provocação':'aaa','Coração do Grupo':'lll','Moeda Viciada':'lll','Sorte do Diabo':'ppp','Gato Preto':'lll','Fio da Navalha':'ppp'};
+const usoPerk=(n,nivel)=>(PK_USO[n]||'ccc')[Math.max(1,Math.min(3,nivel))-1];
+/* quantos turnos dura a condição que um golpe causa (o resto dura 2) */
+const COND_DURA={'Atordoado':1,'Paralisado (Raiton)':1,'Envenenado':3};
+const DT_CONDICAO=13; /* teste pra largar o medo no começo do turno: a mesma DT de Provocação e Presença Esmagadora */
 const EL_BASE=['Katon','Fūton','Raiton','Doton','Suiton'];
 const EL_KG=['Hyōton','Mokuton','Jiton','Yōton','Futton','Bakuton','Ranton','Shakuton'];
 const PKCAT={tai:'Taijutsu',con:'Constituição',agi:'Agilidade',nin:'Ninjutsu',cha:'Chakra',gen:'Genjutsu',men:'Mente',ger:'Gerais'};
@@ -568,7 +583,7 @@ const JT_FX = {
   'Kinobori': { tipo: 'habil' }, 'Suimen Hokō': { tipo: 'habil' }, 'Kawarimi': { tipo: 'habil' }, 'Chakra Kyūshū': { tipo: 'habil' }, 'Kuchiyose': { tipo: 'habil' },
 };
 const JT_TATICOS = {
-  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
+  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], dura: 2, aoAcertar: true },
   'Jubaku Satsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
   'Kai': { recarga: 0, efeito: { limpa: ['Em genjutsu'] } },
   /* controle forte que o texto prometia: só ao acertar e com recarga (revisão de 03/12) */
@@ -682,7 +697,8 @@ const ABURAME={dreno:100,drenoGrande:200,dura:3};
 /* Punho Suave: quantos tenketsu cada golpe fecha no alvo quando acerta (ou raspa) */
 const TENKETSU={max:6,penal:3,dura:3,custo:.1,bloqueio:1,golpes:{'Jūken':1,'Jūho Sōshiken':2,'Hakke Rokujūyon Shō':3,'Hakke Hyaku Nijūhachi Shō':4}};
 
-const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.']];
+const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defende.','Passa depois de 1 turno.'],['Preso','Não se move nem esquiva. Pode bloquear, Kawarimi ou jutsu sem selo de mão.','1 ação num teste resistido.'],['Derrubado','O próximo ataque é raspão no mínimo, empate vira acerto.','Gasta o movimento.'],['Sangrando','Perde 3% da vida por turno.','1 ação e Medicina.'],['Envenenado','Perde 5% da vida por turno, por 3 turnos.','Antídoto, Medicina ou médico.'],['Cego','Só esquiva contra quem ouve ou sente. Sensor ignora.','Fim do efeito ou tratamento.'],['Exausto','Sem ação extra da Agilidade. Jutsus +25% de custo.','Descanso longo.'],['Chakra bloqueado','Quem está assim não usa jutsu, genjutsu, cura nem escudo (na arena, o site recusa).','Tempo do efeito ou médico.'],['Tenketsu fechados','Fechados pelo Punho Suave (até 6). Cada um faz os jutsus, genjutsus, curas e escudos de quem foi atingido custarem +10% de chakra. Com 3 ou mais, ele leva −1 no dado de ataque de ninjutsu e genjutsu. Ao chegar em 6, fica com o Chakra bloqueado por 1 turno e volta pra 3.','3 turnos depois do último golpe, ou médico.'],['Amedrontado','Não ataca quem causou o medo.','Teste no começo do turno.'],['Em genjutsu','Age como a ilusão manda (Camadas).','Kai, teste, toque de aliado ou dor.'],['Marcado','Insetos do Aburame drenam 100 de chakra no começo do turno do alvo. Não se esconde (anula Furtivo e Oculto).','3 turnos, ou quando um Katon acerta o Aburame.'],['Queimado (Katon)','Igual a Sangrando, por 2 turnos.','Passa sozinho.'],['Paralisado (Raiton)','Perde 1 ação no próximo turno.','Passa sozinho.'],['Encharcado (Suiton)','O próximo Raiton causa +0,3x.','Ao levar o Raiton.'],
+  ['Agarrado','−2 no dado de esquiva. Com o Agarrão II, toma dano no começo de cada turno.','2 turnos, ou Explosão de Chakra.'],['Provocado','Só pode atacar quem provocou no próximo turno dele.','Passa sozinho.'],['Exposto','−2 em todos os dados de defesa.','Passa sozinho.'],['Desarmado','Kenjutsu sem arma perde o +2 de classe e metade do dano físico.','Pegar a arma de volta.']];
 
 const DJ_BASE=[
  {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#c0262c',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. Mangekyō e Susanoo dão 1 marca de cegueira por luta em que ficam ligados (o mestre conta; o Eterno não marca).',est:[

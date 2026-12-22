@@ -21,7 +21,7 @@ function animaProximaQueda(){
   const painel=document.createElement('section');
   painel.className='quedaRolagem';
   painel.setAttribute('role','status');
-  const bonus=(e.bonus?' + '+e.bonus+' de Teimosia':'')+(e.classe?' + 1 de Baransu':'')+(e.socorro?' · atendido, −5 na DT':'');
+  const tei=(e.bonus||0)-(e.atende||0),bonus=(tei>0?' + '+tei+' de Teimosia':'')+(e.atende?' + '+e.atende+' de Medicina de Campo':'')+(e.classe?' + 1 de Baransu':'')+(e.socorro?' · atendido, −5 na DT':'');
   painel.innerHTML=`<strong>Teste de queda · ${esc(e.nome)}</strong><b class="quedaDado">${e.dado}</b>
     <span>d20 ${e.dado}${bonus} · DT ${e.dt}</span>
     <strong>${e.passou?'Estável · incapacitado':'Em risco · 3 turnos para resgate'}</strong>`;
@@ -43,12 +43,17 @@ function pintaQuedas(){
   painel.innerHTML='<h3>Testes de queda</h3><ul>'+caidos.map(c=>{
     const q=c.queda, podeRolar=q.estado==='pronto'&&podeMexer(c);
     const detalhe=q.estado==='critico'?' · '+q.turnos+(q.turnos===1?' turno':' turnos')+' para resgate':q.estado==='pronto'?' · DT '+Math.max(1,q.dt-(q.socorro?5:0)):'';
+    const med=ehMestre()&&['pendente','pronto'].includes(q.estado)?AR.comb.filter(x=>!x.caido&&x.lado===c.lado&&MOTOR.perk(x,'Medicina de Campo')>=2):[];
+    const salva=ehMestre()&&['pendente','pronto','critico'].includes(q.estado)?AR.comb.find(x=>!x.caido&&x.lado===c.lado&&MOTOR.perk(x,'Medicina de Campo')===3&&!x.usos?.['Medicina de Campo']):null;
     return `<li><strong>${esc(c.nome)}</strong> <span>${rotulosQueda[q.estado]||'Caído'}${detalhe}${q.socorro?' · atendido (−5 na DT)':''}</span>
       ${ehMestre()&&q.estado==='pendente'?'<button class="bt mini" data-queda="dt">Definir DT</button>':''}
       ${ehMestre()&&['pendente','pronto'].includes(q.estado)&&!q.socorro&&medicoDaVez(c)?`<button class="bt mini" data-queda="socorre">Atender (${esc(medicoDaVez(c).nome)})</button>`:''}
+      ${med.length?`<label class="qAtende">Atendido por <select data-qmed="${esc(c.id)}"><option value="">ninguém</option>${med.map(x=>`<option value="${esc(x.id)}"${q.med===x.id?' selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:q.med?`<small>atendido por ${esc(MOTOR.achar(AR,q.med)?.nome||'')}</small>`:''}
+      ${salva?`<button class="bt mini" data-queda="medicina" data-qde="${esc(salva.id)}">Estabilizar (${esc(salva.nome)})</button>`:''}
       ${podeRolar?'<button class="bt mini" data-queda="rolar">Rolar d20</button>':''}
       ${ehMestre()&&['critico','retirado'].includes(q.estado)?'<button class="bt mini" data-queda="salvar">Resgatar</button>':''}</li>`;
   }).join('')+'</ul>';
+  $$('[data-qmed]',painel).forEach(s=>s.onchange=()=>{const c=MOTOR.achar(AR,s.dataset.qmed);if(!c?.queda)return;snapshot();if(s.value)c.queda.med=s.value;else delete c.queda.med;salvaAR();rArena()});
   [...painel.querySelectorAll('li')].forEach((li,i)=>{
     for(const b of $$('[data-queda]',li)){
       b.onclick=()=>acaoQueda(caidos[i].id,b);
@@ -66,14 +71,17 @@ async function acaoQueda(id,botao){
     if(med.seq>=MOTOR.acoesDe(med))passaVez();
     salvaAR();rArena();return;
   }
+  if(botao.dataset.queda==='medicina'&&ehMestre())return terminaCombate({tipo:'habil',autor:botao.dataset.qde,alvos:[id],perkNome:'Medicina de Campo',nomeTec:'Medicina de Campo',livre:true},'Caído estabilizado.');
   if(botao.dataset.queda==='dt'&&ehMestre()&&q.estado==='pendente'){
-    const m=modal('<h2>DT de queda</h2><form><label class="campo">Dificuldade da cena<input name="dt" type="number" min="1" max="20" value="10" required></label><button class="bt pri">Confirmar DT</button> <button type="button" class="bt" data-fecha>Cancelar</button></form>');
+    /* +1 a cada nova queda, até 20 */
+    const dtQ=Math.min(20,c.dtQueda?c.dtQueda+1:9+Math.max(1,+c.quedas||1));
+    const m=modal('<h2>DT de queda</h2><form><label class="campo">Dificuldade da cena'+(c.quedas>1?' <small>('+c.quedas+'ª queda: +1 por queda, até 20)</small>':'')+'<input name="dt" type="number" min="1" max="20" value="'+dtQ+'" required></label><button class="bt pri">Confirmar DT</button> <button type="button" class="bt" data-fecha>Cancelar</button></form>');
     $('form',m).onsubmit=e=>{
       e.preventDefault();
       const atual=AR?.id===luta.id&&MOTOR.achar(AR,id);
       if(!ehMestre()||atual?.queda?.estado!=='pendente'||atual.quedas!==c.quedas){m.remove();return toast('O teste mudou.')}
       snapshot();
-      Object.assign(atual.queda,{dt:Number(e.currentTarget.elements.dt.value),estado:'pronto'});
+      Object.assign(atual.queda,{dt:Number(e.currentTarget.elements.dt.value),estado:'pronto'});atual.dtQueda=atual.queda.dt;
       MOTOR.log(AR,atual.nome+' recebeu DT '+atual.queda.dt+' no teste de queda.');
       salvaAR();m.remove();rArena();
     };

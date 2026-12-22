@@ -14,11 +14,22 @@ const XPG=()=>{if(!ARQ.xp||typeof ARQ.xp!=='object')ARQ.xp={pote:0,fontes:[]};re
 function xpColhe(){
   if(!AR||!ehMestre())return 0;let n=0;
   for(const c of AR.comb){if(c.lado!=='i'||c.xpDado||c.mestreDe)continue;if(!(c.caido||c.vida<=0))continue;
-    const v=xpDe(c);c.xpDado=v;n+=v;const G=XPG();G.pote+=v;G.fontes.unshift({n:c.nome,xp:v,em:Date.now(),luta:AR.nome||''});G.fontes=G.fontes.slice(0,60);
+    const v=xpDe(c),G=XPG(),k=AR.id+'|'+c.id;c.xpDado=v;
+    if(G.fontes.some(x=>x.k===k))continue; /* outro aparelho do mestre já guardou */
+    n+=v;G.pote+=v;G.fontes.unshift({n:c.nome,xp:v,em:Date.now(),luta:AR.nome||'',k});G.fontes=G.fontes.slice(0,60);
     AR.xpLuta=(AR.xpLuta||0)+v}
   if(n){salvaArq();MOTOR.log(AR,`✦ +${n} de experiência guardada (total ${XPG().pote}).`)}
   return n;
 }
+/* Desfazer uma queda devolve a experiência que ela tinha posto no pote */
+function xpDesfaz(antes,depois){
+  if(!antes||!depois||antes.id!==depois.id)return;const G=XPG();let n=0;
+  for(const c of antes.comb){if(!c.xpDado||depois.comb.find(x=>x.id===c.id)?.xpDado)continue;
+    const i=G.fontes.findIndex(x=>x.k===antes.id+'|'+c.id);if(i<0)continue;G.pote=Math.max(0,G.pote-G.fontes[i].xp);G.fontes.splice(i,1);n++}
+  if(n)salvaArq();
+}
+/* a experiência entra na luta antes de salvar: assim o outro aparelho já recebe marcada */
+{const s0=salvaAR;salvaAR=function(){try{xpColhe()}catch(e){}return s0.apply(this,arguments)}}
 /* teto do nível: 25, 45, 65, 80 e 100. Cada Rompimento (f.romp) libera o próximo. Experiência que passa do teto fica guardada na ficha. */
 const TETOS_NV=[25,45,65,80,100];
 const tetoNivel=f=>Math.max(+f.nivel||1,TETOS_NV[Math.min(4,Math.max(0,+f.romp||0))]);
@@ -71,16 +82,30 @@ function abreClima(){
 document.addEventListener('click',e=>{if(e.target.closest('#aMestreClima'))abreClima();else if(e.target.closest('#aMestreXp'))abreXp()});
 
 /* ---------- fim da luta ---------- */
+/* o que volta da luta pra ficha: vida, chakra, ferimento e o que foi gasto da bolsa.
+   Item sai pela diferença (o que foi usado), então compra feita durante a luta não some. */
+function devolveFicha(f,c,k){
+  f.vidaAt=Math.max(0,Math.min(Math.round(k.vida),Math.round(+c.vida||0)));
+  f.ckAt=Math.max(0,Math.min(Math.round(k.ck),Math.round(+c.ck||0)));
+  if((c.ferida||0)>=2)f.ferida=c.ferida;else delete f.ferida;
+  for(const it of c.itens||[]){
+    const mm=/^fi(\d+)$/.exec(it.id);if(!mm||it.usos===''||it.usos==null)continue;
+    const L=f.itens||[],i=L[+mm[1]]?.n===it.n?+mm[1]:L.findIndex(x=>x&&x.n===it.n),x=L[i];if(!x)continue;
+    if(it.q0===undefined||it.q0==='')x.q=Math.max(0,+it.usos);else x.q=Math.max(0,(+x.q||0)-Math.max(0,+it.q0-+it.usos));
+  }
+}
 function encerraLuta(luta,extras={}){
   const id=luta.id;
   return NUVEM.apaga(id).then(()=>{
-    for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(!f)continue;
-      f.vidaAt=c.vida;f.ckAt=c.ck;(c.itens||[]).forEach(it=>{const mm=/^fi(\d+)$/.exec(it.id);if(mm&&f.itens&&f.itens[+mm[1]]&&it.usos!=='')f.itens[+mm[1]].q=+it.usos})}
-    for(const [fid,x] of Object.entries(extras)){const f=fichas.find(y=>y.id===fid);if(!f)continue;
+    const feitas=new Set();
+    for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(!f||feitas.has(f.id)||f.ultLuta===id)continue;
+      feitas.add(f.id);devolveFicha(f,c,calc(f))}
+    for(const [fid,x] of Object.entries(extras)){const f=fichas.find(y=>y.id===fid);if(!f||!feitas.has(fid))continue;
       if(x.nota){(f.notasMestre=f.notasMestre||[]).unshift({t:x.nota.slice(0,600),em:Date.now(),luta:luta.nome||''});f.notasMestre=f.notasMestre.slice(0,30)}
       if(x.ryo){f.ryo=(f.ryo||0)+x.ryo;ganho(f,'ryo',x.ryo,'Fim da luta')}
       if(x.item){f.inv=((f.inv||'').trim()+'\n'+x.item).trim();ganho(f,'item',x.item,'Fim da luta')}
       for(const n of x.lesoes||[]){if((f.lesoes||[]).some(l=>l.n===n))continue;(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});ganho(f,'lesao',n,'Saiu da luta muito ferido')}}
+    for(const fid of feitas){const f=fichas.find(y=>y.id===fid);f.ultLuta=id;f.em=Date.now()} /* a mesma luta não volta duas vezes */
     salvar();AR=null;arHist=[];rArena();
   });
 }
@@ -104,11 +129,12 @@ function abreFimLuta(){
     <div class="fmAcoes">${M?`<button class="bt pri" id="fmFecha">Fechar a luta</button><button class="bt" data-fecha>Continuar a luta</button><button class="bt red" id="fmFase">Segunda fase 鬼</button>`:'<button class="bt" data-fecha>Voltar</button>'}</div>`);
   m.classList.add('fmModal');
   $$('[data-fmres]',m).forEach(b=>b.onclick=()=>{res=b.dataset.fmres;$('#fmTit',m).textContent=T[res][0];$('.fmKj',m).textContent=T[res][1];$('.fmCab',m).className='fmCab fm-'+res;$$('[data-fmres]',m).forEach(x=>x.classList.toggle('on',x===b))});
-  const fs=$('#fmFase',m);if(fs)fs.onclick=()=>{snapshot();let n=0;for(const c of luta.comb)if(c.lado==='i'&&!c.mestreDe&&(c.caido||c.vida<=0)){c.caido=false;c.vida=Math.round(c.st.vidaMax*.4);c.cond=[];n++}
+  const fs=$('#fmFase',m);if(fs)fs.onclick=()=>{snapshot();let n=0;for(const c of luta.comb)if(c.lado==='i'&&!c.mestreDe&&(c.caido||c.vida<=0)){c.caido=false;c.vida=Math.round(c.st.vidaMax*.4);c.cond=[];delete c.queda;n++}
     for(const c of luta.comb)if(c.lado==='i'&&c.chefe&&!c.fase2){c.fase2=true;c.st.acoes=Math.min(4,(c.st.acoes||1)+1)}
     MOTOR.log(luta,`鬼 SEGUNDA FASE! ${n?n+' inimigo'+(n>1?'s':'')+' se levanta'+(n>1?'m':'')+' com 40% da vida':'Os inimigos se reerguem'}${luta.comb.some(c=>c.fase2)?' e os chefes ganham +1 ação':''}.`);
     salvaAR();m.remove();if(typeof fxLetreiro==='function')fxLetreiro('A luta não acabou','SEGUNDA FASE','');rArena()};
   const fc=$('#fmFecha',m);if(fc)fc.onclick=async()=>{fc.disabled=true;const ex={};
     $$('[data-fmf]',m).forEach(s=>{const g=k=>$(`[data-k="${k}"]`,s)?.value?.trim()||'';ex[s.dataset.fmf]={nota:g('nota'),ryo:Math.max(0,Math.round(+g('ryo')||0)),item:g('item'),lesoes:$$('.fmLes input:checked',s).map(c=>c.value)}});
-    try{await encerraLuta(luta,ex);m.remove();toast(T[res][0][0]+T[res][0].slice(1).toLowerCase()+'. Luta fechada.'+(XPG().pote?` ${XPG().pote} de experiência no pote.`:''))}catch(err){toast(err.message||'Não deu para encerrar a luta.');fc.disabled=false}};
+    /* a nuvem pode ter trocado a luta com esta janela aberta: vale a versão de agora */
+    try{await encerraLuta(AR?.id===luta.id?AR:luta,ex);m.remove();toast(T[res][0][0]+T[res][0].slice(1).toLowerCase()+'. Luta fechada.'+(XPG().pote?` ${XPG().pote} de experiência no pote.`:''))}catch(err){toast(err.message||'Não deu para encerrar a luta.');fc.disabled=false}};
 }

@@ -903,9 +903,19 @@ function dados(f,cl,acoes){
   const L=[];
   if(bar)L.push(['Teste geral (fora do seu turno)',1,'+1 Baransu'],['Teste geral (no seu turno)',cap(1+dono),'+1 Baransu +1 dono do turno']);
   else L.push(['Teste geral (fora do seu turno)',0,'sem bônus'],['Teste geral (no seu turno)',dono,'+1 dono do turno'],[`${cl.n||'Classe'}: ${cl.dado||''}`,cap(base+dono),'+2 classe +1 dono do turno']);
-  if(pl(f,'Passo Fantasma'))L.push(['Esquiva',cap(pl(f,'Passo Fantasma')),'+'+pl(f,'Passo Fantasma')+' Passo Fantasma']);
+  /* perks, arma e lesão que mexem no dado: a mesma soma do motor */
+  const les=n=>(f.lesoes||[]).some(l=>l.n===n),linha=(n,fixos,fora=[])=>{const a=fixos.filter(x=>x[0]),b=fora.filter(x=>x[0]);if(a.length+b.length)L.push([n,cap(a.reduce((s,x)=>s+x[0],0))+b.reduce((s,x)=>s+x[0],0),[...a,...b].map(([v,t])=>(v>0?'+':'−')+Math.abs(v)+' '+t).join(' ')])};
+  const passo=pl(f,'Passo Fantasma'),eq=typeof equipLoja==='function'?equipLoja(f,'arma'):null,ard=typeof equipLoja==='function'?equipLoja(f,'armadura'):null,cost=les('Costela trincada')?-1:0,braco=les('Braço ferido')?-1:0,saque=Math.min(2,pl(f,'Saque Relâmpago'));
+  if(passo||cost||ard?.pesada)linha('Esquiva',[[passo,'Passo Fantasma'],[cl.id==='shi'?2:0,'classe'],[bar?1:0,'Baransu']],[[ard?.pesada?-1:0,'armadura pesada'],[cost,'costela trincada']]);
+  const doDono=[[dono,'dono do turno'],[bar?1:0,'Baransu']],forca=[pl(f,'Mão de Gigante')>=2?1:0,'Mão de Gigante'],precisa=[eq?.prop==='precisa'?1:0,'arma precisa'];
+  if(forca[0]||precisa[0]||braco)linha('Ataque com arma',[...doDono,[cl.id==='ken'?2:0,'classe'],forca,precisa],[[braco,'braço ferido']]);
+  if(braco)linha('Ataque com soco e técnica física',[...doDono,[cl.id==='tai'?2:0,'classe']],[[braco,'braço ferido']]);
+  if(pl(f,'Clones Sólidos')>=2)linha('Ataque com jutsu',[...doDono,[cl.id==='nin'?2:0,'classe'],[1,'Clones Sólidos']]);
+  if(saque)L.push(['Primeira ação do turno (soma no ataque)',saque,'+'+saque+' Saque Relâmpago']);
+  linha('Negar genjutsu',[[cl.id==='shi'?2:0,'classe'],[bar?1:0,'Baransu']].filter(()=>pl(f,'Mente Fortaleza')||pl(f,'Kai')>=2),[[Math.min(2,pl(f,'Mente Fortaleza'))*2,'Mente Fortaleza'],[pl(f,'Kai')>=2?2:0,'Kai'],[(pl(f,'Mente Fortaleza')||pl(f,'Kai')>=2)&&cl.id==='gen'?2:0,'Olhar Atento']]);
+  if(pl(f,'Teimosia'))L.push(['Teste de queda',Math.min(2,pl(f,'Teimosia'))*2,'+'+Math.min(2,pl(f,'Teimosia'))*2+' Teimosia']);
   if(cl.id==='shi')L.push(['Defesa (esquiva, bloqueio, negar) e resistir a efeito',2,'+2 classe']);
-  if(cl.id==='shi'&&f.cla==='akimichi')L.push(['Bloqueio',4,'+2 classe +2 Corpo-Escudo']);
+  {const ak=f.cla==='akimichi'&&cl.id==='shi'?2:0,cs=cl.id==='shi'?2:0;if(ak||cost)L.push(['Bloqueio',cap(cs+ak+(bar?1:0))+cost,[cs?'+2 classe':'',ak?'+2 Corpo-Escudo':'',bar?'+1 Baransu':'',cost?'−1 costela trincada':''].filter(Boolean).join(' ')])}
   if(cl.id==='ken')L.push(['Aparar (com arma)',2,'+2 classe']);
   const t=cap(base+dono);
   /* só aparecem as ações que a pessoa realmente tem (1 + Agilidade/SEQ.agi, máx. 4) */

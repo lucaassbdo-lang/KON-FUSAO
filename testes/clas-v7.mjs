@@ -182,8 +182,8 @@ test('Além do Limite: dano, escudo, ação, DT e Exausto de cada estágio batem
     assert.equal(L.vai({tipo:'alem',est}).ok,false,'não renova o mesmo estágio');
     M.comecaTurno(L.A,L.P);assert.match(reg(L.A),new RegExp('estágio '+est+'.*DT '+dt));
     for(let k=0;k<4;k++)M.fimTurno(L.A,L.P);assert.equal(L.P.modo,null);assert.ok(M.temC(L.P,'Exausto'));
-    assert.equal(M.acoesDe(L.P),1);assert.equal(M.custo('jutsu','C',L.P,'Intermediário'),188);assert.equal(M.custo('tecnica','C',L.P,'Intermediário'),75);
-    M.fimTurno(L.A,L.P);M.fimTurno(L.A,L.P);assert.ok(!M.temC(L.P,'Exausto'));
+    assert.equal(M.acoesDe(L.P),n0,'só some a ação que veio da Agilidade');assert.equal(M.custo('jutsu','C',L.P,'Intermediário'),188);assert.equal(M.custo('tecnica','C',L.P,'Intermediário'),75);
+    M.fimTurno(L.A,L.P);M.fimTurno(L.A,L.P);assert.ok(M.temC(L.P,'Exausto'),'dura a luta');
   }
 });
 const bj=(id,laco=50)=>({bijuu:{id,n:id,laco}});
