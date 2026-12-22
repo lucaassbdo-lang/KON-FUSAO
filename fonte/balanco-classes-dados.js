@@ -1,0 +1,2 @@
+/* saída de ferramentas/balanco-classes.mjs (15 40, 40 30 e MAESTRIA=Avançado 70 20) */
+const BAL_CLASSES={"quando":"22/12/2026","niveis":[["Genin","15",{"gen":63,"ken":57,"kag":54,"tai":54,"bar":52,"shi":49,"nin":47,"chi":45,"iya":39,"kug":26}],["Chūnin","40",{"ken":75,"tai":74,"kag":59,"shi":57,"gen":49,"bar":43,"kug":41,"nin":41,"chi":37,"iya":29}],["Elite","70",{"gen":66,"ken":63,"shi":53,"tai":52,"kag":51,"bar":48,"nin":48,"chi":47,"kug":42,"iya":33}]]};
