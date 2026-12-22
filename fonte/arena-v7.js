@@ -97,6 +97,7 @@ function a7Dossie(c,lado,rot){
       ${a7Botoes(c,lado)}
     </div>`;
 }
+const A7_CURTO={'Vida e chakra':'Vida','Condição':'Estado','Levar pra outro lugar':'Lugar','Tirar da luta':'Tirar'};
 function a7Botoes(c,lado){
   const M=ehMestre(),vez=MOTOR.daVez(AR),age=vez&&podeAgir(vez),B=[],G=[];
   if(lado==='alvo'&&age&&!c.caido){
@@ -108,7 +109,7 @@ function a7Botoes(c,lado){
     if(!c.caido&&MOTOR.temC(c,'Derrubado'))G.push(['px','lev','起','Levantar']);
     if(!c.mestreDe)G.push(['lugar','','場','Levar pra outro lugar']);
     G.push(['px','lx','去','Tirar da luta'])}
-  return `<div class="a7Bts">${B.map(([k,kj,n])=>`<button type="button" class="bt mini pri" data-a7="${k==='exe'?'px':'age'}" data-p="${k}" data-k="${k}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i>${n}</button>`).join('')}${G.map(([a,p,kj,n])=>`<button type="button" class="bt mini" data-a7="${a}" data-p="${p}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i><span>${n}</span></button>`).join('')}<span class="a7Mais"></span></div>${M&&!c.caido?`<div class="a7Cls">${botoesDeClasse(c)}</div>`:""}`;
+  return `<div class="a7Bts">${B.map(([k,kj,n])=>`<button type="button" class="bt mini pri" data-a7="${k==='exe'?'px':'age'}" data-p="${k}" data-k="${k}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i>${n}</button>`).join('')}${G.map(([a,p,kj,n])=>`<button type="button" class="bt mini" data-a7="${a}" data-p="${p}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i><small aria-hidden="true">${A7_CURTO[n]||n}</small><span>${n}</span></button>`).join('')}<span class="a7Mais"></span></div>${M&&!c.caido?`<div class="a7Cls">${botoesDeClasse(c)}</div>`:""}`;
 }
 
 /* ---------- de quem é a vez e o que dá pra fazer ---------- */

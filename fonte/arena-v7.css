@@ -427,3 +427,8 @@ body>.quedaRolagem{top:24%;left:calc(50% + var(--m6E,0px)/2);padding:18px 22px;b
 #arena.a7SemMapa .camBar{display:none!important}#arena#arena.emBatalha.a7SemMapa:has(#quedasMesa:not([hidden])) #arCorpo:not(.elencoAberto) .arCampo{top:134px}#arena#arena.a7SemMapa #quedasMesa.wrap.wide{top:70px}
 @media(max-width:1000px){#arena#arena.emBatalha.a7SemMapa:has(#quedasMesa:not([hidden])) #arCorpo:not(.elencoAberto) .arCampo{top:156px}#arena#arena.a7SemMapa #quedasMesa.wrap.wide{top:98px}}
 #a7Vez b{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+/* botões do mestre no PC: kanji com o nome embaixo, sem precisar passar o mouse */
+.a7Bts [data-a7]:not(.pri) small{display:none}
+@media(min-width:1001px) and (pointer:fine){.a7Bts [data-a7]:not(.pri).bt.mini{flex-direction:column;gap:2px;width:47px;min-height:42px;padding:3px 0}.a7Bts [data-a7]:not(.pri) small{display:block;font:700 12px/1 var(--rot);color:inherit}.a7Bts [data-a7]:not(.pri) i{font-size:17px}}
+#guiaTurno .a7gRes .danoG{flex:none}#guiaTurno .a7gRes>span{min-width:0}
