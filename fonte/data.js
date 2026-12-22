@@ -635,7 +635,7 @@ const JT_TATICOS = {
 /* rank A e S pedem 2 ações (Guia, Ranks). Quem só tem 1 ação no turno gasta o turno todo. */
 const JT_ACOES={A:2,S:2};
 /* duração em turnos do alvo quando o texto do jutsu não diz outra: igual à tabela de condições */
-const COND_DURA={'Atordoado':1,'Envenenado':3,'Queimado (Katon)':2};
+const JT_DURA={'Atordoado':1,'Envenenado':3,'Queimado (Katon)':2};
 /* O resto que o texto de cada jutsu promete e não cabe em tipo, condição e recarga. O motor lê daqui.
    dura: turnos da condição · projeteis/mult: tiros de dano parcial · custaVida: parte da vida máxima paga por quem usa
    copias: clone que recebe o golpe (chance, t = turnos, ilusao = quem enxerga chakra não cai) · sombra: clones com peça própria, pela maestria */

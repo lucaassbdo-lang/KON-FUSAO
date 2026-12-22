@@ -16,7 +16,7 @@ test('texto de cada jutsu = o que o motor faz (177 jutsus em 4 maestrias)', () =
 });
 
 test('prévia, custo e golpe iguais em qualquer situação (jutsu × perk × classe × clã × clima × defesa × condição)', () => {
-  const erros = [], CLS = S.CLS.map((c) => c.id), CLAS = S.CLAS.map((c) => c.id), CONDS = ['Encharcado (Suiton)', 'Derrubado', 'Exposto', 'Preso', 'Guarda quebrada', 'Sangrando', 'Lido', 'Bisturi', 'Exausto', 'Tenketsu fechados'];
+  const erros = [], CLS = S.CLS.map((c) => c.id), CLAS = S.CLAS.map((c) => c.id), CONDS = ['Encharcado (Suiton)', 'Exposto', 'Preso', 'Guarda quebrada', 'Sangrando', 'Lido', 'Bisturi', 'Exausto', 'Tenketsu fechados'];
   let feitos = 0, comDano = 0; const recusas = {};
   const golpes = [...JT.map((j) => ({ n: j[1] })), ...['soco', 'arma', 'tecnica', 'jutsu', 'genjutsu'].flatMap((tipo) => Array(12).fill({ livre: tipo }))];
   for (let n = 0; n < 6000; n++) {
@@ -31,7 +31,7 @@ test('prévia, custo e golpe iguais em qualquer situação (jutsu × perk × cla
     if (rnd() < .2) p.supremo = 2; if (rnd() < .2) p.sobrecarga = 50; if (rnd() < .2) p.aj = { dano: 25, atk: 1 }; if (rnd() < .2) i.aj = { reduz: 30, def: 2 };
     if (rnd() < .2) p.fadiga = { n: 'Gōkakyū', k: 4 }; if (rnd() < .2) p.lesoes = ['Chakra instável', 'Braço ferido'];
     if (rnd() < .2) i.efeitos.push({ n: 'x', t: 2, reducao: 20 }); if (rnd() < .2) p.efeitos.push({ n: 'y', t: 2, danoFisico: 20, dado: 1 });
-    if (rnd() < .2) p.oculto = true; if (rnd() < .15) i.muralha = { por: 'j', ate: 9, reduz: .3 };
+    if (rnd() < .2) p.oculto = true;
     for (let k = 0; k < 2; k++) M.poeCond(pega([i, p]), pega(CONDS), 2, { p: 3 });
     if (M.temC(p, 'Chakra bloqueado')) continue;
     const g = pega(golpes), maestria = pega(['Iniciante', 'Intermediário', 'Avançado']);
@@ -40,7 +40,7 @@ test('prévia, custo e golpe iguais em qualquer situação (jutsu × perk × cla
     acao.alvos = pega([['i'], ['i'], ['i', 'j'], ['j', 'i', 'k']]); acao.dAtk = 1 + Math.floor(rnd() * 20); acao.extra = pega([0, 0, 2, -2]);
     acao.def = { i: { tipo: pega(['nenhuma', 'esquiva', 'bloqueio', 'kawarimi', 'negar', 'aparar']), d: 1 + Math.floor(rnd() * 20), extra: pega([0, 1]) } };
     A.katonUsado = true;
-    const quem = i.muralha ? L.j : i, pv = M.previa(A, p, acao, i), antes = quem.vida + quem.escudo.v, ck = p.ck, vp = p.vida, meio = i.muralha && acao.alvos.includes('j');
+    const quem = i, pv = M.previa(A, p, acao, i), antes = quem.vida + quem.escudo.v, ck = p.ck, vp = p.vida, meio = p.st.cls === 'tai' && acao.alvos[0] !== 'i'; /* Ímpeto sobe entre um alvo e outro */
     const r = M.agir(A, acao), ctx = `${acao.nomeTec || acao.tipo} ${acao.rank} ${maestria} d${acao.dAtk} ${JSON.stringify(acao.def.i)} ${JSON.stringify(perks)} alvo ${JSON.stringify(pAlvo)} ${p.st.cls}/${p.st.cla}`;
     if (!r.ok) { const e = r.erro.replace(/\d+/g, 'n').slice(0, 40); recusas[e] = (recusas[e] || 0) + 1; continue; }
     feitos++;
@@ -112,10 +112,8 @@ test('preço em vida, Jubaku crítico, Kirigakure sem dano, Kasumi Jūsha, Shinr
   M.descontaDano(L.p, 9999, L.i); M.zerou(L.A, L.p, () => {}); assert.equal(L.p.caido, true);
 });
 
-test('Derrubado, Exausto e controle: o que o guia diz', () => {
-  let L = luta(); M.poeCond(L.i, 'Derrubado', 2); M.agir(L.A, { tipo: 'soco', autor: 'p', alvos: ['i'], dAtk: 5, def: { i: { tipo: 'esquiva', d: 19 } } }); assert(L.i.vida < 5000); assert(!M.temC(L.i, 'Derrubado'));
-  L = luta(); const c = M.custo('jutsu', 'C', L.p); M.poeCond(L.p, 'Exausto', 2); assert.equal(M.custo('jutsu', 'C', L.p), Math.round(c * 1.25));
-  L = luta({ cla: 'nara' }); assert(usa(L, { n: 'Kagemane no Jutsu' }, { dAtk: 5, def: { i: { tipo: 'esquiva', d: 19 } } }).ok); assert(!M.temC(L.i, 'Preso'));
+test('controle dá chance de escapar e Chakra bloqueado vale pra todo jutsu', () => {
+  let L = luta({ cla: 'nara' }); assert(usa(L, { n: 'Kagemane no Jutsu' }, { dAtk: 5, def: { i: { tipo: 'esquiva', d: 19 } } }).ok); assert(!M.temC(L.i, 'Preso'));
   L = luta({ cla: 'nara' }); usa(L, { n: 'Kagemane no Jutsu' }, { dAtk: 15, def: { i: { tipo: 'esquiva', d: 2 } } }); assert(M.temC(L.i, 'Preso'));
   L = luta(); M.poeCond(L.p, 'Chakra bloqueado', 2); for (const n of ['Kai', 'Henge', 'Doryūheki']) assert.match(usa(L, { n }).erro, /Chakra bloqueado/);
 });
