@@ -149,8 +149,8 @@ function refazResultadosCombate() {
     (!transfere || (autor.id !== alvo.id && alvo.ck < alvo.st.ckMax)));
   const custo = autor ? MOTOR.custoAcao(autor, acao) : 0;
   const pede = autor ? MOTOR.acoesPede(autor, acao) : 1, vidaCusta = autor ? MOTOR.vidaPaga(autor, acao) : 0;
-  const alcanca = !autor || alcanca || MOTOR.vidaPorChakra(autor, comando.tipo, custo) !== null;
-  const pode = !!(ehMestre() && AR && podeMexer(autor) && podeAgir(autor) && !recarga && !requisito && aliadoValido && custo <= autor.ck && (acao.livre || autor.seq + pede <= MOTOR.acoesDe(autor)) && (alvo || (apoio && !absorve && !['leitura','apoio','controle'].includes(comando.tipo))) && (!grupo || ehMestre()));
+  const alcanca = !autor || custo <= autor.ck || MOTOR.vidaPorChakra(autor, comando.tipo, custo) !== null;
+  const pode = !!(ehMestre() && AR && podeMexer(autor) && podeAgir(autor) && !recarga && !requisito && aliadoValido && alcanca && (acao.livre || autor.seq + pede <= MOTOR.acoesDe(autor)) && (alvo || (apoio && !absorve && !['leitura','apoio','controle'].includes(comando.tipo))) && (!grupo || ehMestre()));
   const dadoFalhou=(ataque||comando.tipo==='controle')&&+d.d20===1;
   const escudo = ataque && alvo ? Math.min(alvo.escudo.v || 0, resultado?.total || 0) : 0;
   const titulo = ataque ? 'Dano calculado' : comando.tipo === 'cura' ? 'Cura calculada' : 'Escudo calculado';
