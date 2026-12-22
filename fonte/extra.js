@@ -474,7 +474,7 @@ function rArena0(){
   const al=visiveis.filter(c=>c.lado==='a'),ini=visiveis.filter(c=>c.lado==='i');
   const A=arAcao,autor=MOTOR.achar(AR,A.autor);
   if(A.assinatura&&!MOTOR.propriedadeAssinatura(autor,A.tipo,true))A.assinatura=false;
-  const ehDano=!['cura','escudo','plano','alem','leitura','habil','apoio','controle'].includes(A.tipo);
+  const ehDano=!['cura','escudo','plano','alem','leitura','habil','apoio'].includes(A.tipo);
   ferramentasArena=$('#arFerramentas')?.open??false;
   const meuNaArena=!ehMestre()&&(vez&&podeMexer(vez)?vez:visiveis.find(podeMexer));
   B.innerHTML=`<div class="arTopoInfo" data-perfil="${ehMestre()?'mestre':'jogador'}">
@@ -524,16 +524,16 @@ function rArena0(){
      ${ehDano?`<div class="campos"><div class="campo"><label for="aDado">d20 do ataque</label><input id="aDado" type="number" min="1" max="20" placeholder="auto" value="${A.dAtk||''}"></div>
       <div class="campo"><label for="aExtra">Bônus extra</label><input id="aExtra" type="number" value="${A.extra||0}"></div>
 </div>
-      <details class="aAjustes"${+A.ignora||A.conds.length?' open':''}><summary>Mais ajustes do golpe${+A.ignora||A.conds.length?' ·  em uso':''}</summary>
-      <div class="campo"><label for="aIgn">Ignora resistência</label><select id="aIgn">${[[0,'Não'],[.5,'50%'],[.75,'75%']].map(([v,n])=>`<option value="${v}"${+A.ignora===v?' selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="campo"><label>Condição extra no acerto</label><div class="aAlvos">${['Atordoado','Preso','Derrubado','Sangrando','Envenenado','Cego','Chakra bloqueado','Amedrontado','Em genjutsu'].map(n=>`<button class="${A.conds.includes(n)?'on':''}" data-acn="${n}">${n}</button>`).join('')}</div></div></details>
+      <details class="aAjustes"${A.tipo==='controle'?' hidden':''}${+A.ignora||A.conds.length?' open':''}><summary>Mais ajustes do golpe${+A.ignora||A.conds.length?' ·  em uso':''}</summary>
+      <div class="campo"><label for="aIgn">Ignora resistência</label><select id="aIgn">${[...new Set([0,.25,.5,.75,1,+A.ignora||0])].sort((a,b)=>a-b).map(v=>[v,v?Math.round(v*100)+'%':'Não']).map(([v,n])=>`<option value="${v}"${+A.ignora===v?' selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="campo"><label>Condição extra no acerto</label><div class="aAlvos">${[...new Set(['Atordoado','Preso','Derrubado','Sangrando','Envenenado','Cego','Chakra bloqueado','Amedrontado','Em genjutsu',...A.conds])].map(n=>`<button class="${A.conds.includes(n)?'on':''}" data-acn="${n}">${n}</button>`).join('')}</div></div></details>
       `:''}</div>
       ${ehDano?`${A.alvos.length?`<div class="aDefs"><h3>Defesa de cada alvo</h3>${A.alvos.map(id=>{const a=MOTOR.achar(AR,id);if(!a)return '';const d=A.def[id]||{tipo:'nenhuma'};return `<div class="aAl"><div class="aDef"><b>${esc(a.nome)}</b>
         <select data-dt="${id}" aria-label="Defesa de ${esc(a.nome)}">${Object.entries(MOTOR.DEFS).filter(([k])=>k!=='aparar'||a.st.cls==='ken').filter(([k])=>k!=='madeira'||(a.st.cls==='kug'&&AR.comb.some(m=>m.mestreDe===a.id&&m.parceiro==='marionete'&&!m.caido))).map(([k,n])=>`<option value="${k}"${k===d.tipo?' selected':''}>${n}${k==='kawarimi'?' (50 chakra)':k==='negar'?' (só jutsu)':''}</option>`).join('')}</select>
         ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
         ${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:'<div class="aDefs vazio"><span aria-hidden="true">☛</span><p>Toque num inimigo (no campo ou nos cartões) para ver a conta do golpe aqui.</p></div>'}`:''}</div>
      ${autor?`<p class="aPrev">${previa(autor)}</p>${contaCustoArena(autor)}`:''}
-     <div class="aBts"><button class="bt pri" id="aVai"${ehMestre()&&autor&&podeAgir(autor)&&!MOTOR.recargaDe(autor,A)?'':' disabled'}>Resolver</button></div>
+     <div class="aBts"><button class="bt pri" id="aVai"${ehMestre()&&autor&&podeAgir(autor)&&!MOTOR.recargaDe(autor,A)&&(A.livre||(autor.seq||0)+MOTOR.acoesPede(autor,A)<=MOTOR.acoesDe(autor))?'':' disabled'}>Resolver</button></div>
    </section>
   </div>`;
   bindArena();
@@ -553,6 +553,27 @@ function presetJutsu(j){
   const rank=j.r||d?.[2]||'C',maestria=j.m||'Intermediário';
   return {tipo,rank,elem,maestria,ignora,conds,deslocamento:!!fx?.deslocamento,livre:!!fx?.deslocamento,nomeTec:nome,txt:j.e||d?.[3]||''};
 }
+/* custo que a arena cobra de verdade: com fadiga, controle afinado, clones extras e metade do chakra */
+function custoPreset(c,p){
+  const e=MOTOR.efeitoJutsu(p);if(c&&(e.sombra||e.ckParte))return MOTOR.custoAcao(c,p);
+  return MOTOR.custo(['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo,p.rank,c,p.maestria,p.nomeTec);
+}
+/* o que o texto promete além de dano e condição, em etiquetas curtas */
+function etiquetasEfeito(p){
+  const e=MOTOR.efeitoJutsu(p),L=[],n=MOTOR.quantosClones(p);
+  if(MOTOR.acoesPede({st:{acoes:9}},p)>1)L.push(['acao','2 ações']);
+  if(e.projeteis)L.push(['proj',e.distintos?'Até 3 alvos, metade do dano em cada':e.projeteis+' projéteis de metade do dano']);
+  if(e.custaVida)L.push(['preco','Custa '+Math.round(e.custaVida*100)+'% da sua vida']);
+  if(n)L.push(['clone',n+(n>1?' clones':' clone')+', 30% do dano']);
+  if(e.copias)L.push(['clone',e.copias.chance<1?'50% de pegar no '+(e.copias.ninken?'ninken':'clone'):'Clone leva 1 golpe']);
+  if(e.atk)L.push(['dado','+'+e.atk+' no seu ataque']);
+  if(e.semOlho)L.push(['dado','−2 no ataque sem Sharingan ou Velocidade Cegante']);
+  if(e.critico)L.push(['dado','Acertou, é crítico']);
+  if(e.soKawarimi)L.push(['dado','Só Kawarimi defende']);
+  if(e.tempestade)L.push(['req','Precisa de tempestade ou de um Katon antes']);
+  if(e.semDano)L.push(['dado','Sem dano']);
+  return L;
+}
 /* ---------- carta de jutsu: dano, custo e efeito num relance ---------- */
 const JT_KAN={yoton:'熔',futton:'沸',bakuton:'爆',ranton:'嵐',shakuton:'灼',katon:'火',fuuton:'風',raiton:'雷',doton:'土',suiton:'水',mokuton:'木',hyoton:'氷',jiton:'磁',neutro:'術',corpo:'体',gen:'幻',med:'医',fuu:'封',cla:'家',yy:'陰'};
 const JT_PAPEL={jutsu:'Ataque',genjutsu:'Ilusão',tecnica:'Golpe',cura:'Cura',escudo:'Defesa',apoio:'Apoio',controle:'Controle',habil:'Utilidade'};
@@ -563,18 +584,19 @@ function dadosCartaJutsu(f,j){
   const au=st?{st,usos:{},olho:null}:null;
   const ta=Object.hasOwn(JT_TATICOS,nome)?JT_TATICOS[nome]:null,ef=ta?.efeito||{};
   const tipoC=['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo;
-  const ck=MOTOR.custo(tipoC,p.rank,au,p.maestria);
+  const ck=custoPreset(au,p);
   const m=MOTOR.MAESTRIA[p.maestria]||[1,0];
   let num='',numL='';
   const ehApoio=papelKit(d)==='apoio'&&!['cura'].includes(p.tipo);
-  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{nomeTec:p.nomeTec||''})));numL=p.tipo==='cura'?'cura':'dano'}
+  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{nomeTec:p.nomeTec||''})*(MOTOR.efeitoJutsu(p).mult||1)));numL=p.tipo==='cura'?'cura':MOTOR.efeitoJutsu(p).mult?'dano por projétil':'dano'}
   else if(ef.escudo){num=st?fmt(Math.round(st.vidaMax*ef.escudo/100)):ef.escudo+'%';numL='escudo'}
   else if(ef.reducao){num='−'+ef.reducao+'%';numL='dano sofrido'}
   else if(ef.danoFisico){num='+'+ef.danoFisico+'%';numL='dano físico'}
   else if(ta?.controle){num=ta.controle[0];numL=ta.controle[1]+(ta.controle[1]>1?' turnos':' turno')}
   const chips=[];
   const condEl={katon:'Queimado',raiton:'Paralisado',suiton:'Encharcado'}[p.elem];
-  for(const c of new Set([...(p.conds||[]),...(ta?.conds||[]),...(condEl&&p.tipo==='jutsu'?[condEl]:[])]))chips.push(['cond',c]);
+  for(const c of new Set([...(p.conds||[]),...(ta?.conds||[]),...(condEl&&p.tipo==='jutsu'?[condEl]:[])]))chips.push(['cond',c+((MOTOR.efeitoJutsu(p).dura||{})[c]||(c==='Queimado'&&MOTOR.efeitoJutsu(p).dura?.['Queimado (Katon)'])?' '+(MOTOR.efeitoJutsu(p).dura[c]||3)+(MOTOR.efeitoJutsu(p).dura[c]===1?' turno':' turnos'):'')]);
+  chips.push(...etiquetasEfeito(p));
   if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'% da resistência']);
   if(/área/i.test(d?.[3]||p.txt||''))chips.push(['area','Área']);
   {const al=/Alcance: ([^.]+)\./.exec(d?.[3]||p.txt||'');if(al)chips.unshift(['al',al[1].length>34?al[1].slice(0,32)+'…':al[1]])}
@@ -626,10 +648,10 @@ function habsDe(c){
     if(nomes.has(p.nomeTec))continue;
     nomes.add(p.nomeTec);
     const tipoCusto=['apoio','habil','controle'].includes(p.tipo)?'jutsu':p.tipo;
-    const cu=MOTOR.custo(tipoCusto,p.rank,c,p.maestria),rc=rotuloRecarga(c,p);
+    const cu=custoPreset(c,p),rc=rotuloRecarga(c,p),ac=MOTOR.acoesPede(c,p);
     add(G[p.tipo]||'jut',{...p,n:p.nomeTec,custo:p.tipo==='habil'?cu:0,
       ic:({genjutsu:'眼',cura:'✚',escudo:'⛨',apoio:'✧',tecnica:'撃',habil:'✦'})[p.tipo]||'術',
-      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria):''});
+      cor:EL_COR[p.elem]||'',sub:`${p.rank} · ${p.maestria}${cu?' · '+cu+' chakra':''}${ac>1?' · '+ac+' ações':''}${rc?' · '+rc:''}`,dica:cu?'Custo: '+MOTOR.custoTexto(tipoCusto,p.rank,c,p.maestria,p.nomeTec):''});
   }
   for(const modo of f?modosDaLinhagem(f):[]){
     const x=MOTOR.ESTAGIOS[modo.est];
@@ -650,7 +672,11 @@ function habsDe(c){
     const nm=e[1],lv=MOTOR.perk(c,nm);
     if(lv)add('hab',{tipo:'habil',perkNome:nm,nomeTec:nm,n:nm,ic:'技',sub:'perk · nível '+lv,txt:e.slice(2,2+lv).join(' / '),livre:true});
   }
-  for(const j of (c.habs||[]).filter(h=>h.tipo==='habil'&&!JT_RETIRADOS.has(h.n)))add('hab',{tipo:'habil',nomeTec:j.n,n:j.n,ic:'技',sub:j.custo?j.custo+' chakra':'habilidade',txt:j.e||'',custo:+j.custo||0,livre:!!j.livre});
+  for(const j of (c.habs||[]).filter(h=>h.tipo==='habil'&&!JT_RETIRADOS.has(h.n))){
+    /* utilidade conhecida (Henge, Kage Bunshin…) na ficha do NPC: custa e age igual à do jogador */
+    const p=infoJutsu(j.n)?presetJutsu({n:j.n,m:j.maestria||j.m}):null,cu=+j.custo||(p?custoPreset(c,p):0);
+    if(p&&nomes.has(p.nomeTec))continue;
+    add('hab',{...(p?{rank:p.rank,maestria:p.maestria,deslocamento:p.deslocamento}:{}),tipo:'habil',nomeTec:p?.nomeTec||j.n,n:j.n,ic:'技',sub:cu?cu+' chakra':'habilidade',txt:j.e||p?.txt||'',custo:cu,livre:!!(j.livre||p?.livre)})}
   for(const it of (c.itens||[])){
     /* pergaminho selado da loja: ataque de dano fixo, sem chakra, gasta 1 uso */
     if(it.dano>0){if(+it.usos>0||it.usos===''||it.usos==null)add('atq',{tipo:'arma',rank:it.rank||'C',fixo:it.dano,distancia:true,nomeTec:it.n,n:it.n,ic:'巻',sub:'pergaminho · dano '+it.dano+' · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:(it.cond?it.cond+' se acertar. ':'')+'Dano fixo de quem selou: não soma o seu atributo.',item:it.id,conds:it.cond?[it.cond]:[]});continue}
@@ -677,7 +703,7 @@ function marcaAlvoArena(id) {
 function aplicaPreset(p){
   const A=arAcao;A.tipo=p.tipo;if(p.rank)A.rank=p.rank;A.elem=p.elem||'';A.maestria=p.maestria||'Intermediário';A.ignora=p.ignora||0;A.conds=[...(p.conds||[])];A.nomeTec=p.nomeTec||'';
   if(['apoio','controle'].includes(p.tipo))A.alvos=A.alvos.filter(id=>podeMirar(MOTOR.achar(AR,A.autor),MOTOR.achar(AR,id))).slice(0,1);
-  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.fixo=+p.fixo||0;A.condsItem=p.fixo?[...(p.conds||[])]:[];A.livre=!!p.livre;A.olho=p.olho||null;A.clanHab=p.clanHab||'';if(p.est)A.est=p.est;
+  A.perkNome=p.perkNome||'';A.deslocamento=!!p.deslocamento;A.assinatura=!!p.assinatura;A.distancia=!!p.distancia;A.txt=p.txt||'';A.custo=p.custo||0;A.item=p.item||'';A.fixo=+p.fixo||0;A.condsItem=[...(p.conds||[])];A.livre=!!p.livre;A.olho=p.olho||null;A.clanHab=p.clanHab||'';if(p.est)A.est=p.est;
 }
 const presetOn=p=>{const A=arAcao;return A.tipo===p.tipo&&!!A.assinatura===!!p.assinatura&&!!A.distancia===!!p.distancia&&(A.nomeTec||'')===(p.nomeTec||'')&&(p.tipo!=='alem'||A.est===p.est)&&(A.item||'')===(p.item||'')};
 function listaComandos(autor){
@@ -695,9 +721,11 @@ function cabecaAutor(c,vez){
 }
 function cartaAlvo(autor,a){
   const A=arAcao;
-  if(['cura','escudo'].includes(A.tipo)){const b=MOTOR.danoBase(autor,A.tipo,A.rank,A);return `<div class="aPv"><span>${A.tipo==='cura'?'Cura':'Escudo'} de <b>${fmt(b)}</b> em ${esc(a.nome)}</span></div>`}
+  if(A.tipo==='cura'){const c=MOTOR.previaCura(autor,a,A.rank);return `<div class="aPv"><span>Cura <b>${fmt(c.v)}</b> de vida em ${esc(a.nome)}${c.notas.length?' ('+esc(c.notas.join(', '))+')':''}</span></div>`}
+  if(A.tipo==='escudo'){const b=Math.round(MOTOR.danoBase(autor,A.tipo,A.rank,A));return `<div class="aPv"><span>${A.tipo==='cura'?'Cura':'Escudo'} de <b>${fmt(b)}</b> em ${esc(a.nome)}</span></div>`}
   if(A.nomeTec==='Hijutsu: Mushidama')return `<div class="aPv"><span>Sem dano. Marca ${esc(a.nome)} e drena <b>${ABURAME.dreno}</b> de chakra na hora (tem ${fmt(a.ck)}).</span></div>`;
   const p=MOTOR.previa(AR,autor,{...A,alvos:A.alvos},a),pr=p.pr,d=p.dano;
+  if(A.tipo==='controle')return `<div class="aPv"><div class="aPvLn"><span>Ataque <b>d20 ${p.atk.b>=0?'+':''}${p.atk.b}</b></span>${p.def?`<span>Defesa <b>d20 ${p.def.b>=0?'+':''}${p.def.b}</b></span>`:'<span>Sem defesa</span>'}<span>Sem dano: ${esc((JT_TATICOS[A.nomeTec]?.controle||[''])[0])} por ${(JT_TATICOS[A.nomeTec]?.controle||['',1])[1]} turno(s)</span></div><small class="aNota">Bloquear não impede a prisão. Desviar, Kawarimi e Negar impedem.</small></div>`;
   const receptor=MOTOR.achar(AR,p.alvoDano)||a;
   const depois=x=>Math.max(0,receptor.vida-Math.max(0,x-p.escudo));
   const barra=[['erro',pr.erro,'#8a8f98'],['evitou',pr.evitou,'#4cc3ff'],['bloq',pr.bloq,'#7d6cff'],['raspao',pr.raspao,'#ffb020'],['acerto',pr.acerto,'#e5384f']].filter(x=>x[1]>0);
@@ -707,11 +735,12 @@ function cartaAlvo(autor,a){
     <div class="aPvLn leg">${pr.acerto?`<span style="--c:#e5384f">Acerta ${pct(pr.acerto)}</span>`:''}${pr.raspao?`<span style="--c:#ffb020">Raspão ${pct(pr.raspao)}</span>`:''}${pr.bloq?`<span style="--c:#7d6cff">Bloqueado ${pct(pr.bloq)}</span>`:''}${pr.evitou?`<span style="--c:#4cc3ff">Evita ${pct(pr.evitou)}</span>`:''}${pr.erro?`<span style="--c:#8a8f98">Erro ${pct(pr.erro)}</span>`:''}</div>
     <div class="aPvLn dn"><span>Acerto <b>${fmt(d.acerto)}</b> → ${fmt(depois(d.acerto))}</span><span>Raspão <b>${fmt(d.raspao)}</b></span><span>Crítico <b>${fmt(d.crit)}</b> → ${fmt(depois(d.crit))}</span></div>
     ${contaDano(receptor,p,depois)}
+    ${p.avisos.length?`<small class="aNota">${esc(p.avisos.join(' · '))}</small>`:''}
     ${p.atk.nota.length?`<small class="aNota">${esc(p.atk.nota.join(' · '))}${p.def?.nota.length?' | defesa: '+esc(p.def.nota.join(' · ')):''}</small>`:''}</div>`;
 }
 /* quadro do golpe: total, o que sobra de vida e a conta passo a passo (como na arena do Api-Cultura) */
 function contaDano(a,p,depois){
-  const crit=+arAcao.dAtk>=MOTOR.criticoMinimo(MOTOR.achar(AR,arAcao.autor)),k=crit?'crit':'acerto',v=p.dano[k],sobra=depois(v),mx=a.st.vidaMax||1,pv=Math.max(0,a.vida/mx*100),ps=Math.max(0,sobra/mx*100);
+  const crit=+arAcao.dAtk>=p.critMin,k=crit?'crit':'acerto',v=p.dano[k],sobra=depois(v),mx=a.st.vidaMax||1,pv=Math.max(0,a.vida/mx*100),ps=Math.max(0,sobra/mx*100);
   const passos=(p.conta[k]||[]).map(([n,x])=>`<span>${esc(String(n))} <b>${esc(String(x))}</b></span>`).join('');
   return `<div class="aDet"><div class="aDetTot"><small>em ${esc(a.nome)}</small><b class="${crit?'crit':''}">${fmt(v)}</b><u>${crit?'CRÍTICO · ':''}se acertar</u>
     <i class="aDetBar"><s style="width:${pv.toFixed(1)}%"></s><em style="left:${ps.toFixed(1)}%;width:${Math.max(0,pv-ps).toFixed(1)}%"></em></i><u>${sobra<=0?'derruba':'sobra '+fmt(sobra)+' de vida'}</u></div>
@@ -728,15 +757,16 @@ function contaCustoArena(autor){
   return `<div class="ctConta"><p class="ckLinha1"><span>Custo de chakra</span><b>${fmt(d.final)}</b></p>${d.passos.length?contaCustoHTML(d):''}</div>`;
 }
 function previa(autor){
-  const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true}),b=MOTOR.danoBase(autor,A.tipo,A.rank,A),cu=MOTOR.custo(A.tipo,A.rank,autor,A.maestria);
-  if(['apoio','controle'].includes(A.tipo)){const gasto=MOTOR.custo('jutsu',A.rank,autor,A.maestria);return esc(A.txt)+' Custa '+fmt(gasto)+' chakra.'}
+  const A=arAcao;const ba=MOTOR.bonusAtaque(AR,autor,A.tipo,+A.extra||0,MOTOR.achar(AR,A.alvos[0]),{maestria:A.maestria,assinatura:A.assinatura,previa:true,nomeTec:A.nomeTec,distancia:!!A.distancia}),b=Math.round(MOTOR.danoBase(autor,A.tipo,A.rank,A)*(MOTOR.efeitoJutsu(A).mult||1)),cu=MOTOR.custoAcao(autor,A);
+  const ac=MOTOR.acoesPede(autor,A),vp=MOTOR.vidaPaga(autor,A),extraTx=(ac>1?` Pede ${ac} ações.`:'')+(vp?` Custa ${fmt(vp)} da sua vida.`:'');
+  if(['apoio','controle'].includes(A.tipo))return esc(A.txt)+' Custa '+fmt(cu)+' chakra.'+extraTx
   if(A.tipo==='plano')return `Prepara um plano (${autor.planos||0}/${1+(autor.st.assin||0)} prontos). Depois, no cartão, use o plano em alguém: +2 pra aliado ou −2 pra inimigo no próximo dado.`;
   if(A.tipo==='leitura')return 'Leitura de Combate: mostra vida, chakra e condições do alvo. Aliados ganham +1 contra ele por 2 turnos.';
   if(A.tipo==='alem'){const e=MOTOR.ESTAGIOS[A.est||'I'];return `Estágio ${A.est||'I'}: +${String(e[0]).replace('.',',')}x de dano, escudo de ${fmt(autor.st.vidaMax*e[1])}${e[2]?', +1 ação':''}, Controle DT ${e[3]} a cada turno. Dura 4 turnos e deixa Exausto.`}
-  if(A.tipo==='habil')return `Anuncia ${esc(A.nomeTec||'a habilidade')} no registro${+A.custo?` e gasta ${+A.custo} chakra (tem ${fmt(autor.ck)})`:''}${A.livre?'. Não gasta ação.':'. Gasta 1 ação.'}`;
-  if(A.tipo==='cura')return `Cura ${fmt(b)} por alvo · custa ${cu} chakra (tem ${fmt(autor.ck)}).`;
-  if(A.tipo==='escudo')return `Escudo de ${fmt(b)} por alvo, dura 3 turnos · custa ${cu} chakra.`;
-  return `Ataque d20 ${ba.b>=0?'+':''}${ba.b}${ba.nota.length?' ('+ba.nota.join(', ')+')':''} · dano base ${fmt(b)}${cu?` · custa ${cu} chakra (tem ${fmt(autor.ck)})`:''}.`;
+  if(A.tipo==='habil')return `Anuncia ${esc(A.nomeTec||'a habilidade')} no registro${cu?` e gasta ${fmt(cu)} chakra (tem ${fmt(autor.ck)})`:''}${A.livre?'. Não gasta ação.':`. Gasta ${ac} ação(ões).`}${vp?` Custa ${fmt(vp)} da sua vida.`:''}`;
+  if(A.tipo==='cura')return `Cura de base ${fmt(b)} em 1 alvo · custa ${fmt(cu)} chakra (tem ${fmt(autor.ck)}).${extraTx}`;
+  if(A.tipo==='escudo')return `Escudo de ${fmt(b)} por alvo, dura 3 turnos · custa ${fmt(cu)} chakra.${extraTx}`;
+  return `Ataque d20 ${ba.b>=0?'+':''}${ba.b}${ba.nota.length?' ('+ba.nota.join(', ')+')':''} · dano base ${fmt(b)}${MOTOR.efeitoJutsu(A).mult?' por projétil':''}${cu?` · custa ${fmt(cu)} chakra (tem ${fmt(autor.ck)})`:''}.${extraTx}`;
 }
 function bindArena(){
   const A=arAcao,re=()=>rArena();
@@ -793,7 +823,7 @@ function bindArena(){
     const r=MOTOR.agir(AR,{autor:A.autor,tipo:A.tipo,rank:A.rank,elem:A.tipo==='jutsu'?A.elem:'',alvos:A.alvos,extra:+A.extra||0,ignora:+A.ignora||0,dAtk:+A.dAtk||0,def:A.def,conds:A.conds,nomeTec:A.nomeTec,perkNome:A.perkNome,maestria:A.maestria||'Intermediário',folha:!!A.folha,bisturi:!!A.bisturi,limpa:!!A.limpa,estilo:A.estilo||'',est:A.est||'I',ocultoMarca:marca,custo:+A.custo||0,txt:A.txt||'',livre:!!A.livre,item:A.item||'',fixo:+A.fixo||0,assinatura:!!A.assinatura,distancia:!!A.distancia,olho:A.olho||null,clanHab:A.clanHab||''});
     if(!r.ok){arHist.pop();return toast(r.erro)}
     const ult=r.linhas.join(' ');if(/CRÍTICO/.test(ult))sfx('gongo');else if(/✔|◐|▣/.test(ult))toca('entra');else toca('aba');
-    A.dAtk='';A.def={};A.conds=[];A.folha=false;A.bisturi=false;if(Object.hasOwn(JT_TATICOS,A.nomeTec))A.conds=[...(JT_TATICOS[A.nomeTec].conds||[])];if(A.fixo)A.conds=[...(A.condsItem||[])];if(A.tipo==='habil'&&A.item){A.item=''}
+    A.dAtk='';A.def={};A.extra=0;A.folha=false;A.bisturi=false;A.conds=[...(A.condsItem||[])]; /* a técnica escolhida mantém as condições dela no segundo uso */if(A.tipo==='habil'&&A.item){A.item=''}
     if(r.fimTurno&&MOTOR.daVez(AR)?.id===A.autor){toast(r.quebra?'Sequência quebrada: a vez passa.':'Acabaram as ações: a vez passa.');passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];aplicaPreset({tipo:'soco'})}
     salvaAR();re();
   });

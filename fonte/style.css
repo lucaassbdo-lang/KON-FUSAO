@@ -754,6 +754,9 @@ html:has(#titulo:not([hidden])) #dadoR,html:has(#portao:not([hidden])) #dadoR{di
 .arMesa{margin:0 0 var(--s3);height:clamp(380px,62vh,760px)}
 .arMesa .ms{height:100%}
 .aDist{display:inline-block;margin-top:var(--s1);color:var(--ora);font-weight:700}
+.aDist.longe{color:var(--sinal);background:color-mix(in srgb,var(--sinal) 14%,transparent);padding:4px 8px}
+.jChips .jc-preco,.jChips .jc-req{border-color:var(--ora)}
+#guiaTurno [hidden]{display:none!important}
 #arVerMesa.on{border-color:var(--ora);color:var(--ora)}
 @media(max-width:640px){.arMesa{height:68vh;margin-left:-6px;margin-right:-6px}}
 
@@ -3808,3 +3811,11 @@ fieldset.fichaCampos:disabled :is(input,textarea):placeholder-shown{display:none
 @keyframes abOnda{30%{opacity:.8}to{opacity:0;transform:scale(1.45)}}
 @keyframes abSobe{to{opacity:1;transform:none}}
 @keyframes abCorta{to{clip-path:inset(0 0 0 0)}}
+
+/* v7 · jutsus na ficha: cartão inteiro no celular, degraus sem nome em cima de nome, cor legível em técnica sem elemento */
+@media(max-width:700px){.jt.jtV2{grid-template-columns:minmax(0,1fr)}.jt.jtV2>*{grid-column:1/-1}.jtDegraus li span{font-size:10px}
+  .btlTurno{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.btlTurno>span{grid-column:1/-1}.btlTurno .bt,.btlGrupo .bt{word-break:normal;overflow-wrap:normal;padding-inline:8px}.btlGrupo .bt{flex:none}}
+.jtDegraus li span{font-family:Rajdhani,var(--corpo,sans-serif);letter-spacing:0;white-space:nowrap}
+.jtDegraus li:nth-child(even) span{margin-top:15px}
+.jt .jCarta .jRank,.jt .jCarta .jPri b,.jt .jCarta .jTit small{color:color-mix(in srgb,var(--el) 42%,#1d140c)}
+.jt .jCarta .jKan{background:color-mix(in srgb,var(--el) 55%,#1d140c)}

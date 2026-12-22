@@ -125,3 +125,25 @@ test('técnica própria do mestre em qualquer formato não quebra', () => {
     const x = M.agir(L.A, { ...h, autor: 'p', alvos: [alvo], dAtk: 12, custo: 40 }); assert(x.ok, `${n} ${tipo}: ${x.erro}`); assert.equal(numeroRuim(L.A), '');
   }
 });
+
+/* ---------- calculadora ---------- */
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+const fonteCalc = readFileSync(new URL('../fonte/calc.js', import.meta.url), 'utf8');
+const conta = runInNewContext(/function kcConta[\s\S]*?\n\}\n/.exec(fonteCalc)[0] + ';kcConta');
+test('calculadora lê a conta do jeito brasileiro, com vírgula solta e campo pela metade', () => {
+  const V = [['soco', '', 400], ['jut', '', 600], ['rb', '', 1.2]];
+  for (const [t, v] of [['45k − 12.500', 32500], ['jut × rb', 720], ['soco + 10%', 440], [',5 * 10', 5], ['jut × rb + ,5', 720.5], ['12, + 3', 15], ['1.000,5', 1000.5], ['2kk', 2e6], ['2x3', 6], ['-5 + 8', 3], ['(2+3)(4)', 20], ['', null]]) assert.equal(conta(t, V), v, t);
+  for (const t of ['5/0', '2 +', 'nada', '(3']) assert.throws(() => { try { conta(t, V); } catch (e) { throw new Error(String(e)); } }, undefined, t);
+});
+test('conta do motor aberta fecha: custo da ação = o que sai do chakra em todo jutsu', () => {
+  for (let n = 0; n < 1500; n++) {
+    const L = luta({ perks: { [pega(S.PERKS)]: 1 + Math.floor(rnd() * 3), 'Controle Refinado': Math.floor(rnd() * 4) }, cls: pega(S.CLS.map((c) => c.id)), cla: pega(S.CLAS.map((c) => c.id)), ctrl: pega([null, { ramo: 'refino', m: 2 }, { ramo: 'total', m: 1 }]) });
+    const j = pega(JT)[1]; if (['Chakra Kyūshū', 'Hijutsu: Mushidama'].includes(j) || S.JT_DRENA[j] || /^Rasen/.test(j)) continue;
+    L.p.fadiga = { n: j, k: pega([1, 3, 5]) }; L.p.lesoes = pega([[], ['Chakra instável']]); L.A.katonUsado = true; L.a.ck = 0;
+    if (L.p.st.cla === 'hoshigaki') continue;
+    const m = pega(['Iniciante', 'Intermediário', 'Avançado']), acao = acaoDe({ n: j, m }, L), c = M.custoAcao(L.p, acao), ck = L.p.ck, r = M.agir(L.A, acao);
+    if (!r.ok) continue;
+    assert.equal(ck - L.p.ck, c, `${j} ${m}`);
+  }
+});

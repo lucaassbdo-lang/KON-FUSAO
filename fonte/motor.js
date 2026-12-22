@@ -37,7 +37,7 @@ const daVez=A=>achar(A,A.ordem[A.vez]);
 /* marionete e parceiro agem no turno do dono */
 const turnoDe=(A,c)=>{const v=daVez(A);return !!v&&(v.id===c.id||c.mestreDe===v.id)};
 function log(A,t){A.log.push({t,em:Date.now(),r:A.rodada});if(A.log.length>400)A.log.splice(0,A.log.length-400)}
-const temC=(c,n)=>c.cond.some(k=>k.n===n);
+const temC=(c,n)=>!!c.cond?.some(k=>k.n===n);
 /* Tenketsu: o Punho Suave fecha pontos de chakra do alvo. Pilhas (máx. 6) duram 3 turnos do alvo depois do último fechamento. */
 const golpeTenketsu=n=>typeof TENKETSU!=='undefined'&&Object.hasOwn(TENKETSU.golpes,n||'')?TENKETSU.golpes[n]:0;
 const tenketsuDe=c=>{const k=c?.cond?.find(x=>x.n==='Tenketsu fechados');return k?Math.max(0,Math.min(TENKETSU.max,+k.p||0)):0};

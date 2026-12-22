@@ -95,9 +95,23 @@ function montaMesaAR(){
   if(!mesaVisivel()&&ehMestre())return;
   montaMesaAR();topo.after(arMesaHost);atualizaOrdemAtaque(arMesaHost,anterior,foco);arMesa.desenha();
 }}
+/* alcance que o texto do jutsu dá, em metros. Sem número no texto, golpe físico é corpo a corpo e o resto o mestre julga. */
+function alcanceMetros(acao,M){
+  if(!acao)return null;const j=MOTOR.catalogo(acao.nomeTec),t=/Alcance: ([^.]+)\./.exec(j?.[3]||'')?.[1]||'';
+  const km=/(\d+) km/.exec(t),m=/(\d+) m\b/.exec(t);
+  if(km)return +km[1]*1000;if(m)return +m[1];if(/toque/i.test(t))return M?.faixas?.[0]?.[0]||2;
+  if(t)return null;return ['soco','tecnica'].includes(acao.tipo)||acao.tipo==='arma'&&!acao.distancia?M?.faixas?.[0]?.[0]||2:null;
+}
+/* aviso quando a peça está longe demais: não trava, porque o mestre pode querer assim */
+function avisoAlcance(autor,alvo,acao){
+  const M=AR&&autor&&mesaDe(autor),a=M?.pos?.[autor.id],b=M?.pos?.[alvo?.id];if(!a||!b||autor.id===alvo.id||camadaDe(alvo)!==camadaDe(autor))return '';
+  const lim=alcanceMetros(acao,M);if(lim==null)return '';const d=Mesa.metros(M,a,b);
+  return d>lim+.25?`${alvo.nome} está a ${String(Math.round(d*10)/10).replace('.',',')} m e o alcance é ${lim} m`:'';
+}
 /* distância de quem age até cada alvo, na prévia da ação */
 {const _p=previa;previa=function(autor){let s=_p(autor);const M=AR&&mesaDe(autor);if(!M||!arAcao.alvos.length)return s;const pa=M.pos[autor.id];if(!pa)return s;
   const ds=arAcao.alvos.map(id=>{const a=MOTOR.achar(AR,id),pb=M.pos[id];if(a&&camadaDe(a)!==camadaDe(autor))return `${esc(a.nome)} está em ${esc(nomeCamada(camadaDe(a)))}`;if(!a||!pb||id===autor.id)return '';const d=Mesa.metros(M,pa,pb);return `${esc(a.nome)} a ${String(Math.round(d*10)/10).replace('.',',')} m (${esc(Mesa.faixa(M,d))})`}).filter(Boolean);
+  const longe=arAcao.alvos.map(id=>avisoAlcance(autor,MOTOR.achar(AR,id),arAcao)).filter(Boolean);if(longe.length)s+=`<br><span class="aDist longe">距 ${esc(longe.join(' · '))}</span>`;
   return ds.length?s+'<br><span class="aDist">距 '+ds.join(' · ')+'</span>':s}}
 /* efeito na mesa quando uma ação resolve: projétil, impacto e número (todo mundo online vê) */
 {const _agir=MOTOR.agir;MOTOR.agir=function(A,o){

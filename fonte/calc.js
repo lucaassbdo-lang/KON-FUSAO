@@ -101,7 +101,7 @@ function kcVars(orig, salvas = cfg.variaveisCalc || {}){
 function kcConta(src,vars){
   if (String(src).length > 440) throw 'conta longa demais';
   let t=String(src).toLowerCase().replace(/×|\bx\b|(?<=\d)x(?=\d)/g,'*').replace(/÷/g,'/').replace(/−|–/g,'-').replace(/\s+/g,' ');
-  t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').replace(/(\d),(\d)/g,'$1.$2');
+  t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1').replace(/(\d),(\d)/g,'$1.$2').replace(/(^|[^\d]),(\d)/g,'$10.$2').replace(/(\d),(?!\d)/g,'$1');
   const tk=[];let i=0;
   while(i<t.length){const c=t[i];
     if(c===' '){i++;continue}
@@ -174,7 +174,7 @@ function kcSimHTML(orig){
     resistencia:S.res,reducao:S.red,defendendo:S.alvoDef,multDefesa:MOTOR.multBloqueio(f,null,fis),ignora:MOTOR.ignoraResistencia(f,{tipo:a[2]})*100}).acertos[0];
   const R=defesaApiCombate(S.dano,{resistencia:f.st.res||0,defendendo:S.def,multDefesa:MOTOR.multBloqueio(null,f,true)});
   const vida=f.vida??f.st.vidaMax??0;
-  const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${esc(String(v||0))}" ${ex}></label>`;
+  const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${v?esc(String(v)):''}" placeholder="0" ${ex}></label>`;
   const ck=(k,rot,v)=>`<label class="smChk"><input type="checkbox" data-ks="${k}" ${v?'checked':''}><span>${esc(rot)}</span></label>`;
   const ps=L=>`<ol class="smPassos">${L.map(([n,v])=>`<li><span>${esc(n)}</span><b>${typeof v==='number'?kcFmt(v):esc(String(v))}</b></li>`).join('')}</ol>`;
   return `<details class="kcSim" open><summary>Simulador de golpe <small>nada aqui é salvo</small></summary>
@@ -192,7 +192,10 @@ function kcSimLiga(m,orig){
   const box=$('#kcSimBox',m);if(!box)return;
   const muda=e=>{const el=e.target.closest('[data-ks]');if(!el)return;const k=el.dataset.ks;
     kcSim[k]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.value:Math.max(-1e9,Math.min(1e9,+String(el.value).replace(',','.')||0));
-    const pos=el.selectionStart;box.innerHTML=kcSimHTML(orig);const n=box.querySelector(`[data-ks="${k}"]`);if(n&&el.type==='number'){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}};
+    if(el.type!=='number'){box.innerHTML=kcSimHTML(orig);box.querySelector(`[data-ks="${k}"]`)?.focus();return}
+    /* digitando: troca só os resultados. O campo fica como a pessoa deixou (vazio, "1," ou com o cursor no meio) */
+    const novo=document.createElement('div');novo.innerHTML=kcSimHTML(orig);
+    const de=novo.querySelectorAll('.smPassos,.smRes'),pra=box.querySelectorAll('.smPassos,.smRes');pra.forEach((x,i)=>de[i]&&x.replaceWith(de[i]))};
   box.oninput=e=>{if(e.target.type==='number')muda(e)};box.onchange=e=>{if(e.target.type!=='number')muda(e)};
 }
 
@@ -204,14 +207,23 @@ function abreCalc(orig) {
 
 function montaCalc(m, orig, acoplada = false) {
   kcOrig = orig || kcOrig;
-  const ors = kcOrigens();
-  if (!ors.some((o) => o[0] === kcOrig)) kcOrig = ors[0]?.[0] || '';
-  const alvoInicial = AR && arAcao.alvos.find((id) => AR.comb.some((c) => c.id === id));
-  let alvoCalc = alvoInicial || AR?.comb[0]?.id || '';
+  let ors = kcOrigens(), alvoCalc = '';
+  const ativosCalc = () => AR ? AR.comb.filter((c) => !c.caido) : [];
+  /* alvo: o que já está marcado na arena; senão, o primeiro inimigo de quem está na conta. Nunca o próprio por engano. */
+  const acertaAlvos = () => {
+    ors = kcOrigens();
+    if (!ors.some((o) => o[0] === kcOrig)) kcOrig = ors[0]?.[0] || '';
+    const L = ativosCalc();
+    if (L.some((c) => c.id === alvoCalc)) return;
+    const eu = L.find((c) => 'l:' + c.id === kcOrig), marcado = L.find((c) => arAcao.alvos.includes(c.id) && c.id !== eu?.id);
+    alvoCalc = (marcado || L.find((c) => eu ? MOTOR.hostil(eu, c) : c.lado === 'i'))?.id || '';
+  };
+  acertaAlvos();
   const fichaId = () => kcOrig.startsWith('f:') ? kcOrig.slice(2) : AR?.comb.find((c) => 'l:' + c.id === kcOrig)?.fichaId;
   const fixadas = () => (cfg.contasFixadas || {})[fichaId()] || [];
   const calcula = () => kcConta(kcExp.trim().split('=').at(-1), kcVars(kcOrig));
   const pinta=()=>{
+    acertaAlvos();
     const vars=kcVars(kcOrig),H=kcHist(),pr=kcProntas(kcOrig);
     $('#kcRaiz',m).innerHTML=`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CALCULADORA</h2>
     <p class="kcLead">Escreva do jeito que fala: <b>45k − 12.500</b>, <b>jut × rb</b>, <b>soco + 10%</b>.</p>
@@ -221,7 +233,7 @@ function montaCalc(m, orig, acoplada = false) {
       <button class="bt" type="button" id="kcCopia">Copiar pro Discord</button>
       ${fichaId() ? '<button class="bt" type="button" id="kcFixa">Fixar nesta ficha</button>' : ''}
     </div><p class="trv">Para salvar uma variável, use <code>meuDano = jut × rb</code> e pressione Enter.</p>
-    ${acoplada && ehMestre() && AR?.comb.length ? `<div class="loreAcoes"><label>Alvo <select id="kcAlvo">${AR.comb.map((c) => `<option value="${esc(c.id)}"${c.id===alvoCalc?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+    ${acoplada && ehMestre() && AR?.comb.length ? `<div class="loreAcoes"><label>Alvo <select id="kcAlvo"><option value="">Escolha</option>${ativosCalc().map((c) => `<option value="${esc(c.id)}"${c.id===alvoCalc?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
       <button class="bt red" type="button" id="kcDano">Causar dano</button><button class="bt" type="button" id="kcCura">Curar</button></div>` : ''}
     ${fixadas().length ? `<div class="kcLab">Fixadas nesta ficha</div><div class="kcChips">${fixadas().map((e,i) => `<button class="bt" data-kc-fixada="${i}">${esc(e)}</button><button class="bt" data-kc-desfixa="${i}" aria-label="Desafixar ${esc(e)}">×</button>`).join('')}</div>` : ''}
     ${Object.entries(cfg.variaveisCalc || {}).length ? `<details><summary>Variáveis salvas</summary>${Object.entries(cfg.variaveisCalc).map(([nome,exp]) => `<div class="linha"><span>${esc(nome)} = ${esc(exp)}</span><button class="bt" data-kc-var="${esc(nome)}">Remover</button></div>`).join('')}</details>` : ''}
@@ -325,7 +337,14 @@ function montaCalc(m, orig, acoplada = false) {
     bt('#kcFechaPainel', () => { m.hidden=true; $('#arena').classList.remove('kcAcoplada'); });
   };
   pinta();const i=$('#kcIn',m);if(i)i.focus();
+  /* a luta andou com a calculadora aberta: vida, chakra e alvos acompanham sem tirar o cursor do lugar */
+  m._atualiza=()=>{
+    const el=document.activeElement,campo=m.contains(el)?el.id:'',pos=campo==='kcIn'?[el.selectionStart,el.selectionEnd]:null,topo=m.scrollTop;
+    if(campo==='kcAlvo'||campo==='kcOrig')return;
+    pinta();m.scrollTop=topo;if(campo){const n=$('#'+campo,m);n?.focus({preventScroll:true});if(pos&&n)try{n.setSelectionRange(...pos)}catch(e){}}
+  };
 }
+{const rA=rArena;rArena=function(){const r=rA.apply(this,arguments);const p=$('#kcArena');if(AR&&p&&!p.hidden&&p._atualiza)try{p._atualiza()}catch(e){console.error(e)}return r}}
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('#fCalc,#arCalc');if(!b)return;
   if(b.id==='fCalc'){const f=fichas.find(x=>x.id===fAtual);return f?abreBatalha(f):abreCalc('')}

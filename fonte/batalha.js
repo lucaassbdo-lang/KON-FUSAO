@@ -6,8 +6,10 @@ function btlEstado(f){cfg.lutas=cfg.lutas||{};const k=calc(f);
   e.vida=Math.min(k.vida,f.vidaAt??e.vida??k.vida);e.ck=Math.min(k.ck,f.ckAt??e.ck??k.ck);return e}
 function btlGuarda(f,e){if(typeof podeEditarFicha!=='function'||podeEditarFicha(f)){f.vidaAt=e.vida;f.ckAt=e.ck;salvar()}e.log=e.log.slice(0,40);salvaCfg()}
 function btlHabs(L){const ant=typeof arHabs!=='undefined'?arHabs:null;const g=habsDe(L);if(ant!==null)arHabs=ant;return g}
+/* custo de chakra da carta: o mesmo da arena, também pra apoio, controle e utilidade (antes saíam de graça aqui) */
+const btlCusto=(L,p)=>p.tipo==='habil'?(+p.custo||0):['jutsu','genjutsu','cura','escudo','tecnica','apoio','controle'].includes(p.tipo)?custoPreset(L,{...p,rank:p.rank||'C',maestria:p.maestria||'Intermediário'}):0;
 function btlValor(L,p){if(['cura','escudo'].includes(p.tipo))return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C'));
-  if(!['soco','arma','tecnica','jutsu','genjutsu'].includes(p.tipo))return 0;return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C',{distancia:!!p.distancia,nomeTec:p.nomeTec||''}))}
+  if(!['soco','arma','tecnica','jutsu','genjutsu'].includes(p.tipo))return 0;return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C',{distancia:!!p.distancia,nomeTec:p.nomeTec||''})*(MOTOR.efeitoJutsu(p).mult||1))}
 function abreBatalha(f){
   if(!f)return;BTL.fid=f.id;
   const m=modal('<div id="btlRaiz"></div>');m.classList.add('btlModal');
@@ -18,7 +20,7 @@ function btlPinta(m,f,pinta){
   const G=btlHabs(L),todas=[...G.atq,...G.jut,...G.apo];
   let p=todas.find(x=>x.k===BTL.acao)||todas[0];BTL.acao=p.k;
   const fis=['soco','arma','tecnica'].includes(p.tipo),ataque=['soco','arma','tecnica','jutsu','genjutsu'].includes(p.tipo);
-  const custo=['jutsu','genjutsu','cura','escudo','tecnica'].includes(p.tipo)?MOTOR.custo(p.tipo,p.rank||'C',L,p.maestria||'Intermediário'):0;
+  const custo=btlCusto(L,p);
   const tetoImp=f.cls==='tai'?[30,45,60][Math.min(2,Math.max(0,['Iniciante','Intermediário','Avançado'].indexOf(f.maestriaCls||'Iniciante')))]:0;
   const impBonus=fis&&tetoImp?Math.min(tetoImp,10*e.impeto):0;
   const critMin=MOTOR.criticoMinimo(L),crit=BTL.crit||(+BTL.d20>=critMin);
@@ -31,9 +33,9 @@ function btlPinta(m,f,pinta){
   const recebe=+BTL.receb.v>0?defesaApiCombate(Math.max(0,+BTL.receb.v-e.escudo),{resistencia:k.res,defendendo:BTL.receb.def,multDefesa:multDef}):null;
   const acoesTot=Math.ceil(k.acoes)+(k.ritmo?1:0),meia=k.ritmo||k.acoes%1;
   const pips=Array.from({length:acoesTot},(_,i)=>`<i class="${i<e.usadas?'gasta':''}${meia&&i===acoesTot-1?' meia':''}"></i>`).join('');
-  const card=x=>{const v=btlValor(L,x),cu=['jutsu','genjutsu','cura','escudo','tecnica'].includes(x.tipo)?MOTOR.custo(x.tipo,x.rank||'C',L,x.maestria||'Intermediário'):0;
+  const card=x=>{const v=btlValor(L,x),cu=btlCusto(L,x);
     const inc=['soco','tecnica'].includes(x.tipo)?[pl(f,'Punho de Aço')?'Punho de Aço +'+fmt(MOTOR.bonusPunho(k.a.tai,pl(f,'Punho de Aço'))):'',k.escalaT?'estilo +'+fmt(k.escalaT):'',k.juken&&x.tipo==='tecnica'&&TENKETSU.golpes[x.nomeTec]?'Punho Suave +'+fmt(k.juken):'',f.cls==='bar'?'Tai+Nin':''].filter(Boolean).join(' · '):'';
-    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'—'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em>${cu?`<small class="ctConta">${esc(MOTOR.custoTexto(x.tipo,x.rank||'C',L,x.maestria||'Intermediário'))}</small>`:''}</button>`};
+    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'—'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em>${cu?`<small class="ctConta">${esc(MOTOR.custoTexto(['apoio','habil','controle'].includes(x.tipo)?'jutsu':x.tipo,x.rank||'C',L,x.maestria||'Intermediário',x.nomeTec))}</small>`:''}</button>`};
   const R0=$('#btlRaiz',m);
   R0.innerHTML=`<header class="btlCab">${f.ret?`<img class="btlRet" src="${esc(f.ret)}" alt="">`:`<span class="btlRet kj">${esc(est(f).kanji||'忍')}</span>`}
     <div class="btlId"><h2>${esc(f.nome)} <small>NV ${f.nivel} · ${esc(CLA(f.cla)?.n||'')} · ${esc(CLSF(f.cls)?.n||'')}</small></h2>
@@ -74,7 +76,7 @@ function btlPinta(m,f,pinta){
   $$('[data-bv]',R0).forEach(i=>{const set=()=>{const [a,b]=i.dataset.bv.split('.');const v=i.type==='checkbox'?i.checked:i.value;if(b)BTL[a][b]=v;else BTL[a]=v};
     if(i.type==='checkbox')i.onchange=()=>{set();pinta()};else{i.oninput=()=>{set();clearTimeout(btlPinta.t);btlPinta.t=setTimeout(()=>{const id=i.dataset.bv,pos=i.selectionStart;pinta();const n=$(`[data-bv="${id}"]`,m);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},350)}}});
   const cd=$('.btlConta',R0);if(cd)cd.ontoggle=()=>{BTL.conta=cd.open};
-  const gasta=()=>{if(e.usadas>=acoesTot)toast('As ações deste turno acabaram. Toque em Próximo turno.');e.usadas=Math.min(acoesTot,e.usadas+1);if(custo){if(e.ck<custo)toast('Chakra insuficiente: ficou negativo na conta, confira com o mestre.');e.ck=Math.max(0,e.ck-custo)}};
+  const gasta=()=>{if(e.usadas>=acoesTot)toast('As ações deste turno acabaram. Toque em Próximo turno.');e.usadas=Math.min(acoesTot,e.usadas+MOTOR.acoesPede({...L,seq:0},{...p,rank:p.rank||'C'}));if(custo){if(e.ck<custo)toast('Chakra insuficiente: ficou negativo na conta, confira com o mestre.');e.ck=Math.max(0,e.ck-custo)}};
   const bt=(id,fn)=>{const b=$('#'+id,R0);if(b)b.onclick=fn};
   bt('btlAcertou',()=>{gasta();if(fis&&tetoImp)e.impeto=Math.min(6,e.impeto+1);reg(`${p.n}${crit?' (crítico)':''}: acertou, ${fmt(R.total)} de dano`);BTL.crit=false;BTL.d20='';sfx('ok');fim()});
   bt('btlErrou',()=>{gasta();if(fis)e.impeto=0;reg(`${p.n}: errou`);BTL.crit=false;BTL.d20='';fim()});

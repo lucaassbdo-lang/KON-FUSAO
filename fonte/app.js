@@ -800,7 +800,7 @@ function rFicha(){
       const aprendida=(f.jutsus||[]).find(x=>nomeJutsu(x.n)===n);
       const habilidade=presetJutsu(aprendida||{n,m:'Iniciante'});
       const tipo=['apoio','controle','habil'].includes(habilidade.tipo)?'jutsu':habilidade.tipo;
-      const quem={st:{cls:f.cls,cla:f.cla,assin:f.assin,perks:f.perks}},custo=MOTOR.custo(tipo,habilidade.rank,quem,habilidade.maestria),conta=MOTOR.custoDetalhe(tipo,habilidade.rank,quem,habilidade.maestria);
+      const quem={st:{...estadoDeFicha(f),perks:f.perks||{}}},custo=custoPreset(quem,habilidade),conta=MOTOR.custoDetalhe(tipo,habilidade.rank,quem,habilidade.maestria,habilidade.nomeTec);
       return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+'</small>'+(conta&&conta.passos.length?contaCustoHTML(conta):'')+'</li>';
     }).join('');
     const grupos=Object.entries(EL).map(([e,n])=>[n,JT.filter(j=>j[0]===e&&jtLiberado(j,f)&&!conhecidos.has(j[1]))]).filter(([,jt])=>jt.length);
