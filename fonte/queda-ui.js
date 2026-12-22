@@ -21,7 +21,7 @@ function animaProximaQueda(){
   const painel=document.createElement('section');
   painel.className='quedaRolagem';
   painel.setAttribute('role','status');
-  const bonus=e.bonus?' + '+e.bonus+' de Teimosia':'';
+  const bonus=(e.bonus?' + '+e.bonus+' de Teimosia':'')+(e.classe?' + 1 de Baransu':'')+(e.socorro?' · atendido, −5 na DT':'');
   painel.innerHTML=`<strong>Teste de queda · ${esc(e.nome)}</strong><b class="quedaDado">${e.dado}</b>
     <span>d20 ${e.dado}${bonus} · DT ${e.dt}</span>
     <strong>${e.passou?'Estável · incapacitado':'Em risco · 3 turnos para resgate'}</strong>`;
@@ -42,9 +42,10 @@ function pintaQuedas(){
   if(!caidos.length){painel.replaceChildren();return}
   painel.innerHTML='<h3>Testes de queda</h3><ul>'+caidos.map(c=>{
     const q=c.queda, podeRolar=q.estado==='pronto'&&podeMexer(c);
-    const detalhe=q.estado==='critico'?' · '+q.turnos+(q.turnos===1?' turno':' turnos')+' para resgate':q.estado==='pronto'?' · DT '+q.dt:'';
-    return `<li><strong>${esc(c.nome)}</strong> <span>${rotulosQueda[q.estado]||'Caído'}${detalhe}</span>
+    const detalhe=q.estado==='critico'?' · '+q.turnos+(q.turnos===1?' turno':' turnos')+' para resgate':q.estado==='pronto'?' · DT '+Math.max(1,q.dt-(q.socorro?5:0)):'';
+    return `<li><strong>${esc(c.nome)}</strong> <span>${rotulosQueda[q.estado]||'Caído'}${detalhe}${q.socorro?' · atendido (−5 na DT)':''}</span>
       ${ehMestre()&&q.estado==='pendente'?'<button class="bt mini" data-queda="dt">Definir DT</button>':''}
+      ${ehMestre()&&['pendente','pronto'].includes(q.estado)&&!q.socorro&&medicoDaVez(c)?`<button class="bt mini" data-queda="socorre">Atender (${esc(medicoDaVez(c).nome)})</button>`:''}
       ${podeRolar?'<button class="bt mini" data-queda="rolar">Rolar d20</button>':''}
       ${ehMestre()&&['critico','retirado'].includes(q.estado)?'<button class="bt mini" data-queda="salvar">Resgatar</button>':''}</li>`;
   }).join('')+'</ul>';
@@ -55,9 +56,16 @@ function pintaQuedas(){
   });
 }
 
+/* Palma Mística avançada: o médico da vez pode atender quem caiu do lado dele */
+function medicoDaVez(caido){const v=AR&&MOTOR.daVez(AR);return v&&!v.caido&&v.lado===caido.lado&&v.st.cls==='iya'&&(v.st.assin||0)>=2&&v.seq<MOTOR.acoesDe(v)?v:null}
 async function acaoQueda(id,botao){
   const luta=AR,c=luta&&MOTOR.achar(luta,id),q=c?.queda;
   if(!q)return;
+  if(botao.dataset.queda==='socorre'&&ehMestre()){
+    const med=medicoDaVez(c);snapshot();const e=MOTOR.socorre(luta,med,c);if(e){arHist.pop();return toast(e)}
+    if(med.seq>=MOTOR.acoesDe(med))passaVez();
+    salvaAR();rArena();return;
+  }
   if(botao.dataset.queda==='dt'&&ehMestre()&&q.estado==='pendente'){
     const m=modal('<h2>DT de queda</h2><form><label class="campo">Dificuldade da cena<input name="dt" type="number" min="1" max="20" value="10" required></label><button class="bt pri">Confirmar DT</button> <button type="button" class="bt" data-fecha>Cancelar</button></form>');
     $('form',m).onsubmit=e=>{
