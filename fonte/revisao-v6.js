@@ -94,7 +94,7 @@ function g6Busca(q){
     ['Regra','g6Cds',[...g6Combate()].filter(([k,v])=>ac(k,v)).map(([k,v])=>`<article class="g6Cd reg"><i aria-hidden="true">${G6_CBK[k]}</i><b>${g6Marca(k,q)}</b><p>${v}</p></article>`).concat(['O dado','Pontos','Fórmulas','Ranks','Progressão'].filter(k=>ac(k,(g6Blocos()[k]||'').replace(/<[^>]+>/g,' '))).map(k=>g6Folha(k)))],
     ['Jutsu','',pr(JT.filter(j=>!g6JtSelado(j[1])&&ac(j[1],j[3],CLA(j[4])?.n||'')),j=>j[1]).map(j=>g6Jutsu(j,q))],['Perk','',pr(PK.filter(p=>ac(p.slice(1))),p=>p[1]).map(p=>g6Perk(p,q))],
     ['Clã','g6Clas',pr(CLAS.filter(c=>ac(c.n,c.t,c.p,c.h||'')),c=>c.n).map(c=>g6Cla(c,q))],['Classe','',pr(CLS.filter(c=>ac(c.n,c.f,c.as,c.hb)),c=>c.n).map(c=>g6Cls(c,q))],
-    ['Poder','',[...pod.children].map(x=>x.outerHTML)],['Vila','g6Cds',[...LESOES.map(l=>['傷',...l]),...REP_NIVEIS.map(r=>['名',r[1],r[2]])].filter(x=>ac(x[1],x[2])).map(x=>g6Cd(x[0],x[1],x[2],'',q))]].filter(b=>b[2].length);
+    ['Poder','',[...pod.children].map(x=>x.outerHTML)],['Vila','g6Cds',[...LESOES.map(l=>['傷',l[0],l[1]+' Lesão.']),...REP_NIVEIS.map(r=>['名',r[1],r[2]])].filter(x=>ac(x[1],x[2])).map(x=>g6Cd(x[0],x[1],x[2],'',q))]].filter(b=>b[2].length);
   return B.map(([t,c,L])=>`${g6H(t,L.length)}<div class="${c}">${L.slice(0,4).join('')}</div>${L.length>4?`<details class="g6Mais"><summary>Ver mais ${L.length-4}</summary><div class="${c}">${L.slice(4).join('')}</div></details>`:''}`).join('')||vazioHTML('探','Nada com esse nome','Tente uma palavra só, ou parte dela.');
 }
 rComp=function(){
