@@ -165,5 +165,22 @@ function estiloTaiDe(f){
 /* Punho Suave: os golpes de tenketsu do Hyūga somam Chakra × peso do nível (mesmo peso do estilo da vila) */
 const escalaNivel=nv=>{const [letra,,por]=SCALE_TAI.find(x=>(Number(nv)||1)<=x[1]);return {letra,por}};
 function jukenDe(f,a){if(f?.cla!=='hyuuga')return null;const {letra,por}=escalaNivel(f.nivel);return {at:'cha',letra,por,v:Math.round(por*(a?.cha||0))}}
+/* Estilo da Lâmina (Kenjutsu): até 2 estilos montados na ficha. Vazio = ainda não montou. */
+const LAMINA=['rapido','pesado','defensivo','elemental'];
+const laminaDe=f=>f?.cls==='ken'&&Array.isArray(f.lamina)?LAMINA.filter(x=>f.lamina.includes(x)).slice(0,2):[];
+/* o que o texto da classe promete e só o mestre pode julgar: vira lembrete na luta. O número é a maestria da assinatura em que começa. */
+const LEMBRETES_CLS={
+  ken:[[2,'Golpe final do estilo: o mestre resolve o efeito na cena.']],
+  tai:[],
+  nin:[[1,'Selos com uma mão: dá pra fazer jutsu com a outra mão ocupada ou presa.']],
+  gen:[],
+  shi:[[0,'Muralha vale pra quem está perto dele: o mestre confere a distância no mapa.']],
+  chi:[[0,'+2 da classe em dedução, estratégia e investigação (testes de cena).'],[0,'Conte o gatilho do plano antes de usar.']],
+  iya:[[0,'+2 da classe quando a cura pede teste: o mestre decide quando.'],[2,'Recupera membros: o mestre confirma e tira a lesão da ficha.']],
+  bar:[[0,'Aprende técnicas de qualquer área sem penalidade.'],[0,'+1 da classe também nos testes de cena.']],
+  kag:[[0,'+2 da classe em furtividade e rastreio (testes de cena).']],
+  kug:[[0,'Marionete quebrada só se conserta fora de combate.']],
+};
+const lembretesCls=(cls,assin=0)=>(Object.hasOwn(LEMBRETES_CLS,cls||'')?LEMBRETES_CLS[cls]:[]).filter(([m])=>(+assin||0)>=m).map(x=>x[1]);
 /* Baransu: +1% de dano a cada 5 níveis contra quem ele já se adaptou, teto +8% */
 const baransuNivel=nv=>Math.min(.08,Math.floor((Number(nv)||0)/5)*.01);

@@ -147,3 +147,25 @@ test('conta do motor aberta fecha: custo da ação = o que sai do chakra em todo
     assert.equal(ck - L.p.ck, c, `${j} ${m}`);
   }
 });
+test('Batalha da ficha e simulador = arena, em todo jutsu e golpe (perk, classe, crítico, bloqueio, modo, resistência, escudo)', () => {
+  const erros = []; let n = 0; const alea = () => Math.random();
+  const um = (L) => L[Math.floor(alea() * L.length)];
+  for (let k = 0; k < 4000; k++) {
+    const perks = {}; for (let q = 0; q < 4; q++) perks[um(S.PERKS)] = 1 + Math.floor(alea() * 3);
+    const res = um([0, 80, 400]), L = luta({ perks, cls: um(S.CLS.map((c) => c.id)), cla: um(S.CLAS.map((c) => c.id)), alvo: { res, cha: res }, ctrl: um([null, { ramo: 'total', m: 2 }]) }), { A, p, i } = L;
+    p.st.assin = Math.floor(alea() * 3); p.impeto = Math.floor(alea() * 5); A.katonUsado = true; if (alea() < .3) p.modo = { est: um(['I', 'III', 'V']), t: 3 };
+    if (alea() < .2) p.sobrecarga = 50; if (alea() < .2) p.supremo = 2;
+    const escudo = um([0, 0, 200]); i.escudo = { v: escudo, t: 2 }; const pct = um([100, 60, 15]); i.vida = i.st.vidaMax * pct / 100;
+    const j = um(JT)[1], acao = alea() < .7 ? acaoDe({ n: j, m: um(['Iniciante', 'Avançado']) }, L) : { tipo: um(['soco', 'arma', 'tecnica', 'jutsu', 'genjutsu']), rank: um(['D', 'B', 'S']), nomeTec: '', autor: 'p', alvos: ['i'], distancia: alea() < .3 };
+    if (!['soco', 'arma', 'tecnica', 'jutsu', 'genjutsu'].includes(acao.tipo) || acao.nomeTec === 'Hijutsu: Mushidama') continue;
+    if (acao.tipo !== 'arma') acao.distancia = false;
+    const crit = alea() < .3, defendendo = alea() < .3 && !M.efeitoJutsu(acao).soKawarimi;
+    acao.dAtk = crit ? 20 : 12; if (defendendo) acao.def = { i: { tipo: 'bloqueio', d: 2 } };
+    const g = M.golpeSolto(p, acao, { res, pct, defendendo, crit }), antes = i.vida + escudo, r = M.agir(A, acao); if (!r.ok) continue; n++;
+    const tirou = antes - i.vida - i.escudo.v, quer = Math.min(antes, g.total);
+    if (Math.abs(tirou - quer) > 1) erros.push(`${acao.nomeTec || acao.tipo} ${acao.rank} ${crit ? 'crit' : ''} ${defendendo ? 'bloq' : ''} ${p.st.cls}/${p.st.cla} ${JSON.stringify(perks)}: ficha ${quer}, arena ${tirou}`);
+  }
+  assert.ok(n > 1500, 'poucos: ' + n); assert.deepEqual(erros.slice(0, 10), []);
+  /* preço em vida recusa sem gastar nada */
+  for (const nome of ['Ura Renge', 'Asa Kujaku']) { const L = luta(); L.p.vida = 900; assert.match(usa(L, { n: nome }).erro, /Vida insuficiente/); assert.equal(L.p.ck, 9000); }
+});

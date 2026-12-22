@@ -183,7 +183,7 @@ function calc(f){
   /* arma e armadura compradas na loja (só vale o que está vestido e veio da loja) */
   const eqA=typeof equipLoja==='function'?equipLoja(f,'arma'):null,eqR=typeof equipLoja==='function'?equipLoja(f,'armadura'):null;
   const arma=(eqA?Math.round(10*(a[eqA.at]||0)*eqA.peso):10*a.agi)+[0,2,3,3][pl(f,'Gume de Aço')]*a.agi, jut=18*a.nin+[0,2,3,3][pl(f,'Afinidade Primordial')]*a.nin+mente, gen=(f.cls==='gen'?14:12)*a.gen+mente, /* Arte da Miragem: o genjutsu de quem é da classe bate 14 por ponto */ cura=(15+[0,2,3,3][pl(f,'Mãos de Cura')])*a.nin*(f.cls==='iya'?1.25:1);
-  /* mínimo de ações: Baransu (Mil Faces) a partir do 26, todo mundo a partir do Jounin (46) */
+  /* mínimo de ações: Baransu (Mil Faces) a partir do 11, Taijutsu (Ritmo do Corpo) a partir do 26, todo mundo a partir do Jounin (46) */
   const acoes=Math.min(4,Math.max(1+Math.floor(a.agi/SEQ.agi),milFaces||(Number(f.nivel)>=SEQ.jounin&&f.cls!=='shi')?2:1));
   // proficiência (igual ao API//CULTURA): 3 da classe + 1 a cada 50 em qualquer atributo + 1 por Rompimento.
   // Ela só compra perks dos atributos da classe. Os pontos extras do mestre compram qualquer perk.
@@ -204,8 +204,8 @@ function calc(f){
   const pk={alvo,profTot,profUso,menTot:pools.mente,menUso,extTot:pools.extra,extUso,usado};
   const gasto=ordem.length;
   const t=tierDe(f.nivel);
-  /* Ritmo do Corpo: Taijutsu de 11 a 25 ganha +1 ação em turnos alternados (a partir do 26 já tem 2 fixas) */
-  const ritmo=f.cls==='tai'&&Number(f.nivel)>=11&&Number(f.nivel)<26&&acoes<2;
+  /* Ritmo do Corpo: Taijutsu de 11 a 25 ganha +1 ação em turnos alternados, por cima das que a Agilidade dá (o máximo segue 4) */
+  const ritmo=f.cls==='tai'&&Number(f.nivel)>=11&&Number(f.nivel)<26&&acoes<4;
   if(eqR)res+=eqR.mult*a.con;
   return {a,vida,ck,res,esqPen:eqR?.pesada?1:0,eqA,eqR,soco:socoK,arma,jut,gen,cura,acoes,ritmo,prof:total,gasto,fora,pools,pk,t,estT,escalaT,jukT,juken:jukT?jukT.v:0};
 }
@@ -902,7 +902,7 @@ function dados(f,cl,acoes){
   if(bar)L.push(['Teste geral (fora do seu turno)',1,'+1 Baransu'],['Teste geral (no seu turno)',cap(1+dono),'+1 Baransu +1 dono do turno']);
   else L.push(['Teste geral (fora do seu turno)',0,'sem bônus'],['Teste geral (no seu turno)',dono,'+1 dono do turno'],[`${cl.n||'Classe'}: ${cl.dado||''}`,cap(base+dono),'+2 classe +1 dono do turno']);
   if(pl(f,'Passo Fantasma'))L.push(['Esquiva',cap(pl(f,'Passo Fantasma')),'+'+pl(f,'Passo Fantasma')+' Passo Fantasma']);
-  if(cl.id==='shi')L.push(['Bloqueio',2,'+2 classe']);
+  if(cl.id==='shi')L.push(['Defesa (esquiva, bloqueio, negar) e resistir a efeito',2,'+2 classe']);
   if(cl.id==='ken')L.push(['Aparar (com arma)',2,'+2 classe']);
   const t=cap(base+dono);
   /* só aparecem as ações que a pessoa realmente tem (1 + Agilidade/SEQ.agi, máx. 4) */

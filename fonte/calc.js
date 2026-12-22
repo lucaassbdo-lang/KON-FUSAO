@@ -67,7 +67,7 @@ function kcVars(orig, salvas = cfg.variaveisCalc || {}){
     b=[['vida','Vida agora',c.vida],['vidamax','Vida máxima',s.vidaMax],['ck','Chakra agora',c.ck],['ckmax','Chakra máximo',s.ckMax],['soco','Soco',s.soco],['arma','Arma',s.arma],['jut','Jutsu (rank C)',s.jut],['gen','Genjutsu (C)',s.gen],['cura','Cura (C)',s.cura],['res','Resistência',s.res],['acoes','Ações',s.acoes],['nivel','Nível',c.nv],
        ['tai','Taijutsu',s.tai],['agi','Agilidade',s.agi],['con','Constituição',s.con],['cha','Chakra (atributo)',s.cha],['nin','Ninjutsu',s.nin],['agen','Genjutsu (atributo)',s.genA],['men','Mente',s.men]]}}
   if(!b){const f=fichas.find(x=>x.id===id)||fichas.find(x=>x.id===fAtual);
-    if(f){const k=calc(f),a=attrs(f);
+    if(f){const n=numerosDeFicha(f),k={...n,vida:n.vidaMax,ck:n.ckMax,acoes:calc(f).acoes},a=attrs(f); /* arredondado igual na luta: a conta pronta bate com o golpe */
       b=[['vida','Vida atual',f.vidaAt??k.vida],['vidamax','Vida máxima',k.vida],['ck','Chakra atual',f.ckAt??k.ck],['ckmax','Chakra máximo',k.ck],['soco','Soco',k.soco],['arma','Arma',k.arma],['jut','Jutsu (rank C)',k.jut],['gen','Genjutsu (C)',k.gen],['cura','Cura (C)',k.cura],['res','Resistência',k.res],['acoes','Ações',k.acoes],['nivel','Nível',f.nivel],
          ['tai','Taijutsu',a.tai],['agi','Agilidade',a.agi],['con','Constituição',a.con],['cha','Chakra (atributo)',a.cha],['nin','Ninjutsu',a.nin],['agen','Genjutsu (atributo)',a.gen],['men','Mente',a.men]]}}
   const fonte=combatenteCalc(orig);
@@ -162,17 +162,16 @@ function kcProntas(orig){
 }
 
 /* ===== simulador de golpe (igual ao da calculadora do API//CULTURA): nada aqui é salvo ===== */
-const kcSim={acao:'soco',bonus:0,fixo:0,crit:false,mult:2,red:0,res:0,alvoDef:false,dano:0,def:false};
+const kcSim={acao:'soco',bonus:0,fixo:0,crit:false,mult:0,red:0,res:0,alvoDef:false,adapt:false,dano:0,def:false};
 const KC_ACOES=[['soco','Soco','soco','C'],['arma','Arma','arma','C'],['arremesso','Arremesso','arma','C',1],
   ...['D','C','B','A','S'].map(r=>['jut'+r,'Ninjutsu '+r,'jutsu',r]),...['D','C','B','A','S'].map(r=>['gen'+r,'Genjutsu '+r,'genjutsu',r])];
 function kcSimHTML(orig){
   const f=combatenteCalc(orig);if(!f)return '';
   const S=kcSim,a=KC_ACOES.find(x=>x[0]===S.acao)||KC_ACOES[0];
-  const base=Math.round(MOTOR.danoBase(f,a[2],a[3],{distancia:!!a[4]}));
-  const fis=['soco','arma'].includes(a[2]);
-  const G=contaApiCombate({base,fixo:S.fixo,bonus:S.bonus,critico:S.crit,multCritico:S.mult,corpo:a[2]==='soco'||a[2]==='arma'&&!a[4],
-    resistencia:S.res,reducao:S.red,defendendo:S.alvoDef,multDefesa:MOTOR.multBloqueio(f,null,fis),ignora:MOTOR.ignoraResistencia(f,{tipo:a[2]})*100}).acertos[0];
-  const R=defesaApiCombate(S.dano,{resistencia:f.st.res||0,defendendo:S.def,multDefesa:MOTOR.multBloqueio(null,f,true)});
+  /* a mesma conta da arena (motor.js): classe, clã, perks, teto de bônus, crítico e resistência até metade do golpe */
+  const L=f.id?f:MOTOR.lutador({id:'eu',nome:'Eu',lado:'a',st:f.st,vida:f.vida??f.st.vidaMax});
+  const G=MOTOR.golpeSolto(L,{tipo:a[2],rank:a[3],distancia:!!a[4]},{res:S.res,red:S.red,defendendo:S.alvoDef,crit:S.crit,mult:S.mult,bonus:S.bonus,fixo:S.fixo,adaptado:S.adapt&&f.st.cls==='bar'});
+  const R=MOTOR.recebeSolto(L,S.dano,{defendendo:S.def});
   const vida=f.vida??f.st.vidaMax??0;
   const nm=(k,rot,v,ex='min="0"')=>`<label class="smNum"><span>${esc(rot)}</span><input type="number" inputmode="decimal" data-ks="${k}" value="${v?esc(String(v)):''}" placeholder="0" ${ex}></label>`;
   const ck=(k,rot,v)=>`<label class="smChk"><input type="checkbox" data-ks="${k}" ${v?'checked':''}><span>${esc(rot)}</span></label>`;
@@ -180,13 +179,13 @@ function kcSimHTML(orig){
   return `<details class="kcSim" open><summary>Simulador de golpe <small>nada aqui é salvo</small></summary>
   <div class="smDuas"><div class="smGrupo"><b>um golpe seu</b>
     <div class="smLinha"><label class="smNum"><span>ação</span><select data-ks="acao">${KC_ACOES.map(x=>`<option value="${x[0]}"${x[0]===S.acao?' selected':''}>${x[1]}</option>`).join('')}</select></label>
-      ${nm('bonus','bônus %',S.bonus,'step="1"')}${nm('fixo','dano fixo extra',S.fixo)}${ck('crit','crítico',S.crit)}${S.crit?nm('mult','multiplicador crítico',S.mult,'min="1" step="0.1"'):''}</div>
-    <div class="smLinha">${nm('red','redução % do alvo',S.red,'min="0" max="100"')}${nm('res',a[2]==='genjutsu'?'chakra do alvo':'resistência do alvo',S.res)}${ck('alvoDef','alvo defendendo',S.alvoDef)}</div>
+      ${nm('bonus','bônus %',S.bonus,'step="1"')}${nm('fixo','dano fixo extra',S.fixo)}${ck('crit','crítico',S.crit)}${S.crit?nm('mult','multiplicador crítico (0 = o da ficha)',S.mult,'min="0" step="0.1"'):''}</div>
+    <div class="smLinha">${nm('red','redução % do alvo',S.red,'min="0" max="100"')}${nm('res',a[2]==='genjutsu'?'chakra do alvo':'resistência do alvo',S.res)}${ck('alvoDef','alvo defendendo',S.alvoDef)}${f.st.cls==='bar'?ck('adapt','adaptado a ele',S.adapt):''}</div>
     ${ps(G.passos)}<div class="smRes"><small>sai da sua mão</small><b>${kcFmt(G.bruto)}</b><small>chega no alvo</small><b class="g">${kcFmt(G.total)}</b></div></div>
   <div class="smGrupo"><b>recebendo um golpe</b>
     <div class="smLinha">${nm('dano','dano do ataque',S.dano)}${ck('def','defendendo',S.def)}</div>
-    ${ps(R.passos)}<div class="smRes"><small>você perde</small><b class="r">${kcFmt(R.total)}</b><small>vida depois</small><b>${kcFmt(Math.max(0,vida-R.total))}</b></div></div></div>
-  <p class="smNota">Ordem da conta: soma tudo, aplica os bônus em %, o crítico por último; do lado de quem recebe, primeiro as reduções em %, depois a resistência.</p></details>`;
+    ${ps(R.passos)}<div class="smRes"><small>você perde</small><b class="r">${kcFmt(R.vida)}</b><small>vida depois</small><b>${kcFmt(Math.max(0,vida-R.vida))}</b></div></div></div>
+  <p class="smNota">É a mesma conta da arena: dano base, bônus em % somados até o teto, crítico, redução do alvo e a resistência por último (ela segura no máximo metade do golpe).</p></details>`;
 }
 function kcSimLiga(m,orig){
   const box=$('#kcSimBox',m);if(!box)return;
