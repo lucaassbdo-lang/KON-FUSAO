@@ -1,1 +1,202 @@
-/* Menus e peças de navegação */
+/* ===================== menus v6 =====================
+   Regra: a navegação ocupa espaço próprio (a cena encolhe), então nunca cobre conteúdo. */
+:root{--m6E:0px;--m6B:0px;--m6sobre:var(--sobreSelo,#fff);--m6corte:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);--m6mestre:#b48cff}
+@media(min-width:901px) and (min-height:560px){html.m6On{--m6E:84px}}
+@media(max-width:900px),(max-height:559px){html.m6On{--m6B:calc(60px + env(safe-area-inset-bottom))}
+  html.m6On.mestre{--m6B:calc(72px + env(safe-area-inset-bottom))}
+  /* com a ação guiada aberta, a tela inteira é do combate */
+  html.m6On.m6On.m6On:has(#guiaTurno:not([hidden])){--m6B:0px}html.m6On:has(#guiaTurno:not([hidden])) #m6Nav{display:none}}
+html.m6On .cena:not(#titulo,#portao){left:var(--m6E);bottom:var(--m6B)}
+html.m6On body .cena:not(#titulo):not(#portao):not(#arena):not(#creditos){padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+html.m6On #novo .navPasso{bottom:0}
+/* a pilha antiga sai de cena; as funções dela moram na tira, na barra e na roda */
+html.m6On :is(.mesaAtalhos,.sinoFixo,#guiaBt,#dadoAbre){display:none!important}
+html.m6On.mestre .topo::after{content:none}
+
+/* ---------- item ---------- */
+.m6It{position:relative;display:grid;place-items:center;align-content:center;gap:2px;color:var(--mutd);background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.m6It>i{font:400 22px/1 var(--brush);font-style:normal;color:var(--txt);transition:transform var(--t-rapido) var(--ease-sai)}
+.m6It>span{font:700 12px/1 var(--rot);letter-spacing:.05em;white-space:nowrap}
+.m6It::before{content:"";position:absolute;inset:2px 0;z-index:-1;background:var(--selo);clip-path:var(--m6corte);transform:scaleX(0);transform-origin:left;transition:transform var(--t-rapido) var(--ease-sai)}
+.m6It:hover{color:var(--txt)}.m6It:hover>i{transform:translateX(2px)}
+.m6It[aria-current]{color:var(--m6sobre)}.m6It[aria-current]>i{color:var(--m6sobre)}.m6It[aria-current]::before{transform:none}
+.m6It:focus-visible{outline:2px solid var(--sinal);outline-offset:-3px}
+.m6It.dentro::after,.m6It.viva::after{content:"";position:absolute;top:6px;right:14px;width:9px;height:9px;rotate:45deg;background:var(--selo)}
+.m6It.viva::after{background:var(--vida);outline:2px solid var(--sumi2)}
+.m6It .sinoN{position:absolute;top:3px;right:12px;min-width:20px;height:18px;padding:0 5px;display:grid;place-items:center;background:var(--washi);color:var(--sumi);font:700 12px/1 var(--rot);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.m6Selo>i{display:grid;place-items:center;width:34px;height:34px;color:var(--m6sobre);background:var(--selo);clip-path:polygon(12% 0,100% 6%,92% 100%,0 90%)}
+.m6Selo[aria-expanded=true]>i{background:var(--washi);color:var(--sumi)}
+
+/* ---------- PC: tira de selos ---------- */
+#m6Nav{position:fixed;z-index:42;background:var(--sumi2);animation:mdFundo .18s ease-out both}
+#m6Nav[hidden]{display:none}
+.m6Tira{inset:0 auto 0 0;width:84px;display:flex;flex-direction:column;border-right:2px solid var(--risco)}
+.m6Tira .m6It{width:100%;min-height:50px;flex:none}
+.m6Tira .m6Marca{min-height:60px;border-bottom:2px solid var(--selo)}.m6Tira .m6Marca>i{font-size:26px;color:var(--selo)}
+.m6Meio{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--risco) transparent;padding:4px 0;display:flex;flex-direction:column}
+.m6Mestre{margin-top:6px;border-top:1px solid var(--m6mestre)}
+.m6Mestre>small{display:block;padding:3px 0;background:var(--m6mestre);color:#140c22;font:700 12px/1 var(--rot);text-align:center;letter-spacing:.06em}
+.m6Pe{flex:none;padding:4px 0 6px;border-top:1px solid var(--risco)}
+.m6Tira.m6Alerta .m6Pe{border-top:3px solid var(--ouro)}
+@media(max-height:760px){.m6Tira .m6It{min-height:44px}.m6Tira .m6It>i{font-size:19px}.m6Tira .m6Marca{min-height:48px}.m6Tira .m6Selo>i{width:27px;height:26px;font-size:18px}.m6Mestre{margin-top:2px}}
+
+/* ---------- celular: barra de baixo ---------- */
+.m6Barra{inset:auto 0 0 0;height:var(--m6B);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--risco)}
+.m6Barra .m6It{min-height:44px}
+.m6Barra .m6It::before{inset:0 6px;transform:scaleY(0);transform-origin:bottom;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.m6Barra .m6It[aria-current]::before{transform:none}
+.m6Barra .m6Selo{touch-action:none}
+.m6Barra .m6Selo>i{width:42px;height:40px;margin-top:-16px;font-size:25px;outline:3px solid var(--sumi2)}
+.m6Barra .m6Selo{overflow:visible}
+html.mestre .m6Barra{border-top:0;padding-top:14px}.m6Barra .m6Selo{z-index:1}
+.m6Tag{position:absolute;inset:0 0 auto;padding:0 10px;height:14px;background:var(--m6mestre);color:#140c22;font:700 12px/14px var(--rot);font-style:normal;pointer-events:none}
+.m6Barra.m6Alerta{border-top-color:var(--ouro)}
+@media(max-height:559px){html.m6On{--m6B:calc(48px + env(safe-area-inset-bottom))}html.m6On.mestre{--m6B:calc(60px + env(safe-area-inset-bottom))}.m6Barra .m6It{grid-auto-flow:column;justify-content:center;gap:8px}.m6Barra .m6Selo>i{margin-top:0;width:34px;height:32px}.m6Barra .m6It .sinoN{top:0}}
+
+/* ---------- roda ---------- */
+#m6Roda{position:fixed;inset:0;z-index:62;background:color-mix(in srgb,var(--sumi) 72%,transparent);animation:mdFundo .12s ease-out both}
+.m6Disco{position:absolute;left:var(--cx);top:var(--cy)}
+.m6Disco::before{content:"";position:absolute;left:calc(var(--r)*-1);top:calc(var(--r)*-1);width:calc(var(--r)*2);height:calc(var(--r)*2);border:2px solid var(--risco);border-radius:50%;background:color-mix(in srgb,var(--sumi) 94%,transparent)}
+#m6Roda.leque .m6Disco::before{clip-path:inset(0 0 50% 0)}
+.m6Rd{position:absolute;max-inline-size:none;left:-34px;top:-34px;width:68px;height:68px;translate:var(--x) var(--y);display:grid;place-items:center;align-content:center;gap:3px;background:var(--sumi3);color:var(--txt);clip-path:polygon(14% 0,100% 5%,90% 100%,0 91%);touch-action:manipulation;animation:m6Abre .2s var(--ease-sai) both;animation-delay:calc(var(--i)*14ms);transition:scale var(--t-rapido) var(--ease-sai),background-color var(--t-rapido)}
+.m6Rd>i{font:400 26px/1 var(--brush);font-style:normal;color:var(--selo2)}.m6Rd>span{font:700 13px/1 var(--rot)}
+.m6Rd.pri{background:var(--washi);color:var(--sumi)}.m6Rd.pri>i{color:var(--sumi)}
+.m6Rd.mira{background:var(--selo);color:var(--m6sobre);scale:1.16;z-index:1}.m6Rd.mira>i{color:var(--m6sobre)}
+.m6Rd:focus-visible{outline:none}
+@keyframes m6Abre{from{opacity:0;translate:0 0}}
+.m6Miolo{position:absolute;width:164px;left:-82px;top:0;translate:0 -50%;margin:0;text-align:center;display:grid;gap:4px;pointer-events:none}
+#m6Roda.leque .m6Miolo{top:-34px}
+.m6Miolo b{font:400 24px/1.05 var(--disp);color:var(--txt);text-transform:uppercase}.m6Miolo small{font:500 13px/1.3 var(--body);color:var(--mutd)}
+
+/* ---------- dado, avisos e convites fora do caminho ---------- */
+html.m6On #dadoR{left:calc(var(--m6E) + 14px);right:auto;bottom:calc(var(--m6B) + 14px)}
+html.m6On.rolaBaixo #dadoR{translate:none;opacity:1;pointer-events:auto}
+html.m6On body:has(#arena.emBatalha:not([hidden])) #dadoR{display:block}
+html.m6On .dadoPainel{position:static;border:0;border-top:3px solid var(--selo);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);background:var(--sumi3)}
+.dadoTipos .bt.on{background:var(--selo);color:var(--m6sobre)}
+html.m6On #conviteArena{bottom:calc(var(--m6B) + 14px)}
+html.m6On #espectBanner{bottom:calc(var(--m6B) + 10px);border-radius:0;clip-path:var(--m6corte)}
+@media(max-width:900px){html.m6On #dadoR{left:0;right:0;display:grid;justify-items:center}html.m6On .mpPais{bottom:calc(var(--m6B) + 8px)}}
+
+/* ---------- toast ---------- */
+#toast{--c:var(--sinal);display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 20px 8px 58px;background:var(--sumi3);color:var(--txt);font:600 15px/1.35 var(--body);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-top:2px solid var(--c);z-index:64}
+#toast::before{content:attr(data-kj);content:attr(data-kj) / "";position:absolute;inset:0 auto 0 0;width:46px;display:grid;place-items:center;background:var(--c);color:var(--sumi);font:400 25px/1 var(--brush);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#toast[data-tipo=ok]{--c:var(--sinal)}#toast[data-tipo=erro]{--c:var(--selo2)}#toast[data-tipo=ganho]{--c:var(--ouro)}#toast[data-tipo=aviso]{--c:var(--washi)}#toast[data-tipo=mestre]{--c:var(--m6mestre)}
+:root[data-pal=papel] #toast::before{color:#fff}:root[data-pal=papel] #toast[data-tipo=mestre]::before{color:#140c22}
+#toast.on{animation:m6Toast .2s var(--ease-sai)}
+/* o botão Desfazer herdava pointer-events:none e não recebia o clique */
+#toast.on .bt{pointer-events:auto;flex:none;margin:0!important;min-height:44px}
+@keyframes m6Toast{from{opacity:0;transform:translateX(-14px)}}
+html.m6On body:not(:has(#arena.emBatalha:not([hidden]))) #toast{top:auto!important;bottom:calc(var(--m6B) + 16px)!important}
+/* com janela aberta o aviso vai pro topo e não tapa os botões dela */
+html body:is(.temModal,:has(#m6Roda),:has(#novo:not([hidden]))) #toast#toast#toast{top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;translate:-50% 0!important}
+/* a tela já entrou: sem transform preso, a ação guiada fica no pé da janela mesmo com a arena rolada */
+#arena.entra{animation-fill-mode:backwards}
+@media(max-width:900px){#toast{width:max-content;max-width:min(460px,calc(100vw - 24px))!important}}
+
+/* ---------- corte entre telas ---------- */
+#cortina{background:var(--selo)}
+#cortina::after{content:attr(data-kj);position:absolute;inset:0;display:grid;place-items:center;font:400 min(34vw,240px)/1 var(--brush);color:var(--m6sobre)}
+#cortina.vai{animation:corta .3s cubic-bezier(.6,0,.3,1)}
+
+/* ---------- janela e folha de baixo ---------- */
+.modal .caixa{border:1px solid var(--risco);border-top:3px solid var(--selo);background-color:var(--sumi2)}
+.m6X{position:sticky;top:0;z-index:12;float:right;display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px 0 6px;background:var(--sumi3);color:var(--txt);clip-path:polygon(10px 0,100% 0,100% 100%,0 100%)}
+.m6X svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4}
+.m6X:hover{background:var(--selo);color:var(--m6sobre)}.m6X:focus-visible{outline:2px solid var(--sinal);outline-offset:-3px}
+.modal:is(.lgModal,.porta,.m6Conf) .m6X,.modal .caixa:has([aria-label="Fechar"]) .m6X{display:none}
+.modal.folha .m6X{margin:0}
+@media(max-width:700px){.modal .caixa{border-radius:0;border-inline:0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .modal .alcaPainel{touch-action:none}}
+
+/* texto escuro no laranja; perigo fica vermelho de verdade, não da cor do principal */
+.modal .caixa .bt.pri,.modal .caixa .bt.pri:hover{background:var(--selo);color:var(--m6sobre);border-color:var(--selo)}
+.modal .caixa .bt.red,.modal .caixa .bt.red:hover{background:color-mix(in srgb,var(--vida) 74%,#000);color:#fff;border-color:var(--vida)}
+/* ---------- confirmação ---------- */
+.modal.m6Conf{z-index:70}
+.modal.m6Conf .caixa{width:min(460px,100%)}
+.m6Perg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.m6Perg>i{display:grid;place-items:center;width:60px;height:68px;font:400 38px/1 var(--brush);font-style:normal;background:var(--washi);color:var(--sumi);clip-path:polygon(8% 0,100% 4%,92% 100%,0 94%)}
+.m6Perg h2{margin:0;font:400 25px/1.15 var(--disp);color:var(--txt);overflow-wrap:anywhere}.m6Perg p{margin:8px 0 0;font:500 16px/1.5 var(--body);color:var(--mutd);overflow-wrap:anywhere}
+.m6Campo{width:100%;min-height:46px;margin-top:12px;padding:8px 12px;font:600 16px var(--body);color:var(--txt);background:var(--sumi);border:0;border-bottom:2px solid var(--selo)}
+.m6Resp{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+@media(max-width:700px){.m6Resp{display:grid;grid-template-columns:1fr 1fr}}
+
+/* ---------- painel Mais ---------- */
+.modal.m6Mais .caixa{width:min(860px,100%)}
+.m6Mais h2{margin:0 0 14px;font:400 28px/1.1 var(--disp);color:var(--txt)}
+.m6Sync{margin:-4px 0 12px;font:600 14px var(--body);color:var(--ouro)}
+.m6Lista{columns:2;column-gap:26px}.m6Lista section{break-inside:avoid;padding-bottom:12px}
+.m6Lista h3{margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid var(--risco);font:700 15px/1.2 var(--rot);color:var(--mutd)}
+.m6Op{position:relative;isolation:isolate;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:50px;padding:5px 14px 5px 8px;text-align:left;color:var(--txt)}
+.m6Op>i{font:400 25px/1 var(--brush);font-style:normal;color:var(--selo2);text-align:center}
+.m6Op b{display:block;font:700 18px/1.15 var(--rot)}.m6Op small{display:block;font:500 13px/1.3 var(--body);color:var(--mutd)}
+.m6Op::before{content:"";position:absolute;inset:1px 0;z-index:-1;background:var(--selo);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform var(--t-rapido) var(--ease-sai)}
+.m6Op:is(:hover,:focus-visible)::before{transform:none}.m6Op:is(:hover,:focus-visible),.m6Op:is(:hover,:focus-visible) :is(i,small){color:var(--m6sobre)}
+.m6Lista:has(.m6Op:hover) .m6Op:focus-visible:not(:hover)::before{transform:scaleX(.03)}
+.m6Lista:has(.m6Op:hover) .m6Op:focus-visible:not(:hover){color:var(--txt)}.m6Lista:has(.m6Op:hover) .m6Op:focus-visible:not(:hover) i{color:var(--selo2)}.m6Lista:has(.m6Op:hover) .m6Op:focus-visible:not(:hover) small{color:var(--mutd)}
+.m6Op:focus-visible{outline:2px solid var(--sinal);outline-offset:-2px}
+.m6Op[aria-current] b::after{content:"você está aqui";margin-left:8px;font:600 12px var(--body);opacity:.85}
+@media(max-width:700px){.m6Lista{column-gap:12px}.m6Op{grid-template-columns:28px minmax(0,1fr);gap:8px;padding:4px 10px 4px 4px;min-height:48px}.m6Op b{font-size:17px}.m6Op small{font-size:12px;line-height:1.25}.m6Op[aria-current] b::after{content:"aqui"}}
+
+/* ---------- abas internas: um desenho só (menos a ficha e o navegador da Rede) ---------- */
+.cena:not(#ficha,#titulo) .abas{gap:4px;padding-block:0;border-bottom:2px solid var(--risco)}
+:is(.cena:not(#ficha,#titulo) .abas .aba,.crAbas button,.gaAbas button,.cena:not(#ficha) .aTabs button,.cofreAbas span){min-height:44px;padding:8px 18px;border:0;border-radius:0;background:none;color:var(--mutd);font:400 17px/1.1 var(--disp);letter-spacing:.03em;text-transform:none;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,0 100%);box-shadow:none;transition:background-color var(--t-rapido),color var(--t-rapido)}
+:is(.cena:not(#ficha,#titulo) .abas .aba,.crAbas button,.gaAbas button,.cena:not(#ficha) .aTabs button):hover{color:var(--txt);background:var(--sumi3)}
+:is(.cena:not(#ficha,#titulo) .abas .aba,.crAbas button,.gaAbas button,.cena:not(#ficha) .aTabs button).on,.cofreAbas span:has([aria-current=page]){background:var(--washi);color:var(--sumi);box-shadow:inset 0 -3px var(--selo)}
+.cena:not(#ficha) .aTabs button,.gaAbas button{padding-inline:12px;font-size:15px}
+.cofreAbas span{padding:0 10px 0 4px}.cofreAbas span button{color:inherit!important;background:none!important}
+@media(max-width:700px){.cena:not(#ficha,#titulo) .abas .aba{padding-inline:14px;font-size:16px}.cena:not(#ficha,#titulo) .abas{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}.cena:not(#ficha,#titulo) .abas::after{content:"";flex:0 0 18px}
+  .cena:not(#ficha) .topo .acoes .bt{letter-spacing:.02em}.mfVista{display:flex;gap:4px}}
+/* filtros: etiqueta cortada, sem pílula */
+.chip{min-height:40px;border-radius:0;padding:4px 16px 4px 12px;background:var(--sumi3);border:0;color:var(--txt);font:700 15px/1.1 var(--rot);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.chip.on{background:var(--selo);color:var(--m6sobre)}
+@media(pointer:coarse){.chip{min-height:44px}}
+
+/* ---------- lista que abre (Mais, Gerenciar) ---------- */
+.grupoAcoesLista{border:0;border-top:3px solid var(--selo);border-radius:0;background:var(--sumi3);padding:4px 0;gap:0}
+.cena:not(#ficha) .grupoAcoesLista>:is(.bt,button){min-height:46px;justify-content:flex-start;width:100%;padding:8px 18px;background:none;border:0;clip-path:none;color:var(--txt);letter-spacing:.03em;text-transform:none;font:600 16px/1.2 var(--rot);transform:none;filter:none}
+.cena:not(#ficha) .grupoAcoesLista>:is(.bt,button):is(:hover,:focus-visible){background:var(--selo);color:var(--m6sobre);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);outline-offset:-3px}
+.cena:not(#ficha) .grupoAcoesLista>.red{color:var(--selo2)}
+
+/* ---------- lista de escolha ---------- */
+:is(.cena:not(#ficha,#titulo),.modal) select:not([multiple],[size]){appearance:none;-webkit-appearance:none;border-radius:0;color:var(--txt);background-color:var(--sumi);padding-right:34px;border:1px solid var(--risco);border-bottom:2px solid var(--selo);background-image:linear-gradient(45deg,transparent 50%,var(--selo2) 50%),linear-gradient(-45deg,transparent 50%,var(--selo2) 50%);background-size:7px 7px;background-position:right 19px center,right 12px center;background-repeat:no-repeat;text-overflow:ellipsis}
+/* onde o navegador deixa, a lista aberta também entra no desenho (no resto abre a do aparelho) */
+@supports(appearance:base-select){
+  :is(.cena:not(#ficha,#titulo),.modal) select:not([multiple],[size]),:is(.cena:not(#ficha,#titulo),.modal) select:not([multiple],[size])::picker(select){appearance:base-select}
+  :is(.cena:not(#ficha,#titulo),.modal) select:not([multiple],[size]){display:inline-flex;align-items:center;overflow:clip;overflow-clip-margin:content-box;white-space:nowrap}
+  :is(.cena:not(#ficha,#titulo),.modal) select::picker-icon{display:none}
+  :is(.cena:not(#ficha,#titulo),.modal) select::picker(select){max-height:min(360px,50vh);padding:4px 0;border:0;border-top:3px solid var(--selo);border-radius:0;background:var(--sumi3);color:var(--txt);box-shadow:0 14px 34px #000a}
+  :is(.cena:not(#ficha,#titulo),.modal) option{min-height:42px;padding:8px 18px 8px 12px;font:600 15px/1.25 var(--body);white-space:normal}
+  :is(.cena:not(#ficha,#titulo),.modal) option:is(:hover,:focus-visible){background:var(--selo);color:var(--m6sobre);outline:none;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+  :is(.cena:not(#ficha,#titulo),.modal) option::checkmark{content:"印";font:400 16px/1 var(--brush);color:currentColor}
+}
+
+/* ---------- caixa de marcar e interruptor ---------- */
+:is(.cena:not(#ficha,#titulo),.modal) input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:24px!important;height:24px!important;min-width:0;min-height:0!important;min-block-size:0;margin:0;padding:0;border:2px solid var(--mutd);background:var(--sumi);cursor:pointer;vertical-align:middle}
+:is(.cena:not(#ficha,#titulo),.modal) input[type=checkbox]::after{content:"";position:absolute;inset:3px;background:var(--selo);clip-path:polygon(0 48%,18% 32%,40% 56%,82% 4%,100% 20%,42% 100%);scale:0;transition:scale var(--t-rapido) var(--ease-sai)}
+:is(.cena:not(#ficha,#titulo),.modal) input[type=checkbox]:checked{border-color:var(--selo)}
+:is(.cena:not(#ficha,#titulo),.modal) input[type=checkbox]:checked::after{scale:1.15}
+:is(#config,.mesaCheck:is(.cena:not(#ficha,#titulo) *,.modal *)) input[type=checkbox]:is(#config *,.mesaCheck *){width:50px!important;height:26px!important;border:0;background:var(--risco);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+:is(#config,.mesaCheck:is(.cena:not(#ficha,#titulo) *,.modal *)) input[type=checkbox]:is(#config *,.mesaCheck *)::after{inset:3px auto 3px 5px;width:20px;scale:1;background:var(--txt);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);transition:translate var(--t-medio) var(--ease-sai)}
+:is(#config,.mesaCheck:is(.cena:not(#ficha,#titulo) *,.modal *)) input[type=checkbox]:is(#config *,.mesaCheck *):checked{background:var(--selo);animation:none}
+:is(#config,.mesaCheck:is(.cena:not(#ficha,#titulo) *,.modal *)) input[type=checkbox]:is(#config *,.mesaCheck *):checked::after{translate:20px 0;scale:1;background:var(--m6sobre)}
+#config label:has(>input[type=checkbox]){flex-wrap:wrap;cursor:pointer}
+
+/* ---------- controle deslizante ---------- */
+:is(.cena:not(#ficha,#titulo),.modal) input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:0;border:0;background:linear-gradient(90deg,var(--selo) var(--m6v,50%),var(--risco) var(--m6v,50%)) center/100% 8px no-repeat;cursor:pointer}
+:is(.cena:not(#ficha,#titulo),.modal) input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:28px;background:var(--washi);border:0;border-radius:0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+:is(.cena:not(#ficha,#titulo),.modal) input[type=range]::-moz-range-thumb{width:20px;height:28px;background:var(--washi);border:0;border-radius:0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+:is(.cena:not(#ficha,#titulo),.modal) :is(input[type=range],input[type=checkbox],select):focus-visible{outline:2px solid var(--sinal);outline-offset:3px}
+
+/* ---------- campo de busca ---------- */
+:is(.cena:not(#ficha,#titulo),.modal) :is(input[type=search],.busca):not(#rdCorpo *){min-height:46px;padding:8px 12px 8px 44px;border-radius:0;border:1px solid var(--risco);border-bottom:2px solid var(--selo);color:var(--txt);background:var(--sumi) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23908a86' stroke-width='2.4'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5'/%3E%3Cpath d='m12.8 12.8 5 5'/%3E%3C/svg%3E") 13px center/19px no-repeat}
+:is(.cena:not(#ficha,#titulo),.modal) :is(input[type=search],.busca):not(#rdCorpo *):focus{outline:2px solid var(--sinal);outline-offset:1px}
+
+/* ---------- vazio e carregando ---------- */
+.vazio:has(>h3){padding:32px 16px}
+.vazio:has(>h3)>b{display:grid;place-items:center;width:92px;height:104px;font-size:58px;opacity:1;color:var(--selo2);background:var(--sumi3);clip-path:polygon(8% 0,100% 4%,92% 100%,0 94%)}
+.m6Carrega{display:flex;align-items:center;justify-content:center;gap:14px;min-height:96px;color:var(--mutd);font:600 15px var(--body)}
+.m6Carrega>i{display:grid;place-items:center;width:46px;height:50px;font:400 28px/1 var(--brush);font-style:normal;color:var(--m6sobre);background:var(--selo);clip-path:polygon(12% 0,100% 6%,92% 100%,0 90%);animation:m6Bate 1s steps(1) infinite}
+@keyframes m6Bate{50%{background:var(--sumi3);color:var(--selo2)}}
+@media(prefers-reduced-motion:reduce){#m6Nav,#m6Roda,.m6Rd,#toast.on,.m6Carrega>i,#cortina.vai{animation:none!important}.m6It::before,.m6It>i,.m6Op::before,.m6Rd{transition:none}}
