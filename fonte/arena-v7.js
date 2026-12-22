@@ -7,14 +7,14 @@ const A7_TP={
   soco:{kj:'拳',n:'Atacar',g:['atq']},jutsu:{kj:'術',n:'Jutsu',g:['jut']},defesa:{kj:'守',n:'Defender',g:[]},
   cura:{kj:'癒',n:'Curar',g:['apo']},item:{kj:'具',n:'Itens',g:['hab','alem']},mover:{kj:'歩',n:'Mover',g:[]}};
 const A7_COND={Atordoado:'眩',Preso:'縛',Derrubado:'倒',Sangrando:'血',Envenenado:'毒',Cego:'盲',Exausto:'疲','Chakra bloqueado':'封','Tenketsu fechados':'点',Amedrontado:'恐','Em genjutsu':'幻',Marcado:'虫',Queimado:'炎',Paralisado:'雷',Encharcado:'濡',Agarrado:'掴',Provocado:'挑',Lido:'読',Desarmado:'素','Guarda quebrada':'崩',Exposto:'隙',Bisturi:'刃','Enrolado no fio':'糸',Furtivo:'影',Oculto:'影'};
-const A7_DEF={nenhuma:['無','Sem defesa','Toma o golpe'],esquiva:['避','Desviar','Se vencer, não leva nada'],bloqueio:['守','Defender','Resistência dobrada; se vencer, quebra a sequência'],kawarimi:['替','Kawarimi','50 de chakra; troca de lugar'],negar:['消','Negar','Só contra jutsu; gasta um jutsu seu'],aparar:['刃','Aparar','Kenjutsu contra golpe físico'],madeira:['木','Escudo de Madeira','A marionete leva o golpe']};
+const A7_DEF={nenhuma:['無','Sem defesa','Toma o golpe'],esquiva:['避','Desviar','Se vencer, não leva nada'],bloqueio:['守','Defender','Resistência dobrada; se vencer, quebra a sequência'],kawarimi:['替','Kawarimi','50 de chakra; troca de lugar'],negar:['消','Negar','Só contra jutsu; gasta um jutsu seu'],aparar:['刃','Aparar','Kenjutsu contra golpe físico'],madeira:['木','Escudo de Madeira','A marionete leva o golpe'],muralha:['壁','Muralha','O Shīrudoāto ao lado toma o golpe']};
 const A7_ATQ=['soco','arma','tecnica','jutsu','genjutsu'];
 const a7Num=x=>Number.isFinite(+x)?+x:0;
 const a7KjCond=n=>A7_COND[String(n).replace(/ \(.*/,'')]||'状';
 const a7Anima=()=>comEfeitos()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const a7Pequena=()=>innerWidth<=1000||innerHeight<=560;
 const a7C=id=>AR&&id?MOTOR.achar(AR,id):null;
-const a7Ve=c=>!!c&&vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c));
+const a7Ve=c=>!!c&&vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c)||enxergaOculto(c));
 const a7Nome=c=>a7Ve(c)?c.nome:'???';
 const a7Ficha=c=>c?.fichaId&&fichas.find(f=>f.id===c.fichaId)||null;
 const a7Restam=c=>Math.max(0,MOTOR.acoesDe(c)-(c.seq||0)); /* acoesDe já tira o que foi gasto andando */
@@ -46,15 +46,33 @@ function a7Estados(c){
   if(c.olho)L.push(['眼',c.olho.nome||'Dōjutsu','',c.olho.txt||'Dōjutsu ligado']);
   /* do adversário o player só enxerga o que está à vista na cena */
   if(!ehMestre()&&!podeMexer(c)&&!a7Meus().some(m=>m.lado===c.lado))return L;
-  if(c.oculto)L.push(['影','Oculto','','Só Kawarimi defende o próximo golpe dele']);
-  if(c.postura)L.push(['盾',c.postura==='muralha'?'Muralha':'Contra-golpe','','Postura do Shīrudoāto']);
-  if(c.impeto)L.push(['勢','Ímpeto',c.impeto,'Acertos em sequência']);
-  if(c.planos)L.push(['巻','Plano',c.planos,'Planos prontos']);
-  for(const b of c.buffs||[])L.push(['巻',(b.v>0?'+':'−')+Math.abs(b.v)+' no dado','','Vale no próximo dado']);
-  for(const e of (c.efeitos||[]).filter(e=>e.t>0))L.push(['✦',e.n,e.t,'Efeito ativo']);
-  if(c.sobrecarga)L.push(['雷','Sobrecarga','','+'+c.sobrecarga+'% no próximo jutsu ofensivo']);
-  if(c.defesaPreparada)L.push(['守','Bloqueio pronto','','d20 '+c.defesaPreparada+' guardado pro próximo ataque']);
-  else if(c.reacao)L.push([A7_DEF[c.reacao.tipo]?.[0]||'守',A7_DEF[c.reacao.tipo]?.[1]||'Reação','','Reação guardada'+(c.reacao.d?' · d20 '+c.reacao.d:'')]);
+  const N=(kj,n,q,t)=>L.push([kj,n,q??'',t]),quem=id=>a7Nome(a7C(id));
+  if(c.oculto)N('影','Oculto','','Só Kawarimi defende o próximo golpe dele');
+  if(c.postura)N('盾',c.postura==='muralha'?'Muralha':'Contra-golpe','','Postura do Shīrudoāto');
+  if(c.impeto)N('勢','Ímpeto',c.impeto,'Acertos em sequência');
+  if(c.planos)N('巻','Plano',c.planos,'Planos prontos');
+  if(c.semSelosProx)N('印','Sem selos','','O próximo jutsu não gasta ação');
+  if(c.aparaPronta)N('刃','Guarda armada','','Apara o próximo golpe físico');
+  if(c.surpresa)N('驚','Pego de surpresa','','Perde 1 ação neste turno');
+  if(c.semFio)N('糸','Sem chakra nos fios','','A marionete não age');
+  for(const b of c.buffs||[])N('巻',(b.v>0?'+':'−')+Math.abs(b.v)+' '+(b.n||'no próximo dado'),'','Vale no próximo dado');
+  for(const e of (c.efeitos||[]).filter(e=>e.t>0))N('✦',e.n,e.t,[e.dado?(e.dado>0?'+':'')+e.dado+' nos dados':'',e.dano?(e.dano>0?'+':'')+e.dano+'% de dano':'',e.t+(e.t===1?' turno':' turnos')].filter(Boolean).join(', '));
+  if(c.sobrecarga)N('雷','Sobrecarga','','+'+c.sobrecarga+'% no próximo jutsu ofensivo');
+  if(c.supremo)N('極','Jutsu Supremo','','×'+c.supremo+' no próximo jutsu');
+  if(c.proxGolpe)N('撃','Explosão de Chakra','','+20% no próximo golpe');
+  if(c.instantaneo)N('幻','Genjutsu sem selos','','O próximo genjutsu sai de graça');
+  if(c.selada)N('巻','Arma selada','','O próximo golpe de arma não gasta ação');
+  if(c.copias?.n>0&&(AR?.rodada||1)<=c.copias.ate)N('鏡','Cópias ilusórias',c.copias.n,'50% de o golpe pegar numa cópia');
+  for(const k of MOTOR.clonesDe(c))N('分',k.n,'',k.chance<1?Math.round(k.chance*100)+'% de o golpe pegar no clone':'O clone recebe o próximo golpe');
+  if(c.muralha)N('壁','Protegido',''," "+quem(c.muralha.por)+' toma o golpe no lugar');
+  if(c.naAgua)N('水','Na água','','+2 em todos os dados');
+  if(c.casco)N('珊','Casco de Coral','','Ativo');
+  if(c.colmeiaOff>0)N('虫','Colmeia queimada',c.colmeiaOff,'Sem Marca e sem dreno');
+  if(MOTOR.odioUchiha(AR,c))N('怒','Maldição do Ódio','','+1 em todos os dados');
+  for(const [id,v] of Object.entries(c.marcas||{}))if(v)N('的','Marca em '+quem(id),v,v+' de 3 no Ponto Vital');
+  for(const id of Object.keys(c.adapt||{}))if(c.adapt[id])N('適','Adaptado a '+quem(id),'','+1 no ataque e na defesa contra ele');
+  for(const n of c.lesoes||[])N('傷',n,'','Lesão que veio da ficha');
+  if(c.defesaPreparada)N('守','Bloqueio pronto','','d20 '+c.defesaPreparada+' guardado pro próximo ataque');
   return L;
 }
 function a7Barra(c){
@@ -86,16 +104,18 @@ function a7Botoes(c,lado){
   if(M){
     G.push(['px','lv','命','Vida e chakra'],['px','lk','状','Condição'],['px','le','記','Ficha']);
     if(c.lado==='a'&&!c.caido)G.push(['px','lb',liberado(c)?'封':'解',liberado(c)?'Travar':'Liberar']);
-    if(podeAgir(c)&&!c.caido){if(c.st.cls==='kag'&&!c.oculto&&MOTOR.turnoDe(AR,c))G.push(['px','oc','影','Entrar no Oculto']);if(c.st.cls==='chi'&&c.planos)G.push(['px','pl','巻','Usar plano']);if(c.st.cls==='ken')G.push(['px','dsa','刃',MOTOR.temC(c,'Desarmado')?'Pegar arma':'Desarmado']);if(c.st.cls==='shi')G.push(['postura','','盾','Trocar postura'])}
+    if(!c.caido&&c.execucao)B.push(['exe','終','Confirmar queda']);
+    if(!c.caido&&MOTOR.temC(c,'Derrubado'))G.push(['px','lev','起','Levantar']);
     if(!c.mestreDe)G.push(['lugar','','場','Levar pra outro lugar']);
     G.push(['px','lx','去','Tirar da luta'])}
-  return `<div class="a7Bts">${B.map(([k,kj,n])=>`<button type="button" class="bt mini pri" data-a7="age" data-k="${k}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i>${n}</button>`).join('')}${G.map(([a,p,kj,n])=>`<button type="button" class="bt mini" data-a7="${a}" data-p="${p}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i><span>${n}</span></button>`).join('')}<span class="a7Mais"></span></div>`;
+  return `<div class="a7Bts">${B.map(([k,kj,n])=>`<button type="button" class="bt mini pri" data-a7="${k==='exe'?'px':'age'}" data-p="${k}" data-k="${k}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i>${n}</button>`).join('')}${G.map(([a,p,kj,n])=>`<button type="button" class="bt mini" data-a7="${a}" data-p="${p}" data-id="${esc(c.id)}"><i aria-hidden="true">${kj}</i><span>${n}</span></button>`).join('')}<span class="a7Mais"></span></div>${M&&!c.caido?`<div class="a7Cls">${botoesDeClasse(c)}</div>`:""}`;
 }
 
 /* ---------- de quem é a vez e o que dá pra fazer ---------- */
 function a7Situacao(){
   const v=MOTOR.daVez(AR),M=ehMestre(),meus=a7Meus(),nomeV=v?a7Nome(v):'';
   if(!v)return {k:'parada',kj:'止',t:'Ninguém na vez',s:M?'Reinicie a ordem no menu Mais.':'O mestre está arrumando a ordem.'};
+  if(AR.pausa)return {k:'pausada',kj:'止',t:'Luta pausada',s:M?'Os players não agem até você continuar. Vez de '+nomeV+'.':'O mestre parou a luta um instante.',bt:M?[['continua','Continuar','pri']]:[]};
   const p=M&&a7Pedido(v);
   if(p)return {k:'pedido',kj:'請',t:`${nomeV} pediu ${p.txt}`,s:p.alvos.map(a=>a.nome).join(', ')+(p.d?` · d20 ${p.d}${p.bx?(p.bx>0?' +':' −')+Math.abs(p.bx):''}`:''),bt:[['pedido','Resolver','pri'],['passa','Passar a vez','']]};
   const r=a7Restam(v),ac=r===1?'1 ação':r+' ações';
@@ -112,16 +132,16 @@ function a7Situacao(){
 }
 const a7ChaveVez=()=>AR?[AR.id,AR.rodada,AR.vez].join('|'):'';
 /* quem do player pode reagir agora: está de pé e quem age é do outro lado */
-function a7Reator(){const v=MOTOR.daVez(AR);if(!v||ehMestre()||window.__ESPECT)return null;return a7Meus().find(c=>!c.caido&&MOTOR.hostil(v,c))||null}
+function a7Reator(){const v=MOTOR.daVez(AR);if(!v||AR.pausa||ehMestre()||window.__ESPECT)return null;return a7Meus().find(c=>!c.caido&&MOTOR.hostil(v,c))||null}
 
 /* pedidos que os players mandaram pelo site viram um toque pro mestre (só o dono da ficha conta) */
 function a7Eventos(c,re){
   const ini=c.nome+' · ';
-  return eventosMesa.filter(e=>e.tipo==='chat'&&!A7.usados.has(e.id)&&Date.now()-e.em<6e5&&String(e.texto||'').startsWith(ini)&&(!c.dono||!e.perfil||e.perfil===c.dono))
+  return eventosMesa.filter(e=>e.tipo==='chat'&&!A7.usados.has(e.id)&&Date.now()-e.em<6e5&&String(e.texto||'').startsWith(ini)&&(!c.dono||!e.perfil||e.perfil===c.dono)&&!AR.comb.some(o=>o.nome.length>c.nome.length&&o.nome.startsWith(c.nome)&&e.texto.startsWith(o.nome+' · ')))
     .map(e=>({e,m:re.exec(e.texto.slice(ini.length))})).filter(x=>x.m);
 }
 function a7Pedido(v){
-  const L=a7Eventos(v,/^(.+) → (.+) · (?:d20 (\d{1,2})(?:, bônus ([+−]\d+))?|sem dado)\. Aguardando/);
+  const L=a7Eventos(v,/^(.+) → (.+?)(?: · (?:d20 (\d{1,2})(?:, bônus ([+−]\d+))?|sem dado))?\. Aguardando/);
   const x=L.at(-1);if(!x)return null;
   const ult=(AR.log||[]).at(-1)?.em||0;if(x.e.em<ult-15000)return null;
   const [,txt,quem,d,bx]=x.m,nomes=quem.split(', '),alvos=AR.comb.filter(c=>nomes.includes(c.nome)&&!c.caido);
@@ -168,13 +188,14 @@ function a7PintaLobby(){
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-a7ini]')&&AR&&ehMestre()){AR.ini=e.target.value;salvaAR()}});
 
 /* ---------- menu Mais em grupos (os botões são os mesmos; só mudam de lugar) ---------- */
-const A7_MENU=[['Luta',['aProx','arIni','arAdd','abreElenco','aDesfaz','arFecha']],['Players',['arLibTodos','arTravaTodos']],['Contas',['arCalc']],['Mapa',['arVerMesa']]];
-const A7_MKJ={aProx:'次',arIni:'始',arAdd:'加',abreElenco:'衆',aDesfaz:'戻',arFecha:'終',arLibTodos:'解',arTravaTodos:'封',arLogBt:'巻',arCalc:'式',arVerMesa:'図'};
+const A7_MENU=[['Luta',['aProx','aDesfaz','arPausa','arOrdem','arAdd','abreElenco','arIni','arFecha']],['Players',['arLibTodos','arTravaTodos']],['Contas',['arCalc']],['Mapa',['arVerMesa']]];
+const A7_ORD=A7_MENU.flatMap(x=>x[1]);
+const A7_MKJ={aProx:'次',arPausa:'止',arOrdem:'序',arIni:'始',arAdd:'加',abreElenco:'衆',aDesfaz:'戻',arFecha:'終',arLibTodos:'解',arTravaTodos:'封',arLogBt:'巻',arCalc:'式',arVerMesa:'図'};
 function a7Menu(){
   const L=$('#arena .grupoAcoesLista');if(!L||L.dataset.a7)return;L.dataset.a7=1;
   const extra=(k,kj,n)=>{const b=document.createElement('button');b.type='button';b.className='bt';b.dataset.a7='menu';b.dataset.k=k;b.dataset.kj=kj;b.textContent=n;return b};
   const cx={};for(const [n] of [...A7_MENU,['Mesa']]){const s=document.createElement('section');s.innerHTML=`<h4>${n}</h4><div></div>`;cx[n]=s}
-  for(const b of [...L.children]){const g=A7_MENU.find(([,ids])=>ids.includes(b.id));if(A7_MKJ[b.id])b.dataset.kj=A7_MKJ[b.id];
+  for(const b of [...L.children].sort((x,y)=>A7_ORD.indexOf(x.id)-A7_ORD.indexOf(y.id))){const g=A7_MENU.find(([,ids])=>ids.includes(b.id));if(A7_MKJ[b.id])b.dataset.kj=A7_MKJ[b.id];
     $('div',cx[g?g[0]:b.matches('.arAuto')?'Players':'Mesa']).append(b)}
   if(!ehMestre())$('#arVerMesa',L)?.remove(),$$('#arVerMesa',cx.Mapa).forEach(b=>b.remove()); /* o player sempre vê o mapa */
   if(ehMestre()){
@@ -224,7 +245,7 @@ function a7Comandos(vez,sit){
   const mn=L=>{const v=(L||[]).map(p=>a7Info(a,p).ck).filter(x=>x>0);return v.length?fmt(Math.min(...v))+'+ ck':'1 ação'};
   const k=a&&movCusto(AR,a,0),T={
     soco:a?'1 ação':'',jutsu:a?mn(G.jut.filter(p=>p.nomeTec).length?G.jut.filter(p=>p.nomeTec):G.jut):'',defesa:reage?'Reagir':a?'sem custo':'',
-    cura:a?mn(G.apo):'',item:a?(G.hab.length-1+G.alem.length)+' prontos':'',
+    cura:a?mn(G.apo):'',item:a?(G.hab.filter(p=>!a7Util(p)).length-1+G.alem.length)+' prontos':'',
     mover:a?(k?.cobra?(k.andou>=k.livre?'gasta ação':Math.max(0,Math.floor((k.livre-k.andou)*10)/10).toString().replace('.',',')+' m livres'):'livre'):''};
   for(const b of $$('.a7Cmd')){const t=b.dataset.turno,liga=t==='defesa'?!!a||reage:t==='mover'||t==='item'?!!a:!!a&&r>0;
     b.setAttribute('aria-disabled',String(!liga));b.classList.toggle('viva',t==='defesa'&&reage);
@@ -245,9 +266,9 @@ function a7Clique(e){
   if(k==='age'){iniciaGuia(b.dataset.k);if(escolhaGuia)selecionaGuia(id);return}
   if(k==='px'){const o=$(`#arCorpo .arCampo [data-${b.dataset.p}="${CSS.escape(id)}"]`);if(o)o.click();else if(b.dataset.p==='le')editaLutador(c);return}
   if(k==='lugar')return abreMoverCamada([id]);
-  if(k==='postura'){const o=['','muralha','contra'],q=o[(o.indexOf(c.postura||'')+1)%3],er=MOTOR.postura(AR,c,q);if(er)return toast(er);salvaAR();rArena();return}
   if(k==='passa')return $('#aProx')?.click();
   if(k==='solta')return $(`#arCorpo .arCampo [data-lb="${CSS.escape(MOTOR.daVez(AR)?.id||'')}"]`)?.click();
+  if(k==='continua')return $('#arPausa')?.click();
   if(k==='reage')return iniciaGuia('defesa');
   if(k==='pedido')return a7AbrePedido();
   if(k==='reg'){A7.regAberto=!A7.regAberto;a7PintaReg();return}
@@ -259,7 +280,7 @@ function a7Clique(e){
   if(k==='chama')return addLutador();
   if(k==='clima')return abreClima();
   if(k==='lado'&&c){snapshot();c.lado=c.lado==='a'?'i':'a';for(const M of [AR.mesa,...camadas().map(l=>l.mesa)])if(M?.pos)delete M.pos[c.id];salvaAR();rArena();return}
-  if(k==='entra'){const f=fichas.find(x=>x.id===id);if(!f)return;snapshot();const L=lutadorDeFicha(f,'a');L.vida=L.st.vidaMax;L.ck=L.st.ckMax;AR.comb.push(L);MOTOR.log(AR,`＋ ${f.nome} entrou na luta.`);salvaAR();rArena();return}
+  if(k==='entra'){const f=fichas.find(x=>x.id===id);if(!f)return;snapshot();const L=lutadorDeFicha(f,'a');encheLutador(L);AR.comb.push(L);MOTOR.log(AR,`＋ ${f.nome} entrou na luta.`);salvaAR();rArena();return}
   if(k==='menu'){const m=b.dataset.k,d=$('#arFerramentas');if(d)d.open=false;
     if(m==='calc'||m==='avan'){const x=$(m==='calc'?'#acoesTurno':'#arAvancado');x.hidden=false;x.open=true;return}
     if(m==='chat')return $('[data-mesa-chat]').click();
@@ -272,29 +293,35 @@ document.addEventListener('pointerdown',e=>{const d=$('#arFerramentas');if(d?.op
 
 /* ======================= AÇÃO GUIADA ======================= */
 /* o que cada comando custa, faz e por que está travado */
+/* golpe que uma perk ou a classe deixou sem gastar ação */
+const a7Brinde=(a,p)=>p.tipo==='jutsu'&&(a.semSelosProx||a.par&&!a.par.j)||p.tipo==='genjutsu'&&a.instantaneo===2||p.tipo==='arma'&&!!a.selada;
+const a7TemBrinde=a=>!!(a.semSelosProx||a.par&&!a.par.j||a.instantaneo===2||a.selada);
 function a7Info(a,p){
-  const tc=['apoio','controle'].includes(p.tipo)?'jutsu':p.tipo,rk=p.rank||'C',ma=p.maestria||'Intermediário';
-  const ck=p.tipo==='habil'?a7Num(p.custo):['jutsu','genjutsu','tecnica','cura','escudo'].includes(tc)?MOTOR.custo(tc,rk,a,ma,p.nomeTec):0;
-  const num=[...A7_ATQ,'cura','escudo'].includes(p.tipo)?Math.round(MOTOR.danoBase(a,p.tipo,rk,p)||0):0;
-  const nat=p.nomeTec?naturezaJutsu(infoJutsu(p.nomeTec)):'',kj=p.tipo==='jutsu'||p.tipo==='genjutsu'||p.tipo==='controle'?JT_KAN[nat]||JT_KAN[p.elem]||(p.tipo==='genjutsu'?'幻':'術'):p.distancia&&p.tipo==='arma'?'投':({soco:'拳',arma:'刃',tecnica:'撃',cura:'癒',escudo:'盾',plano:'巻',leitura:'読',alem:'極',apoio:'援'})[p.tipo]||(p.item?'具':'技');
-  const reserva=MOTOR.perk(a,'Além da Reserva')&&['jutsu','genjutsu'].includes(p.tipo);
-  let trava=rotuloRecarga(a,p);
-  if(!trava&&(p.perkNome||p.nomeTec==='Sobrecarga'))trava=MOTOR.requisitoTecnica(AR,a,p)||'';
-  if(!trava&&['jutsu','genjutsu','cura','escudo','controle'].includes(p.tipo)&&MOTOR.temC(a,'Chakra bloqueado'))trava='Chakra bloqueado';
+  const rk=p.rank||'C',ac={...p,autor:a.id,rank:rk,maestria:p.maestria||'Intermediário',alvos:[]},ck=MOTOR.custoAcao(a,ac),pede=p.livre||a7Brinde(a,p)?0:MOTOR.acoesPede(a,ac),vida=MOTOR.vidaPaga(a,ac)||0;
+  const num=[...A7_ATQ,'cura','escudo'].includes(p.tipo)&&!MOTOR.efeitoJutsu(ac).semDano?Math.round((MOTOR.danoBase(a,p.tipo,rk,p)||0)*(MOTOR.efeitoJutsu(ac).mult||1)):0;
+  const nat=p.nomeTec?naturezaJutsu(infoJutsu(p.nomeTec)):'',kj=p.tipo==='jutsu'||p.tipo==='genjutsu'||p.tipo==='controle'?JT_KAN[nat]||JT_KAN[p.elem]||(p.tipo==='genjutsu'?'幻':'術'):p.armadilha?'罠':p.folha?'葉':p.bisturi?'医':p.estilo?'剣':p.distancia&&p.tipo==='arma'?'投':({soco:'拳',arma:'刃',tecnica:'撃',cura:'癒',escudo:'盾',plano:'巻',leitura:'読',alem:'極',apoio:'援',soltar:'縛',tratar:'医'})[p.tipo]||(p.item?'具':p.perkNome?'技':JT_KAN[nat]||'技');
+  let trava=rotuloRecarga(a,ac);
+  if(!trava&&p.perkNome&&usoPerk(p.perkNome,MOTOR.perk(a,p.perkNome))==='p')trava='Passiva: já vale sozinha';
+  /* o que depende do alvo o motor confere na hora; aqui só o que já dá pra saber */
+  if(!trava){const e=MOTOR.requisitoTecnica(AR,a,ac);if(e&&!/^(Escolha|Esta técnica se aplica)/.test(e))trava=e.replace(/\.$/,'')}
   if(!trava&&a.soCorpo&&(!['soco','arma','tecnica'].includes(p.tipo)||p.distancia))trava='Só na mão agora';
-  if(!trava&&!p.livre&&a7Restam(a)<1)trava='Sem ações';
-  if(!trava&&ck>a.ck&&!reserva)trava='Falta chakra';
-  return {ck,num,kj,cor:EL_COR[nat]||EL_COR[p.elem]||p.cor||'',trava,rk:p.nomeTec&&p.rank?p.rank:''};
+  if(!trava&&pede>a7Restam(a))trava=a7Restam(a)?`Pede ${pede} ações`:'Sem ações';
+  if(!trava&&ck>a.ck&&MOTOR.vidaPorChakra(a,p.tipo,ck)===null)trava='Falta chakra';
+  return {ck,num,pede,vida,kj,cor:EL_COR[nat]||EL_COR[p.elem]||p.cor||'',trava,rk:p.nomeTec&&p.rank?p.rank:''};
 }
 /* quem pode ser alvo de cada comando */
 function a7Pode(a,p,c){
   if(!visivelArena(c)||camadaDe(c)!==camadaDe(a))return false;
   if(A7_ATQ.includes(p.tipo)||['controle','leitura'].includes(p.tipo))return MOTOR.hostil(a,c);
   if(['cura','escudo'].includes(p.tipo))return !MOTOR.hostil(a,c);
+  if(p.tipo==='tratar')return a.lado===c.lado;
+  if(a7Mira(p))return MOTOR.hostil(a,c);
   if(p.tipo==='apoio')return a.lado===c.lado&&(!JT_TATICOS[p.nomeTec]?.soProprio||a.id===c.id)&&(p.nomeTec!=='Transferência de Chakra'||a.id!==c.id);
   return p.tipo==='habil';
 }
-const a7SemAlvo=p=>['plano','alem'].includes(p.tipo),a7AlvoLivre=p=>p.tipo==='habil',a7TemDado=p=>A7_ATQ.includes(p.tipo)||p.tipo==='controle';
+const a7Mira=p=>{if(p.tipo!=='habil'||!p.nomeTec||p.item||p.perkNome)return false;const e=MOTOR.efeitoJutsu(p);return !!(e.drena||e.resiste)};
+const a7Util=p=>p.tipo==='habil'&&!p.perkNome&&!p.item&&!!MOTOR.catalogo(p.nomeTec);
+const a7SemAlvo=p=>['plano','alem','soltar'].includes(p.tipo)||!!MOTOR.efeitoJutsu(p).sombra,a7AlvoLivre=p=>p.tipo==='habil'&&!a7Mira(p),a7TemDado=p=>A7_ATQ.includes(p.tipo)||p.tipo==='controle';
 const a7Igual=(x,y)=>!!x&&!!y&&x.k===y.k&&x.n===y.n;
 const a7GuiaVale=()=>{const g=escolhaGuia,a=a7C(g?.a);if(!a||a.caido)return false;return g.reacao?g.vez===a7ChaveVez():podeAgir(a)&&turnoMesa(a)===g.turno};
 
@@ -305,12 +332,13 @@ iniciaGuia=function(tipo){
   if(tipo==='defesa'&&!(v&&podeAgir(v))){const r=a7Reator();if(r){escolhaGuia={a7:1,tipo,reacao:true,a:r.id,vez:a7ChaveVez(),d:'',bx:0,dk:'esquiva',rank:'C',passo:'dado'};return a7AbreGuia()}}
   if(!v||!podeAgir(v))return toast(v?'Aguarde sua vez · vez de '+a7Nome(v)+'.':'Luta não iniciada.');
   if(tipo==='mover')return a7Mover(v);
-  if(a7Restam(v)<1&&!['item','defesa'].includes(tipo))return toast('Sem ações neste turno.');
+  if(a7Restam(v)<1&&!a7TemBrinde(v)&&!['item','defesa'].includes(tipo))return toast('Sem ações neste turno.');
   A7.mover=null;a7GuiaDe(v,tipo);
 };
 function a7GuiaDe(a,tipo){
-  const ops=tipo==='defesa'?[]:A7_TP[tipo].g.flatMap(k=>a7Grupos(a)[k].map(p=>({...p,gr:k})));
+  const ops=tipo==='defesa'?[]:(G=>[...A7_TP[tipo].g.flatMap(k=>G[k].filter(p=>k!=='hab'||!a7Util(p)).map(p=>({...p,gr:k}))),...(tipo==='jutsu'?G.hab.filter(a7Util).map(p=>({...p,gr:'util'})):[])])(a7Grupos(a));
   if(tipo==='jutsu'){const conhece=ops.filter(p=>p.nomeTec);ops.sort((x,y)=>!!y.nomeTec-!!x.nomeTec);if(!ops.length&&!conhece.length)return toast('Nenhum jutsu disponível nesta ficha.')}
+  const passiva=p=>p.perkNome&&usoPerk(p.perkNome,MOTOR.perk(a,p.perkNome))==='p'?1:0;if(tipo==='item')ops.sort((x,y)=>passiva(x)-passiva(y));
   const ult=ops.find(p=>p.k+p.n===A7.ultCmd[a.id+tipo]),cmd=ult||ops.find(p=>!a7Info(a,p).trava)||ops[0]||{};
   const ant=dadoMesaAtual(a);
   escolhaGuia={a7:1,tipo,a:a.id,turno:turnoMesa(a),opcoes:ops,cmd,alvo:null,alvos:[],varios:false,def:{},d:ant&&!ehMestre()?ant.valores[0]:'',rolado:!!ant,bx:0,q:'',fl:'',dk:'bloqueio',passo:tipo==='defesa'?'dado':a7SemAlvo(cmd)?'jeito':'alvo'};
@@ -325,7 +353,7 @@ function a7PoeAlvo(id){
   if(g.varios)g.alvos=g.alvos.includes(id)?g.alvos.filter(x=>x!==id):[...g.alvos,id];else g.alvos=[id];
   g.alvo=g.alvos[0]||null;
   for(const x of g.alvos)if(!g.def[x]){const c=a7C(x),p=ehMestre()&&a7ReacaoPedida(c);
-    g.def[x]=p?{...p}:c.defesaPreparada?{tipo:'bloqueio',d:c.defesaPreparada,pronta:true}:c.reacao?{...c.reacao,pronta:true}:{tipo:'nenhuma',d:''}}
+    g.def[x]=p?{...p}:c.defesaPreparada?{tipo:'bloqueio',d:c.defesaPreparada,pronta:true}:{tipo:'nenhuma',d:''}}
   if(!g.varios)g.passo=g.tipo==='soco'||g.escolheu?'dado':'jeito';
 }
 selecionaGuia=function(id){
@@ -376,12 +404,12 @@ function a7SecAlvo(a,g){
     <div class="a7gPeA">${area?`<button type="button" class="bt mini${g.varios?' pri':''}" data-g="varios" aria-pressed="${g.varios}">Mais de um alvo</button>`:''}${a7AlvoLivre(p)?'<small>Alvo opcional.</small>':''}${g.varios?'':'<small class="a7gToque">Ou toque na peça no mapa.</small>'}${g.varios&&g.alvos.length?'<button type="button" class="bt mini pri a7gSegue" data-g="passo" data-k="dado">Seguir</button>':''}</div>`;
 }
 function a7SecJeito(a,g){
-  const p=g.cmd,q=semAcento(g.q),FL=g.tipo==='jutsu'?[['jutsu','Ataque'],['genjutsu','Genjutsu'],['controle','Controle'],['livre','Livre']]:g.tipo==='cura'?[['cura','Cura'],['escudo','Escudo'],['apoio','Apoio']]:g.tipo==='item'?[['item','Itens'],['perk','Perks'],['alem','Além do Limite']]:[];
-  const bate=(o,k)=>k==='livre'?!o.nomeTec:k==='item'?!!o.item:k==='perk'?!!o.perkNome:k==='alem'?o.gr==='alem':o.tipo===k&&(g.tipo!=='jutsu'||!!o.nomeTec);
+  const p=g.cmd,q=semAcento(g.q),FL=g.tipo==='jutsu'?[['jutsu','Ataque'],['genjutsu','Genjutsu'],['controle','Controle'],['util','Utilidade'],['livre','Livre']]:g.tipo==='cura'?[['cura','Cura'],['escudo','Escudo'],['apoio','Apoio'],['tratar','Tratar']]:g.tipo==='item'?[['item','Itens'],['perk','Perks'],['alem','Além do Limite']]:[];
+  const bate=(o,k)=>k==='livre'?!o.nomeTec:k==='item'?!!o.item:k==='perk'?!!o.perkNome:k==='alem'?o.gr==='alem':k==='util'?o.gr==='util':o.tipo===k&&(g.tipo!=='jutsu'||!!o.nomeTec);
   const fl=FL.filter(([k])=>g.opcoes.some(o=>bate(o,k))),L=g.opcoes.map((o,i)=>[o,i]).filter(([o])=>(!g.fl||bate(o,g.fl))&&(!q||semAcento(o.n+' '+(o.sub||'')).includes(q)));
   const muitos=g.opcoes.length>6;
   return `${muitos?`<div class="a7gBusca"><input type="search" name="q" value="${esc(g.q)}" placeholder="Buscar" aria-label="Buscar técnica">${fl.length>1?`<div role="group" aria-label="Filtrar">${fl.map(([k,n])=>`<button type="button" data-g="fl" data-k="${k}" class="${g.fl===k?'on':''}" aria-pressed="${g.fl===k}">${n}</button>`).join('')}</div>`:''}</div>`:''}
-    <div class="a7gLista">${L.map(([o,i])=>{const f=a7Info(a,o);return `<button type="button" data-g="cmd" data-i="${i}" class="a7gT${a7Igual(o,p)?' on':''}"${f.trava?' data-trava="1"':''}${f.cor?` style="--el:${esc(f.cor)}"`:''} aria-pressed="${a7Igual(o,p)}"><i aria-hidden="true">${esc(f.kj)}</i><span><b>${esc(o.n)}</b><small>${f.trava?`<em>${esc(f.trava)}</em>`:esc(o.perkNome||o.item||!o.nomeTec?o.sub||'':(o.sub||'').split(' · ').slice(0,2).join(' · '))}</small></span><u>${f.num?`<b>${fmt(f.num)}</b>`:''}${f.ck?`<small>${fmt(f.ck)} ck</small>`:o.livre?'<small>sem ação</small>':''}</u></button>`}).join('')||'<p class="a7gNota">Nada com esse nome.</p>'}</div>
+    <div class="a7gLista">${L.map(([o,i])=>{const f=a7Info(a,o);return `<button type="button" data-g="cmd" data-i="${i}" class="a7gT${a7Igual(o,p)?' on':''}"${f.trava?' data-trava="1"':''}${f.cor?` style="--el:${esc(f.cor)}"`:''} aria-pressed="${a7Igual(o,p)}"><i aria-hidden="true">${esc(f.kj)}</i><span><b>${esc(o.n)}</b><small>${f.trava?`<em>${esc(f.trava)}</em>`:esc(o.perkNome||o.item||!o.nomeTec?o.sub||'':(o.sub||'').split(' · ').slice(0,2).join(' · '))}</small></span><u>${f.num?`<b>${fmt(f.num)}</b>`:''}${f.ck?`<small>${fmt(f.ck)} ck</small>`:''}${f.pede!==1?`<small class="ac">${f.pede?f.pede+' ações':'sem ação'}</small>`:''}${f.vida?`<small class="vd">−${fmt(f.vida)} vida</small>`:''}</u></button>`}).join('')||'<p class="a7gNota">Nada com esse nome.</p>'}</div>
     ${a7Ajustes(a,g)}`;
 }
 /* escolhas que só alguns golpes têm: rank e elemento do livre, estilo da lâmina, folha, bisturi */
@@ -389,11 +417,15 @@ function a7Ajustes(a,g){
   const p=g.cmd,cl=a.st.cls,B=[],sel=(k,n,L,v)=>`<label>${n}<select data-g="aj" data-k="${k}">${L.map(([x,t])=>`<option value="${x}"${x===v?' selected':''}>${t}</option>`).join('')}</select></label>`,chk=(k,n)=>`<label class="a7gChk"><input type="checkbox" data-g="aj" data-k="${k}"${g[k]?' checked':''}> ${n}</label>`;
   if(!p.nomeTec&&['jutsu','genjutsu','tecnica','cura','escudo'].includes(p.tipo))B.push(sel('rank','Rank',Object.keys(MOTOR.RKM).map(r=>[r,r]),g.rank||p.rank||'C'));
   if(!p.nomeTec&&p.tipo==='jutsu')B.push(sel('elem','Elemento',[['','Nenhum'],...ELEM_K.map(e=>[e,EL[e]])],g.elem||''));
-  if(cl==='ken'&&p.tipo==='arma'&&!p.fixo&&(a.st.assin||0)>=1)B.push(sel('estilo','Estilo da Lâmina',[['','Corte básico'],...Object.entries(MOTOR.ESTILO_KEN)],g.estilo||''));
-  if(cl==='tai'&&['soco','tecnica'].includes(p.tipo)&&!a.usos?.folha)B.push(chk('folha','Folha Rodopiante'));
-  if(cl==='iya'&&['soco','arma','tecnica'].includes(p.tipo)&&!a.usos?.bisturi)B.push(chk('bisturi','Bisturi de Chakra'));
-  if(cl==='iya'&&p.tipo==='cura'&&(a.st.assin||0)>=1)B.push(chk('limpa','Tirar veneno e condições'));
+  if(cl==='tai'&&p.tipo==='tecnica'&&!a.usos?.folha)B.push(chk('folha','Folha Rodopiante'));
+  if(cl==='iya'&&['arma','tecnica'].includes(p.tipo)&&!a.usos?.bisturi)B.push(chk('bisturi','Bisturi de Chakra'));
+  if(cl==='iya'&&p.tipo==='cura'&&(a.st.assin||0)>=1){if(g.limpa===undefined)g.limpa=true;B.push(chk('limpa','Tirar veneno e condições'))}
+  if(p.tipo==='jutsu'&&MOTOR.podeForma(a,p.maestria||'Intermediário'))B.push(sel('forma','Forma',[['','A do jutsu'],...Object.entries(MOTOR.FORMAS).map(([k,n])=>[k,n+(k==='barreira'?' (vira escudo)':k==='projetil'?' (1 alvo)':' (extras 50%)')])],g.forma||''));
+  if(p.tipo==='jutsu'&&g.alvos.length>1&&MOTOR.perk(a,'Explosão em Área')&&!['cone','linha','esfera'].includes(g.forma)){if(g.explosao===undefined)g.explosao=true;B.push(chk('explosao','Explosão em Área: em volta leva '+[0,50,70,100][MOTOR.perk(a,'Explosão em Área')]+'%'))}
+  if(pedeQuantia(a,p))B.push(`<label>${p.perkNome?'Quanto passar (vazio: o máximo)':'Quanto recupera (o mestre define)'}<input type="number" min="0" inputmode="numeric" data-g="aj" data-k="quantia" value="${esc(g.quantia||'')}"></label>`);
+  if(p.tipo==='tratar'){const al=a7C(g.alvos[0])||a,q=al.cond.map(k=>k.n).filter(n=>MOTOR.trataveis(a).includes(n));if(!q.includes(g.cond))g.cond=q[0]||'';B.push(q.length?sel('cond','Condição de '+esc(al.nome),q.map(n=>[esc(n),esc(n)]),g.cond):`<p class="a7gTxt">${esc(al.nome)} não tem condição que ${esc(a.nome)} saiba tratar.</p>`)}
   if(p.txt)B.push(`<p class="a7gTxt">${esc(p.txt)}</p>`);
+  for(const t of [MOTOR.lembreteJutsu(p),...(A7_ATQ.includes(p.tipo)?lembretesDeClasse(a):[])].filter(x=>x&&!String(p.txt||'').includes(x)))B.push(`<p class="a7gTxt a7gLem">${esc(t)}</p>`);
   return B.length?`<div class="a7gAj">${B.join('')}</div>`:'';
 }
 const A7_D20='<svg viewBox="0 0 100 100" aria-hidden="true"><path class="f" d="M50 3 93 27v46L50 97 7 73V27z"/><path class="t" d="M50 18 79 66H21z"/><path class="l" d="M50 3v15M93 27 79 66M7 27l14 39M50 97 21 66M50 97l29-31M7 73l14-7M93 73l-14-7M50 18l43 9M50 18 7 27"/></svg>';
@@ -401,28 +433,25 @@ function a7Dado(g,rot){
   const dc=dadoOrigem()==='dc';
   return `<div class="a7gDado"><button type="button" class="a7D20${+g.d===20?' n20':+g.d===1?' n1':''}" name="rolar"${dc?' disabled':''} aria-label="${dc?'d20 do Discord':'Rolar o d20'}">${A7_D20}<b>${g.d||'?'}</b></button>
     <div><div class="a7gOrig" role="group" aria-label="De onde sai o dado"><button type="button" data-g="orig" data-k="site" class="${dc?'':'on'}" aria-pressed="${!dc}">Pelo site</button><button type="button" data-g="orig" data-k="dc" class="${dc?'on':''}" aria-pressed="${dc}">Pelo Discord</button></div>
-    <label>${dc?'O que saiu no Discord':'Ou digite o que saiu'}<input name="d" type="number" inputmode="numeric" min="1" max="20" value="${esc(g.d)}" placeholder="d20"></label></div></div>`;
+    <label>${dc?'O que saiu':'Ou digite'}<input name="d" type="number" inputmode="numeric" min="1" max="20" value="${esc(g.d)}" placeholder="d20"></label></div></div>`;
 }
 function a7SecDado(a,g){
   const p=g.cmd,M=ehMestre(),al=g.alvos.map(a7C).filter(Boolean),f=a7Info(a,p),ck=g.rank&&!p.nomeTec?a7Info(a,{...p,rank:g.rank}).ck:f.ck,falta=!al.length&&!a7SemAlvo(p)&&!a7AlvoLivre(p);
-  const pagar=`<p class="a7gPaga"><span>Paga</span> ${p.livre?'nenhuma ação':'1 ação'}${ck?` e <b>${fmt(ck)}</b> de chakra <small>(tem ${fmt(a.ck)})</small>`:''}</p>`;
+  const pagar=`<p class="a7gPaga"><span>Paga</span> ${f.pede?f.pede===1?'1 ação':f.pede+' ações':'nenhuma ação'}${f.vida?` e <b class="vd">${fmt(f.vida)}</b> da própria vida`:''}${ck?` e <b>${fmt(ck)}</b> de chakra <small>(tem ${fmt(a.ck)})</small>`:''}${ck>a.ck&&MOTOR.vidaPorChakra(a,p.tipo,ck)?` <small>O que falta sai da vida: ${fmt(MOTOR.vidaPorChakra(a,p.tipo,ck))}.</small>`:''}</p>`;
   const temD=a7TemDado(p);
   return `<div class="a7gCol"><h4><em>3</em>${temD?'O dado':'Confirme'}</h4>${temD?a7Dado(g):`<p class="a7gNota">${esc(p.n||'')} não rola dado.</p>`}
       ${A7_ATQ.includes(p.tipo)?`<div class="a7gBonus" data-bonus></div><div class="a7gBx"><span>Bônus extra</span><button type="button" data-g="bx" data-v="-1" aria-label="Menos um">−</button><input name="bx" type="number" value="${a7Num(g.bx)}" aria-label="Bônus extra"><button type="button" data-g="bx" data-v="1" aria-label="Mais um">+</button></div>`:''}${pagar}</div>
-    <div class="a7gCol">${M&&A7_ATQ.includes(p.tipo)&&al.length?al.map((c,i)=>a7DefAlvo(a,p,c,g,i)).join(''):''}
+    <div class="a7gCol">${M&&a7TemDado(p)&&al.length?al.map((c,i)=>a7DefAlvo(a,p,c,g,i)).join(''):''}
       <output class="a7gPrev" aria-live="polite"></output>
       <div class="a7gFim"><button class="bt pri a7gVai" name="vai"${falta||f.trava?' disabled':''}>${falta?'Escolha o alvo':f.trava?esc(f.trava):M?'Aplicar':'Confirmar'}</button>${M&&temD&&al.length?'<button class="bt" name="errou" title="Decidir que o golpe errou, sem contar o dado">Errou</button>':''}</div></div>`;
 }
-function a7Defs(a,p,c){
-  const fis=['soco','arma','tecnica'].includes(p?.tipo),qq=!p;
-  return Object.keys(MOTOR.DEFS).filter(k=>k!=='aparar'||c.st.cls==='ken'&&(fis||qq)).filter(k=>k!=='negar'||!fis||qq).filter(k=>k!=='madeira'||c.st.cls==='kug'&&AR.comb.some(m=>m.mestreDe===c.id&&m.parceiro==='marionete'&&!m.caido)).filter(k=>k!=='esquiva'||!MOTOR.temC(c,'Preso')).filter(k=>k!=='kawarimi'||c.ck>=50)
-    .filter(k=>!a?.oculto||c.olho?.antiOculto||['nenhuma','kawarimi'].includes(k));
-}
+/* só as defesas que o motor aceita; na reação, sem saber o golpe, junta as de golpe físico e as de jutsu */
+const a7Defs=(a,p,c)=>p?MOTOR.defesasDe(AR,c,p,a):[...new Set([...MOTOR.defesasDe(AR,c,{tipo:'soco'},a),...MOTOR.defesasDe(AR,c,{tipo:'jutsu'},a)])].filter(k=>k!=='negar'||!MOTOR.temC(c,'Chakra bloqueado'));
 function a7DefAlvo(a,p,c,g,i){
-  const d=g.def[c.id]||{tipo:'nenhuma'},L=a7Defs(a,p,c),dc=dadoOrigem()==='dc';
+  const L=a7Defs(a,{...a7Acao(),def:undefined},c),d0=g.def[c.id]||{tipo:'nenhuma'},d=L.includes(d0.tipo)?d0:(g.def[c.id]={tipo:'nenhuma',d:''}),dc=dadoOrigem()==='dc';
   return `<fieldset class="a7gDef"><legend>Defesa de ${esc(c.nome)}${d.pedida?' <em>pedida pelo player</em>':d.pronta?' <em>já preparada</em>':''}</legend>
     <div class="a7gDk" role="group">${L.map(k=>`<button type="button" data-g="dk" data-id="${esc(c.id)}" data-k="${k}" class="${d.tipo===k?'on':''}" aria-pressed="${d.tipo===k}" title="${esc(A7_DEF[k]?.[2]||'')}"><i aria-hidden="true">${A7_DEF[k]?.[0]||'守'}</i>${esc(k==='nenhuma'?'Nada':A7_DEF[k]?.[1]||MOTOR.DEFS[k])}</button>`).join('')}</div>
-    <div class="a7gDd"${['nenhuma','madeira'].includes(d.tipo)?' hidden':''}><label>d20 da defesa<input name="${i?'def'+i:'def'}" data-def="${esc(c.id)}" type="number" inputmode="numeric" min="1" max="20" value="${esc(d.d||'')}" placeholder="${dc?'Discord':'rola sozinho'}"></label>${dc?'':`<button type="button" class="bt mini" data-g="rdef" data-id="${esc(c.id)}">Rolar</button>`}${d.tipo==='negar'?`<label>Rank gasto<select data-g="drk" data-id="${esc(c.id)}">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select></label>`:''}</div></fieldset>`;
+    <div class="a7gDd"${['nenhuma','madeira','muralha'].includes(d.tipo)?' hidden':''}><label>d20 da defesa<input name="${i?'def'+i:'def'}" data-def="${esc(c.id)}" type="number" inputmode="numeric" min="1" max="20" value="${esc(d.d||'')}" placeholder="${dc?'Discord':'rola sozinho'}"></label>${dc?'':`<button type="button" class="bt mini" data-g="rdef" data-id="${esc(c.id)}">Rolar</button>`}${d.tipo==='negar'?`<label>Rank gasto<select data-g="drk" data-id="${esc(c.id)}">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select></label>`:''}${d.tipo==='esquiva'&&MOTOR.temC(c,'Cego')&&!MOTOR.perk(c,'Sensor')?`<label class="a7gChk"><input type="checkbox" data-g="sente" data-id="${esc(c.id)}"${d.sente?' checked':''}> Cego: ouve ou sente o golpe</label>`:''}</div></fieldset>`;
 }
 function a7SecDefesa(a,g){
   const at=g.reacao?MOTOR.daVez(AR):null,L=g.reacao?a7Defs(at,null,a).filter(k=>k!=='nenhuma'):['bloqueio'];if(!L.includes(g.dk))g.dk=L[0];
@@ -436,9 +465,9 @@ const a7Bonus=(b,d)=>`<p class="a7gSoma"><span>${d?`d20 <b>${+d}</b>`:'d20'}</sp
 /* monta a ação do jeito que o motor espera (a mesma dos comandos avançados) */
 function a7Acao(){
   const g=escolhaGuia,a=a7C(g.a),p=g.cmd,al=a7SemAlvo(p)?[]:[...g.alvos],livre=!p.nomeTec,rank=livre&&g.rank||p.rank||'C';
-  const def={};for(const id of al){const d=g.def[id];if(d)def[id]={tipo:d.tipo,d:+d.d||0,...(d.tipo==='negar'?{rank:d.rank||'C'}:{})}}
+  const def={};for(const id of al){const d=g.def[id];if(d)def[id]={tipo:d.tipo,d:+d.d||0,...(d.sente?{sente:true}:{}),...(d.tipo==='negar'?{rank:d.rank||'C'}:{})}}
   return {autor:a.id,tipo:p.tipo,rank,elem:p.tipo==='jutsu'?(livre&&g.elem||p.elem||''):'',alvos:al,extra:a7Num(g.bx),ignora:+p.ignora||0,dAtk:+g.d||0,def:ehMestre()?def:{},conds:[...(p.conds||[])],nomeTec:p.nomeTec||'',perkNome:p.perkNome||'',maestria:p.maestria||'Intermediário',
-    folha:!!g.folha,bisturi:!!g.bisturi,limpa:!!g.limpa,estilo:g.estilo||'',est:p.est||'I',ocultoMarca:a.st.cls==='kag'&&al.length>0&&al.every(id=>(a.marcas?.[id]||0)>=3),custo:+p.custo||0,txt:p.txt||'',livre:!!p.livre,item:p.item||'',fixo:+p.fixo||0,assinatura:!!p.assinatura,distancia:!!p.distancia,olho:p.olho||null,clanHab:p.clanHab||''};
+    folha:!!(p.folha||g.folha),bisturi:!!(p.bisturi||g.bisturi),limpa:g.limpa!==false,armadilha:!!p.armadilha,estilo:p.estilo||'',bijuu:!!p.bijuu,deslocamento:!!p.deslocamento,forma:p.tipo==='jutsu'?g.forma||'':'',explosao:g.explosao!==false,quantia:+g.quantia||0,cond:g.cond||'',est:p.est||'I',ocultoMarca:a.st.cls==='kag'&&al.length>0&&al.every(id=>(a.marcas?.[id]||0)>=3),custo:+p.custo||0,txt:p.txt||'',livre:!!p.livre,item:p.item||'',fixo:+p.fixo||0,assinatura:!!p.assinatura,distancia:!!p.distancia,olho:p.olho||null,clanHab:p.clanHab||''};
 }
 /* prévia do golpe: atualiza sem redesenhar a folha (quem está digitando não perde o campo) */
 function a7Conta(){
@@ -446,25 +475,26 @@ function a7Conta(){
   const ac=a7Acao(),al=ac.alvos.map(a7C).filter(Boolean);
   if(D){$('b',D).textContent=g.d||'?';D.classList.toggle('n20',+g.d===20);D.classList.toggle('n1',+g.d===1)}
   const ps=$('.a7gCab [data-k=dado] b',bandeja);if(ps&&a7TemDado(p))ps.textContent=g.d||'d20';
-  if(B)B.innerHTML=a7Bonus(MOTOR.bonusAtaque(AR,a,p.tipo,ac.extra,al[0],{maestria:ac.maestria,assinatura:ac.assinatura,previa:true,nomeTec:ac.nomeTec,distancia:ac.distancia}),g.d);
+  if(B)B.innerHTML=a7Bonus(MOTOR.bonusAtaque(AR,a,p.tipo,ac.extra,al[0],{maestria:ac.maestria,assinatura:ac.assinatura,previa:true,nomeTec:ac.nomeTec,distancia:ac.distancia,armadilha:ac.armadilha,fixo:!!ac.fixo}),g.d);
   if(V&&!V.disabled&&a7TemDado(p)&&(al.length||a7AlvoLivre(p)))V.textContent=g.d?(ehMestre()?'Aplicar':'Confirmar'):dc?'Digite o dado do Discord':'Rolar o d20';
   if(!O)return;
   if(A7_ATQ.includes(p.tipo))O.innerHTML=al.map(c=>a7PrevGolpe(a,ac,c,g)).join('')||'<p class="a7gNota">Escolha o alvo pra ver o dano.</p>';
   else if(p.tipo==='cura')O.innerHTML=al.map(c=>{const v=MOTOR.previaCura(a,c,ac.rank);return `<div class="a7gRes cura"><b class="danoG cura">+${fmt(v.v)}</b><span>${esc(c.nome)} vai a <b>${fmt(Math.min(c.st.vidaMax,c.vida+v.v))}</b> de vida${v.notas.length?`<small>${esc(v.notas.join(', '))}</small>`:''}</span></div>`}).join('');
   else if(p.tipo==='escudo')O.innerHTML=`<div class="a7gRes"><b class="danoG">${fmt(MOTOR.danoBase(a,'escudo',ac.rank))}</b><span>de escudo por alvo, 3 turnos</span></div>`;
+  else if(p.tipo==='controle')O.innerHTML=al.map(c=>{const q=JT_TATICOS[p.nomeTec]?.controle||['Preso',1],v=MOTOR.previa(AR,a,ac,c),l=[avisoAlcance(a,c,ac),...v.avisos].filter(Boolean);return `<p class="a7gNota">Sem dano: ${esc(q[0])} por ${q[1]} turno${q[1]>1?'s':''}. Bloquear não impede; desviar, Kawarimi e Negar impedem.</p>${l.length?`<p class="a7gAv">${esc(l.join(' · '))}</p>`:''}`}).join('');
   else O.innerHTML=p.txt?'':`<p class="a7gNota">O efeito vai pro registro da luta.</p>`;
 }
 function a7PrevGolpe(a,ac,c,g){
-  const p=MOTOR.previa(AR,a,ac,c),n=+g.d,alvo=a7C(p.alvoDano)||c,crit=n>=MOTOR.criticoMinimo(a,a.oculto||ac.ocultoMarca,c);
+  const p=MOTOR.previa(AR,a,ac,c),n=+g.d,alvo=a7C(p.alvoDano)||c,crit=n>=p.critMin,av=[avisoAlcance(a,c,ac),...p.avisos].filter(Boolean);
   const cai=v=>Math.max(0,alvo.vida-Math.max(0,v-p.escudo)),mx=alvo.st.vidaMax||1,semDef=!ehMestre()&&A7_ATQ.includes(ac.tipo);
-  const temD=!!n&&(p.dt==='nenhuma'||p.dt==='madeira'||+ac.def[c.id]?.d>0||crit||n===1);
+  const temD=!!n&&!!p.fim,avs=av.length?`<p class="a7gAv">${esc(av.join(' · '))}</p>`:'';
   if(!temD){
     const Q=[['nao',p.pr.erro,'Erra'],['def',p.pr.evitou,'Escapa'],['blo',p.pr.bloq,'Bloqueia'],['ras',p.pr.raspao,'Raspão'],['ok',p.pr.acerto,'Acerta']].filter(x=>x[1]>0);
-    return `<div class="a7gRes"><b class="danoG">${fmt(p.dano.acerto)}</b><span>${g.alvos.length>1?esc(c.nome)+': ':''}se acertar · sobra <b>${fmt(cai(p.dano.acerto))}</b><small>Crítico ${fmt(p.dano.crit)}${p.dt==='bloqueio'?` · bloqueado ${fmt(p.dano.bloq)}`:''}</small></span></div>${semDef?'':`<div class="a7gCh" role="img" aria-label="${Q.map(x=>x[2]+' '+x[1]+'%').join(', ')}">${Q.map(([k,v])=>`<i class="${k}" style="flex:${v}"></i>`).join('')}</div><p class="a7gChT">${Q.map(([k,v,t])=>`<span class="${k}">${t} ${v}%</span>`).join('')}</p>`}`}
-  const k=p.pr.erro||p.pr.evitou?'':p.pr.raspao?'raspao':p.pr.bloq?(crit?'critBloq':'bloq'):crit?'crit':'acerto',v=k?p.dano[k]:0,s=cai(v);
+    return `<div class="a7gRes"><b class="danoG">${fmt(p.dano.acerto)}</b><span>${g.alvos.length>1?esc(c.nome)+': ':''}se acertar · sobra <b>${fmt(cai(p.dano.acerto))}</b><small>Crítico ${fmt(p.dano.crit)}${p.dt==='bloqueio'?` · bloqueado ${fmt(p.dano.bloq)}`:''}</small></span></div>${semDef?'':`<div class="a7gCh" role="img" aria-label="${Q.map(x=>x[2]+' '+x[1]+'%').join(', ')}">${Q.map(([k,v])=>`<i class="${k}" style="flex:${v}"></i>`).join('')}</div><p class="a7gChT">${Q.map(([k,v,t])=>`<span class="${k}">${t} ${v}%</span>`).join('')}</p>`}${avs}`}
+  const k=p.fim.k,v=p.fim.dano,s=cai(v);
   const rot=k?{crit:'Crítico',critBloq:'Crítico bloqueado',bloq:'Bloqueado',raspao:'Raspão',acerto:'Acerta'}[k]:n===1?'Falha natural':'Escapa';
   return `<div class="a7gRes ${k||'nao'}"><b class="danoG">${fmt(v)}</b><span><i class="seloD${/crit/.test(k)?' crit':''}">${rot}</i>${g.alvos.length>1?esc(c.nome)+' · ':''}${s<=0&&v?'derruba':`sobra <b>${fmt(s)}</b> de vida`}${semDef&&k?'<small>Se o alvo não reagir</small>':''}</span></div>
-    <div class="a7gHp" aria-hidden="true"><s style="width:${s/mx*100}%"></s><em style="width:${(alvo.vida-s)/mx*100}%"></em></div>
+    <div class="a7gHp" aria-hidden="true"><s style="width:${s/mx*100}%"></s><em style="width:${(alvo.vida-s)/mx*100}%"></em></div>${p.escudo&&v?`<p class="a7gNota">Escudo segura ${fmt(Math.min(v,p.escudo))}.</p>`:''}${avs}
     ${k&&ehMestre()?`<details class="a7gConta"${A7.conta?' open':''}><summary>Ver a conta</summary><p>${(p.conta[k]||[]).map(([x,y])=>`<span>${esc(x)} <b>${esc(y)}</b></span>`).join('')}</p></details>`:''}`;
 }
 bandeja.addEventListener('toggle',e=>{if(e.target.matches?.('.a7gConta'))A7.conta=e.target.open},true);
@@ -500,15 +530,15 @@ async function a7Envia(e){
   if(!al.length&&!a7SemAlvo(p)&&!a7AlvoLivre(p)){g.passo='alvo';a7Guia();return toast('Escolha o alvo.')}
   if(a7TemDado(p)&&!n&&!errou){if(dc){g.passo='dado';a7Guia();$('[name=d]',bandeja)?.focus();return toast('Digite o d20 que saiu no Discord.')}return a7Rola()}
   if(a7TemDado(p)&&!errou&&(n<1||n>20||n%1))return toast('O d20 vai de 1 a 20.');
-  if(M&&dc&&!errou){const s=al.find(c=>!['nenhuma','madeira'].includes(g.def[c.id]?.tipo||'nenhuma')&&!+g.def[c.id].d);if(s)return toast('Falta o d20 da defesa de '+s.nome+'.')}
+  if(M&&dc&&!errou){const s=al.find(c=>!['nenhuma','madeira','muralha'].includes(g.def[c.id]?.tipo||'nenhuma')&&!+g.def[c.id].d);if(s)return toast('Falta o d20 da defesa de '+s.nome+'.')}
   A7.ultCmd[a.id+g.tipo]=p.k+p.n;
   if(M){
     if(errou)ac.confirmado='erro';
-    if(p.perkNome&&p.nomeTec!=='Sobrecarga'&&!PERKS_CALCULADOS[p.nomeTec]){fechaGuia();return abreResolucaoPerk(ac)}
-    const marca='a7:'+Date.now(),usados=[g.pedido,...ac.alvos.map(id=>g.def[id]?.pedida&&g.def[id].id)].filter(Boolean),reac=ac.alvos.map(a7C);
-    for(const c of reac)if(c?.reacao)delete c.reacao;
+    if(p.perkNome&&perkNoMestre(a,p.perkNome)){fechaGuia();return abreResolucaoPerk(ac)}
+    const marca='a7:'+Date.now(),usados=[g.pedido,...ac.alvos.map(id=>g.def[id]?.pedida&&g.def[id].id)].filter(Boolean);
     usados.forEach(x=>A7.usados.add(x));
-    terminaCombate(ac,marca);
+    /* o motor pode pedir confirmação do mestre (condição que trava): espera a resposta antes de fechar a folha */
+    await terminaCombate(ac,marca);
     if(estadoCombate.ultimo!==marca){usados.forEach(x=>A7.usados.delete(x));return}
     estadoCombate.ultimo='Golpe registrado na luta.';fechaGuia();a7Pinta();return}
   bt.disabled=true;
@@ -525,7 +555,7 @@ async function a7Envia(e){
 function a7AbrePedido(){
   const v=MOTOR.daVez(AR),p=v&&a7Pedido(v);if(!p)return;
   if(p.txt==='Defender'&&p.d){A7.usados.add(p.id);snapshot();v.defesaPreparada=p.d;MOTOR.log(AR,v.nome+' preparou bloqueio com d20 '+p.d);salvaAR();rArena();return}
-  const G=a7Grupos(v),t=Object.keys(A7_TP).find(k=>A7_TP[k].g.some(q=>G[q].some(o=>o.n===p.txt)))||'soco';
+  const G=a7Grupos(v),t=G.hab.some(o=>o.n===p.txt&&a7Util(o))?'jutsu':Object.keys(A7_TP).find(k=>A7_TP[k].g.some(q=>G[q].some(o=>o.n===p.txt)))||'soco';
   A7.foco=null;a7GuiaDe(v,t);const g=escolhaGuia;if(!g)return;
   g.cmd=g.opcoes.find(o=>o.n===p.txt)||g.cmd;g.escolheu=true;g.varios=p.alvos.length>1;g.alvos=[];g.pedido=p.id;
   p.alvos.forEach(c=>a7PoeAlvo(c.id));if(p.alvos.length||a7SemAlvo(g.cmd))g.passo='dado';g.d=p.d||'';g.bx=p.bx;a7Guia();
@@ -537,7 +567,7 @@ bandeja.addEventListener('click',e=>{
   else if(k==='alvo'){a7PoeAlvo(b.dataset.id);A7.foco=b.dataset.id;a7Guia();a7Pinta();return}
   else if(k==='varios'){g.varios=!g.varios;if(!g.varios)g.alvos=g.alvos.slice(0,1);g.alvo=g.alvos[0]||null}
   else if(k==='cmd'){const o=g.opcoes[+b.dataset.i],f=a7Info(a,o);if(f.trava){toast(o.n+': '+f.trava+'.');return}
-    toca('aba');g.cmd=o;g.escolheu=true;g.alvos=a7SemAlvo(o)?[]:g.alvos.filter(id=>a7Pode(a,o,a7C(id)));if(!['soco','arma','tecnica','jutsu','genjutsu','escudo'].includes(o.tipo)){g.varios=false;g.alvos=g.alvos.slice(0,1)}g.alvo=g.alvos[0]||null;
+    toca('aba');g.cmd=o;g.escolheu=true;g.alvos=a7SemAlvo(o)?[]:g.alvos.filter(id=>a7Pode(a,o,a7C(id)));if(!['soco','arma','tecnica','jutsu','genjutsu','escudo'].includes(o.tipo)){g.varios=false;g.alvos=g.alvos.slice(0,1)}for(const x of ['forma','explosao','quantia','cond','folha','bisturi','elem','rank'])delete g[x];g.alvo=g.alvos[0]||null;
     if(b.closest('.s-jeito'))g.passo=g.alvos.length||a7SemAlvo(o)||a7AlvoLivre(o)?'dado':'alvo'}
   else if(k==='fl')g.fl=g.fl===b.dataset.k?'':b.dataset.k;
   else if(k==='bx')g.bx=a7Num(g.bx)+ +b.dataset.v;
@@ -558,6 +588,7 @@ bandeja.addEventListener('change',e=>{
   const g=escolhaGuia,t=e.target;if(!g?.a7)return;const k=t.dataset.g;
   if(k==='autor'){const c=a7C(t.value);if(c)a7GuiaDe(c,g.tipo);return}
   if(k==='aj'){g[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;a7Guia()}
+  if(k==='sente'){g.def[t.dataset.id].sente=t.checked;a7Conta()}
   if(k==='drk'){g.def[t.dataset.id].rank=t.value;a7Conta()}
   if(k==='rkr')g.rank=t.value;
 });
@@ -667,6 +698,8 @@ fxSuaVez=function(c,anima){
   el.innerHTML=`<i aria-hidden="true">番</i>${a7Foto(c)}<div><small>${esc(c.nome)}</small><strong>Sua vez</strong></div>`;
   document.body.append(el);setTimeout(()=>el.remove(),anima?1700:2200);try{navigator.vibrate?.(120)}catch(e){}
 };
+/* na janela da ordem, quem está na vez fica marcado (a janela se redesenha sozinha a cada toque) */
+{const ao=abreOrdem;abreOrdem=function(){ao.apply(this,arguments);const R=$('#orRaiz');if(!R)return;const marca=()=>$$('[data-orl]',R).forEach(x=>x.classList.toggle('vez',+x.dataset.orl===AR?.vez));marca();new MutationObserver(marca).observe(R,{childList:true})}}
 /* janelas da arena com a mesma cara */
 {const f=(o,cl)=>function(){const r=o.apply(this,arguments);$$('.modal').at(-1)?.classList.add('a7M',cl);return r};
-  addLutador=f(addLutador,'a7Mchama');novaLuta=f(novaLuta,'a7Mnova');abreClima=f(abreClima,'a7Mclima');abreFimLuta=f(abreFimLuta,'a7Mfim')}
+  abreOrdem=f(abreOrdem,'a7Mordem');addLutador=f(addLutador,'a7Mchama');novaLuta=f(novaLuta,'a7Mnova');abreClima=f(abreClima,'a7Mclima');abreFimLuta=f(abreFimLuta,'a7Mfim')}
