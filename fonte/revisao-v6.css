@@ -242,3 +242,5 @@ body:has(.modal) :is(#dadoBt,#sinoAvisos),body.comGuia #dadoBt{visibility:hidden
 [data-clt=limpo]{--cl:linear-gradient(#4f86a8,#a9c7c9)}[data-clt=chuva]{--cl:repeating-linear-gradient(105deg,#ffffff26 0 1px,transparent 1px 9px),#34495a}[data-clt=tempestade]{--cl:repeating-linear-gradient(105deg,#ffffff33 0 1px,transparent 1px 6px),#1b2230}[data-clt=nevoa]{--cl:linear-gradient(#8f9a9c,#5f6a6d)}[data-clt=neve]{--cl:radial-gradient(#fff 1.4px,transparent 2px) 0 0/15px 15px,#7f95a5}
 [data-clh=dia]{--cl:linear-gradient(#6fa3bd,#dcd9b4)}[data-clh=tarde]{--cl:linear-gradient(#7a2f3a,#e08a3e)}[data-clh=noite]{--cl:radial-gradient(#fff 1px,transparent 1.6px) 0 0/22px 17px,#0a1430}
 @media(max-width:640px){.ljSaldo{position:static;order:-1;margin:0 8px 0 0;padding:0;flex:none;background:none}.ljSaldo b{font-size:22px}}
+.mpCamadas .bt.on{background:color-mix(in srgb,var(--selo) 15%,transparent)!important;color:var(--selo2)!important;border-color:var(--selo)!important}
+.lt6.nzLogo{font-family:var(--nzFonte)!important;isolation:isolate;text-shadow:none!important;letter-spacing:.02em}.lgArte .lt6 .nzTit{position:relative;left:auto;bottom:auto;font:inherit}

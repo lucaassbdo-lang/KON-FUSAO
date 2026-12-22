@@ -193,3 +193,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-painel-mes
 {const af=abreFimLuta;abreFimLuta=function(){const r=af.apply(this,arguments),m=$('.fmModal');if(!m||!AR)return r;
   const P=AR.placar||{},L=AR.comb.filter(c=>!c.mestreDe&&P[c.id]?.d>0).sort((a,b)=>P[b.id].d-P[a.id].d).slice(0,3),ul=$('.fmPlacar',m);if(!L.length||!ul)return r;
   const d=document.createElement('div');d.className='fm6Podio';d.innerHTML=L.map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId),im=f?retratoDe(f):c.img;return `<div>${im?`<img src="${esc(im)}" alt="">`:`<i aria-hidden="true">${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b><span>${fmt(P[c.id].d)} de dano${P[c.id].k?` · ${P[c.id].k} fora de combate`:''}</span></div>`}).join('');ul.before(d);return r}}
+
+/* o mesmo letreiro do título no login e nos créditos */
+const letreiro6=()=>{for(const e of $$('.lgArte>span,.cdLogo')){if(e.closest('.lt6'))continue;e.innerHTML='<span class="nzTit" data-t="KON//FUSÃO">KON//FUSÃO</span>';e.classList.add('nzLogo','lt6')}};
+{const mo=modal;modal=function(){const r=mo.apply(this,arguments);letreiro6();return r}}
+{const i6=ir;ir=function(){const r=i6.apply(this,arguments);setTimeout(letreiro6,60);return r}}
