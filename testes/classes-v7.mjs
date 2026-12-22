@@ -177,6 +177,6 @@ test('Kugutsu: +2 é da marionete e da armadilha, fios custam chakra, cortar fio
   m.vida=0;M.zerou(A,m,()=>{});assert(m.caido&&m.quebrada&&!m.queda);
 });
 test('o que é narrativo tem lembrete, e só abre na maestria certa',()=>{
-  assert.equal(S.lembretesCls('ken',1).length,0);assert.match(S.lembretesCls('ken',2)[0],/Golpe final/);assert.match(S.lembretesCls('nin',1)[0],/uma mão/);
+  assert.equal(S.lembretesCls('ken',2).length,0,'Golpe final agora é regra da arena');assert.match(S.lembretesCls('nin',1)[0],/uma mão/);
   assert.equal(S.lembretesCls('constructor',2).length,0);
 });

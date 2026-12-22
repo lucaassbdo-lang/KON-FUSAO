@@ -93,7 +93,10 @@ export function auditaJutsu(j, maestria = 'Intermediário') {
   const ruim = numeroRuim(A); if (ruim) e(ruim);
   if (!txt.includes(nome)) e('uso não aparece no registro');
   const deslocamento = !!h.livre;
-  const esperaPede = deslocamento ? 0 : ['A', 'S'].includes(j[2]) && !(nome === 'Rasengan' && /Avançado|Oculto/.test(maestria)) ? 2 : 1;
+/* Guia, Ranks: A sai com 1 ação no Avançado e S nos ocultos; técnica física um degrau antes; Hiraishin desde o Intermediário */
+  const grau = ['Iniciante', 'Intermediário', 'Avançado'].indexOf(maestria) < 0 ? 3 : ['Iniciante', 'Intermediário', 'Avançado'].indexOf(maestria);
+  const pronto = nome === 'Hiraishin no Jutsu' ? 1 : (j[2] === 'S' ? 3 : 2) - (h.tipo === 'tecnica' ? 1 : 0);
+  const esperaPede = deslocamento ? 0 : ['A', 'S'].includes(j[2]) && grau < pronto ? 2 : 1;
   if (p.seq !== esperaPede) e(`gastou ${p.seq} ação(ões), esperado ${esperaPede}`);
   const absorvido = ['Hijutsu: Mushidama', 'Chakra Kyūshū'].includes(nome) || P.drena;
   if (!absorvido && antes.ck - p.ck !== custo) e(`gastou ${antes.ck - p.ck} de chakra, a conta diz ${custo}`);

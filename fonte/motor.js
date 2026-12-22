@@ -287,12 +287,14 @@ function comecaTurno(A,c){
 function fimTurno(A,c){
   if(c){delete c.acaoComando;delete c.par;delete c.selada}
   if(!c)return;
+  const folgou=c.st.cla==='nara'&&!c.mestreDe&&vivo(c)&&!c.seq&&(c.nTurno||0)>0&&acoesDe(c)>0;
   if(c.clones){c.clones.forEach(k=>{if(k.t<90)k.t--});c.clones=clonesDe(c);if(!c.clones.length)delete c.clones}
   const tick=x=>{if(x.efeitos)x.efeitos=x.efeitos.filter(e=>--e.t>0);x.cond.forEach(k=>{if(k.t<90)k.t--});x.cond=x.cond.filter(k=>k.t>0);if(x.escudo.t>0){x.escudo.t--;if(!x.escudo.t)x.escudo.v=0}};
   tick(c);A.comb.filter(m=>m.mestreDe===c.id).forEach(tick);
   if(c.colmeiaOff>0){c.colmeiaOff--;if(!c.colmeiaOff)log(A,`蟲 A colmeia de ${c.nome} se recupera.`)}
   {const pv=c.cond.find(k=>k.n==='Provocado');if(pv)pv.obriga=false}
-  if(c.modo){c.modo.t--;if(c.modo.t<=0){log(A,`⇣ ${c.nome} sai do estágio ${c.modo.est} e fica Exausto.`);c.modo=null;poeCond(c,'Exausto',99)}} /* sai com descanso longo, então dura a luta */
+  if(c.modo){c.modo.t--;if(c.modo.t<=0){log(A,`⇣ ${c.nome} sai do estágio ${c.modo.est} e fica Exausto.`);c.modo=null;poeCond(c,'Exausto',99,{pede:true})}} /* o mestre diz quantos turnos; sem dizer, vai até descansar */
+  if(folgou&&c.ck<c.st.ckMax){const v=Math.min(c.st.ckMax-c.ck,Math.round(c.st.ckMax*.1));c.ck+=v;log(A,`影 Preguiça Calculada: ${c.nome} não fez nada e recupera ${v} de chakra.`)}
 }
 function iniciar(A){delete A.ordemFixa;A.ordem=ordem(A);A.vez=0;A.rodada=1;A.comb.forEach(c=>{c.seq=0});const c=daVez(A);log(A,`戦 Começou a luta. Rodada 1.`);if(c){log(A,`▶ Vez de ${c.nome}.`);comecaTurno(A,c)}return A}
 function proximo(A){
@@ -337,12 +339,19 @@ const efeitoJutsu = (acao) => typeof JT_EFEITOS !== 'undefined' && Object.hasOwn
 const catalogo = (nome) => typeof JT !== 'undefined' && nome ? JT.find((j) => j[1] === nome) : null;
 /* quantas ações a técnica gasta: rank A e S pedem 2; quem só tem 1 no turno gasta o turno todo */
 function acoesPede(autor, acao) {
+  if (acao?.estilo === 'final') return Math.max(1, acoesDe(autor) - (autor.seq || 0)); /* Golpe final gasta o que sobrou */
   if (!acao || acao.livre || acao.olho || acao.tipo === 'habil' && (acao.item || acao.perkNome)) return acao?.livre || acao?.olho ? 0 : 1;
   const nomeado = catalogo(acao.nomeTec);
   if (acao.tipo === 'habil' ? !nomeado : !['jutsu', 'genjutsu', 'tecnica', 'cura', 'escudo', 'apoio', 'controle'].includes(acao.tipo)) return 1;
   const rank = acao.tipo === 'habil' ? nomeado[2] : acao.rank || 'C';
-  const pede = typeof JT_ACOES !== 'undefined' ? JT_ACOES[rank] || 1 : 1;
-  if (pede === 1 || efeitoJutsu(acao).umaAcao && ['Avançado', 'Oculto I', 'Oculto II'].includes(acao.maestria)) return 1;
+  let pede = typeof JT_ACOES !== 'undefined' ? JT_ACOES[rank] || 1 : 1;
+  if (pede > 1) {
+    const grau = { Iniciante: 0, 'Avançado': 2, 'Oculto I': 3, 'Oculto II': 3 }[acao.maestria] ?? 1;
+    const precisa = Object.hasOwn(JT_RITMO, acao.nomeTec || '') ? JT_RITMO[acao.nomeTec] : JT_RAPIDO[rank] - (acao.tipo === 'tecnica' ? 1 : 0);
+    if (grau >= precisa) pede = 1;
+  }
+  if ([1, 2].includes(+acao.acoes)) pede = +acao.acoes; /* o mestre decidiu na hora */
+  if (pede === 1) return 1;
   return Math.max(1, Math.min(pede, acoesDe(autor)));
 }
 /* turnos da condição que esse jutsu põe */
@@ -355,7 +364,7 @@ function parcelasGolpe(autor, acao, alvoId) {
     const tiros = e.distintos ? 1 : Math.max(1, Math.floor(e.projeteis / n) + (i < e.projeteis % n ? 1 : 0));
     return Array(tiros).fill(e.mult);
   }
-  return [1, ...Array(extrasArremesso(autor, acao)).fill(.5)];
+  return [1, ...Array(extrasArremesso(autor, acao)).fill(estiloKen(autor, acao) === 'final' ? 1 : .5)];
 }
 const vidaPaga = (c, acao) => Math.ceil((c?.st?.vidaMax || 0) * (efeitoJutsu(acao).custaVida || 0));
 /* custo de chakra de verdade, com o que o texto cobra por fora (clones extras, metade do chakra) */
@@ -468,13 +477,15 @@ function corteClasse(autor,acao){
 }
 /* Estilo da Lâmina: a partir do Intermediário, 1 dos estilos montados na ficha por golpe de arma */
 const estiloKen=(autor,acao)=>{const e=acao.estilo,l=autor?.st?.lamina;
-  return e&&autor.st.cls==='ken'&&(autor.st.assin||0)>=1&&acao.tipo==='arma'&&!acao.distancia&&!(acao.fixo>0)&&!temC(autor,'Desarmado')&&Object.hasOwn(ESTILO_KEN,e)&&(!l?.length||l.includes(e))?e:''};
+  return e&&autor.st.cls==='ken'&&(autor.st.assin||0)>=1&&acao.tipo==='arma'&&!acao.distancia&&!(acao.fixo>0)&&!temC(autor,'Desarmado')&&Object.hasOwn(ESTILO_KEN,e)&&(e==='final'?(autor.st.assin||0)>=2&&l?.length===2:!l?.length||l.includes(e))?e:''};
+/* o golpe leva esse estilo? O Golpe final leva os dois montados na ficha */
+const levaEstilo=(autor,acao,k)=>{const e=estiloKen(autor,acao);return e===k||e==='final'&&autor.st.lamina.includes(k)};
 /* Kage: conta como saindo do Oculto se está nele ou se tem 3 marcas em todos os alvos */
 const contaOculto=(autor,acao)=>!!(autor.oculto||acao.ocultoMarca||autor.st.cls==='kag'&&acao.alvos?.length&&acao.alvos.every(id=>(autor.marcas?.[id]||0)>=3));
 /* completa a ação com o que a classe decide: a prévia e o golpe passam pela mesma porta */
 function comClasse(autor,acao){
   const estilo=estiloKen(autor,acao),o={...acao,estilo,ocultoMarca:contaOculto(autor,acao)};
-  if(estilo==='elemental'&&!o.elem)o.elem=(autor.st.els||[])[0]||'';
+  if(levaEstilo(autor,acao,'elemental')&&!o.elem)o.elem=(autor.st.els||[])[0]||'';
   return o;
 }
 function fatorDano(A,autor,alvo,alvoDano,acao,o){
@@ -483,7 +494,8 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   {const [x,t]=corteClasse(autor,acao);if(x!==1)corte(x,t)}
   const B=[],b=(x,t)=>{if(x)B.push([t,x])};
   if(tipo==='jutsu')b(carga/100,'Sobrecarga');
-  if(estiloKen(autor,acao)==='pesado')b(.3,'estilo Pesado');
+  if(levaEstilo(autor,acao,'pesado'))b(.3,'estilo Pesado');
+  if(estiloKen(autor,acao)==='final')b(.3,'Golpe final');
   if(acao.elem==='doton'||acao.elem==='fuuton')b(.1,'elemento');
   if(acao.elem==='raiton'&&temC(alvo,'Encharcado (Suiton)'))b(.3,'alvo encharcado');
   if(autor.st.cls==='tai'&&fis&&autor.impeto)b(Math.min([.3,.45,.6][autor.st.assin||0],.1*autor.impeto),'Ímpeto');
@@ -510,7 +522,7 @@ function fatorDano(A,autor,alvo,alvoDano,acao,o){
   if(autor.st.cla==='yamanaka'&&tipo==='genjutsu')b(.1,'Mente Invasora');
   if(autor.st.cla==='sarutobi'&&tipo==='jutsu'&&acao.elem&&!['neutro','med','cla'].includes(acao.elem))b(.1,'Versatilidade Elemental');
   {const dono=autor.mestreDe?achar(A,autor.mestreDe):autor;if(dono?.st?.cla==='kazekage'&&(autor.mestreDe?autor.parceiro==='marionete':tipo==='arma'))b(.1,'Herança Magnética')}
-  const soma=B.reduce((t,[,x])=>t+x,0),teto=typeof DANO_TETO==='number'?DANO_TETO:1,usado=Math.min(soma,teto);
+  const soma=B.reduce((t,[,x])=>t+x,0),teto=Math.max(typeof DANO_TETO==='number'?DANO_TETO:1,autor.modo?ESTAGIOS[autor.modo.est][0]:0),usado=Math.min(soma,teto);
   for(const [t,x] of B)L.push([t,pctTxt(x)]);
   if(soma>teto)L.push(['teto de bônus (somava '+pctTxt(soma)+')',pctTxt(teto)]);
   f*=1+usado;
@@ -685,7 +697,7 @@ function custoTexto(tipo,rank,autor,maestria,nomeTec){
   return 'bruto '+d.bruto+' · '+d.passos.map(([t,x])=>(x>0?'+':'−')+Math.abs(x)+' '+t).join(' · ')+' = '+d.final;
 }
 const COND_EL={katon:['Queimado (Katon)',2],raiton:['Paralisado (Raiton)',1],suiton:['Encharcado (Suiton)',99]};
-const ESTILO_KEN={rapido:'Rápido',pesado:'Pesado (+0,3x)',defensivo:'Defensivo',elemental:'Elemental'};
+const ESTILO_KEN={final:'Golpe final',rapido:'Rápido',pesado:'Pesado (+0,3x)',defensivo:'Defensivo',elemental:'Elemental'};
 
 /* Aburame: Marca (1 por alvo, 3 turnos) e Katon queimando a colmeia */
 function marca(A,ab,alvo,acao,L){
@@ -705,7 +717,7 @@ function multBloqueio(autor,alvo,fisico){
   const post=perk(alvo,'Postura de Montanha');
   return quebra?(post===3?2:1):[2,2,3,3][post];
 }
-const extrasArremesso=(autor,acao)=>acao.tipo==='arma'&&acao.distancia&&!acao.fixo?perk(autor,'Chuva de Aço'):estiloKen(autor,acao)==='rapido'?1:0; /* Rápido: +1 golpe, como os acertos extras do arremesso (metade, e passa pela defesa) */
+const extrasArremesso=(autor,acao)=>acao.tipo==='arma'&&acao.distancia&&!acao.fixo?perk(autor,'Chuva de Aço'):levaEstilo(autor,acao,'rapido')?1:0; /* Rápido: +1 golpe, como os acertos extras do arremesso (metade, e passa pela defesa) */
 // O escudo pode absorver a primeira parcela, mas o limite de vida vale por acerto.
 function limitaAcertos(alvo,parcelas){
   const nivel=perk(alvo,'Inquebrável'),teto=nivel?Math.ceil(alvo.st.vidaMax*[0,.5,.4,.3][nivel]):Infinity;
@@ -717,14 +729,15 @@ function limitaAcertos(alvo,parcelas){
   });
 }
 function defesaDosAcertos(A,alvo,bruto,op,extras){
+  let parte=.5; /* golpe extra: metade; no Golpe final, inteiro */
   if(Array.isArray(extras)){
     if(extras[0]!==1)return defesaProjeteis(A,alvo,bruto,op,extras);
-    extras=extras.length-1;
+    parte=extras[1]??.5;extras=extras.length-1;
   }
   const primeiro=defesaDireta(A,alvo,bruto,op);
   const parcelas=[primeiro.total];
   if(extras){
-    const extra=defesaDireta(A,alvo,bruto*.5,op);
+    const extra=defesaDireta(A,alvo,bruto*parte,op);
     parcelas.push(...Array(extras).fill(extra.total));
     primeiro.passos.push([op.rapido?'Estilo Rápido · golpe extra':'Chuva de Aço · acertos extras',extras+' × '+extra.total]);
   }
@@ -887,7 +900,7 @@ function contaGolpe(A,autor,alvo,alvoDano,acao,{res='acerto',crit=false,mult=0,f
   const fd=fatorDano(A,autor,alvo,alvoDano,acao,{tipo,fis,crit:crit||!!ej.critico,mult,raspao:res==='raspao',muralha,carga:tipo==='jutsu'?(autor.sobrecarga||0):0});
   d*=fd.f;P.push(...fd.L);
   const bruto=Math.round(d*partes.reduce((a,v)=>a+v,0));
-  const defesa=defesaDosAcertos(A,alvoDano,d,{defendendo:res==='bloq',genjutsu:tipo==='genjutsu',ignora:ignoraResistencia(autor,acao),autor,fisico:fis,area:acao.alvos?.length>1,rapido:acao.estilo==='rapido'},partes);
+  const defesa=defesaDosAcertos(A,alvoDano,d,{defendendo:res==='bloq',genjutsu:tipo==='genjutsu',ignora:ignoraResistencia(autor,acao),autor,fisico:fis,area:acao.alvos?.length>1,rapido:levaEstilo(autor,acao,'rapido')},partes);
   return {v:defesa.total,bruto,limitado:!!defesa.limitado,P:P.concat([['dano antes da resistência',bruto]],defesa.passos)};
 }
 /* golpe fora da arena: alvo de mentira só com os números digitados. É a mesma conta da arena. */
@@ -1289,8 +1302,13 @@ function perkAtivo(A,autor,nome,nivel,alvo,L,acao={}){
   if(nome==='Agarrão'){
     if(!inimigo())return 'Escolha um inimigo.';
     if(!poeCond(alvo,'Agarrado',2,{por:autor.id,dano:nivel>=2,inimigo:true}))return '';
-    if(nivel===3)poeCond(alvo,'Atordoado',1,{inimigo:true});
-    L(`組 Agarrão: ${alvo.nome} fica Agarrado (−2 na esquiva${nivel>=2?', dano de técnica por turno':''}${nivel===3?', Atordoado 1 turno':''}).`);
+    L(`組 Agarrão: ${alvo.nome} fica Agarrado (−2 na esquiva${nivel>=2?', dano de técnica por turno':''}).`);
+    if(nivel===3){
+      if((autor.usos.agarraoAt||=[]).includes(alvo.id))L(`   ↳ ${alvo.nome} já caiu no atordoamento do Agarrão nesta luta.`);
+      else{const t=testeContra(13,alvo);
+        if(t.passou)L(`   ↳ ${alvo.nome} segura o tranco (${t.txt}).`);
+        else if(poeCond(alvo,'Atordoado',1,{inimigo:true})){autor.usos.agarraoAt.push(alvo.id);L(`   ↳ ${alvo.nome} falha (${t.txt}) e fica Atordoado por 1 turno.`)}}
+    }
     return ''}
   if(nome==='Fio de Aço'){
     if(!inimigo())return 'Escolha um inimigo.';
@@ -1318,12 +1336,14 @@ function fechaClasse(autor,alvos,acao,parado,encaixou,L){
   /* marcas são de acertos seguidos no mesmo alvo: bater em outro apaga as antigas */
   if(autor.st.cls==='kag')for(const id of Object.keys(autor.marcas||{}))if(acao.ocultoMarca||!alvos.some(a=>a.id===id))delete autor.marcas[id];
   if(acao.ocultoMarca)autor.oculto=false;
-  if(acao.estilo==='defensivo'&&vivo(autor)){autor.aparaPronta=true;L(`   剣 Estilo Defensivo: ${autor.nome} fica com a guarda armada e apara o próximo golpe físico até o turno dele.`)}
+  if(acao.estilo==='final')autor.usos.golpeFinal=true;
+  if(levaEstilo(autor,acao,'defensivo')&&vivo(autor)){autor.aparaPronta=true;L(`   剣 Estilo Defensivo: ${autor.nome} fica com a guarda armada e apara o próximo golpe físico até o turno dele.`)}
 }
 /* resolve uma ação inteira */
 function agir(A,acao){
   const autor=achar(A,acao.autor);if(!vivo(autor))return {ok:false,erro:'Quem age está fora da luta.'};
-  if(acao.estilo&&!estiloKen(autor,acao))return {ok:false,erro:autor.st.cls!=='ken'?'Estilo da Lâmina é do Kenjutsu.':temC(autor,'Desarmado')?'Desarmado, não dá pra usar o Estilo da Lâmina.':(autor.st.assin||0)<1?'O Estilo da Lâmina abre na maestria Intermediária da assinatura.':'Esse estilo não faz parte do Estilo da Lâmina montado na ficha.'};
+  if(acao.estilo&&!estiloKen(autor,acao))return {ok:false,erro:autor.st.cls!=='ken'?'Estilo da Lâmina é do Kenjutsu.':temC(autor,'Desarmado')?'Desarmado, não dá pra usar o Estilo da Lâmina.':acao.estilo==='final'?'O Golpe final pede a assinatura no Avançado e os 2 estilos montados na ficha.':(autor.st.assin||0)<1?'O Estilo da Lâmina abre na maestria Intermediária da assinatura.':'Esse estilo não faz parte do Estilo da Lâmina montado na ficha.'};
+  if(acao.estilo==='final'&&autor.usos.golpeFinal)return {ok:false,erro:'Golpe final já usado nesta luta.'};
   acao=comClasse(autor,acao);
   const semSelos=!!autor.semSelosProx&&acao.tipo==='jutsu'&&acao.nomeTec!=='Hijutsu: Mushidama';
   if(semSelos)acao.livre=true;
@@ -1589,7 +1609,7 @@ function agir(A,acao){
       const partes=parcelasGolpe(autor,{...acao,alvos:alvos.map(x=>x.id)},a.id),bruto=d*partes.reduce((x,v)=>x+v,0);
       const defesa = defesaDosAcertos(A, alvoDano, d, {
         defendendo: resultado==='bloqueado'||resultado==='bloqueio-quebra',
-        genjutsu: tipo==='genjutsu', ignora: ignoraResistencia(autor,acao), autor, fisico:fis,area:alvos.length>1,rapido:acao.estilo==='rapido',
+        genjutsu: tipo==='genjutsu', ignora: ignoraResistencia(autor,acao), autor, fisico:fis,area:alvos.length>1,rapido:levaEstilo(autor,acao,'rapido'),
       },partes);
       passo.push(...defesa.passos.filter(([n])=>!['Após reduções','Resistência efetiva'].includes(n)).map(([n,v]) => n + ' ' + v));
       if (defesa.resistencia) passo.push('−' + Math.round(defesa.resistencia) + ' resist.');

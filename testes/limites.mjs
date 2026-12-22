@@ -3,6 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
+/* O estágio V (+150%) leva o teto junto; fora dele o teto é DANO_TETO. */
 /* Travas de escala: se alguém subir um número em data.js e o empilhamento passar do limite, isto falha. */
 const fonte=['data','criacao-regras','linhagem-regras','motor','conta-combate']
   .map(n=>readFileSync(new URL('../fonte/'+n+'.js',import.meta.url),'utf8')).join('\n');
@@ -22,7 +23,7 @@ test('bônus de dano empilhados nunca passam do teto',()=>{
     p.impeto=20;p.modo={est:Object.keys(X.ESTAGIOS).pop(),t:3};p.sobrecarga=50;p.vidaPerdidaInimigos=9900;
     p.efeitos=[{n:'apoio',dano:50,t:2}];i.vida=500;
     const {f}=M.fatorDano(A,p,i,i,{tipo,...extra},{tipo,fis:['soco','arma','tecnica'].includes(tipo),crit:false,raspao:false,carga:tipo==='jutsu'?50:0});
-    assert(f<=1+X.DANO_TETO+1e-9,`${cls}: fator ${f} passou do teto`);
+    assert(f<=1+Math.max(X.DANO_TETO,X.ESTAGIOS.V[0])+1e-9,`${cls}: fator ${f} passou do teto`);
   }
 });
 

@@ -166,7 +166,7 @@ function a7Painel(g,i,ult){
   const S={'⏱':'刻','▶':'番','＋':'加','✎':'師','✦':'験','☁':'天','✸':'極','✚':'癒'},m=/^(\S)\s+(.*)$/.exec(g.t),kj=m&&/[^\w\s]/.test(m[1])?S[m[1]]||m[1]:'記',cab=m&&kj!=='記'?m[2]:g.t,tx=g.d.join(' ');
   const s=/CRÍTICO/.test(tx)?['crit','会心','Crítico']:/✔ Acertou/.test(tx)?['ok','命中','Acertou']:/▣/.test(tx)?['def','防御','Bloqueou']:/◐/.test(tx)?['ras','擦過','De raspão']:/✗ Errou/.test(tx)?['nao','空振','Errou']:/✗/.test(tx)?['def','回避','Escapou']:/✚/.test(tx)?['cura','治癒','Curou']:null;
   const n=[...tx.matchAll(/(?:Acertou|Raspão em|Bloqueado por|Bloqueio firme de) .+?: (\d+) de dano/g)].reduce((t,x)=>t+ +x[1],0),cu=/recupera (\d+) de vida/.exec(tx);
-  return `<li class="${s?s[0]:''}"><i class="a7Lk" aria-hidden="true">${esc(kj)}</i><p>${esc(cab)}</p>${s?`<span class="a7Ls">${s[2]}${n?` <b>−${fmt(n)}</b>`:cu?` <b>+${fmt(+cu[1])}</b>`:''}</span>`:''}${g.d.length&&ehMestre()?`<details><summary>Ver a conta</summary>${g.d.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}</li>`;
+  return `<li class="${s?s[0]:''}"><i class="a7Lk" aria-hidden="true">${esc(kj)}</i><p>${esc(cab)}</p>${s?`<span class="a7Ls">${s[2]}${n?` <b>−${fmt(n)}</b>`:cu?` <b>+${fmt(+cu[1])}</b>`:''}</span>`:''}${g.d.length?`<details><summary>Ver a conta</summary>${g.d.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}</li>`;
 }
 function a7PintaReg(){
   const E=$('#a7Reg'),G=a7Log(),u=G.at(-1),ab=A7.regAberto;
@@ -418,6 +418,7 @@ function a7Ajustes(a,g){
   const p=g.cmd,cl=a.st.cls,B=[],sel=(k,n,L,v)=>`<label>${n}<select data-g="aj" data-k="${k}">${L.map(([x,t])=>`<option value="${x}"${x===v?' selected':''}>${t}</option>`).join('')}</select></label>`,chk=(k,n)=>`<label class="a7gChk"><input type="checkbox" data-g="aj" data-k="${k}"${g[k]?' checked':''}> ${n}</label>`;
   if(!p.nomeTec&&['jutsu','genjutsu','tecnica','cura','escudo'].includes(p.tipo))B.push(sel('rank','Rank',Object.keys(MOTOR.RKM).map(r=>[r,r]),g.rank||p.rank||'C'));
   if(!p.nomeTec&&p.tipo==='jutsu')B.push(sel('elem','Elemento',[['','Nenhum'],...ELEM_K.map(e=>[e,EL[e]])],g.elem||''));
+  if(ehMestre()&&['A','S'].includes(p.nomeTec?(infoJutsu(p.nomeTec)?.[2]||p.rank):g.rank||p.rank)&&['jutsu','genjutsu','tecnica','cura','escudo','apoio','controle','habil'].includes(p.tipo)&&!p.item&&!p.perkNome&&!p.livre)B.push(sel('acoes','Ações',[['','Pela maestria'],['1','1 ação'],['2','2 ações']],String(g.acoes||'')));
   if(cl==='tai'&&p.tipo==='tecnica'&&!a.usos?.folha)B.push(chk('folha','Folha Rodopiante'));
   if(cl==='iya'&&['arma','tecnica'].includes(p.tipo)&&!a.usos?.bisturi)B.push(chk('bisturi','Bisturi de Chakra'));
   if(cl==='iya'&&p.tipo==='cura'&&(a.st.assin||0)>=1){if(g.limpa===undefined)g.limpa=true;B.push(chk('limpa','Tirar veneno e condições'))}
@@ -437,7 +438,7 @@ function a7Dado(g,rot){
     <label>${dc?'O que saiu':'Ou digite'}<input name="d" type="number" inputmode="numeric" min="1" max="20" value="${esc(g.d)}" placeholder="d20"></label></div></div>`;
 }
 function a7SecDado(a,g){
-  const p=g.cmd,M=ehMestre(),al=g.alvos.map(a7C).filter(Boolean),f=a7Info(a,p),ck=g.rank&&!p.nomeTec?a7Info(a,{...p,rank:g.rank}).ck:f.ck,falta=!al.length&&!a7SemAlvo(p)&&!a7AlvoLivre(p);
+  const p=g.cmd,M=ehMestre(),al=g.alvos.map(a7C).filter(Boolean),f=a7Info(a,{...p,...(g.rank&&!p.nomeTec?{rank:g.rank}:{}),acoes:+g.acoes||0}),ck=g.rank&&!p.nomeTec?a7Info(a,{...p,rank:g.rank}).ck:f.ck,falta=!al.length&&!a7SemAlvo(p)&&!a7AlvoLivre(p);
   const pagar=`<p class="a7gPaga"><span>Paga</span> ${f.pede?f.pede===1?'1 ação':f.pede+' ações':'nenhuma ação'}${f.vida?` e <b class="vd">${fmt(f.vida)}</b> da própria vida`:''}${ck?` e <b>${fmt(ck)}</b> de chakra <small>(tem ${fmt(a.ck)})</small>`:''}${ck>a.ck&&MOTOR.vidaPorChakra(a,p.tipo,ck)?` <small>O que falta sai da vida: ${fmt(MOTOR.vidaPorChakra(a,p.tipo,ck))}.</small>`:''}</p>`;
   const temD=a7TemDado(p);
   return `<div class="a7gCol"><h4><em>3</em>${temD?'O dado':'Confirme'}</h4>${temD?a7Dado(g):`<p class="a7gNota">${esc(p.n||'')} não rola dado.</p>`}
@@ -468,7 +469,7 @@ function a7Acao(){
   const g=escolhaGuia,a=a7C(g.a),p=g.cmd,al=a7SemAlvo(p)?[]:[...g.alvos],livre=!p.nomeTec,rank=livre&&g.rank||p.rank||'C';
   const def={};for(const id of al){const d=g.def[id];if(d)def[id]={tipo:d.tipo,d:+d.d||0,...(d.sente?{sente:true}:{}),...(d.tipo==='negar'?{rank:d.rank||'C'}:{})}}
   return {autor:a.id,tipo:p.tipo,rank,elem:p.tipo==='jutsu'?(livre&&g.elem||p.elem||''):'',alvos:al,extra:a7Num(g.bx),ignora:+p.ignora||0,dAtk:+g.d||0,def:ehMestre()?def:{},conds:[...(p.conds||[])],nomeTec:p.nomeTec||'',perkNome:p.perkNome||'',maestria:p.maestria||'Intermediário',
-    folha:!!(p.folha||g.folha),bisturi:!!(p.bisturi||g.bisturi),limpa:g.limpa!==false,armadilha:!!p.armadilha,estilo:p.estilo||'',bijuu:!!p.bijuu,deslocamento:!!p.deslocamento,forma:p.tipo==='jutsu'?g.forma||'':'',explosao:g.explosao!==false,quantia:+g.quantia||0,cond:g.cond||'',est:p.est||'I',ocultoMarca:a.st.cls==='kag'&&al.length>0&&al.every(id=>(a.marcas?.[id]||0)>=3),custo:+p.custo||0,txt:p.txt||'',livre:!!p.livre,item:p.item||'',fixo:+p.fixo||0,assinatura:!!p.assinatura,distancia:!!p.distancia,olho:p.olho||null,clanHab:p.clanHab||''};
+    folha:!!(p.folha||g.folha),bisturi:!!(p.bisturi||g.bisturi),limpa:g.limpa!==false,armadilha:!!p.armadilha,estilo:p.estilo||'',bijuu:!!p.bijuu,deslocamento:!!p.deslocamento,forma:p.tipo==='jutsu'?g.forma||'':'',explosao:g.explosao!==false,quantia:+g.quantia||0,cond:g.cond||'',est:p.est||'I',ocultoMarca:a.st.cls==='kag'&&al.length>0&&al.every(id=>(a.marcas?.[id]||0)>=3),custo:+p.custo||0,txt:p.txt||'',livre:!!p.livre,item:p.item||'',fixo:+p.fixo||0,assinatura:!!p.assinatura,distancia:!!p.distancia,olho:p.olho||null,clanHab:p.clanHab||'',acoes:ehMestre()?+g.acoes||0:0};
 }
 /* prévia do golpe: atualiza sem redesenhar a folha (quem está digitando não perde o campo) */
 function a7Conta(){

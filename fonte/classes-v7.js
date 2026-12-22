@@ -1,11 +1,11 @@
 /* Classes na luta: os golpes e botões que cada classe tem, num lugar só.
    A regra mora no motor; aqui é só a tela. Os botões funcionam onde quer que sejam desenhados (cartão, painel ou outro lugar). */
-const ESTILO_KEN_TX={rapido:['Corte rápido','+1 golpe com metade do dano'],pesado:['Corte pesado','+30% de dano'],defensivo:['Corte defensivo','apara o próximo golpe físico'],elemental:['Corte elemental','leva a sua natureza']};
+const ESTILO_KEN_TX={final:['Golpe final','1x por luta · os 2 estilos juntos, +30% de dano'],rapido:['Corte rápido','+1 golpe com metade do dano'],pesado:['Corte pesado','+30% de dano'],defensivo:['Corte defensivo','apara o próximo golpe físico'],elemental:['Corte elemental','leva a sua natureza']};
 /* golpes prontos que entram na lista de ataques */
 function golpesDeClasse(c){
   const s=c?.st,L=[];if(!s||c.mestreDe)return L;
   if(s.cls==='ken'&&(s.assin||0)>=1&&!MOTOR.temC(c,'Desarmado'))
-    for(const [k,[n,sub]] of Object.entries(ESTILO_KEN_TX))if(!s.lamina?.length||s.lamina.includes(k))
+    for(const [k,[n,sub]] of Object.entries(ESTILO_KEN_TX))if(k==='final'?(s.assin||0)>=2&&s.lamina?.length===2&&!c.usos?.golpeFinal:!s.lamina?.length||s.lamina.includes(k))
       L.push({k:'ken-'+k,tipo:'arma',nomeTec:'',n,ic:'剣',sub:k==='elemental'&&s.els?.length?'leva '+EL[s.els[0]]:sub,estilo:k});
   if(s.cls==='tai'&&!c.usos?.folha)L.push({k:'folha',tipo:'soco',nomeTec:'',n:'Folha Rodopiante',ic:'葉',sub:'soco que quebra a guarda · 1x por turno',folha:true});
   if(s.cls==='iya'&&!c.usos?.bisturi)L.push({k:'bisturi',tipo:'soco',nomeTec:'',n:'Bisturi de Chakra',ic:'医',sub:'−2 nas ações físicas do alvo por 3 turnos · 1x por luta',bisturi:true});
@@ -75,3 +75,17 @@ function laminaHTML(f){
  base.bind=(f,re)=>{b0(f,re);for(const i of $$('[name="lamina"]'))i.onchange=()=>{
    const L=$$('[name="lamina"]').filter(x=>x.checked).map(x=>x.value);if(L.length>2){i.checked=false;return toast('São 2 estilos. Tire um antes.')}
    f.lamina=L;salvar();toast(L.length===2?'Estilo montado.':'Falta escolher '+(2-L.length)+'.')}}}
+
+/* Exausto que veio do Além do Limite: o mestre diz quantos turnos dura */
+function pedeExausto(){
+  if(!AR||!ehMestre()||atual!=='arena'||document.querySelector('.modal'))return;
+  const c=AR.comb.find(x=>x.cond.some(k=>k.n==='Exausto'&&k.pede));if(!c)return;
+  const m=modal(`<h2>${esc(c.nome)} ficou Exausto</h2><p>O estágio acabou. Quantos turnos dura? Enquanto isso, perde a ação extra da Agilidade e os jutsus custam +25%.</p><div class="campo"><label for="exT">Turnos</label><input id="exT" type="number" inputmode="numeric" min="0" max="98" value="2"></div><div class="aBts"><button type="button" class="bt pri" data-ex="n">Aplicar</button><button type="button" class="bt" data-ex="99">Até descansar</button></div>`);
+  $$('[data-ex]',m).forEach(b=>b.onclick=()=>{
+    const x=MOTOR.achar(AR,c.id),k=x?.cond.find(q=>q.n==='Exausto');if(!k){m.remove();return}
+    const n=b.dataset.ex==='99'?99:Math.max(0,Math.min(98,Math.round(+$('#exT',m).value)||0));snapshot();delete k.pede;
+    if(n)k.t=n;else x.cond=x.cond.filter(q=>q!==k);
+    MOTOR.log(AR,n===99?`疲 ${x.nome} fica Exausto até descansar.`:n?`疲 ${x.nome} fica Exausto por ${n} turno(s).`:`疲 ${x.nome} não ficou Exausto.`);
+    salvaAR();m.remove();rArena()});
+}
+{const rA=rArena;rArena=function(){const r=rA.apply(this,arguments);setTimeout(pedeExausto,900);return r}}

@@ -178,7 +178,7 @@ test('Além do Limite: dano, escudo, ação, DT e Exausto de cada estágio batem
   for(const [est,dn,esc,,dt] of X.ESTAGIO){
     const L=luta(),d=parseFloat(dn.replace('+','').replace(',','.')),n0=M.acoesDe(L.P);
     assert.ok(L.vai({tipo:'alem',est}).ok);assert.equal(L.P.escudo.v,2000*parseInt(esc)/100);
-    assert.equal(M.acoesDe(L.P)-n0,['III','IV','V'].includes(est)?1:0);assert.equal(dano(L,{}),Math.round(400*(1+Math.min(1,d))));
+    assert.equal(M.acoesDe(L.P)-n0,['III','IV','V'].includes(est)?1:0);assert.equal(dano(L,{}),Math.round(400*(1+d)));
     assert.equal(L.vai({tipo:'alem',est}).ok,false,'não renova o mesmo estágio');
     M.comecaTurno(L.A,L.P);assert.match(reg(L.A),new RegExp('estágio '+est+'.*DT '+dt));
     for(let k=0;k<4;k++)M.fimTurno(L.A,L.P);assert.equal(L.P.modo,null);assert.ok(M.temC(L.P,'Exausto'));
@@ -217,6 +217,7 @@ test('Player não lê segredo: etapa fechada, clã e técnica; o que a ficha tem
   const f={cla:'uchiha',nivel:12,djEst:1,linhagem:[],marcosLinhagem:[],jutsus:[]};
   for(const id of ['tomoe1','tomoe2','tomoe3','kasegui'])assert.ok(X.lhAberto(f,id));
   for(const id of X.LH_SEGREDO)assert.equal(X.lhAberto(f,id),false,id);
+  const uz={cla:'uzumaki',nivel:30,linhagem:['fuunyu'],marcosLinhagem:[],jutsus:[]};assert.equal(X.lhAberto(uz,'correntes'),false,'só nível não basta: falta o mestre');assert.ok(X.lhAberto({...uz,marcosLinhagem:['correntes']},'correntes'));
   assert.ok(X.lhAberto({...f,marcosLinhagem:['mangekyo']},'mangekyo'));assert.ok(X.lhAberto({...f,djEst:4},'mangekyo'));assert.ok(!X.lhAberto({...f,djEst:4},'susanoo'));
   for(const c of X.CLAS){const p=X.claPublico(c),t=[...p.p.flat(),p.h,p.w,...(p.ramos||[]).flatMap(r=>r.p.flat())].join(' ');
     assert.ok(!/mangeky|susanoo|além do limite|portões|bijū|ocultas/i.test(t),c.id);assert.equal(p.p.length,c.p.length,c.id+' perdeu passiva')}

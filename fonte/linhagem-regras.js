@@ -48,7 +48,7 @@ const trilhasLinhagem = [
   /* ===== trilhas dos clãs que não tinham (pente fino 19/12) ===== */
   { id:'fuin', nome:'Fuuinjutsu Uzumaki', cla:'uzumaki', nos:[
     ['fuunyu','Fūnyū no Jutsu',1,1,[],'','Selamento básico que todo Uzumaki aprende em casa.'],
-    ['correntes','Kongō Fūsa',2,25,['fuunyu'],'','Correntes de chakra do sangue Uzumaki.'],
+    ['correntes','Kongō Fūsa',2,25,['fuunyu'],'Correntes despertas','Correntes de chakra do sangue Uzumaki. Pede um marco: o mestre decide quando o sangue responde.'],
     ['shishien','Shishienjin',2,45,['correntes'],'','Barreira de quatro pilares que prende quem está dentro.'],
   ]},
   { id:'senju', nome:'Vontade Senju', cla:'senju', nos:[

@@ -174,7 +174,7 @@ const LAMINA=['rapido','pesado','defensivo','elemental'];
 const laminaDe=f=>f?.cls==='ken'&&Array.isArray(f.lamina)?LAMINA.filter(x=>f.lamina.includes(x)).slice(0,2):[];
 /* o que o texto da classe promete e só o mestre pode julgar: vira lembrete na luta. O número é a maestria da assinatura em que começa. */
 const LEMBRETES_CLS={
-  ken:[[2,'Golpe final do estilo: o mestre resolve o efeito na cena.']],
+  ken:[],
   tai:[],
   nin:[[1,'Selos com uma mão: dá pra fazer jutsu com a outra mão ocupada ou presa.']],
   gen:[],
