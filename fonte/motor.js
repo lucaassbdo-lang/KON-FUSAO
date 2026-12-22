@@ -913,7 +913,7 @@ function apoio(A,autor,acao,L){
       const alvo=achar(A,acao.alvos?.[0]);
       if(limite&&(autor.usos[nome]||0)>=limite)return `${nome}: já usou ${limite}x nesta luta.`;
       if(usosPorLuta[nome]&&!limite&&uso!=='c')return `${nome}: o nível ${nivel} não tem uso ativo na luta.`;
-      const erro=perkAtivo(A,autor,nome,nivel,alvo,L,acao);
+      const erro=uso==='c'?'':perkAtivo(A,autor,nome,nivel,alvo,L,acao); /* nível de cena só vai pro registro */
       if(erro)return erro;
       if(nome==='Voz de Comando'||nome==='Gato Preto'){
         const aliado=nome==='Voz de Comando';

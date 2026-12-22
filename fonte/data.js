@@ -580,7 +580,7 @@ const JT_FX = {
   'Kinobori': { tipo: 'habil' }, 'Suimen Hokō': { tipo: 'habil' }, 'Kawarimi': { tipo: 'habil' }, 'Chakra Kyūshū': { tipo: 'habil' }, 'Kuchiyose': { tipo: 'habil' },
 };
 const JT_TATICOS = {
-  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], aoAcertar: true },
+  'Nehan Shōja': { tipo: 'genjutsu', recarga: 2, conds: ['Atordoado'], dura: 2, aoAcertar: true },
   'Jubaku Satsu': { tipo: 'genjutsu', recarga: 2, conds: ['Preso'], aoAcertar: true },
   'Kai': { recarga: 0, efeito: { limpa: ['Em genjutsu'] } },
   /* controle forte que o texto prometia: só ao acertar e com recarga (revisão de 03/12) */
