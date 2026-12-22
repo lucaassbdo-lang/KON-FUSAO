@@ -37,7 +37,7 @@ function abreXp(){
     <div class="campo"><label for="xpModo">Como</label><select id="xpModo"><option value="divide">Dividir entre os marcados</option><option value="cada">Cada um recebe tudo</option></select></div></div>
     <div class="xpQuem">${L.map(f=>`<label><input type="checkbox" value="${esc(f.id)}"${naLuta.size?naLuta.has(f.id)?' checked':'':' checked'}> ${esc(f.nome)} <small>Nv ${f.nivel} · ${Number(f.xp)||0}/${xpProx(f.nivel)}</small></label>`).join('')||'<p class="trv">Nenhuma ficha de player.</p>'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="bt pri" data-ok>Aplicar</button><button class="bt" id="xpZera">Zerar o pote</button><button class="bt" data-fecha>Fechar</button></div>`);
-  $('#xpZera',m).onclick=()=>{if(!confirm('Jogar fora a experiência guardada?'))return;G.pote=0;salvaArq();m.remove();abreXp()};
+  $('#xpZera',m).onclick=async()=>{if(!await kfConfirma('Jogar fora a experiência guardada?'))return;G.pote=0;salvaArq();m.remove();abreXp()};
   $('[data-ok]',m).onclick=()=>{const v=Math.max(0,Math.round(+$('#xpV',m).value||0)),ids=$$('.xpQuem input:checked',m).map(c=>c.value),modo=$('#xpModo',m).value;
     if(!v||!ids.length)return toast('Marque quem recebe e quanto.');
     const cada=modo==='cada'?v:Math.floor(v/ids.length),subiu=[];

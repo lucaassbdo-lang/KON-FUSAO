@@ -100,9 +100,9 @@ function janelaFilaLore(B) {
     const p = pendentes[+b.dataset.loreRecupera]?.corpo.pagina;
     if (p) { m.remove(); editaLore(B, null, p); }
   };
-  for (const b of $$('[data-lore-remove]', m)) b.onclick = () => {
+  for (const b of $$('[data-lore-remove]', m)) b.onclick = async() => {
     const p = pendentes[+b.dataset.loreRemove];
-    if (!p || !confirm('Remover esta edição pendente?')) return;
+    if (!p || !await kfConfirma('Remover esta edição pendente?')) return;
     const marca = marcaLore();
     escreveLore(LORE_FILA + '.' + marca, filaLore().filter((q) => q.corpo.operacao !== p.corpo.operacao));
     m.remove();

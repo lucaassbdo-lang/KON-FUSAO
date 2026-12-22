@@ -17,11 +17,11 @@ function ckPainelHTML(f,k){
   </section>`;
 }
 function ckPainelBind(f,re){
-  $$('[data-ckesc]').forEach(b=>b.onclick=()=>{const r=b.dataset.ckesc,n=CONTROLE_CK[r].n;
-    if(!ehMestre()&&!confirm(`Escolher ${n}? A escolha fica: só o mestre troca depois.`))return;
+  $$('[data-ckesc]').forEach(b=>b.onclick=async()=>{const r=b.dataset.ckesc,n=CONTROLE_CK[r].n;
+    if(!ehMestre()&&!await kfConfirma(`Escolher ${n}? A escolha fica: só o mestre troca depois.`))return;
     f.ctrl={ramo:r,m:ehMestre()?(+f.ctrl?.m||0):0};ganho(f,'controle',n,ehMestre()?'Mestre definiu':'Escolheu o caminho');sfx('ok');re()});
   $$('[data-ckm]').forEach(b=>b.onclick=()=>{if(!ehMestre()||!f.ctrl)return;const v=Math.max(0,Math.min(2,(+f.ctrl.m||0)+ +b.dataset.ckm));if(v>(+f.ctrl.m||0))ganho(f,'controle',CK_NOMES[v],'Treino de controle confirmado');f.ctrl.m=v;re()});
-  const t=$('#ckTira');if(t)t.onclick=()=>{if(confirm('Tirar o controle de chakra desta ficha?')){delete f.ctrl;re()}};
+  const t=$('#ckTira');if(t)t.onclick=async()=>{if(await kfConfirma('Tirar o controle de chakra desta ficha?')){delete f.ctrl;re()}};
   const p=$('#ckPede');if(p)p.onclick=()=>{(f.pedidos=f.pedidos||[]).push({id:'pd'+Date.now().toString(36),em:Date.now(),tipo:'treino',txt:`Treino de ${CONTROLE_CK[f.ctrl.ramo].n} pra ${CK_NOMES[(+f.ctrl.m||0)+1]}`,st:'pendente'});toast('Pedido de treino enviado ao mestre');re()};
 }
 
@@ -59,7 +59,7 @@ function abreNoJutsu(f,nome,re){
     <h3>Requisitos</h3><ul class="arvReq">${!R.length&&!sec?'<li class="ok">✓ Só o rank e a afinidade: nada mais</li>':''}${R.map(r=>`<li class="${r.ok?'ok':''}">${r.ok?'✓':'✗'} ${esc(r.t)}</li>`).join('')}${sec?`<li class="${cumpriu?'ok':''}">${cumpriu?'✓':'✗'} ${M?'Secreto: '+esc(sec):'??? · requisito secreto'}</li>`:''}${acima?`<li>警 Acima da patente ${esc(acima)}: só com mestre ou pergaminho proibido</li>`:''}</ul>
     ${st==='tem'?'<p class="arvJa">Já aprendido.</p>':''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${M&&st!=='tem'?`<button class="bt pri" id="arvEns">Ensinar</button>`:''}${M&&R.some(r=>r.mestre)?`<button class="bt" id="arvLib">${(f.jutLib||[]).includes(j[1])?'Tirar liberação':'Liberar (mestre)'}</button>`:''}${!M&&st!=='tem'&&podeIni(f)?`<button class="bt pri" id="arvPede">Pedir ao mestre</button>`:''}<button class="bt" data-fecha>Fechar</button></div>`);
-  const en=$('#arvEns',m);if(en)en.onclick=()=>{const falta=R.filter(r=>!r.ok&&!r.mestre).map(r=>r.t);if(falta.length&&!confirm(`Ainda falta: ${falta.join(', ')}.\nEnsinar mesmo assim?`))return;
+  const en=$('#arvEns',m);if(en)en.onclick=async()=>{const falta=R.filter(r=>!r.ok&&!r.mestre).map(r=>r.t);if(falta.length&&!await kfConfirma(`Ainda falta: ${falta.join(', ')}.\nEnsinar mesmo assim?`))return;
     if(R.some(r=>r.mestre)&&!(f.jutLib||[]).includes(j[1]))(f.jutLib=f.jutLib||[]).push(j[1]);if(sec&&!cumpriu)(f.jutLib=f.jutLib||[]).includes(j[1])||(f.jutLib.push(j[1]));
     (f.jutsus=f.jutsus||[]).push({n:j[1],m:'Iniciante',a:0,ma:0});ganho(f,'jutsu',j[1],'Aprendeu pela árvore');sfx('gongo');m.remove();re()};
   const lb=$('#arvLib',m);if(lb)lb.onclick=()=>{f.jutLib=f.jutLib||[];if(f.jutLib.includes(j[1]))f.jutLib=f.jutLib.filter(x=>x!==j[1]);else{f.jutLib.push(j[1]);ganho(f,'requisito',j[1],'Mestre liberou')}m.remove();re()};
@@ -85,7 +85,7 @@ function galeriaBind(f,re){
     fs.forEach(fl=>miniImg(fl,900,u=>{(f.galeria=f.galeria||[]).push({img:u,leg:''});if(!f.ret)f.ret=u;if(--n===0){sfx('ok');re()}}))};
   $$('[data-gll]').forEach(i=>i.onchange=()=>{f.galeria[+i.dataset.gll].leg=i.value.trim();salvar()});
   $$('[data-glp]').forEach(b=>b.onclick=()=>{f.ret=f.galeria[+b.dataset.glp].img;toast('Imagem principal trocada');re()});
-  $$('[data-glx]').forEach(b=>b.onclick=()=>{if(!confirm('Apagar esta imagem?'))return;const g=f.galeria.splice(+b.dataset.glx,1)[0];if(g&&f.ret===g.img)f.ret=f.galeria[0]?.img||'';re()});
+  $$('[data-glx]').forEach(b=>b.onclick=async()=>{if(!await kfConfirma('Apagar esta imagem?'))return;const g=f.galeria.splice(+b.dataset.glx,1)[0];if(g&&f.ret===g.img)f.ret=f.galeria[0]?.img||'';re()});
   $$('[data-glv]').forEach(b=>b.onclick=()=>{const L=f.galeria;let i=+b.dataset.glv;const m=modal(`<figure class="glZoom"><img alt=""><figcaption></figcaption></figure><div style="display:flex;gap:8px;justify-content:center"><button class="bt" data-gz="-1" aria-label="Anterior">←</button><button class="bt" data-fecha>Fechar</button><button class="bt" data-gz="1" aria-label="Próxima">→</button></div>`);
     const mostra=()=>{$('img',m).src=L[i].img;$('figcaption',m).textContent=L[i].leg||''};mostra();m.classList.add('glModal');
     $$('[data-gz]',m).forEach(x=>x.onclick=()=>{i=(i+ +x.dataset.gz+L.length)%L.length;mostra()});
@@ -138,7 +138,7 @@ function relacoesBind(f,re){
   $$('[data-ntx]').forEach(b=>b.onclick=()=>{f.notasMestre.splice(+b.dataset.ntx,1);re()});
   const n=$('#vlNota');if(n)n.onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">NOTA DO MESTRE</h2><div class="campo"><label for="ntT">O player vê isto na ficha</label><textarea id="ntT" maxlength="600"></textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
     $('[data-ok]',m).onclick=()=>{const t=$('#ntT',m).value.trim();if(!t)return;(f.notasMestre=f.notasMestre||[]).unshift({t,em:Date.now()});m.remove();re()}};
-  const x=$('#vlXp');if(x)x.onclick=()=>{const v=Math.round(+prompt('Quanta experiência dar pra '+f.nome+'?','100')||0);if(v>0){const s=aplicaXp(f,v,'Dada pelo mestre');toast(`+${v} de experiência`+(s?` · subiu ${s} nível${s>1?'s':''}`:''));re()}};
+  const x=$('#vlXp');if(x)x.onclick=async()=>{const v=Math.round(+await kfPergunta('Quanta experiência dar pra '+f.nome+'?','100')||0);if(v>0){const s=aplicaXp(f,v,'Dada pelo mestre');toast(`+${v} de experiência`+(s?` · subiu ${s} nível${s>1?'s':''}`:''));re()}};
  }}
 
 /* XP do inimigo no cartão do Cofre */
@@ -146,4 +146,4 @@ function relacoesBind(f,re){
   const m=[...document.querySelectorAll('.modal')].pop();if(!m)return;const h=m.querySelector('h2');if(!h)return;
   const auto=x.xp==null||x.xp==='',v=auto?xpPadrao(x.ficha?.nivel||x.nv||30,x.chefe):+x.xp;
   const p=document.createElement('p');p.className='xpCofre';p.innerHTML=`<b>✦ ${v} de experiência</b> ${auto?'(automático pelo nível)':'(definido por você)'} <button type="button" class="bt mini">Mudar</button>`;
-  h.after(p);p.querySelector('button').onclick=()=>{const r=prompt('Experiência que esse inimigo dá ao cair (vazio = automático):',auto?'':String(v));if(r===null)return;if(r.trim()==='')delete x.xp;else x.xp=Math.max(0,Math.round(+r||0));salvaArq();m.remove();verArq(x)}}}
+  h.after(p);p.querySelector('button').onclick=async()=>{const r=await kfPergunta('Experiência que esse inimigo dá ao cair (vazio = automático):',auto?'':String(v));if(r===null)return;if(r.trim()==='')delete x.xp;else x.xp=Math.max(0,Math.round(+r||0));salvaArq();m.remove();verArq(x)}}}

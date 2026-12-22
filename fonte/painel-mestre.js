@@ -56,7 +56,7 @@ function abrePainelMestre(){
   $('#pmBackup',m).onclick=()=>{m.remove();abreBackups()};
   $('#pmLoja',m).onclick=()=>{m.remove();abreLoja(null,true)};
   $('#pmArco',m).onclick=()=>{m.remove();abreGuiaArco()};$('#pmArcoImp',m).onclick=()=>{m.remove();importaArco()};
-  $('#pmEspect',m).onclick=async()=>{const u=location.origin+location.pathname+'?espectador';try{await navigator.clipboard.writeText(u);toast('Link copiado: '+u)}catch(e){prompt('Copie o link de espectador:',u)}};
+  $('#pmEspect',m).onclick=async()=>{const u=location.origin+location.pathname+'?espectador';try{await navigator.clipboard.writeText(u);toast('Link copiado: '+u)}catch(e){kfPergunta('Copie o link de espectador:',u)}};
   $('#pmVisao',m).onclick=()=>{m.remove();abreVisaoMesa()};
   $('#pmTreinos',m).onclick=()=>{m.remove();abreTreinosMestre()};
   $('#pmCriaNpc',m).onclick=()=>abreCriadorRapido('npc');$('#pmCriaInv',m).onclick=()=>abreCriadorRapido('inv');

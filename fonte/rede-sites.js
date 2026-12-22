@@ -84,7 +84,7 @@ function redeCorvo(){
   const po=$('#cvPosta',A);if(po)po.onclick=async()=>{if(!tx.value.trim())return toast('Escreva alguma coisa.');po.disabled=true;
     if(await redeFaz({acao:'post',site:'corvo',txt:tx.value,como:Q.mestre?redeComo:undefined})){sfx('ok');redeCorvo()}else po.disabled=false};
   $$('[data-rdlk]',A).forEach(b=>b.onclick=async()=>{if(await redeFaz({acao:'curte',id:b.dataset.rdlk}))redeCorvo()});
-  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(confirm('Apagar?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeCorvo()});
+  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(await kfConfirma('Apagar?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeCorvo()});
   $$('[data-rdcm]',A).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=f.querySelector('input');if(!i.value.trim())return;if(await redeFaz({acao:'comenta',id:f.dataset.rdcm,txt:i.value,como:Q.mestre?redeComo:undefined}))redeCorvo()});
 }
 
@@ -103,7 +103,7 @@ function redeBoatos(){
   $$('[data-bmrep]',A).forEach(b=>b.onclick=()=>{const p=(REDE.posts||[]).find(x=>x.id===b.dataset.bmrep);if(!p)return;const tx=semAcento(p.txt||''),L=fichas.filter(f=>f.dono&&f.nome),cit=L.filter(f=>tx.includes(semAcento(f.nome)));const lista=cit.length?cit:L;
     const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">BOATO E REPUTAÇÃO</h2><p class="trv">“${esc((p.txt||'').slice(0,140))}”</p><p class="trv">${cit.length?'Quem o boato cita:':'Ninguém citado pelo nome. Escolha quem ele atinge:'}</p><div class="bmRepL">${lista.map(f=>`<div><b>${esc(f.nome)}</b> <small>${repDe(f)>0?'+':''}${repDe(f)}</small><button class="bt mini" data-br="${esc(f.id)}" data-v="2">Pegou bem +2</button><button class="bt mini red" data-br="${esc(f.id)}" data-v="-2">Pegou mal −2</button></div>`).join('')}</div><div style="margin-top:10px"><button class="bt" data-fecha>Fechar</button></div>`);
     $$('[data-br]',m).forEach(x=>x.onclick=()=>{const f=fichas.find(z=>z.id===x.dataset.br);if(!f)return;repGanha(f,+x.dataset.v,'Boato no mural');salvar();x.closest('div').querySelector('small').textContent=(repDe(f)>0?'+':'')+repDe(f);sfx('ok')})});
-  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(confirm('Arrancar esse boato do mural?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeBoatos()});
+  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(await kfConfirma('Arrancar esse boato do mural?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeBoatos()});
   $$('[data-rdcm]',A).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=f.querySelector('input');if(!i.value.trim())return;if(await redeFaz({acao:'comenta',id:f.dataset.rdcm,txt:i.value}))redeBoatos()});
 }
 

@@ -124,9 +124,9 @@ function djEditor(){
     if(d){
       $('#dAddE',T).onclick=()=>{le();d.est.push({n:'Estágio '+(d.est.length+1),ef:'',c:'',f:''});if(M[d.id]){const u=M[d.id][M[d.id].length-1];if(M[d.id].length<d.est.length)M[d.id].push(JSON.parse(JSON.stringify(u)))}desenha()};
       $$('[data-dtira]',T).forEach(b=>b.onclick=()=>{le();if(d.est.length<2)return toast('Precisa de pelo menos 1 estágio');d.est.splice(+b.dataset.dtira,1);if(M[d.id]&&M[d.id].length>d.est.length)M[d.id].splice(+b.dataset.dtira,1);desenha()});
-      $('#dApaga',T).onclick=()=>{if(!confirm('Apagar '+d.n+'?'))return;L.splice(sel,1);sel=0;desenha()};
+      $('#dApaga',T).onclick=async()=>{if(!await kfConfirma('Apagar '+d.n+'?'))return;L.splice(sel,1);sel=0;desenha()};
     }
-    $('#dPadrao',T).onclick=()=>{if(!confirm('Voltar tudo ao padrão do site? Seus doujutsus novos somem.'))return;L=JSON.parse(JSON.stringify(DJ_BASE));M=JSON.parse(JSON.stringify(OLHO_MODOS));sel=0;desenha()};
+    $('#dPadrao',T).onclick=async()=>{if(!await kfConfirma('Voltar tudo ao padrão do site? Seus doujutsus novos somem.'))return;L=JSON.parse(JSON.stringify(DJ_BASE));M=JSON.parse(JSON.stringify(OLHO_MODOS));sel=0;desenha()};
     $('#dSalva',T).onclick=()=>{le();if(!L.length)return toast('Deixe pelo menos um doujutsu.');const igual=JSON.stringify(Object.fromEntries(Object.keys(M).map(k=>[k,OLHO_MODOS[k]])))===JSON.stringify(M);djSalva(L,igual?null:M);m.remove();sfx('ok');toast('Doujutsus salvos');if(atual==='ficha')rFicha()};
   };
   desenha();

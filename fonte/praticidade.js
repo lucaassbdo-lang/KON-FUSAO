@@ -129,8 +129,8 @@ function favoritaFicha(f) {
   cfg.favoritas = [...novas];
   salvaCfg(); rFichas2();
 }
-function duplicaFicha(f) {
-  const nome = prompt('Nome da nova ficha', f.nome + ' (cópia)')?.trim();
+async function duplicaFicha(f) {
+  const nome = (await kfPergunta('Nome da nova ficha', f.nome + ' (cópia)'))?.trim();
   if (!nome) return;
   const nova = structuredClone(f);
   const eu = cfg.perfil;
@@ -323,7 +323,7 @@ $('#bkImp').onclick = () => {
       if (arquivo?.size > 20_000_000) throw new Error('O arquivo deve ter até 20 MB.');
       const o=JSON.parse(arquivo ? await arquivo.text() : $('[data-bk-texto]',m).value);
       validaBackupMesa(o);
-      if (!confirm('Restaurar os dados locais deste backup?')) return;
+      if (!await kfConfirma('Restaurar os dados locais deste backup?')) return;
       const marca = marcaLore();
       const grava = new Map();
       for (const k of BK_K) {

@@ -81,7 +81,7 @@ function redeInsta(){
   const po=$('#rdPosta',A);if(po)po.onclick=async()=>{const txt=$('#rdTxt',A).value;if(!txt.trim()&&!redeImgPost)return toast('Escreva algo ou mande uma foto.');
     po.disabled=true;if(await redeFaz({acao:'post',txt,img:redeImgPost,como:Q.mestre?redeComo:undefined,mesa:Q.mestre?($('#rdMesa',A)?.value||''):undefined})){redeImgPost='';sfx('ok');redeInsta()}else po.disabled=false};
   $$('[data-rdlk]',A).forEach(b=>b.onclick=async()=>{if(await redeFaz({acao:'curte',id:b.dataset.rdlk}))redeInsta()});
-  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(confirm('Apagar esse post?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeInsta()});
+  $$('[data-rdap]',A).forEach(b=>b.onclick=async()=>{if(await kfConfirma('Apagar esse post?')&&await redeFaz({acao:'apagaPost',id:b.dataset.rdap}))redeInsta()});
   $$('[data-rdcm]',A).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=f.querySelector('input');if(!i.value.trim())return;if(await redeFaz({acao:'comenta',id:f.dataset.rdcm,txt:i.value,como:Q.mestre?redeComo:undefined}))redeInsta()});
   $$('[data-rdzoom]',A).forEach(i=>i.onclick=()=>{const m=modal(`<img src="${esc(i.dataset.rdzoom)}" alt="" style="width:100%;height:auto;display:block"><div class="loreAcoes"><button class="bt" data-fecha>Fechar</button></div>`);m.classList.add('rdZoom')});
 }
@@ -126,7 +126,7 @@ function redeZap(){
     const bt=F.querySelector('button[type=submit]');bt.disabled=true;
     if(await redeFaz({acao:'msg',g:g.id,txt:i.value,img:redeImgMsg,como:Q.mestre?redeComo:undefined})){redeImgMsg='';sfx('ok');redeZap();$('#rdMsgTx')?.focus()}else bt.disabled=false};
   $$('[data-rdace]',A).forEach(b=>b.onclick=async()=>{if(await redeFaz({acao:'aceita',g:g.id,id:b.dataset.rdace})){sfx('gongo');toast('Missão aceita');redeZap()}});
-  $$('[data-rdam]',A).forEach(b=>b.onclick=async()=>{if(confirm('Apagar essa mensagem?')&&await redeFaz({acao:'apagaMsg',g:g.id,id:b.dataset.rdam}))redeZap()});
+  $$('[data-rdam]',A).forEach(b=>b.onclick=async()=>{if(await kfConfirma('Apagar essa mensagem?')&&await redeFaz({acao:'apagaMsg',g:g.id,id:b.dataset.rdam}))redeZap()});
   $$('[data-rdzoom]',A).forEach(i=>i.onclick=()=>{const m=modal(`<img src="${esc(i.dataset.rdzoom)}" alt="" style="width:100%;height:auto;display:block"><div class="loreAcoes"><button class="bt" data-fecha>Fechar</button></div>`);m.classList.add('rdZoom')});
 }
 function redeChatHTML(g){
@@ -159,7 +159,7 @@ function redeEditaPerfil(npc){
   const fi=$('#peFi',m);if(fi)fi.onchange=async()=>{const f=fichas.find(x=>x.id===fi.value);if(f?.ret){const im=await carregaImg(f.ret);if(!im)return;const cv=document.createElement('canvas'),s=Math.min(1,220/Math.max(im.width,im.height));cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);poe(cv.toDataURL('image/jpeg',.78));if(!$('#peN',m).value)$('#peN',m).value=f.nome}};
   m.addEventListener('rdcola',e=>miniImg(e.detail,220,poe));
   $('[data-ok]',m).onclick=async()=>{const r=await redeFaz({acao:npc?'npc':'conta',id:npc?.id,mesa:npc?($('#peMesa',m)?.value||''):undefined,vila:npc?($('#peVila',m)?.value||''):undefined,nome:$('#peN',m).value,h:$('#peH',m).value,bio:$('#peB',m).value,av});if(r){m.remove();toast('Perfil salvo');if(npc!==undefined&&typeof redeNpcs.depois==='function')redeNpcs.depois();redePinta(true)}};
-  const d=$('#peDel',m);if(d)d.onclick=async()=>{if(confirm('Apagar o perfil de '+(c.nome||'NPC')+'?')&&await redeFaz({acao:'apagaNpc',id:c.id})){m.remove();redePinta(true)}};
+  const d=$('#peDel',m);if(d)d.onclick=async()=>{if(await kfConfirma('Apagar o perfil de '+(c.nome||'NPC')+'?')&&await redeFaz({acao:'apagaNpc',id:c.id})){m.remove();redePinta(true)}};
 }
 function redeNpcs(){
   const pinta=()=>{const L=Object.values(REDE.contas||{}).filter(c=>c.npc);
@@ -178,7 +178,7 @@ function redeEditaGrupo(g){
   const poe=u=>{av=u;$('#gAv',m).innerHTML=u?`<img src="${esc(u)}" alt="">`:'<b>?</b>'};
   $('#gF',m).onchange=e=>{const f=e.target.files[0];if(f)miniImg(f,220,poe)};m.addEventListener('rdcola',e=>miniImg(e.detail,220,poe));
   $('[data-ok]',m).onclick=async()=>{const r=await redeFaz({acao:'grupo',id:g?.id,nome:$('#gN',m).value,cor:$('#gC',m).value,av,membros:$$('[data-gm]',m).filter(c=>c.checked).map(c=>c.dataset.gm)});if(r){m.remove();redeGrupo=r.id||g?.id;redeAba='zap';redePinta(true)}};
-  const d=$('#gDel',m);if(d)d.onclick=async()=>{if(confirm('Apagar o time e toda a conversa?')&&await redeFaz({acao:'apagaGrupo',g:g.id})){m.remove();redeGrupo=null;redePinta(true)}};
+  const d=$('#gDel',m);if(d)d.onclick=async()=>{if(await kfConfirma('Apagar o time e toda a conversa?')&&await redeFaz({acao:'apagaGrupo',g:g.id})){m.remove();redeGrupo=null;redePinta(true)}};
 }
 /* missão: do Cofre (pasta Missões) ou escrita na hora */
 function redeMandaMissao(g,pre){

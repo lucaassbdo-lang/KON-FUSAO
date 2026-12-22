@@ -71,7 +71,7 @@ function abreGuiaArco(id){
 function fechaGuiaArco(){const g=$('#guiaArco');if(g)g.hidden=true;document.body.classList.remove('comGuia');ajustaTela()}
 function ajustaTela(){setTimeout(()=>{window.dispatchEvent(new Event('resize'));if(atual==='arena'&&AR)rArena()},60)}
 function marcaArco(a,txt){a.e.hist=[{t:Date.now(),x:txt},...(a.e.hist||[])].slice(0,40)}
-const cop=t=>navigator.clipboard?.writeText(t).then(()=>toast('Copiado.'),()=>prompt('Copie:',t));
+const cop=t=>navigator.clipboard?.writeText(t).then(()=>toast('Copiado.'),()=>kfPergunta('Copie:',t));
 const falaDc=(q,t)=>`**${q}:** “${t.replace(/^\(([^)]*)\)\s*/,'*($1)* ')}”`;
 function desenhaGuia(){
   const g=$('#guiaArco');if(!g||g.hidden)return;
@@ -295,7 +295,7 @@ function ligaGuia(g,a){
     const novo=(x.ver||'tudo')==='oculto';disparaItem(a,x,novo?`巻 Nova missão: ${x.nome} (rank ${x.rank})`:'');if(novo&&typeof festeja==='function')festeja(mis);marcaArco(a,'Missão disparada');desenhaGuia();
     if(typeof REDE!=='undefined'&&(REDE?.grupos||[]).length)redeMandaMissao(null,x);else toast('A missão já aparece no Cofre dos players.')};
   const bx=$('[data-gabaixa]',g);if(bx)bx.onclick=()=>{const blob=new Blob([JSON.stringify({...a.c,andamento:a.e},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=a.c.id+'.konfusao.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
-  const zr=$('[data-gazera]',g);if(zr)zr.onclick=()=>{if(!confirm('Zerar contadores, relógio, checklists e notas deste arco? O Cofre não muda.'))return;ARQ.arcos[a.id].e=estadoInicial(a.c);salvaArco(true);desenhaGuia()};
+  const zr=$('[data-gazera]',g);if(zr)zr.onclick=async()=>{if(!await kfConfirma('Zerar contadores, relógio, checklists e notas deste arco? O Cofre não muda.'))return;ARQ.arcos[a.id].e=estadoInicial(a.c);salvaArco(true);desenhaGuia()};
 }
 /* botão flutuante do guia: aparece pro mestre quando tem arco */
 function botaoGuia(){

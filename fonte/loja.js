@@ -117,7 +117,7 @@ function pintaLoja(){
   $$('[data-ljdup]',R).forEach(b=>b.onclick=()=>{const L2=lojaEditavel().itens,i=L2.findIndex(x=>x.id===b.dataset.ljdup);if(i<0)return;const c={...L2[i],id:'it'+Date.now().toString(36),n:L2[i].n+' (cópia)'};L2.splice(i+1,0,c);lojaEst.editId=c.id;salvaLoja();pintaLoja()});
   $$('[data-ljx]',R).forEach(b=>b.onclick=()=>{const L2=lojaEditavel().itens,i=L2.findIndex(x=>x.id===b.dataset.ljx);if(i<0)return;const [x]=L2.splice(i,1);lojaEst.editId='';salvaLoja();pintaLoja();toast(x.n+' saiu da loja')});
   const nv=$('#ljNovo',R);if(nv)nv.onclick=()=>{const k=lojaEst.cat,r='D';const it={id:'it'+Date.now().toString(36),cat:k,n:'Item novo',rank:r,preco:LOJA_PRECO[r],txt:''};if(k==='arma')it.at='agi';if(['pergaminho','ferramenta','remedio'].includes(k))it.q=1;lojaEditavel().itens.push(it);lojaEst.editId=it.id;salvaLoja();pintaLoja()};
-  const fab=$('#ljFab',R);if(fab)fab.onclick=()=>{if(!confirm('Voltar pra loja de fábrica? Os itens que você criou ou mudou somem.'))return;LOJA={itens:JSON.parse(JSON.stringify(LOJA_BASE))};lojaEst.editId='';salvaLoja();pintaLoja();toast('Loja de fábrica de volta')};
+  const fab=$('#ljFab',R);if(fab)fab.onclick=async()=>{if(!await kfConfirma('Voltar pra loja de fábrica? Os itens que você criou ou mudou somem.'))return;LOJA={itens:JSON.parse(JSON.stringify(LOJA_BASE))};lojaEst.editId='';salvaLoja();pintaLoja();toast('Loja de fábrica de volta')};
 }
 async function compraLoja(f,it,qtd){
   const motivo=motivoCompra(f,it,qtd);if(motivo){toast(motivo);return false}

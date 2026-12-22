@@ -23,8 +23,8 @@ async function abreHistorico(f){
       <p>${mud.length?'Depois disso mudou: '+esc(mud.slice(0,8).join(', '))+(mud.length>8?'…':''):'Sem diferença visível.'}</p>
       <p class="trv">Nível ${x.f.nivel||'?'} · ${(x.f.jutsus||[]).length} jutsus · ${Object.keys(x.f.perks||{}).length} perks${x.f.hist?` · história com ${x.f.hist.length} letras`:''}</p></div>
       <button class="bt mini" data-hsv="${i}">Voltar pra esta</button></li>`}).join('')}</ol>`;
-  $$('[data-hsv]',L).forEach(b=>b.onclick=()=>{
-    const x=v[+b.dataset.hsv];if(!x||!confirm(`Voltar ${f.nome} pra versão de ${quando(x.em||x.salvo)}?`))return;
+  $$('[data-hsv]',L).forEach(b=>b.onclick=async()=>{
+    const x=v[+b.dataset.hsv];if(!x||!await kfConfirma(`Voltar ${f.nome} pra versão de ${quando(x.em||x.salvo)}?`))return;
     const atual=fichas.find(y=>y.id===f.id);if(!atual)return;
     const ret=atual.ret;for(const k of Object.keys(atual))delete atual[k];Object.assign(atual,JSON.parse(JSON.stringify(x.f)));
     if(atual.ret==='(imagem)')atual.ret=ret;

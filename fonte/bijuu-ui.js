@@ -26,7 +26,7 @@ const painelBijuu={
     const s=$('#bjSela');if(s)s.onclick=()=>{const id=$('#bjSel').value;if(!id)return toast('Escolha a bijū.');
       f.bijuu={id,laco:20,em:Date.now()};const M=new Set(f.marcosLinhagem||[]);M.add('manto');f.marcosLinhagem=[...M];
       ganho(f,'bijuu',bijuuDe(f).n,'Bijū selada pelo mestre');re()};
-    const t=$('#bjTira');if(t)t.onclick=()=>{if(!confirm('Tirar a bijū desta ficha? A seção some pro player.'))return;delete f.bijuu;re()};
+    const t=$('#bjTira');if(t)t.onclick=async()=>{if(!await kfConfirma('Tirar a bijū desta ficha? A seção some pro player.'))return;delete f.bijuu;re()};
     const muda=v=>{f.bijuu.laco=Math.max(0,Math.min(100,v));re()};
     const r=$('#bjLaco');if(r)r.onchange=()=>muda(+r.value);
     const a=$('#bjLacoMais');if(a)a.onclick=()=>muda(lacoDe(f)+10);

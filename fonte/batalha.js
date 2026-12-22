@@ -88,7 +88,7 @@ function btlPinta(m,f,pinta){
   bt('btlCheia',()=>{e.vida=k.vida;reg('vida cheia');fim()});
   bt('btlCk',()=>{e.ck=k.ck;reg('chakra cheio');fim()});
   bt('btlProx',()=>{e.turno++;e.usadas=0;reg('começou o turno');fim()});
-  bt('btlNova',()=>{if(!confirm('Começar uma batalha nova? Vida e chakra voltam ao máximo.'))return;Object.assign(e,{turno:1,usadas:0,impeto:0,escudo:0,log:[],vida:k.vida,ck:k.ck});fim()});
+  bt('btlNova',async()=>{if(!await kfConfirma('Começar uma batalha nova? Vida e chakra voltam ao máximo.'))return;Object.assign(e,{turno:1,usadas:0,impeto:0,escudo:0,log:[],vida:k.vida,ck:k.ck});fim()});
   bt('btlArena',()=>{m.remove();ir('arena')});
   bt('btlExp',()=>abreCalc('f:'+f.id));
 }

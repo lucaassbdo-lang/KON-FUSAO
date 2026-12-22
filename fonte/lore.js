@@ -226,7 +226,7 @@ function editaLore(B, p, modelo = {}, paginas = []) {
   };
   f.onsubmit = (e) => { e.preventDefault(); salvar(false); };
   const apagar = $('[data-lore-apagar]', m);
-  if (apagar) apagar.onclick = () => {
-    if (confirm('Apagar “' + p.nome + '” do Lore?')) salvar(true);
+  if (apagar) apagar.onclick = async() => {
+    if (await kfConfirma('Apagar “' + p.nome + '” do Lore?')) salvar(true);
   };
 }

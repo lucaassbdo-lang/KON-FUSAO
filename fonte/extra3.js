@@ -272,7 +272,7 @@ function editaArq(x){
     if(ini){n.nv=Math.max(1,Math.min(100,+v('xV')||30));n.estilo=v('xE');n.chefe=+v('xC')||0;n.qtd=Math.max(1,Math.min(20,+v('xQ')||1));n.vida=Math.max(0,+v('xHP')||0);n.kanji=(v('xK')||'').trim();n.rec=Math.max(0,+v('xRc')||0);n.tecs=v('xTc').trim()}
     if(mis){n.st=v('xSt');n.data=v('xD').trim();n.part=$$('[data-xp]',m).filter(c=>c.checked).map(c=>c.dataset.xp);n.ryo=Math.max(0,+v('xRy')||0);n.niveis=Math.max(0,Math.min(10,+v('xNv')||0));n.itensRec=v('xIt').trim();n.relatorio=v('xRel');const so=leSoloEditor(m);if(so.length)n.solo=so;else delete n.solo}
     if(!x)arqFonte().push(n);salvaArq();m.remove();rCronica()};
-  const d=$('#xDel',m);if(d)d.onclick=()=>{if(!confirm('Apagar '+(n.nome||'este arquivo')+'?'))return;if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
+  const d=$('#xDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar '+(n.nome||'este arquivo')+'?'))return;if(arqPasta==='meu')CAD.itens=CAD.itens.filter(q=>q!==x);else ARQ.itens=ARQ.itens.filter(q=>q!==x);salvaArq();m.remove();rCronica()};
 }
 /* importar e exportar o Cofre (tudo, uma pasta), com ou sem segredos */
 function exportaCofre(){

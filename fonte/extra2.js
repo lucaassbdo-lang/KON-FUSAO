@@ -156,7 +156,7 @@ function editaArco(A){
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${A?'<button class="bt red" id="aDel">Apagar arco</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
   ligaImg(m,'aI',u=>capa=u);
   $('[data-ok]',m).onclick=()=>{n.titulo=$('#aT',m).value.trim()||'Sem título';n.sub=$('#aS',m).value.trim();n.cor=$('#aC',m).value;n.capa=capa;if(!A)CRON.arcos.push(n);cronArco=n.id;salvaCron();m.remove();rCronica()};
-  const d=$('#aDel',m);if(d)d.onclick=()=>{if(!confirm('Apagar o arco e todas as sessões dele?'))return;CRON.arcos=CRON.arcos.filter(x=>x!==A);salvaCron();m.remove();rCronica()};
+  const d=$('#aDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar o arco e todas as sessões dele?'))return;CRON.arcos=CRON.arcos.filter(x=>x!==A);salvaCron();m.remove();rCronica()};
 }
 function editaSessao(A,S){
   const n=S||{id:'s'+Date.now().toString(36),num:(A.sessoes.reduce((x,s)=>Math.max(x,s.num),0)+(A.sessoes.length?1:1)),titulo:'',data:new Date().toLocaleDateString('pt-BR'),capa:'',resumo:'',log:''};let capa=n.capa;
@@ -167,7 +167,7 @@ function editaSessao(A,S){
   ligaImg(m,'sI',u=>capa=u);
   $('#sPrev',m).onclick=()=>cena($('#sL',m).value,capa||A.capa,$('#sT',m).value);
   $('[data-ok]',m).onclick=()=>{n.num=Math.max(0,+$('#sN',m).value||0);n.titulo=$('#sT',m).value.trim();n.data=$('#sD',m).value.trim();n.resumo=$('#sR',m).value.trim();n.log=$('#sL',m).value;n.capa=capa;if(!S)A.sessoes.push(n);salvaCron();m.remove();cronSes=n.id;rCronica()};
-  const d=$('#sDel',m);if(d)d.onclick=()=>{if(!confirm('Apagar a sessão?'))return;A.sessoes=A.sessoes.filter(x=>x!==S);cronSes=null;salvaCron();m.remove();rCronica()};
+  const d=$('#sDel',m);if(d)d.onclick=async()=>{if(!await kfConfirma('Apagar a sessão?'))return;A.sessoes=A.sessoes.filter(x=>x!==S);cronSes=null;salvaCron();m.remove();rCronica()};
 }
 function cenaRapida(){const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">CENA RÁPIDA</h2><p style="color:var(--mut)">Escreva e toque na hora, pra compartilhar a tela na mesa.</p><textarea id="cqT" style="min-height:200px;font-family:ui-monospace,Consolas,monospace"># Floresta da Morte\n|| A névoa cobre tudo.\nAnko:: Bem-vindos ao segundo exame.\n!! ALGO SE MEXE NAS ÁRVORES</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>▶ Tocar</button><button class="bt" data-fecha>Fechar</button></div>`);$('[data-ok]',m).onclick=()=>{const t=$('#cqT',m).value;m.remove();cena(t,'assets/vila.webp','Cena')}}
 

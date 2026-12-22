@@ -38,5 +38,5 @@ function rConta(){
   $('#ctSai').onclick=()=>sairConta();
   $$('[data-ctabre]',B).forEach(b=>b.onclick=()=>{fAtual=b.dataset.ctabre;aba='status';ir('ficha')});
   $$('[data-ctvinc]',B).forEach(b=>b.onclick=()=>{vinculaFicha(fichas.find(f=>f.id===b.dataset.ctvinc));rConta()});
-  $$('[data-ctlivra]',B).forEach(b=>b.onclick=()=>{const f=fichas.find(x=>x.id===b.dataset.ctlivra);if(!f||!confirm('Tirar o dono de '+f.nome+'?'))return;delete f.dono;delete f.donoNome;f.em=Date.now();salvar();rConta()});
+  $$('[data-ctlivra]',B).forEach(b=>b.onclick=async()=>{const f=fichas.find(x=>x.id===b.dataset.ctlivra);if(!f||!await kfConfirma('Tirar o dono de '+f.nome+'?'))return;delete f.dono;delete f.donoNome;f.em=Date.now();salvar();rConta()});
 }

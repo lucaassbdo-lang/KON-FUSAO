@@ -140,7 +140,7 @@ function barraCamadas(){
   $$('[data-cam]',bar).forEach(b=>b.onclick=()=>vaiPraCamada(b.dataset.cam));
   const nv=$('[data-camnova]',bar);if(nv)nv.onclick=()=>abreNovaCamada();
   const rn=$('[data-camren]',bar);if(rn)rn.onclick=()=>renomeiaCamada(v);
-  const fc=$('[data-camfecha]',bar);if(fc)fc.onclick=()=>{if(confirm(`Fechar ${nomeCamada(v)}? Quem está lá volta pra ${nomeCamada(CAM_BASE)}.`))fechaCamada(v)};
+  const fc=$('[data-camfecha]',bar);if(fc)fc.onclick=async()=>{if(await kfConfirma(`Fechar ${nomeCamada(v)}? Quem está lá volta pra ${nomeCamada(CAM_BASE)}.`))fechaCamada(v)};
   return bar;
 }
 {const rA=rArena;rArena=function(){

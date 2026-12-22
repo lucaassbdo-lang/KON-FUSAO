@@ -169,7 +169,7 @@ function navNome(ua){ua=ua||'';
 const mData=n=>n?new Date(n).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'?';
 async function listaAparelhos(){
   const box=$('#cfAparelhos'),t=chaveMestre();if(!box||!t||t==='local')return;
-  box.innerHTML='<p class="trv">Carregando aparelhos…</p>';
+  box.innerHTML=carregaHTML('Carregando aparelhos');
   try{
     const [r,v]=await mPost({acao:'lista',chave:t});
     if(!r.ok){box.innerHTML=`<p class="trv">${esc(v.erro||'Não deu pra ver a lista.')}</p>`;return}
@@ -181,7 +181,7 @@ async function listaAparelhos(){
 /* ---------- lixeira de fichas (a nuvem guarda 120 dias) ---------- */
 async function listaLixeira(){
   const box=$('#cfLixo'),t=chaveMestre();if(!box||!t||t==='local'||!nuvemOn)return;
-  box.innerHTML='<h3 class="mAparT">Lixeira de fichas</h3><p class="trv">Carregando…</p>';
+  box.innerHTML='<h3 class="mAparT">Lixeira de fichas</h3>'+carregaHTML('Abrindo a lixeira');
   try{
     const r=await fetch('/api/dados?k=lixeira',{cache:'no-store',headers:arqHeaders(t)});const v=await r.json();
     const vivas=new Set(fichas.map(f=>f.id));
