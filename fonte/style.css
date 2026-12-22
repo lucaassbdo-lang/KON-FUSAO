@@ -3468,7 +3468,7 @@ html.calmo .trCard{animation:none}
 /* ===================== hora do dia no mapa da vila ===================== */
 .mpHora{position:absolute;inset:0;pointer-events:none;z-index:1;transition:background .8s}
 .mpHora.h-tarde{background:linear-gradient(180deg,#ff9a4a33,#6a1a5a44);mix-blend-mode:multiply}
-.mpHora.h-noite{background:radial-gradient(ellipse at 50% 40%,#0a1640aa,#02061aee)}
+.mpHora.h-noite{background:radial-gradient(ellipse at 50% 40%,#0a164066,#02061aa6)}
 .mpHora i{position:absolute;width:26px;height:26px;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffd27acc 0,#ffb84a55 35%,transparent 70%);mix-blend-mode:screen}
 @media (prefers-reduced-motion:no-preference){.mpHora i{animation:lanterna 3s ease-in-out infinite alternate}.mpHora i:nth-child(3n){animation-delay:-1.2s}.mpHora i:nth-child(2n){animation-duration:2.3s}@keyframes lanterna{to{opacity:.55;transform:scale(.85)}}}
 #mpHoraSel{min-height:40px;max-width:12rem}

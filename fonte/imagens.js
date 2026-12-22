@@ -38,4 +38,5 @@ const ELEM_ICO={
 const ELEM_COR={katon:'#ff6a2a',suiton:'#3a9be6',fuuton:'#8fe0d0',raiton:'#ffd84a',doton:'#b07a45',mokuton:'#6fbf4f',neutro:'#cfd3da',corpo:'#e8a35a',gen:'#b58cff',med:'#7fd18b',fuu:'#e0c27a',yy:'#e6e6e6',cla:'#ff7a3d'};
 const icoElem=(k,t=18)=>`<svg class="icoEl" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true" style="color:${ELEM_COR[k]||'#ccc'}" fill="currentColor">${ELEM_ICO[k]||ELEM_ICO.neutro}</svg>`;
 /* ---------- hora do dia no mapa da vila ---------- */
-function horaVila(){const h=MAPA.hora&&MAPA.hora!=='auto'?MAPA.hora:null;if(h)return h;const x=new Date().getHours();return x>=19||x<6?'noite':x>=16?'tarde':'dia'}
+function horaVila(){/* de dia, a não ser que o mestre escolha outra hora: o relógio do aparelho deixava o mapa escuro pra quem abria à noite */
+  const h=MAPA.hora||'dia';if(h!=='relogio')return h==='auto'?'dia':h;const x=new Date().getHours();return x>=19||x<6?'noite':x>=16?'tarde':'dia'}

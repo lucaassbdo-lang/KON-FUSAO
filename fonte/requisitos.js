@@ -36,7 +36,7 @@ function jtReqBloco(f){
   const L=Object.keys(JT_REQ).filter(n=>typeof jtInfo!=='function'||jtInfo(n));
   if(!L.length)return '';
   return `<details class="bloco jtReq"><summary>Técnicas com requisito secreto</summary><p class="trv">${ehMestre()?'Marque quando a ficha cumprir. Só depois dá pra ensinar sem aviso.':'O mestre sabe o que falta. Descubra jogando.'}</p>
-    <ul>${L.map(n=>{const ok=jtCumpriu(f,n);return `<li class="${ok?'ok':''}"><b>${esc(n)}</b><span>${ok?'✓ requisito cumprido':ehMestre()?esc(jtReq(n)):'???'}</span>${ehMestre()?`<button type="button" class="bt mini" data-jreq="${esc(n)}">${ok?'Desmarcar':'Cumpriu'}</button>`:''}</li>`}).join('')}</ul></details>`;
+    <ul>${L.map(n=>{const ok=jtCumpriu(f,n);return `<li class="${ok?'ok':''}"><b>${ok||ehMestre()?esc(n):'Técnica selada'}</b><span>${ok?'✓ requisito cumprido':ehMestre()?esc(jtReq(n)):'???'}</span>${ehMestre()?`<button type="button" class="bt mini" data-jreq="${esc(n)}">${ok?'Desmarcar':'Cumpriu'}</button>`:''}</li>`}).join('')}</ul></details>`;
 }
 function ligaJtReq(f,re){
   $$('[data-jreq]').forEach(b=>b.onclick=()=>{if(!ehMestre())return;const n=b.dataset.jreq;f.jutLib=f.jutLib||[];

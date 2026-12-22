@@ -93,7 +93,7 @@ function vilaExtra({B,V,P,foca}){
   P.insertAdjacentHTML('beforeend',`<div class="mpLocais">${vila.l.map(l=>`<button class="mpLocal${localSel===l[0]?' on':''}${MAPA.notasLoc[kN(l[0])]?' nota':''}" data-local="${esc(l[0])}" style="left:${l[1]}%;top:${l[2]}%" aria-label="${esc(l[3])}"><span>${esc(l[3])}</span></button>`).join('')}</div>`);
   /* barra: voltar ao mundo */
   const barra=$('.mpBarra',B);
-  barra.insertAdjacentHTML('afterbegin',`<button class="bt pri mpSobe" id="mpSobe">↑ Voltar ao mundo</button>${M?`<select id="mpHoraSel" aria-label="Hora na vila">${[['auto','Hora: a do relógio'],['dia','Dia'],['tarde','Fim de tarde'],['noite','Noite']].map(([k,n])=>`<option value="${k}"${(MAPA.hora||'auto')===k?' selected':''}>${n}</option>`).join('')}</select>`:''}`);
+  barra.insertAdjacentHTML('afterbegin',`<button class="bt pri mpSobe" id="mpSobe">↑ Voltar ao mundo</button>${M?`<select id="mpHoraSel" aria-label="Hora na vila">${[['dia','Hora: dia'],['tarde','Fim de tarde'],['noite','Noite'],['relogio','Seguir o relógio']].map(([k,n])=>`<option value="${k}"${(!MAPA.hora||MAPA.hora==='auto'?'dia':MAPA.hora)===k?' selected':''}>${n}</option>`).join('')}</select>`:''}`);
   {const hs=$('#mpHoraSel',barra);if(hs)hs.onchange=()=>{MAPA.hora=hs.value;guarda(MAPA_KEY,MAPA);rMapa()}}
   $('#mpSobe',barra).onclick=()=>sobe();
   const painel=document.createElement('aside');painel.className='mpPais mpLocalInfo aberto';painel.style.setProperty('--c',cor);
