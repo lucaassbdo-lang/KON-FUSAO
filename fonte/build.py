@@ -1,6 +1,6 @@
 """Monta o site a partir dos arquivos desta pasta.
 Uso (dentro de fonte/):  npm install  &&  python3 build.py
-Gera ../index.html (minificado), ../mesa-livre.html e ../palco.html."""
+Gera ../index.html (leve) e ../assets/app/ (código e estilo), ../mesa-livre.html e ../palco.html."""
 import os, subprocess
 d = os.path.dirname(os.path.abspath(__file__)) + '/'
 raiz = os.path.dirname(os.path.dirname(d + 'x')) + '/'
@@ -13,7 +13,7 @@ assert app.endswith('}')
 CSS_V6 = ''.join('\n' + rd(f) for f in ['visual-v6.css','arvore-v6.css','ficha-v6.css','menus-v6.css','revisao-v6.css','arena-v7.css','cronica-v7.css','mundo-v7.css'])
 js = (rd('data.js') + '\n' + rd('bijuu-dados.js') + '\n' + rd('clas-regras.js') + '\n' + rd('criacao-regras.js') + '\n' + rd('loja-regras.js') + '\n' + rd('linhagem-regras.js') + '\n' + rd('conta-combate.js') + '\n' + rd('queda.js') + '\n' + rd('movimento.js') + '\n' + rd('balanco-dados.js') + '\n' + rd('balanco-classes-dados.js') + '\n' + rd('controle-ck.js') + '\n' + rd('taticas.js') + '\n' + rd('arena-limpa.js') + '\n' + rd('motor.js') + '\n' + rd('mesa.js') + '\n' + app[:-1] + '\n'
       + ''.join(rd(f) + '\n' for f in ['arena-merge.js','extra.js', 'extra2.js', 'extra3.js', 'extra4.js', 'extra5.js', 'extra6.js', 'lore-texto.js', 'lore-offline.js', 'lore.js', 'lore-cofre.js', 'lore-campanha.js', 'lore-arquivos.js', 'painel-mestre.js', 'calc.js', 'praticidade.js', 'mesa-feed.js', 'painel-combate.js', 'requisitos.js', 'bijuu-ui.js', 'linhagem-ui.js', 'ficha-pessoal.js', 'treino.js', 'mestre-plus.js', 'arena-fx.js', 'cenarios.js', 'missoes-arco.js', 'vila-rep.js', 'design.js', 'telas.js', 'arena-fim.js', 'ficha-mais.js', 'acabamento.js', 'imagens.js', 'menu-v5.js', 'sons-elem.js', 'mesa-extra.js', 'dados-mesa.js', 'camadas.js', 'arco-guia.js', 'anima.js', 'balanco-gancho.js', 'zine.js', 'queda-ui.js', 'mapa-regioes.js', 'vilas-dados.js', 'mapa-v2.js', 'jornal.js', 'loja.js', 'menu-v4.js', 'conta.js', 'banco-npcs.js', 'banco-npcs2.js', 'banco-canon2.js', 'banco.js', 'npc-criador.js', 'batalha.js', 'rede-logica.js', 'rede.js', 'rede-sites.js', 'visual-v6.js', 'arvore-v6.js', 'ficha-v6.js', 'menus-v6.js', 'revisao-v6.js', 'arena-v7.js', 'cronica-v7.js', 'mundo-v7.js', 'classes-v7.js']) + '\n}')
-wr(d + '_dev.html', rd('shell.html').replace('/*CSS*/', rd('style.css') + CSS_V6).replace('/*JS*/', js))
+wr(d + '_dev.html', rd('shell.html').replace('/*CSS*/', rd('style.css') + CSS_V6).replace('/*CARGA*/', rd('carga.js')).replace('/*JS*/', js))
 escala=rd('style.css').split('/* Escala compartilhada')[1].split('*/',1)[1].split('/* Fim da escala compartilhada')[0]
 wr(raiz + 'mesa-livre.html', rd('mesa-livre.src.html').replace('</style>', escala+'</style>',1).replace('/*MESA*/', rd('arena-limpa.js') + '\n' + rd('mesa.js')))
 wr(raiz + 'palco.html', rd('palco.src.html').replace('</style>', escala+'</style>',1).replace('/*MESA*/', rd('arena-limpa.js') + '\n' + rd('mesa.js')))

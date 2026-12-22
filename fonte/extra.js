@@ -74,8 +74,8 @@ function aplicaEstilo(f){
   const cor=e.cor||'#ff6a13';
   S.style.setProperty('--ora',cor);S.style.setProperty('--ora2',`color-mix(in srgb,${cor} 55%,#fff)`);
   S.style.setProperty('--fNome',(FONTES.find(x=>x[0]===e.fonte)||FONTES[0])[3]);
-  R.style.setProperty('--rf',`url(assets/rolo-fim${suf}.png)`);R.style.setProperty('--rp',`url(assets/rolo-papel${suf}.png)`);
-  R.style.setProperty('--rvt',`url(assets/rolo-vara-topo${suf}.png)`);R.style.setProperty('--rvm',`url(assets/rolo-vara-meio${suf}.png)`);R.style.setProperty('--rvb',`url(assets/rolo-vara-base${suf}.png)`);
+  R.style.setProperty('--rf',`url(${new URL(`assets/rolo-fim${suf}.png`,document.baseURI)})`);R.style.setProperty('--rp',`url(${new URL(`assets/rolo-papel${suf}.png`,document.baseURI)})`);
+  R.style.setProperty('--rvt',`url(${new URL(`assets/rolo-vara-topo${suf}.png`,document.baseURI)})`);R.style.setProperty('--rvm',`url(${new URL(`assets/rolo-vara-meio${suf}.png`,document.baseURI)})`);R.style.setProperty('--rvb',`url(${new URL(`assets/rolo-vara-base${suf}.png`,document.baseURI)})`);
   R.style.setProperty('--rfc',ROLO_COR[e.rolo]||ROLO_COR.sapo);
   $('.rPapel',R).style.setProperty('--ora',`color-mix(in srgb,${cor} 62%,#2b1d10)`);$('.rPapel',R).style.setProperty('--ora2',`color-mix(in srgb,${cor} 45%,#2b1d10)`);
   $('.rVara i',R).textContent=e.kanji||'忍';

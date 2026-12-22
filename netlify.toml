@@ -8,6 +8,12 @@
   [headers.values]
     Cache-Control = "public, max-age=2592000"
 
+# código e estilo: o nome muda quando o conteúdo muda, então pode guardar pra sempre
+[[headers]]
+  for = "/assets/app/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/index.html"
   [headers.values]

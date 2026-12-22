@@ -1,11 +1,31 @@
+/* Gera ../index.html leve + ../assets/app/ (estilo e código em arquivos com o conteúdo no nome: o navegador guarda e só baixa de novo o que mudou). */
 import * as esbuild from 'esbuild';
 import fs from 'fs';
-const dir = new URL('.', import.meta.url).pathname;
+import { createHash } from 'crypto';
+const dir = new URL('.', import.meta.url).pathname, sai = dir + '../assets/app/';
+const PARTES = 7;
 let h = fs.readFileSync(dir + '_dev.html', 'utf8');
 const css = h.match(/<style>([\s\S]*?)<\/style>/);
 const js = h.match(/<script>((?:(?!<script>)[\s\S])*?)<\/script>\s*<\/body>/); /* o último <script> (o do <head> fica como está) */
 const c = await esbuild.transform(css[1], { loader: 'css', minify: true });
 const j = await esbuild.transform(js[1], { loader: 'js', minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' });
-h = h.replace(css[1], () => c.code).replace(js[1], () => j.code);
+const nome = (base, t, ext) => `${base}-${createHash('sha256').update(t).digest('hex').slice(0, 10)}.${ext}`;
+const feitos = new Map(), poe = (base, t, ext) => { const n = nome(base, t, ext); feitos.set(n, t); return 'assets/app/' + n; };
+/* dentro de assets/app/, "assets/x" vira "../x" */
+const estilo = poe('estilo', '#preCarga{display:none!important}' + c.code.replace(/url\((["']?)assets\//g, 'url($1../'), 'css');
+const partes = [], cod = j.code; let i = 0;
+for (let k = 0; k < PARTES; k++) {
+  let f = k === PARTES - 1 ? cod.length : Math.round(cod.length * (k + 1) / PARTES);
+  if (f < cod.length && cod.charCodeAt(f) >= 0xdc00 && cod.charCodeAt(f) <= 0xdfff) f++; /* não parte um emoji no meio */
+  partes.push(poe('c' + k, `window.__kfp&&(__kfp[${k}]=${JSON.stringify(cod.slice(i, f)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')})`, 'js')); i = f;
+}
+const carga = (await esbuild.transform(h.match(/<script>(\/\* Entrada do site[\s\S]*?)<\/script>/)[1].replace('/*PARTES*/[]', JSON.stringify(partes)), { loader: 'js', minify: true, target: 'es2018', charset: 'utf8' })).code;
+h = h.replace(js[0], () => '</body>')
+  .replace(css[0], () => `<link rel="preload" as="style" href="${estilo}"><style>html,body{margin:0;background:#07060a}</style>`)
+  /* o aviso aparece antes do estilo chegar; o próprio estilo esconde ele */
+  .replace('</head><body>', () => `</head><body><div id="preCarga" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07060a;color:#efe5cf;font:700 22px/1.6 sans-serif;letter-spacing:.08em;z-index:9999">KON//FUSÃO<small style="font-size:13px;opacity:.7">abrindo a mesa…</small></div><link rel="stylesheet" href="${estilo}" onerror="if(!this.dataset.t){this.dataset.t=1;this.href+='?t=2'}">`)
+  .replace(/<script>\/\* Entrada do site[\s\S]*?<\/script>/, () => `<script>${carga}</script>`);
+fs.rmSync(sai, { recursive: true, force: true }); fs.mkdirSync(sai, { recursive: true });
+for (const [n, t] of feitos) fs.writeFileSync(sai + n, t);
 fs.writeFileSync(dir + '../index.html', h);
-console.log('index.html gerado:', Buffer.byteLength(h), 'bytes');
+console.log('index.html gerado:', Buffer.byteLength(h), 'bytes;', feitos.size, 'arquivos em assets/app:', [...feitos.values()].reduce((a, t) => a + Buffer.byteLength(t), 0), 'bytes');

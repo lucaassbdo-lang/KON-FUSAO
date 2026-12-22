@@ -297,7 +297,7 @@ async function sincronizaEntradaArena(){
     }
   }catch{}finally{consultaMenuArena=false}
 }
-setTimeout(sincronizaEntradaArena,0);setInterval(sincronizaEntradaArena,4500);
+setTimeout(sincronizaEntradaArena,0);setInterval(sincronizaEntradaArena,8000);
 
 function abreMapaCampanha(){
   $('#arNova').hidden=!ehMestre()||!!AR;

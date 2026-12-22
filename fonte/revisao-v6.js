@@ -137,7 +137,7 @@ $('#compendio').addEventListener('change',e=>{if(e.target.id==='g6SelCla'){g6.cl
     $('.menu',T).addEventListener('focusin',e=>{const b=e.target.closest('.mItem');if(b&&b.matches(':focus-visible'))mostra(chave(b))});
     $('.menu',T).addEventListener('focusout',tira);
     /* arte de cada cartão do submenu */
-    for(const b of T.querySelectorAll('.mSub .mItem')){const c=CENA6[chave(b)];if(c)b.style.setProperty('--arte',`url("${c[2]}")`)}
+    for(const b of T.querySelectorAll('.mSub .mItem')){const c=CENA6[chave(b)];if(c)b.style.setProperty('--arte',`url("${new URL(c[2],document.baseURI)}")`)}
   }
 }
 
