@@ -188,7 +188,7 @@ async function cartaoNinja(f,cv){
   x.save();x.globalAlpha=.07;txt(x,e.kanji||'忍',W-40,H-60,'700 620px "Yuji Syuku",serif','#fff','right');x.restore();
   x.fillStyle=cor;x.beginPath();x.moveTo(0,0);x.lineTo(W,0);x.lineTo(W,26);x.lineTo(0,70);x.fill();
   txt(x,'CARTÃO NINJA',60,130,'400 34px "Anton",Impact','#efe5cf');txt(x,'忍者情報カード',W-60,130,'400 30px "Yuji Syuku",serif',cor,'right');
-  const ret=await carregaImg(f.ret);const RX=60,RY=170,RW=405,RH=540;
+  const ret=await carregaImg(retratoDe(f));const RX=60,RY=170,RW=405,RH=540;
   x.fillStyle='#1d1a22';x.fillRect(RX,RY,RW,RH);if(ret)cobre(x,ret,RX,RY,RW,RH);else txt(x,e.kanji||'忍',RX+RW/2,RY+RH/2+90,'400 260px "Yuji Syuku",serif','#ffffff22','center');
   x.strokeStyle=cor;x.lineWidth=6;x.strokeRect(RX,RY,RW,RH);
   const tx=530;txt(x,f.nome.toUpperCase(),tx,250,cabe(x,f.nome.toUpperCase(),W-tx-60,'400 92px "Anton",Impact'),'#efe5cf');
@@ -223,7 +223,7 @@ async function bingoBook(f,cv){
   const v=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.75);v.addColorStop(0,'#0000');v.addColorStop(1,'#5a3a1455');x.fillStyle=v;x.fillRect(0,0,W,H);
   x.strokeStyle='#3a2410';x.lineWidth=4;x.strokeRect(40,40,W-80,H-80);x.lineWidth=1.5;x.strokeRect(54,54,W-108,H-108);
   txt(x,'ビンゴブック',W/2,150,'400 64px "Yuji Syuku",serif','#2b1d10','center');txt(x,'BINGO BOOK',W/2,205,'400 44px "Anton",Impact','#7a1f1f','center');
-  const ret=await carregaImg(f.ret);const RX=W/2-230,RY=250,RW=460,RH=560;
+  const ret=await carregaImg(retratoDe(f));const RX=W/2-230,RY=250,RW=460,RH=560;
   x.fillStyle='#cdbb96';x.fillRect(RX,RY,RW,RH);if(ret){x.save();x.filter='sepia(.55) contrast(1.1)';cobre(x,ret,RX,RY,RW,RH);x.restore()}else txt(x,e.kanji||'忍',W/2,RY+RH/2+90,'400 260px "Yuji Syuku",serif','#2b1d1033','center');
   x.strokeStyle='#2b1d10';x.lineWidth=8;x.strokeRect(RX,RY,RW,RH);
   txt(x,'PROCURADO',W/2,905,'400 96px "Anton",Impact','#2b1d10','center');
@@ -910,7 +910,7 @@ function login(depois,modo){
   const art=NUVEM.modo==='artefato';
   let cria=modo==='cria';
   const ult=!eu.apelido?ultimoApelido():'';
-  const m=modal(`<div class="lgArte" aria-hidden="true"><span>KON//FUSÃO</span></div>
+  const m=modal(`<div class="lgArte" aria-hidden="true">${m7Portao()}<span>KON//FUSÃO</span></div>
   <div class="lgCorpo"><h2 id="lgTit"></h2><p id="lgDica"></p>
   ${eu.apelido?`<div class="lgEu"><b>${esc(eu.apelido.slice(0,1).toUpperCase())}</b><span><small>Conectado como</small>${esc(eu.apelido)}</span></div>
   <div class="lgBts"><button class="bt pri" id="lgMinhas">Minhas fichas</button><button class="bt" id="lgSai">Sair</button></div>`:`

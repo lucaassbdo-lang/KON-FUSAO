@@ -28,7 +28,7 @@ function mapaExtra(ctl){
   const caminho=pts=>'M'+pts.map(p=>p[0]+' '+p[1]).join('L')+'Z';
   const regs=MUNDO_REG.map(r=>`<g class="mpReg${paisSel===r.id?' on':''}" data-pais="${r.id}" style="--c:${PAIS_INFO[r.id]?.cor||'#fff'}"><path d="${r.p.map(caminho).join('')}"/></g>`).join('');
   const centro=r=>{let x=0,y=0,n=0;const maior=r.p.reduce((a,b)=>b.length>a.length?b:a,[]);for(const q of maior){x+=q[0];y+=q[1];n++}return [x/n,y/n]};
-  const lbl=MUNDO_REG.map(r=>{const i=PAIS_INFO[r.id];if(!i)return '';const [x,y]=r.id==='agua'?[88,36]:r.id==='ondas'?[65,88]:centro(r);
+  const lbl=MUNDO_REG.map(r=>{const i=PAIS_INFO[r.id];if(!i)return '';const [x,y]={agua:[88,37],ondas:[65,88.5],terra:[13,32],raio:[68,29],fogo:[53,65],vento:[19,79]}[r.id]||centro(r);
     return `<span class="mpNomePais${['fogo','vento','terra','raio','agua'].includes(r.id)?'':' peq'}" style="left:${x}%;top:${y}%">${esc(i.n.replace('País d','').replace(/^[oa]s? /,''))}</span>`}).join('');
   const vilas=MUNDO_REG.map(r=>{const i=PAIS_INFO[r.id];if(!i)return '';return `<button class="mpVila${['fogo','vento','terra','raio','agua'].includes(r.id)?' grande':''}" data-vila="${r.id}" style="left:${r.v[0]}%;top:${r.v[1]}%" aria-label="${esc(i.v)}"><i>${i.vk}</i><span>${esc(i.v)}</span></button>`}).join('');
   P.insertAdjacentHTML('afterbegin',`<svg class="mpRegioes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${regs}</svg>`);
@@ -43,7 +43,7 @@ function mapaExtra(ctl){
   const painel=document.createElement('aside');painel.className='mpPais';painel.setAttribute('aria-live','polite');
   const desenha=()=>{
     const i=PAIS_INFO[paisSel];
-    if(!i){painel.innerHTML=`<p class="mpPaisVazio"><b>Toque num país</b>pra ver a vila, quem governa e as notas da mesa.</p>`;painel.classList.remove('aberto');return}
+    if(!i){painel.innerHTML=m7PaisesHTML();painel.classList.remove('aberto');painel.style.removeProperty('--c');$$('[data-mpl]',painel).forEach(b=>b.onclick=()=>escolhe(b.dataset.mpl));return}
     const pins=pinsDoPais(paisSel),nota=MAPA.notas[paisSel]||'';
     painel.classList.add('aberto');painel.style.setProperty('--c',i.cor);
     painel.innerHTML=`<button class="mpPaisFecha" aria-label="Fechar">✕</button><header><i>${i.kj}</i><div><small>PAÍS</small><h2>${esc(i.n)}</h2></div></header>
@@ -63,7 +63,7 @@ function mapaExtra(ctl){
   let ini=null;
   V.addEventListener('pointerdown',e=>{ini={x:e.clientX,y:e.clientY}},true);
   V.addEventListener('click',e=>{
-    if(!ini||Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>6||e.target.closest('.pin'))return;
+    if(pinModo||!ini||Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>6||e.target.closest('.pin'))return;
     const v=e.target.closest('[data-vila]');if(v){escolhe(v.dataset.vila);return}
     const r=P.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
     if(mapaCamadas.vilas){const raio=2.6/Math.max(1,mapaZ.s)*1.6;const vg=MUNDO_REG.find(g=>VILA_DO_PAIS[g.id]&&Math.hypot((g.v[0]-x)*1.5,g.v[1]-y)<raio*1.5);if(vg){paisSel=vg.id;mergulha(VILA_DO_PAIS[vg.id],vg.v[0],vg.v[1]);return}}

@@ -78,8 +78,8 @@ function vitrine(){
   const k=calc(f),e=est(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?'},cor=e.cor||'#ff6a13';
   const vida=Math.max(0,Math.min(k.vida,f.vidaAt??k.vida)),chakra=Math.max(0,Math.min(k.ck,f.ckAt??k.ck));
   V.style.setProperty('--c',cor);
-  V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt=""><i class="vtKj">${esc(e.kanji||'忍')}</i></div>
-  <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>
+  V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" style="${f.ret?vzFoto(vzEst(f)):''}">${vzCamadas(f)}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
+  <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>${vzTitulo(f)?`<p class="m7Tit">${esc(vzTitulo(f))}</p>`:''}
   <p>${esc(f.vila)} · ${esc(f.patente)} · Nível ${f.nivel} <span>${k.t[2]}</span></p>
   ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${esc(a)}</span>`).join('')}</div>`:''}
   <div class="vtNum"><div><small>Vida</small><b>${fmt(vida)}</b><meter min="0" max="${k.vida}" value="${vida}" aria-label="Vida atual"></meter></div><div><small>Chakra</small><b>${fmt(chakra)}</b><meter min="0" max="${k.ck}" value="${chakra}" aria-label="Chakra atual"></meter></div><div><small>Ações</small><b>${k.acoes}</b></div></div>

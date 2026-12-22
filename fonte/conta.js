@@ -21,14 +21,14 @@ function rConta(){
   const B=$('#ctCorpo'),eu=EU(),M=ehMestre();
   const mn=$('#mConta');if(mn)mn.textContent=eu?eu.apelido:'';
   if(!eu){
-    B.innerHTML=`<div class="ctCartao"><b class="ctKanji" aria-hidden="true">名</b><h2>Quem é você na mesa?</h2><p>Apelido e senha. Se o apelido ainda não existir, a conta é criada na hora. Ela grava quem você é e quais ninjas são seus: só o dono edita a própria ficha.</p>
+    B.innerHTML=`<div class="ctCartao fora">${m7Portao()}<b class="ctKanji" aria-hidden="true">名</b><h2>Quem é você na mesa?</h2><p>Apelido e senha. Se o apelido ainda não existir, a conta é criada na hora. Ela grava quem você é e quais ninjas são seus: só o dono edita a própria ficha.</p>
     <div class="ctBts"><button class="bt pri" id="ctEntra">Entrar</button></div></div>${M?'<section class="bloco"><h2>Mestre</h2><p class="trv">Jogador da conta antiga travou pedindo código? Gere aqui.</p><button class="bt" id="ctCodM">Código de vínculo</button></section>':''}`;
     if(M)$('#ctCodM').onclick=()=>abreVinculo();
     $('#ctEntra').onclick=()=>login();
     return;
   }
   const minhas=fichas.filter(f=>f.dono===eu.id&&!f.teste),livres=fichas.filter(f=>!f.dono&&!f.teste),outras=fichas.filter(f=>f.dono&&f.dono!==eu.id&&!f.teste);
-  const cartao=(f,acao)=>{const c=CLA(f.cla),cl=CLSF(f.cls),e=est(f);return `<div class="ctFicha" style="--c:${e.cor||'#ff7a1a'}"><span class="ctRet">${f.ret?`<img src="${esc(f.ret)}" alt="">`:`<b>${esc(e.kanji||'忍')}</b>`}</span><span class="ctTx"><b>${esc(f.nome||'Sem nome')}</b><small>${esc(c?.n||'')}${cl?' · '+esc(cl.n):''} · Nv ${Number(f.nivel)||1}${f.dono&&f.dono!==eu.id?' · de '+esc(f.donoNome||'outro player'):''}</small></span>${acao}</div>`};
+  const cartao=(f,acao)=>{const c=CLA(f.cla),cl=CLSF(f.cls),e=est(f);return `<div class="ctFicha" style="--c:${esc(e.cor||'#ff7a1a')}"><span class="ctRet"><img src="${esc(retratoDe(f))}" alt="" style="${f.ret?vzFoto(vzEst(f)):''}"></span><span class="ctTx"><b>${esc(f.nome||'Sem nome')}</b><small>${esc(c?.n||'')}${cl?' · '+esc(cl.n):''} · Nv ${Number(f.nivel)||1}${f.dono&&f.dono!==eu.id?' · de '+esc(f.donoNome||'outro player'):''}</small></span>${acao}</div>`};
   B.innerHTML=`<div class="ctCartao eu"><b class="ctKanji" aria-hidden="true">${esc((eu.apelido||'?').slice(0,1).toUpperCase())}</b><div><small>CONECTADO COMO</small><h2>${esc(eu.apelido)}</h2><p>${M?'Este aparelho também é do mestre.':'Só você edita os ninjas da sua lista.'}</p></div><div class="ctBts"><button class="bt" id="ctTroca">Trocar de conta</button><button class="bt" id="ctSai">Sair</button></div></div>
   <section class="bloco"><h2>Meus ninjas</h2>${minhas.length?`<div class="ctLista">${minhas.map(f=>cartao(f,`<button class="bt" data-ctabre="${esc(f.id)}">Abrir</button>`)).join('')}</div>`:'<p class="trv">Nenhum ainda. Crie um ninja novo ou vincule um sem dono.</p>'}<p><button class="bt pri" data-ir="novo">+ Novo ninja</button></p></section>
   ${livres.length?`<section class="bloco"><h2>Sem dono</h2><p class="trv">Se um desses é seu, vincule. Quem vincular primeiro fica com a ficha; o mestre corrige se der errado.</p><div class="ctLista">${livres.map(f=>cartao(f,`<button class="bt pri" data-ctvinc="${esc(f.id)}">É meu</button>`)).join('')}</div></section>`:''}

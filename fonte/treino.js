@@ -66,6 +66,7 @@ function abreSolo(f){
     const i=R.etapas.length,fim=i>=E.length||R.fim;
     const hist=R.etapas.map((x,k)=>`<li class="r-${x.r}"><b>Etapa ${k+1}</b> · ${esc(AN[E[k]?.atr]||'')} ${x.d}+${x.bn}=${x.tot} vs DT ${x.dt} · <strong>${RES_TXT[x.r]}</strong><p>${esc(x.r==='ok'||x.r==='critico'?E[k]?.ok||'':E[k]?.erro||'')}</p></li>`).join('');
     $('#soCorpo',m).innerHTML=`<h2 style="font:400 26px var(--disp);margin:0 0 4px">${esc(L.nome||'MISSÃO SOLO')}</h2><p class="trv">Rank ${esc(L.rank||'D')} · ${E.length} etapa${E.length>1?'s':''}</p>
+      <ol class="m7Trilho" aria-label="Etapas">${E.map((x,k)=>`<li class="${R.etapas[k]?'r-'+R.etapas[k].r:k===i&&!R.fim?'agora':''}"${k===i&&!R.fim?' aria-current="step"':''}><i>${k+1}</i><span>${esc(AN[x.atr]||'Teste')}</span></li>`).join('')}</ol>
       ${i===0&&L.texto?`<div class="soBrief">${esc(L.texto).replace(/\n/g,'<br>')}</div>`:''}
       ${hist?`<ol class="soHist">${hist}</ol>`:''}
       ${fim?`<div class="soFim"><b>Missão encerrada.</b><p>${R.etapas.filter(x=>x.r==='ok'||x.r==='critico').length} de ${E.length} etapas deram certo. O mestre vai ver o relatório e dar a recompensa.</p></div><button class="bt" data-fecha>Fechar</button>`

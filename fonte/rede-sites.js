@@ -31,6 +31,7 @@ function redeInicio(nomes){
     <label class="kBusca"><input id="kQ" placeholder="buscar na rede: pessoas, @, #assunto" autocomplete="off"><span aria-hidden="true">⌕</span></label>
     <div id="kRes"></div>
     <div class="kDial">${REDE_SITES.map(s=>`<button type="button" class="kTile" data-kvai="${s.id}" style="--c:${s.c}"><span class="kTk">${s.kj}</span><b>${esc(siteNome(s,nomes))}</b><u>${esc(s.url)}</u><small>${esc(s.d)}</small>${s.id==='boatos'&&boatos?`<em>${boatos}</em>`:''}</button>`).join('')}</div>
+    ${m7UltimasHTML(nomes)}
     <p class="kRod">${n} publicações na rede · ${Object.keys(REDE.contas||{}).length} perfis</p></div>`;
   $$('[data-kvai]',A).forEach(b=>b.onclick=()=>redeVai(b.dataset.kvai));
   const q=$('#kQ',A);q.oninput=()=>{const t=semAcento(q.value.trim().replace(/^[@#]/,''));const R=$('#kRes',A);if(t.length<2){R.innerHTML='';return}
