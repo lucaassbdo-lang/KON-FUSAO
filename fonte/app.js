@@ -5,7 +5,7 @@ const fmt=n=>Math.round(n).toLocaleString('pt-BR');
 const CLA=id=>CLAS.find(c=>c.id===id), CLSF=id=>CLS.find(c=>c.id===id);
 const KEY='konfusao.fichas', CFG='konfusao.cfg';
 let fichas=[], cfg={som:1,vol:.6,mus:1,vmus:.45};
-try{fichas=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){fichas=[]}
+try{fichas=JSON.parse(localStorage.getItem(KEY)||'[]');fichas.forEach(f=>numeraFicha(f))}catch(e){fichas=[]}
 try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(CFG)||'{}'))}catch(e){}
 const midiaMovimento=matchMedia('(prefers-reduced-motion: reduce)');
 const comEfeitos=()=>!cfg.calmo&&!cfg.zineCalmo&&!midiaMovimento.matches;
@@ -315,7 +315,7 @@ if(window.visualViewport){
 $('#btExport').onclick=()=>{const txt=JSON.stringify(ehMestre()?fichas:fichas.map(fichaPublica));const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">EXPORTAR FICHAS</h2><p style="color:var(--mut)">Copie o texto e guarde, ou cole no Importar de outro navegador.</p><textarea readonly>${esc(txt)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-cp>Copiar</button><button class="bt" data-fecha>Fechar</button></div>`);
   $('[data-cp]',m).onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiado')}catch(e){$('textarea',m).select();toast('Selecionado: copie com Ctrl+C')}}};
 $('#btImport').onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">IMPORTAR FICHAS</h2><p style="color:var(--mut)">Cole aqui o texto exportado. As fichas entram junto com as que já existem.</p><textarea></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Importar</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  $('[data-ok]',m).onclick=()=>{try{const v=JSON.parse($('textarea',m).value);const arr=Array.isArray(v)?v:[v];let n=0;for(const f of arr){if(f&&f.nome&&f.cla){f.id=f.id&&!fichas.some(x=>x.id===f.id)?f.id:'f'+Date.now()+Math.random().toString(36).slice(2,6);fichas.push(f);n++}}salvar();m.remove();rFichas2();toast(n+' ficha(s) importada(s)')}catch(e){toast('Texto inválido')}}};
+  $('[data-ok]',m).onclick=()=>{try{const v=JSON.parse($('textarea',m).value);const arr=Array.isArray(v)?v:[v];let n=0;for(const f of arr){if(f&&f.nome&&f.cla){numeraFicha(f);f.id=f.id&&!fichas.some(x=>x.id===f.id)?f.id:'f'+Date.now()+Math.random().toString(36).slice(2,6);fichas.push(f);n++}}salvar();m.remove();rFichas2();toast(n+' ficha(s) importada(s)')}catch(e){toast('Texto inválido')}}};
 
 /* ---------- compêndio ---------- */
 let compAba='sistema',compQ='';

@@ -14,7 +14,7 @@
 import { getStore } from "@netlify/blobs";
 import { aparelhoDoMestre } from "../lib/mestre.mjs";
 import { perfilDaMesa } from "../lib/mesa-permissoes.mjs";
-import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica, lojaItens, motivoCompra, aplicaCompra, itensDoPlayer } from "../lib/catalogo-inicial.mjs";
+import { chavesLinhagem, validaCompras, marcosLinhagemValidos, validaEquipamento, camposBingo, fichaPublica, numeraFicha, lojaItens, motivoCompra, aplicaCompra, itensDoPlayer } from "../lib/catalogo-inicial.mjs";
 import { validaIniciais } from "../lib/jutsus-iniciais.mjs";
 import { lerMesas, fichaVisivel, itemVisivel } from "../lib/mesas.mjs";
 
@@ -41,7 +41,7 @@ const lerLixo = async (store) => {
 };
 const lerFichas = async (store) => {
   const d = (await store.get("dados:fichas", { type: "json" })) || {};
-  return { v: (Array.isArray(d.v) ? d.v : []).filter((f) => f && f.id && f.id !== TESTE_ID), apagadas: d.apagadas || {} };
+  return { v: (Array.isArray(d.v) ? d.v : []).filter((f) => f && f.id && f.id !== TESTE_ID).map(numeraFicha), apagadas: d.apagadas || {} };
 };
 
 /* jornal: o player só recebe edição publicada e cuja data de saída já chegou */
@@ -240,7 +240,8 @@ return async (req) => {
     }
     for (const id of desapagar) delete apagadas[id]; /* Desfazer do mestre */
     for (let f of vem) {
-      if (!f || typeof f.id !== "string" || !f.id || f.id === TESTE_ID) continue;
+      if (!f || typeof f.id !== "string" || !/^[\w.:-]{1,90}$/.test(f.id) || f.id === TESTE_ID) continue;
+      numeraFicha(f);
       /* _base = versão do servidor em que o aparelho se baseou. Sem ela (aparelho antigo), vale o carimbo dele. */
       const base = typeof f._base === "number" ? f._base : null;
       if ("_base" in f) { const { _base, ...resto } = f; f = resto; }

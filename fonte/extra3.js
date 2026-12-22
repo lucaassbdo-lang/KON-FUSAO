@@ -588,7 +588,7 @@ async function nuvemPuxa(agora){
     for(const k of mudou){
       if(k==='arquivos'){await atualizaCofre();continue}
       const d=await (await fetch('/api/dados?k='+k,{headers:arqHeaders(token)})).json();
-      if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v,d.apagadas);tiraOcultas(d.ocultas);quais.fichas=1;fichasSessao=token}}
+      if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v.map(numeraFicha),d.apagadas);tiraOcultas(d.ocultas);quais.fichas=1;fichasSessao=token}}
       else if(aplicaOutra(k,d.v))quais[k]=1;
       NUV.revs[k]=rv[k];
     }

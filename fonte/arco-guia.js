@@ -141,9 +141,9 @@ const ABA_GUIA={
     const prox=(R.marcos||[]).find(([hh])=>hh>h),passou=[...(R.marcos||[])].reverse().find(([hh])=>hh<=h);
     const cena=todasCenas(a).find(s=>s.id===e.cena);
     return `<section class="gaBloco"><h3>Relógio da missão</h3>
-      <div class="gaRel"><div><b>${Math.floor(h/24)+1}</b><small>dia</small></div><div><b>${h}</b><small>horas desde Konoha</small></div><div class="${e.seloRompido?'ok':selo<=6?'quente':''}"><b>${e.seloRompido?'—':selo}</b><small>${e.seloRompido?'Ren acordou':'horas de selo'}</small></div></div>
+      <div class="gaRel"><div><b>${Math.floor(h/24)+1}</b><small>dia</small></div><div><b>${h}</b><small>horas desde Konoha</small></div><div class="${e.seloRompido?'ok':selo<=6?'quente':''}"><b>${e.seloRompido?'—':selo}</b><small>${e.seloRompido?'selo rompido':'horas de selo'}</small></div></div>
       ${!e.seloRompido?`<div class="gaSelo"><i style="width:${Math.min(100,h/(R.selo||36)*100)}%"></i></div>${passou?`<p class="gaMarco"><b>${passou[0]} h:</b> ${esc(passou[1])}</p>`:''}${prox?`<p class="gaMarco prox"><b>Em ${prox[0]-h} h:</b> ${esc(prox[1])}</p>`:''}`:''}
-      <div class="gaBts">${(R.saltos||[[1,'+1 h'],[6,'+6 h']]).map(([n,t])=>`<button class="bt mini" data-gah="${n}">${esc(t)}</button>`).join('')}<button class="bt mini" data-gah="-1">−1 h</button><button class="bt mini${e.seloRompido?' on':''}" data-gaselo>${e.seloRompido?'Selo rompido':'Romper selo (Ren acordou)'}</button></div>
+      <div class="gaBts">${(R.saltos||[[1,'+1 h'],[6,'+6 h']]).map(([n,t])=>`<button class="bt mini" data-gah="${n}">${esc(t)}</button>`).join('')}<button class="bt mini" data-gah="-1">−1 h</button><button class="bt mini${e.seloRompido?' on':''}" data-gaselo>${e.seloRompido?'Selo rompido':'Romper selo'}</button></div>
       ${R.dica?`<p class="trv">${esc(R.dica)}</p>`:''}</section>
     ${(c.contadores||[]).map(k=>{const v=e.cont[k.id]??k.ini??0,niv=(k.niveis||[]).find(([n])=>n===v);
       return `<section class="gaBloco gaCont"><h3>${esc(k.n)} <span class="gaNum">${v}<small>/${k.max}</small></span></h3>
@@ -213,7 +213,7 @@ function disparaItem(a,x,aviso){
 function montaLutaArco(a,lid,emCamada){
   const L=(a.c.lutas||[]).find(x=>x.id===lid);if(!L||!ehMestre())return;
   const lug=(a.c.lugares||[]).find(l=>l.id===L.lugar)||{},e=a.e;
-  const pula=w=>w==='Raiga ainda ativo'?['Abandonou o contrato','Derrotado'].includes(e.estado.Raiga):w==='Ren acordado'?['Adormecido','Morto','Fugiu'].includes(e.estado.Ren):false;
+  const pula=w=>{const m=/^(.+?) (ainda ativo|acordado)$/.exec(w||'');return m?(m[2]==='acordado'?['Adormecido','Morto','Fugiu']:['Abandonou o contrato','Derrotado']).includes(e.estado[m[1]]):false}; /* nomes vêm do arquivo do arco, nunca daqui: este código é público */
   let cam=null;
   if(!AR){AR=MOTOR.novaArena(L.n);AR.ini='i';arHist=[]}
   else{snapshot();cam=emCamada?criaCamada({nome:lug.n||L.n,fundo:lug.fundo||'',w:L.w,h:L.h,escuro:L.escuro,clima:L.clima}):null}
@@ -271,7 +271,7 @@ function ligaGuia(g,a){
   $$('[data-gah]',g).forEach(b=>b.onclick=()=>{const R=a.c.relogio||{};const antes=e.horas||0;e.horas=Math.max(0,antes+ +b.dataset.gah);
     const cruzou=(R.marcos||[]).filter(([h])=>h>antes&&h<=e.horas);marcaArco(a,`Relógio: ${e.horas} h`);
     if(cruzou.length&&!e.seloRompido)toast(`Selo · ${cruzou.at(-1)[0]} h: ${cruzou.at(-1)[1]}`);re()});
-  const sl=$('[data-gaselo]',g);if(sl)sl.onclick=()=>{e.seloRompido=!e.seloRompido;if(e.seloRompido&&e.estado.Ren==='Adormecido')e.estado.Ren='Acordado e fraco';marcaArco(a,e.seloRompido?'Ren acordou (selo rompido)':'Selo de volta');re()};
+  const sl=$('[data-gaselo]',g);if(sl)sl.onclick=()=>{e.seloRompido=!e.seloRompido;if(e.seloRompido)for(const k in e.estado)if(e.estado[k]==='Adormecido')e.estado[k]='Acordado e fraco';marcaArco(a,e.seloRompido?'Selo rompido':'Selo de volta');re()};
   const mudaCont=(id,v,porque)=>{const k=(a.c.contadores||[]).find(x=>x.id===id);if(!k)return;const antes=e.cont[id]??k.ini;e.cont[id]=Math.max(k.min,Math.min(k.max,v));
     if(e.cont[id]!==antes){marcaArco(a,`${k.n}: ${antes} → ${e.cont[id]}${porque?' ('+porque+')':''}`);const niv=(k.niveis||[]).find(([n])=>n===e.cont[id]);if(niv&&e.cont[id]>antes&&id==='perseg')toast(`${k.n} ${e.cont[id]}: ${niv[1]}`)}re()};
   $$('[data-gaset]',g).forEach(b=>b.onclick=()=>{const [id,v]=b.dataset.gaset.split('|');mudaCont(id,+v)});

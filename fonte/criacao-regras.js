@@ -127,8 +127,20 @@ function validaEquipamento(f,e){
 }
 
 const camposBingo=['bbRec','bbCond','bbTx'];
+/* o que é número na ficha tem que ser número: a tela escreve esses campos direto, e texto ali viraria código */
+const FICHA_NUM=['nivel','vidaAt','ckAt','ryo','pkExtra','djEst','romp','xp','iniOk','em'],FICHA_NUM_OBJ=['livres','clsp','perks','rep'];
+function numeraFicha(f){
+  if(!f||typeof f!=='object')return f;
+  const n=v=>v===null||v===undefined||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))?v:(Number.isFinite(+v)&&typeof v!=='object'?+v:0);
+  const troca=(o,ks)=>{for(const k of ks)if(k in o){const v=n(o[k]);if(v!==o[k])o[k]=v}};
+  const mapa=o=>{if(o&&typeof o==='object'&&!Array.isArray(o)){for(const k of Object.keys(o))if(/[<>"]/.test(k))delete o[k];troca(o,Object.keys(o))}};
+  troca(f,FICHA_NUM);for(const k of FICHA_NUM_OBJ){mapa(f[k]);if(f.trava&&typeof f.trava==='object')mapa(f.trava[k])}
+  for(const x of Array.isArray(f.itens)?f.itens:[])if(x&&typeof x==='object')troca(x,['q','custo','dano','nvMin']);
+  for(const x of Array.isArray(f.jutsus)?f.jutsus:[])if(x&&typeof x==='object')troca(x,['a','ma']);
+  return f;
+}
 function fichaPublica(f){
-  const publica={...f};
+  const publica=numeraFicha(JSON.parse(JSON.stringify(f)));
   for(const k of camposBingo)delete publica[k];
   return publica;
 }
