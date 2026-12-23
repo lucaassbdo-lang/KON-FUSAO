@@ -161,7 +161,7 @@ function eventosTempo(){
   for(const e of (JORNAL?.edicoes||[]).filter(e=>jorSaiu(e))){const t=e.em||dataBR(e.data);if(t)E.push({k:'jornal',em:t,tit:`A Folha nº ${e.num}`,ed:e.id,txt:((e.materias||[]).find(m=>m.dest)||e.materias?.[0])?.tit||''})}
   for(const f of fichas.filter(f=>!f.teste)){
     for(const g of f.ganhos||[]){const k=g.tipo==='nivel'?'nivel':g.tipo==='lesao'&&!String(g.valor).startsWith('−')?'lesao':null;if(k)E.push({k,em:g.em,tit:k==='nivel'?`${f.nome} ${/^[-−]/.test(g.valor)?g.valor:'+'+g.valor} nível`:`${f.nome}: ${g.valor}`,txt:g.motivo||'',quem:[f.id]})}
-    for(const d of f.diario||[])E.push({k:'diario',em:d.em,tit:`${f.nome} · ${d.titulo||'diário'}`,txt:(d.texto||'').slice(0,160),quem:[f.id],img:d.img});
+    for(const d of f.diario||[])E.push({k:'diario',em:d.em,tit:`${f.nome} · ${d.titulo||'diário'}`,txt:(d.texto||'').slice(0,160),quem:[f.id],img:diImgs(d)[0]});
     for(const h of f.rep?.hist||[])if(Math.abs(h.d)>=5)E.push({k:'rep',em:h.em,tit:`${f.nome} ${h.d>0?'+':''}${h.d} de reputação`,txt:h.m,quem:[f.id]});
   }
   return E.filter(e=>e.em>0).sort((a,b)=>b.em-a.em);

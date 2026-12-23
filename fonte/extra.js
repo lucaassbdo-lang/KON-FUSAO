@@ -102,15 +102,25 @@ EXTRA_ABA.inv={html(f){
   $$('[data-ix]').forEach(b=>b.onclick=()=>{f.itens.splice(+b.dataset.ix,1);re()});
  }};
 EXTRA_ABA.diario={html(f){
-  const D=(f.diario||[]).slice().sort((a,b)=>b.em-a.em);
-  return `<div class="bloco"><h2>Diário de sessões</h2><div class="diNovo"><input id="dTit" placeholder="Título (ex.: Sessão 3: a ponte)"><textarea id="dTx" placeholder="O que aconteceu"></textarea>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="bt">Imagem<input type="file" accept="image/*" id="dImg" hidden></label><span id="dImgOk" class="trv"></span><button class="bt pri" id="dAdd">Registrar</button></div></div>
-  <div class="diLista">${D.map(x=>`<article class="diEnt"><header><b>${esc(x.titulo||'Sem título')}</b><time>${new Date(x.em).toLocaleDateString('pt-BR')}</time><button class="bt mini" data-dx="${esc(x.id)}" aria-label="Apagar">✕</button></header>${x.img?`<img src="${esc(x.img)}" alt="">`:''}<p>${esc(x.texto)}</p></article>`).join('')||vazioHTML('記','Diário em branco','Registre o que rolou em cada sessão: o mestre e a linha do tempo leem daqui.')}</div></div>`},
+  const pode=podeIni(f),D=(f.diario||[]).slice().sort((a,b)=>b.em-a.em),r=DI_NOVO[f.id]||{};
+  const gal=x=>{const I=diImgs(x);return I.length?`<div class="diGal n${Math.min(I.length,4)}">${I.map((u,i)=>`<button type="button" class="verSo" data-dv="${esc(x.id)}" data-i="${i}" aria-label="Ver imagem ${i+1} de ${I.length}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`:''};
+  return `<div class="bloco"><h2>Diário de sessões</h2>${pode?`<div class="diNovo"><input id="dTit" maxlength="120" aria-label="Título" placeholder="Título (ex.: Sessão 3: a ponte)" value="${esc(r.t||'')}"><textarea id="dTx" aria-label="O que aconteceu" placeholder="O que aconteceu">${esc(r.x||'')}</textarea>
+  <div id="dFx"></div><div><button type="button" class="bt pri" id="dAdd">Registrar</button></div></div>`:''}
+  <div class="diLista">${D.map(x=>`<article class="diEnt"><header><b>${esc(x.titulo||'Sem título')}</b><time>${new Date(x.em).toLocaleDateString('pt-BR')}</time>${pode?`<button type="button" class="bt mini" data-de="${esc(x.id)}">Editar</button><button type="button" class="bt mini" data-dx="${esc(x.id)}" aria-label="Apagar registro">✕</button>`:''}</header>${gal(x)}<p>${esc(x.texto)}</p></article>`).join('')||vazioHTML('記','Diário em branco','Registre o que rolou em cada sessão: o mestre e a linha do tempo leem daqui.')}</div></div>`},
  bind(f,re){
-  let img='';
-  $('#dImg').onchange=e=>{const fl=e.target.files[0];if(!fl)return;miniImg(fl,720,u=>{img=u;$('#dImgOk').textContent='imagem pronta'})};
-  $('#dAdd').onclick=()=>{const t=$('#dTit').value.trim(),x=$('#dTx').value.trim();if(!t&&!x)return toast('Escreva algo');(f.diario=f.diario||[]).push({id:'d'+Date.now().toString(36),em:Date.now(),titulo:t,texto:x,img});sfx('ok');re()};
-  $$('[data-dx]').forEach(b=>b.onclick=()=>{f.diario=f.diario.filter(x=>x.id!==b.dataset.dx);re()});
+  const acha=id=>(f.diario||[]).find(x=>x.id===id),T=$('#dTit'),X=$('#dTx');
+  $$('[data-dv]').forEach(b=>b.onclick=()=>veImgs(diImgs(acha(b.dataset.dv)),+b.dataset.i));
+  if(!T)return;
+  const r=DI_NOVO[f.id]||={t:'',x:'',imgs:[]},fx=faixaImgs($('#dFx'),r.imgs);
+  T.oninput=()=>{r.t=T.value};X.oninput=()=>{r.x=X.value};colaImgs($('.diNovo'),fx);
+  $('#dAdd').onclick=()=>{if(fx.ocupado())return toast('Espera a imagem terminar de guardar.');const t=T.value.trim(),x=X.value.trim();if(!t&&!x&&!r.imgs.length)return toast('Escreva algo ou ponha uma imagem');
+    (f.diario=f.diario||[]).push({id:'d'+Date.now().toString(36),em:Date.now(),titulo:t,texto:x,...(r.imgs.length?{imgs:[...r.imgs]}:{})});delete DI_NOVO[f.id];sfx('ok');re()};
+  $$('[data-dx]').forEach(b=>b.onclick=async()=>{if(await kfConfirma('Apagar este registro do diário?',{ok:'Apagar'})){f.diario=f.diario.filter(x=>x.id!==b.dataset.dx);re()}});
+  $$('[data-de]').forEach(b=>b.onclick=()=>{const x=acha(b.dataset.de);if(!x)return;const L=diImgs(x);
+    const m=modal(`<h2>Editar registro</h2><div class="diNovo"><input id="deT" maxlength="120" aria-label="Título" value="${esc(x.titulo||'')}"><textarea id="deX" aria-label="Texto" rows="8">${esc(x.texto||'')}</textarea><div id="deF"></div></div><div class="rqPe"><button type="button" class="bt pri" data-ok>Salvar</button><button type="button" class="bt" data-fecha>Cancelar</button></div>`);
+    const ex=faixaImgs($('#deF',m),L);colaImgs(m,ex);
+    $('[data-ok]',m).onclick=()=>{if(ex.ocupado())return toast('Espera a imagem terminar de guardar.');const y=(fichas.find(z=>z.id===f.id)||f).diario?.find(z=>z.id===x.id);if(!y)return m.remove();
+      y.titulo=$('#deT',m).value.trim();y.texto=$('#deX',m).value.trim();delete y.img;if(L.length)y.imgs=L;else delete y.imgs;m.remove();re()}});
  }};
 EXTRA_ABA.estilo={html(f){
   const e=est(f);

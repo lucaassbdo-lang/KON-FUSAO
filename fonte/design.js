@@ -7,7 +7,7 @@ function abreLeitura({sup='',titulo='',blocos=[]}){
   const par=t=>esc(t||'').split(/\n\n+/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
   el.innerHTML=`<div class="ltBarra"><button type="button" class="bt mini" data-lt="menor" aria-label="Letra menor">A−</button><button type="button" class="bt mini" data-lt="maior" aria-label="Letra maior">A+</button><button type="button" class="bt mini" data-lt="fecha">Fechar (Esc)</button></div>
     <article class="ltPapel">${sup?`<small class="ltSup">${esc(sup)}</small>`:''}<h1>${esc(titulo)}</h1>
-    ${blocos.map(b=>`<section>${b.tit?`<h2>${esc(b.tit)}</h2>`:''}${b.sub?`<p class="ltSub">${esc(b.sub)}</p>`:''}${b.img?`<figure><img src="${esc(b.img)}" alt=""></figure>`:''}${par(b.txt)}</section>`).join('<hr>')||'<p>Nada pra ler ainda.</p>'}
+    ${blocos.map(b=>`<section>${b.tit?`<h2>${esc(b.tit)}</h2>`:''}${b.sub?`<p class="ltSub">${esc(b.sub)}</p>`:''}${(b.imgs||(b.img?[b.img]:[])).map(u=>`<figure><img src="${esc(u)}" alt=""></figure>`).join('')}${par(b.txt)}</section>`).join('<hr>')||'<p>Nada pra ler ainda.</p>'}
     <footer>${esc(sup)}</footer></article>`;
   document.body.append(el);
   let tam=Number(cfg.ltTam)||20;const aplica=()=>el.style.setProperty('--ltTam',tam+'px');aplica();
@@ -28,7 +28,7 @@ function abreLeitura({sup='',titulo='',blocos=[]}){
 /* Diário: botão em cima da lista */
 {const dH=EXTRA_ABA.diario.html,dB=EXTRA_ABA.diario.bind;
   EXTRA_ABA.diario.html=(f,k)=>dH(f,k).replace('<h2>Diário de sessões</h2>','<div class="diTopo"><h2>Diário de sessões</h2><button type="button" class="bt mini" id="diLer">Modo leitura</button></div>');
-  EXTRA_ABA.diario.bind=(f,re)=>{dB(f,re);const b=$('#diLer');if(b)b.onclick=()=>abreLeitura({sup:'Diário de '+f.nome,titulo:f.nome,blocos:(f.diario||[]).slice().sort((a,c)=>a.em-c.em).map(x=>({tit:x.titulo||'Sem título',sub:new Date(x.em).toLocaleDateString('pt-BR'),img:x.img,txt:x.texto}))})};}
+  EXTRA_ABA.diario.bind=(f,re)=>{dB(f,re);const b=$('#diLer');if(b)b.onclick=()=>abreLeitura({sup:'Diário de '+f.nome,titulo:f.nome,blocos:(f.diario||[]).slice().sort((a,c)=>a.em-c.em).map(x=>({tit:x.titulo||'Sem título',sub:new Date(x.em).toLocaleDateString('pt-BR'),imgs:diImgs(x),txt:x.texto}))})};}
 
 /* ---------- cartaz vertical (1080×1920) nas cores da paleta ---------- */
 async function cartazFicha(f,cv){

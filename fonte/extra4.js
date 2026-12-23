@@ -36,7 +36,7 @@ function rEspaco(){const B=$('#cfEspaco');if(!B)return;const u=espacoUsado(),p=M
 /* recomprime retratos, cenários e capas que já estão salvos */
 async function encolhe(u,max,q){if(!u||!u.startsWith('data:image'))return u;return new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const n=cv.toDataURL('image/jpeg',q);r(n.length<u.length?n:u)};im.onerror=()=>r(u);im.src=u})}
 async function encolheTudo(){const antes=espacoUsado();toast('Encolhendo…');
-  for(const f of fichas){f.ret=await encolhe(f.ret,480,.75);if(f.est?.img)f.est.img=await encolhe(f.est.img,1280,.68);for(const d of f.diario||[])d.img=await encolhe(d.img,720,.68);for(const p of f.parceiros||[])p.ret=await encolhe(p.ret,360,.72)}
+  for(const f of fichas){f.ret=await encolhe(f.ret,480,.75);if(f.est?.img)f.est.img=await encolhe(f.est.img,1280,.68);for(const d of f.diario||[]){if(d.img)d.img=await encolhe(d.img,720,.68);if(d.imgs)for(let i=0;i<d.imgs.length;i++)d.imgs[i]=await encolhe(d.imgs[i],720,.68)}for(const r of f.rel||[])if(r.img)r.img=await encolhe(r.img,480,.7);for(const p of f.parceiros||[])p.ret=await encolhe(p.ret,360,.72)}
   for(const a of CRON.arcos){a.capa=await encolhe(a.capa,960,.68);for(const s of a.sessoes)s.capa=await encolhe(s.capa,960,.68)}
   for(const x of ARQ.itens)x.img=await encolhe(x.img,600,.7);
   salvar();salvaCron();guarda(ARQ_KEY,ARQ);rEspaco();toast(`Liberou ${((antes-espacoUsado())/1024).toFixed(0)} KB`)}

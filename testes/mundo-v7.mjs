@@ -25,7 +25,11 @@ test('mapa: "vocês estão aqui" acha a mesa no mapa que aparece hoje, não no a
   assert.equal(roda(undefined),null);
 });
 test('relações: afinidade que não é número nunca chega no HTML',()=>{
-  const js=ler('ficha-mais.js'),src=pega(js,'const REL_T=','];')+pega(js,'const relT=','REL_T[0];')+pega(js,'const relAf=','));')+pega(js,'function relacoesHTML','\n}');
-  const html=af=>runInNewContext(src+';relacoesHTML(f)',{f:{nome:'A',rel:[{nome:'B',tipo:'amigo',af}]},fichas:[],esc:s=>String(s).replace(/</g,'&lt;'),podeIni:()=>true,ehMestre:()=>false,vazioHTML:()=>''});
-  assert.ok(!html('"><img src=x onerror=1>').includes('<img'));assert.match(html(80),/\+80/);assert.match(html(-999),/-100/);
+  const js=ler('relacoes.js'),src=js.slice(js.indexOf('const REL_T='),js.indexOf('function relacoesHTML'))+pega(js,'function relListaHTML','\n}');
+  const roda=(f,alvo)=>runInNewContext(src+';'+alvo,{f,fichas:[],ARQ:{itens:[]},esc:s=>String(s).replace(/</g,'&lt;').replace(/"/g,'&quot;'),imgOk:u=>typeof u==='string'&&u.startsWith('/api/img/')?u:''});
+  const html=af=>roda({nome:'A',rel:[{nome:'B',tipo:'amigo',af}]},'relListaHTML(f)');
+  assert.doesNotMatch(html('"><img src=x onerror=alert(1)>'),/<img|onerror/);assert.match(html(40),/\+40/);assert.match(html(-999),/-100/);
+  /* quadro: relação antiga ganha lugar sozinha; lixo na cor, no lugar e na linha não passa */
+  const D=JSON.parse(roda({nome:'A',rel:[{nome:'B'},{id:'n1',k:'nota',x:'1);x',y:1e9,cor:'red;}',nota:'oi'}],relL:[{id:'l1',a:'n1',b:'r0',cor:'"><b>'},{id:'l2',a:'n1',b:'sumiu'}]},'JSON.stringify(relLe(f))'));
+  assert.equal(D.nos[0].id,'r0');assert.ok(Number.isFinite(D.nos[0].x)&&Math.abs(D.nos[0].y)>100);assert.equal(D.nos[1].y,6000);assert.ok(Number.isFinite(D.nos[1].x));assert.match(D.nos[1].cor,/^#[0-9a-f]{6}$/);assert.equal(D.lin.length,1);assert.match(D.lin[0].cor,/^#/);
 });

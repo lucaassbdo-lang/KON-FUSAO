@@ -92,44 +92,6 @@ function galeriaBind(f,re){
     m.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){i=(i+(e.key==='ArrowRight'?1:-1)+L.length)%L.length;mostra()}})});
 }
 
-/* ======================= RELAÇÕES ======================= */
-const REL_T=[['amigo','Amigo','#5fae6b'],['rival','Rival','#e0a73a'],['sensei','Sensei','#3aa6c9'],['aluno','Aluno','#8fd1c3'],['familia','Família','#c58966'],['interesse','Interesse','#fd7299'],['inimigo','Inimigo','#e0303c']];
-const relT=k=>REL_T.find(t=>t[0]===k)||REL_T[0];
-/* afinidade é número: a ficha de um player abre na tela dos outros */
-const relAf=v=>Math.max(-100,Math.min(100,Math.round(Number(v)||0)));
-function relacoesHTML(f){
-  const R=(f.rel||[]).map(r=>({...r,af:relAf(r.af)})),pode=podeIni(f)||ehMestre(),W=360,H=260,cx=W/2,cy=H/2;
-  const nos=R.map((r,i)=>{const ang=-Math.PI/2+i*2*Math.PI/Math.max(1,R.length),rad=R.length>6?108:96;return {...r,x:cx+Math.cos(ang)*rad*1.35,y:cy+Math.sin(ang)*rad*.95}});
-  const outro=r=>r.fichaId&&fichas.find(x=>x.id===r.fichaId);
-  return `<section class="bloco rlSec"><div class="glTopo"><div><small>RELAÇÕES</small><h2>Quem importa pra ${esc(f.nome)}</h2></div>${pode?'<button type="button" class="bt" id="rlAdd">+ Relação</button>':''}</div>
-    ${R.length?`<div class="rlCorpo"><svg class="rlRede" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rede de relações">
-      ${nos.map(n=>`<line x1="${cx}" y1="${cy}" x2="${n.x}" y2="${n.y}" stroke="${relT(n.tipo)[2]}" stroke-width="${1+Math.abs(n.af||0)/22}" stroke-opacity=".75"${(n.af||0)<0?' stroke-dasharray="5 4"':''}/>`).join('')}
-      <circle cx="${cx}" cy="${cy}" r="26" fill="var(--selo)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--sobreSelo,#fff)">${esc((f.nome||'?').slice(0,6))}</text>
-      ${nos.map(n=>`<g><circle cx="${n.x}" cy="${n.y}" r="16" fill="${relT(n.tipo)[2]}"/><text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${esc(String(outro(n)?.nome||n.nome).slice(0,14))}</text></g>`).join('')}</svg>
-      <ul class="rlLista">${R.map((r,i)=>`<li style="--rc:${relT(r.tipo)[2]}"><span class="rlTipo">${esc(relT(r.tipo)[1])}</span><b>${outro(r)?`<button type="button" class="rlLink" data-rlf="${esc(r.fichaId)}">${esc(outro(r).nome)}</button>`:esc(r.nome)}</b>
-        <span class="rlAf" title="Afinidade ${r.af||0}"><i style="--v:${Math.abs(r.af||0)}%;--lado:${(r.af||0)<0?'right':'left'}" class="${(r.af||0)<0?'neg':''}"></i></span><small>${(r.af||0)>0?'+':''}${r.af||0}</small>
-        ${r.nota?`<p>${esc(r.nota)}</p>`:''}${pode?`<button type="button" class="bt mini" data-rle="${i}">Editar</button>`:''}</li>`).join('')}</ul></div>`
-      :vazioHTML('縁','Nenhuma relação anotada',pode?'Amigos, rivais, sensei, família. A afinidade vai de −100 a +100.':'')}</section>`;
-}
-function relacoesBind(f,re){
-  const abre=i=>{const r=i==null?{tipo:'amigo',af:20,nome:'',nota:''}:{...f.rel[i],af:relAf(f.rel[i].af)},outras=fichas.filter(x=>x.id!==f.id&&!x.teste);
-    const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">${i==null?'NOVA RELAÇÃO':'RELAÇÃO'}</h2><div class="campos">
-      <div class="campo"><label for="rlF">Ficha da mesa</label><select id="rlF"><option value="">Ninguém da mesa (escrever nome)</option>${outras.map(o=>`<option value="${esc(o.id)}"${r.fichaId===o.id?' selected':''}>${esc(o.nome)}</option>`).join('')}</select></div>
-      <div class="campo"><label for="rlN">Nome</label><input id="rlN" maxlength="40" value="${esc(r.nome||'')}" placeholder="Kakashi Hatake"></div>
-      <div class="campo"><label for="rlT">Tipo</label><select id="rlT">${REL_T.map(([k,n])=>`<option value="${k}"${r.tipo===k?' selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="campo"><label for="rlA">Afinidade <output id="rlAo">${r.af||0}</output></label><input id="rlA" type="range" min="-100" max="100" step="5" value="${r.af||0}"></div></div>
-      <div class="campo"><label for="rlX">Nota</label><textarea id="rlX" maxlength="300" placeholder="Brigaram na academia, mas ele salvou ela na ponte.">${esc(r.nota||'')}</textarea></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bt pri" data-ok>Salvar</button>${i!=null?'<button class="bt red" id="rlX2">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
-    $('#rlA',m).oninput=e=>$('#rlAo',m).textContent=e.target.value;
-    $('#rlF',m).onchange=e=>{const o=fichas.find(x=>x.id===e.target.value);if(o)$('#rlN',m).value=o.nome};
-    const ap=$('#rlX2',m);if(ap)ap.onclick=()=>{f.rel.splice(i,1);m.remove();re()};
-    $('[data-ok]',m).onclick=()=>{const n={fichaId:$('#rlF',m).value||'',nome:$('#rlN',m).value.trim(),tipo:$('#rlT',m).value,af:+$('#rlA',m).value||0,nota:$('#rlX',m).value.trim()};
-      if(!n.nome&&!n.fichaId)return toast('Escolha alguém ou escreva o nome.');if(!n.fichaId)delete n.fichaId;f.rel=f.rel||[];if(i==null){if(f.rel.length>=16)return toast('Até 16 relações.');f.rel.push(n)}else f.rel[i]=n;m.remove();re()}};
-  const a=$('#rlAdd');if(a)a.onclick=()=>abre(null);
-  $$('[data-rle]').forEach(b=>b.onclick=()=>abre(+b.dataset.rle));
-  $$('[data-rlf]').forEach(b=>b.onclick=()=>abreNinja(b.dataset.rlf));
-}
-
 /* ======================= Status: experiência e notas do mestre (junto do painel da vila) ======================= */
 {const vH=painelVila.html;painelVila.html=f=>{const base=vH(f),xp=Number(f.xp)||0,need=xpProx(f.nivel||1),N=f.notasMestre||[];
   const extra=`<div class="xpLinha"><small>EXPERIÊNCIA</small><div class="xpBarra"><i style="width:${Math.min(100,xp/need*100)}%"></i></div><span>${(+f.nivel||1)>=tetoNivel(f)?`No teto (nível ${tetoNivel(f)}). ${xp} guardada até o Rompimento`:`${xp} / ${need} pro nível ${(+f.nivel||1)+1}`}</span></div>

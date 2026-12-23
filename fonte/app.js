@@ -775,10 +775,7 @@ function rFicha(){
     h=treinoAvisoHTML(f)+`<div class="radarBox"><div class="blocoRadar">${radar(k.a)}</div><div class="attrs" style="margin:0">${ATR.map(x=>`<div class="attr" style="--p:${Math.min(100,k.a[x.k])}%"><i class="attrK" aria-hidden="true">${({tai:'体',agi:'速',con:'耐',cha:'気',nin:'忍',gen:'幻',men:'心'})[x.k]||'力'}</i><small>${x.n}</small><b>${k.a[x.k]}</b><span>${k.a[x.k]>=50?'+'+Math.floor(k.a[x.k]/50)+' prof. ':''}</span><em class="attrBar" aria-hidden="true"></em></div>`).join('')}</div></div><div class="stats statsF"><div class="stat"><small>Cura (rank C)</small><b>${fmt(k.cura)}</b></div><div class="stat"><small>Proficiência</small><b>${k.gasto}/${k.prof}</b></div><div class="stat"><small>Jutsu por rank</small><b>${['D','C','B','A','S'].map(r=>fmt(Math.round(k.jut*MOTOR.RKM[r][0]))).join(' · ')}</b><span>D · C · B · A · S</span></div></div>
     <div class="bloco blocoDados"><h2>Dados pra rolar</h2><p>Copie a linha no Discord. O bônus já respeita o teto de +5, e o resultado nunca fica abaixo de 0.</p><div class="lista">${dados(f,cl,k.acoes).map(d=>`<div class="linha"><b>${d[0]}</b><span><code>d20${d[1]>=0?'+':''}${d[1]}</code> ${d[2]}</span></div>`).join('')}</div></div>
     <div class="bloco"><h2>Jutsu por rank</h2><div class="scroll"><table><tr><th>Rank</th><th class="n">Ninjutsu</th><th class="n">Genjutsu</th><th class="n">Físico</th><th class="n">Custo</th></tr>${Object.entries(RK).map(([r,v])=>`<tr><td>${r}</td><td class="n">${fmt(k.jut*v[0])}</td><td class="n">${fmt(k.gen*v[0])}</td><td class="n">${fmt(k.soco*v[0])}</td><td class="n">${fmt(v[1])}</td></tr>`).join('')}</table></div></div>
-    <div class="bloco"><h2>Classe: ${esc(cl.n)}</h2><p class="frase">${esc(cl.f||'')}</p>${cl.as?`<p><b>${cl.as[0]}:</b> ${cl.as[1]}</p><p><b>${cl.hb[0]}:</b> ${cl.hb[1]}</p><p><span class="tag r">${cl.fr[0]}</span> ${cl.fr[1]}</p>`:''}</div>
-    <div class="bloco"><h2>Clã: ${esc(c.n)}</h2><p>${esc(c.t||'')}</p>
-    ${ramoDe(f)?`<p><b>${esc(ramoDe(f).n)}</b> · ${esc(ramoDe(f).t)}</p>`:c.ramos&&podeIni(f)?'<button class="bt" id="fCasa">Escolher casa do clã</button>':''}
-    <h3>Passivas</h3>${(claVisto(c).p||[]).map(p=>`<p><b>${p[0]}:</b> ${p[1]}</p>`).join('')}${claVisto(c).h?`<p><b>Hiden:</b> ${claVisto(c).h}</p>`:''}${claVisto(c).w?`<p><b>Peso:</b> ${esc(claVisto(c).w)}</p>`:''}${ramoDe(f)?claVisto(c).ramos.find(r=>r.id===f.ramo).p.map(p=>`<p><b>${esc(p[0])}:</b> ${esc(p[1])}</p>`).join(''):''}</div>`;
+    ${kitFichaHTML(f,cl,c)}`;
   }else if(aba==='pontos'){
     const M=ehMestre(),ult=(f.hp||[]).slice(-24).reverse();
     h=`${M?'':'<p class="trv">Nível, patente e Rompimento quem mexe é o mestre. Ponto que já estava na ficha fica travado: dá pra tirar só o que você pôs agora.</p>'}
@@ -842,7 +839,7 @@ function rFicha(){
   B.innerHTML=h;bindFicha(f);if(typeof aplicaDonoFicha==='function')aplicaDonoFicha(f);iniAuto(f);
   const reFicha=()=>{salvar();rFicha()};
   for(const id of extrasFicha)EXTRA_ABA[id].bind(f,reFicha);
-  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='jutsus')painelJutsus.bind(f,reFicha);if(aba==='estilo')galeriaBind(f,reFicha);if(aba==='status'){painelVila.bind(f,reFicha);relacoesBind(f,reFicha);ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
+  if(aba==='alem')painelBijuu.bind(f,reFicha);if(aba==='jutsus')painelJutsus.bind(f,reFicha);if(aba==='estilo')galeriaBind(f,reFicha);if(aba==='status'){painelVila.bind(f,reFicha);relacoesBind(f,reFicha);kitFichaBind(f);ligaTreinoAviso(f);EXTRA_ABA.bio.bind(f,reFicha);const sd=$('#sobreFicha');if(sd)sd.ontoggle=()=>{window.__sobreAberto=sd.open}}
   const bioBtn=document.createElement('button');
   bioBtn.type='button';
   bioBtn.id='fDados';
