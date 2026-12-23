@@ -662,7 +662,7 @@ function cartaJutsu(f,j,extra=''){
   const c=dadosCartaJutsu(f,j);
   return `<article class="jCarta" style="${c.cor?'--el:'+c.cor:''}">
     <header><span class="jKan" aria-hidden="true">${c.kan}</span><div class="jTit"><b>${esc(c.nome)}</b><small>${esc(c.natN)} · ${esc(c.papel)} · ${esc(c.maestria)}</small></div><span class="jRank" aria-label="Rank ${c.rank}">${c.rank}</span></header>
-    <div class="jNums">${c.num?`<div class="jPri"><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?contaCustoHTML(c.ckConta):''}
+    <div class="jNums">${c.num?`<div class="jPri"${/^(dano|cura)/.test(c.numL)?` data-conta="j" data-jn="${esc(j.n)}"`:''}><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?contaCustoHTML(c.ckConta):''}
     ${c.chips.length?`<div class="jChips">${c.chips.map(([k,t])=>`<span class="jc-${k}">${esc(t)}</span>`).join('')}</div>`:''}
     <p>${esc(c.txt)}</p>${extra}</article>`;
 }

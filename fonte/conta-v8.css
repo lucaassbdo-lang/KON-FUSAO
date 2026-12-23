@@ -1,1 +1,21 @@
-/* conta aberta dos números da ficha */
+/* ---------- conta aberta dos números ---------- */
+#ficha [data-conta]{cursor:pointer}#ficha [data-conta]:focus-visible{outline:3px solid var(--ora);outline-offset:-2px}
+#fichaCab .fcN[data-conta]{position:relative;transition:background .12s}#fichaCab .fcN[data-conta]:hover{background:color-mix(in srgb,var(--washi,#efe5cf) 12%,var(--sumi,#111))}
+#fichaCab .barra>[data-conta]{text-decoration:underline dotted;text-underline-offset:4px}
+#ficha .f6Atr .attr[data-conta]:hover{background:color-mix(in srgb,var(--tinta) 8%,#0000)}
+#ficha .rPapel .ctxB{all:unset;cursor:pointer;font:inherit;color:inherit;border-bottom:2px dotted color-mix(in srgb,var(--tinta) 45%,#0000)}#ficha .rPapel .ctxB:hover{color:var(--ora);border-color:var(--ora)}#ficha .rPapel .ctxB:focus-visible{outline:3px solid var(--ora);outline-offset:3px}
+#ficha .jPri[data-conta] b{border-bottom:2px dotted currentColor}
+.modal.ctxM .caixa{width:min(660px,100%);padding:0;color:#2a1a10;background:repeating-linear-gradient(0deg,#0000 0 30px,#8a6a420f 30px 31px),#f2e8d2;border:0;border-block:12px solid #5d3a22;clip-path:none;overflow:auto}
+.modal.ctxM .caixa :is(h2,h3,p,small,b,span,li,label){color:inherit}
+.ctx{padding:0 clamp(16px,4vw,30px) 22px}.ctx>header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:0 0 6px;padding:20px 44px 14px 0;border-bottom:4px double #2a1a10}
+.ctxK{display:grid;place-items:center;width:52px;height:58px;font:400 36px/1 var(--brush);color:#fff4df!important;background:#c23b12;rotate:-3deg}.ctx header small{font:700 14px/1 var(--body);color:#7a5a3c!important}.modal .ctx header h2{margin:3px 0 0;padding:0;border:0;font:400 clamp(23px,5vw,30px)/1.05 var(--nzFonte,var(--disp));text-transform:none;letter-spacing:0;overflow-wrap:anywhere}.modal .ctx header h2::after{display:none}
+.ctxT{font:400 clamp(38px,8vw,54px)/1 var(--disp);color:#b2380c!important;font-variant-numeric:tabular-nums}
+.ctx section{padding:16px 0;border-bottom:1px solid #2a1a1033}.modal .ctx h3{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font:400 19px/1.1 var(--disp);letter-spacing:.01em;text-transform:none}.ctx h3 i{font:400 22px/1 var(--brush);font-style:normal;color:#c23b12}
+.ctx section>p{margin:6px 0;font-size:15px;line-height:1.5}.modal .ctx .ctxF{margin:0;padding:12px 14px;font:700 clamp(17px,3.6vw,21px)/1.45 var(--body);background:#fffaf0;border-left:6px solid #c23b12;font-variant-numeric:tabular-nums}.ctxF b{white-space:nowrap;color:#b2380c!important}
+.ctxP{margin:0;padding:0;list-style:none}.ctxP li{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:40px;padding:6px 0;border-bottom:1px solid #2a1a1026}.ctxP span{min-width:0;font-size:16px;line-height:1.3}.ctxP small{display:block;font-size:14px;color:#6b4d33!important}.ctxP b{flex:none;font:400 21px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.ctxP .tot{border:0;border-top:3px double #2a1a10}.ctxP .tot b{font-size:29px;color:#b2380c!important}.ctxP .tot small{display:inline;margin-left:8px}
+.ctx .ctxN{padding-left:12px;border-left:3px solid #7a5a3c}.ctxA,.ctxC ul{margin:0;padding:0;list-style:none}.ctxA li{display:grid;grid-template-columns:minmax(120px,.36fr) minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:7px 0}.ctxA b{font:400 18px/1.1 var(--disp)}.ctxA span{font-size:15px;line-height:1.4}
+.ctxS{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin:8px 0}.ctxS label{font-size:15px;font-weight:700}.ctxS input[type=number]{display:block;width:110px;min-height:44px;margin-top:4px;padding:6px 10px;border:2px solid #2a1a10;background:#fffaf0;color:#2a1a10;font:400 20px/1 var(--disp)}.ctxS .ck{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.ctxS .ck input{width:20px;height:20px;accent-color:#c23b12}
+.ctxC li{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:15px;line-height:1.35}.ctxC li i{flex:none;display:grid;place-items:center;width:30px;height:30px;font:400 19px/1 var(--brush);font-style:normal;color:#fff;background:#2f6b3a}.ctxC .ctx-aviso i{background:#8a5a0c}.ctxC .ctx-erro i{background:#a3231c}.ctxC .ctx-erro span{font-weight:700;color:#8f1a14!important}
+.ctx>.bt{margin-top:16px}
+@media(max-width:560px){.ctx>header{gap:10px;padding-right:46px}.ctxK{width:42px;height:48px;font-size:28px}.ctxA li{grid-template-columns:1fr}}

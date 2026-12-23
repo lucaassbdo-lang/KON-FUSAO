@@ -82,6 +82,7 @@ const BIJUU_CMD={
   saiken:[{tipo:'jutsu',rank:'C',elem:'suiton',conds:['Envenenado'],n:'Bolhas Corrosivas'}],
   chomei:[{tipo:'habil',clanHab:'escamas',n:'Pó de Escamas'}],
   gyuki:[{tipo:'habil',clanHab:'tentaculos',n:'Tentáculos da Bijū'},{tipo:'habil',clanHab:'tinta',n:'Tinta',txt:'Uma vez por luta, foge de uma prisão ou genjutsu sem teste.'}],
+  kurama:[{tipo:'jutsu',rank:'B',elem:'',ignora:.3,conds:[],n:'Bijūdama'}],
 };
 const comandosBijuu=b=>!b?[]:(BIJUU_CMD[b.id]||[]).map(x=>({maestria:'Intermediário',ic:b.kj,sub:'bijū · '+b.n,txt:b.skill.txt,...x,nomeTec:x.n,bijuu:true}));
 /* o que o texto de cada poder cobra e só o mestre mede: vai junto no registro */

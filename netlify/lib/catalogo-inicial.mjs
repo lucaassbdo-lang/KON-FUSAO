@@ -16,7 +16,7 @@ const chaveElemento = v => {
 
 const afinidadesEscritas = f => String(f?.afin || '').split(/[·,;/\n]+|\s+e\s+/i).map(e=>e.trim()).filter(Boolean);
 /* elemento que a bijū selada empresta (o mestre sela; o servidor protege o campo) */
-const BIJUU_EL={shukaku:['fuuton'],matatabi:['katon'],isobu:['suiton'],songoku:['katon','doton'],kokuo:['katon','suiton'],saiken:['suiton'],chomei:['fuuton'],gyuki:['suiton','raiton']};
+const BIJUU_EL={shukaku:['fuuton'],matatabi:['katon'],isobu:['suiton'],songoku:['katon','doton'],kokuo:['katon','suiton'],saiken:['suiton'],chomei:['fuuton'],gyuki:['suiton','raiton'],kurama:['katon','fuuton']};
 function elsDe(f) {
   const salvas = afinidadesEscritas(f).map(chaveElemento);
   return [...new Set([...afinidadesGarantidas(f), ...salvas.filter(e => ELEM_JT.includes(e)), ...(BIJUU_EL[f?.bijuu?.id]||[])])];

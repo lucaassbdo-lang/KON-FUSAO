@@ -1754,6 +1754,7 @@ function semSelos(A,c){
 function surpresa(A,c){
   if(c.st.cls!=='chi')return 'Pensa Demais é a fraqueza do Chisei.';
   if(perk(c,'Vigília')>=3)return 'Vigília III: nunca é pego de surpresa.';
+  if(c.st?.bijuu?.id==='kurama')return 'Ódio da raposa (Kurama): nunca é pego de surpresa.';
   if(c.usos.surpresa)return 'Já foi marcado nesta luta.';
   if((c.nTurno||0)>1)return 'Só vale no primeiro turno da luta.';
   c.usos.surpresa=true;
