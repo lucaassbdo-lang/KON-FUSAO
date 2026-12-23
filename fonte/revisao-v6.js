@@ -166,7 +166,7 @@ cartaClaCriacao=function(c,f){c=claVisto(c);
 /* desenho simples por categoria, em traço, até as artes chegarem (assets/loja/<id>.webp entra sozinha quando existir em LOJA_ARTE) */
 const LOJA_ARTE={};
 const LJ6_SVG={arma:'<path d="M46 6 26 34l-8-6L10 54l22-14-6-6L58 14z"/><circle cx="12" cy="56" r="5"/>',armadura:'<path d="M14 12 26 8q6 8 12 0l12 4 4 16-8 4v24H18V32l-8-4z"/><path d="M18 40h28M18 48h28M32 16v36"/>',livro:'<path d="M12 10h36a4 4 0 0 1 4 4v42H16a4 4 0 0 1-4-4zM12 50a4 4 0 0 1 4-4h36M22 10v36"/>',pergaminho:'<path d="M12 14h40v8H12zM16 22v26h32V22M12 48h40v8H12zM24 30h16M24 38h16"/>',ferramenta:'<path d="m32 4 6 20 20 8-20 6-6 20-6-20-20-6 20-8z"/><circle cx="32" cy="32" r="5"/>',remedio:'<path d="M24 6h16v10l8 10v32H16V26l8-10zM16 36h32M32 40v12M26 46h12"/>'};
-{const lc=lojaCard;lojaCard=function(it,f,M){const a=LOJA_ARTE[it.id];
+{const lc=lojaCard;lojaCard=function(it,f,M){const a=LOJA_ARTE[it.id]||lojaArte(it);
   return lc(it,f,M).replace('<header><i class="ljKj"',`<span class="lj6Arte" aria-hidden="true">${a?`<img src="${esc(a)}" alt="">`:`<svg viewBox="0 0 64 64">${LJ6_SVG[it.cat]||LJ6_SVG.ferramenta}</svg>`}</span><header><i class="ljKj"`)}}
 
 /* ======================= PAINEL DO MESTRE EM TRÊS FAIXAS ======================= */

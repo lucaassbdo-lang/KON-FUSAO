@@ -1,0 +1,99 @@
+/* Loja 3D: a sala, as bancadas, o vendedor e os objetos com segredo. Tudo desenhado aqui, sem modelo baixado. */
+import { T, Peca, COR, MAT, toon, tela, sorte, PINCEL, TITULO, TINTA } from './base.mjs';
+import { octogono } from './itens.mjs';
+export const S = { x: 3.7, z: 3.4, h: 3.1, balcao: -1.55 };
+const lona = f => tela(256, 256, f);
+function madeira() {
+  return tela(512, 512, (x, w, h) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const r = sorte(5);
+    for (let i = 0; i < 230; i++) { const y = r() * h, l = 80 + r() * 420, x0 = r() * w - 60, a = .05 + r() * .16; x.strokeStyle = `rgba(30,14,6,${a})`; x.lineWidth = .8 + r() * 2.4; x.beginPath(); x.moveTo(x0, y); x.bezierCurveTo(x0 + l * .3, y + (r() - .5) * 9, x0 + l * .7, y + (r() - .5) * 9, x0 + l, y + (r() - .5) * 5); x.stroke(); }
+    for (let i = 0; i < 5; i++) { const a = r() * w, b = r() * h; for (let k = 5; k > 0; k--) { x.strokeStyle = 'rgba(40,18,8,.2)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(a, b, k * 6, k * 2.2, 0, 0, 7); x.stroke(); } }
+  });
+}
+const plano = (w, h, tex, pos, rot = [0, 0, 0], o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h, o.sx || 1, o.sy || 1), o.luz ? new T.MeshBasicMaterial({ map: tex, transparent: !!o.alfa, side: T.DoubleSide }) : new T.MeshToonMaterial({ map: tex, gradientMap: MAT.gradientMap, transparent: !!o.alfa, side: T.DoubleSide })); m.position.set(...pos); m.rotation.set(...rot); m.receiveShadow = !o.luz; return m; };
+const escrito = (kj, o = {}) => tela(o.w || 256, o.h || 256, (x, w, h) => { if (o.fundo) { x.fillStyle = o.fundo; x.fillRect(0, 0, w, h); } x.fillStyle = o.cor || '#1b1820'; x.font = `${o.t || w * .7}px ${o.fonte || PINCEL}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = [...kj]; if (o.vert) L.forEach((c, i) => x.fillText(c, w / 2, h * (i + .5 + (o.m || 0)) / (L.length + 2 * (o.m || 0)))); else x.fillText(kj, w / 2, h / 2); o.mais?.(x, w, h); });
+
+export function sala(cena) {
+  const tex = madeira(); tex.wrapS = tex.wrapT = T.RepeatWrapping; const MAD = toon({ map: tex });
+  const W = new Peca(), P = new Peca(), { x: X, z: Z, h: H, balcao: B } = S, r = sorte(11);
+  /* chão de tábua, paredes de barro com esquadria, teto com vigas */
+  for (let i = 0; i < 17; i++) { const k = .82 + r() * .3; W.caixa(2 * X / 17 - .012, .06, 2 * Z, new T.Color(0x8d5a35).multiplyScalar(k).getHex(), [-X + (i + .5) * 2 * X / 17, -.03, 0]); }
+  P.caixa(2 * X, .02, 2 * Z, 0x1a100c, [0, -.07, 0]);
+  P.caixa(.08, H, 2 * Z, COR.parede, [-X - .04, H / 2, 0]).caixa(.08, H, 2 * Z, COR.parede, [X + .04, H / 2, 0]).caixa(2 * X, H, .08, COR.parede2, [0, H / 2, -Z - .04]);
+  for (const s of [-1, 1]) P.caixa(X - .85, H, .08, COR.parede2, [s * (X + .85) / 2, H / 2, Z + .04]); P.caixa(1.8, .55, .08, COR.parede2, [0, H - .27, Z + .04]); P.caixa(2 * X, .05, 2 * Z, 0x241510, [0, H + .03, 0]);
+  for (const sx of [-1, 1]) { W.caixa(.05, .9, 2 * Z, COR.escura, [sx * (X - .02), .45, 0]); for (const z of [-Z + .08, -1.05 * 2.2, 1.75, Z - .08]) W.caixa(.13, H, .14, COR.escura, [sx * (X - .05), H / 2, z]); W.caixa(.12, .14, 2 * Z, COR.escura, [sx * (X - .05), H - .2, 0]); }
+  for (const z of [-Z, Z]) { for (const x of [-X + .08, -1, 1, X - .08]) W.caixa(.14, H, .13, COR.escura, [x, H / 2, z * .985]); W.caixa(2 * X, .15, .12, COR.escura, [0, H - .2, z * .985]); }
+  for (let i = 0; i < 6; i++) W.caixa(2 * X, .17, .14, COR.escura, [0, H - .06, -Z + .6 + i * 1.25]); W.caixa(.2, .2, 2 * Z, COR.escura, [0, H - .16, 0]);
+  /* balcão */
+  W.caixa(4.3, .08, .82, COR.clara, [0, 1, B]); W.caixa(4.1, .92, .06, COR.madeira, [0, .49, B + .33]); for (let i = 0; i < 8; i++) W.caixa(.07, .94, .08, COR.escura, [-2.02 + i * .577, .48, B + .35]); W.caixa(4.2, .1, .1, COR.escura, [0, .06, B + .35]);
+  for (const s of [-1, 1]) W.caixa(.06, .92, .74, COR.madeira, [s * 2.05, .49, B]);
+  /* estante atrás do vendedor: potes, rolos, caixinhas de botica */
+  W.caixa(3.3, .05, .34, COR.madeira, [0, 1.72, -Z + .2]).caixa(3.3, .05, .34, COR.madeira, [0, 2.3, -Z + .2]); for (const s of [-1, 1]) W.caixa(.06, 1.5, .34, COR.escura, [s * 1.65, 1.7, -Z + .2]);
+  for (let i = 0; i < 24; i++) { const c = i % 12, a = -1.52 + c * .277, b = .95 + (i / 12 | 0) * .36; W.caixa(.26, .33, .3, [COR.madeira, 0x8a5735, 0x6d4026][i % 3], [a, b, -Z + .19]); P.bola(.018, COR.latao, [a, b, -Z + .355], 1, 8); }
+  for (let i = 0; i < 9; i++) { const a = -1.48 + i * .36 + r() * .06; if (Math.abs(a) < .3) continue; const c = [0x4d7c77, 0xc9a467, 0x8d3a2a, 0x3e4d78, 0xd9cdb1][i % 5], k = .8 + r() * .4; P.torno([[0, 0], [.075, 0], [.1, .1], [.085, .2], [.045, .235], [.055, .26]], c, [a, 1.745, -Z + .2], [0, 0, 0], 14); P.cil(.06, .05, .03, COR.selo, [a, 1.745 + .27, -Z + .2]); if (i % 2) { for (let j = 0; j < 3; j++) P.cil(.035, .035, .26, [COR.papel, 0xc9b78d, COR.papel][j], [a - .04 + j * .04, 2.36 + (j === 1 ? .06 : 0), -Z + .2], [Math.PI / 2, 0, 0], 10); } else P.p(new T.BoxGeometry(.2, .17, .2), [0x6d4026, COR.indigo, COR.musgo][i % 3], [a, 2.41, -Z + .2], [0, r(), 0]); }
+  /* miudezas: baús, lenha de guarda-chuva, sacos, ervas, banqueta */
+  W.caixa(.7, .45, .5, COR.madeira, [-3.1, .225, -2.75], [0, .3, 0]).caixa(.74, .1, .54, COR.escura, [-3.1, .49, -2.75], [0, .3, 0]); P.caixa(.1, .13, .03, COR.latao, [-3.02, .42, -2.5], [0, .3, 0]);
+  for (const [x, z, k] of [[3.05, -2.85, 1], [2.6, -3, .8], [3.2, -2.35, .75]]) { P.torno([[0, 0], [.2, 0], [.25, .14], [.22, .34], [.1, .42], [.15, .5]], 0xb59a6c, [x, 0, z], [0, x, 0], 14); P.aro(.115, .018, COR.selo, [x, .42, z], [Math.PI / 2, 0, 0]); }
+  P.cil(.16, .13, .5, 0x4d7c77, [1.28, .25, 2.95]); for (let i = 0; i < 4; i++) P.cil(.012, .055, .8, [COR.selo, COR.indigo, COR.papel, COR.musgo][i], [1.23 + i * .035, .68, 2.95 + (i % 2) * .06], [.1 * (i - 1.5), 0, .13 * (i - 1.5)], 8);
+  for (let i = 0; i < 7; i++) { const x = -1.5 + i * .5; if (Math.abs(x) < .7) continue; for (let j = 0; j < 5; j++) P.p(new T.ConeGeometry(.03, .3, 5), [COR.musgo, 0x7c8a45, 0x8f5a4a][i % 3], [x + (j - 2) * .025, H - .5, -2.1], [Math.PI + (j - 2) * .05, 0, (j - 2) * .13]); P.cil(.008, .008, .25, COR.corda, [x, H - .28, -2.1], [0, 0, 0], 5); }
+  /* balança no balcão */
+  P.cil(.07, .05, .02, COR.latao, [.36, 1.05, B - .2]).cil(.009, .009, .32, COR.latao, [.36, 1.2, B - .2], [0, 0, 0], 8).caixa(.34, .012, .014, COR.latao, [.36, 1.35, B - .2], [0, 0, .09]); for (const s of [-1, 1]) { const y = 1.35 + s * .015; P.torno([[0, -.012], [.055, 0], [.06, .012]], COR.latao, [.36 + s * .165, y - .16, B - .2]); for (let k = 0; k < 3; k++) { const a = k * 2.1; P.tubo([[.36 + s * .165, y, B - .2], [.36 + s * .165 + Math.cos(a) * .055, y - .15, B - .2 + Math.sin(a) * .055]], .0025, COR.latao, 3); } }
+  W.veio();
+  const g = new T.Group(); g.add(W.monta({ mat: MAD }), P.monta()); cena.add(g);
+  /* kakemono atrás do vendedor */
+  g.add(plano(.6, .84, escrito('忍', { w: 256, h: 358, t: 200, fundo: '#eddcb6', mais: (x, w, h) => { x.fillStyle = '#34406f'; x.fillRect(0, 0, w, 34); x.fillRect(0, h - 34, w, 34); x.fillStyle = '#c8321f'; x.fillRect(w - 66, h - 92, 38, 38); x.fillStyle = '#eddcb6'; x.font = `30px ${PINCEL}`; x.fillText('商', w - 47, h - 72); } }), [0, 2.52, -Z + .4]));
+  /* lanternas de papel */
+  const lant = [], luzT = tela(256, 256, (x, w, h) => { const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ff9a3c'); q.addColorStop(.5, '#fff0be'); q.addColorStop(1, '#ff8a30'); x.fillStyle = q; x.fillRect(0, 0, w, h); x.strokeStyle = '#b3541f88'; x.lineWidth = 3; for (let i = 1; i < 9; i++) { x.beginPath(); x.moveTo(0, i * h / 9); x.lineTo(w, i * h / 9); x.stroke(); } x.fillStyle = '#7a1d10'; x.font = `120px ${PINCEL}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('商', w * .25, h / 2); x.fillText('商', w * .75, h / 2); });
+  for (const [x, z, y] of [[-1.75, -1.25, 2.6], [1.75, -1.25, 2.6], [0, 1.75, 2.6]]) { const o = new T.Group(), l = new T.Mesh(new T.SphereGeometry(.2, 18, 12), new T.MeshBasicMaterial({ map: luzT })); l.scale.y = 1.2; o.add(l); const q = new Peca(); q.cil(.1, .1, .04, COR.sumi, [0, .24, 0]).cil(.1, .1, .04, COR.sumi, [0, -.24, 0]).cil(.007, .007, .5, COR.sumi, [0, .48, 0], [0, 0, 0], 5).cil(.01, .02, .12, COR.selo, [0, -.32, 0], [0, 0, 0], 6); o.add(q.monta({ sombra: false })); o.position.set(x, y + .5, z); o.children.forEach(c => c.position.y -= .5); g.add(o); lant.push(o); }
+  return { g, lant };
+}
+
+/* ---------- o vendedor ---------- */
+export function vendedor() {
+  const o = new T.Group(), corpo = new Peca();
+  /* quimono, avental e obi */
+  corpo.torno([[0, 0], [.34, 0], [.36, .25], [.345, .5], [.3, .72], [.2, .84], [.09, .88]], COR.indigo, [0, .62, 0], [0, 0, 0], 20);
+  corpo.torno([[.352, 0], [.372, .24], [.36, .4]], 0xd9cdb1, [0, .63, .012], [0, 0, 0], 20); corpo.torno([[.365, .36], [.37, .42], [.352, .5], [.34, .5]], COR.selo, [0, .62, 0], [0, 0, 0], 20);
+  for (const s of [-1, 1]) corpo.placa([[0, 0], [s * .16, .36], [s * .1, .4], [s * -.05, .05]], .03, COR.papel, [s * .01, 1.08, .27], [-.42, 0, 0]);
+  corpo.torno([[.11, 0], [.17, .03], [.16, .09], [.1, .11]], 0x8d3a2a, [0, 1.45, .01], [0, 0, 0], 16); corpo.caixa(.07, .3, .025, 0x8d3a2a, [-.13, 1.32, .24], [-.3, 0, .2]);
+  o.add(corpo.monta());
+  /* cabeça */
+  const cab = new T.Group(); cab.position.set(0, 1.56, .03); const c = new Peca();
+  c.bola(.2, COR.pele, [0, .13, 0], [1, 1.08, .98], 22); c.bola(.05, 0xcf8c5f, [0, .1, .2], [1.15, .95, 1], 12); for (const s of [-1, 1]) { c.bola(.045, COR.pele, [s * .198, .12, -.01], [.5, 1.1, .8], 10); c.placa([[0, .02], [s * .06, .034], [s * .14, -.012], [s * .19, -.09], [s * .1, -.05], [s * .03, -.035]], .03, COR.branco, [0, .045, .198], [0, s * .35, 0], .008); c.placa([[s * .035, 0], [s * .06, .028], [s * .125, .02], [s * .15, -.02], [s * .1, 0]], .02, COR.branco, [0, .222, .178], [-.2, s * .3, 0], .005); c.aro(.05, .0065, COR.latao, [s * .068, .148, .196], [-.05, s * .22, 0]); }
+  c.caixa(.04, .008, .008, COR.latao, [0, .155, .212]); c.placa([[-.06, 0], [.06, 0], [.045, -.1], [0, -.2], [-.045, -.1]], .04, COR.branco, [0, -.03, .165], [.12, 0, 0], .012);
+  for (let i = 0; i < 7; i++) c.bola(.05, COR.branco, [Math.cos(i / 6 * Math.PI) * .17, .1 + (i % 2) * .03, -.1 - Math.sin(i / 6 * Math.PI) * .05], 1, 8);
+  /* kasa de palha, caída pra trás */
+  const kasa = new Peca(); kasa.torno([[.42, 0], [.4, .012], [.2, .12], [.03, .2], [0, .205]], COR.palha, [0, 0, 0], [0, 0, 0], 26); kasa.torno([[0, .19], [.2, .1], [.41, -.004]], 0x9a7432, [0, 0, 0], [0, 0, 0], 26); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; kasa.tubo([[Math.cos(a) * .412, .008, Math.sin(a) * .412], [Math.cos(a) * .2, .125, Math.sin(a) * .2], [0, .21, 0]], .004, 0x9a7432, 5); } kasa.aro(.27, .009, COR.selo, [0, .085, 0], [Math.PI / 2, 0, 0]);
+  const kg = kasa.monta(); kg.position.set(0, .255, -.045); kg.rotation.x = -.24; cab.add(c.monta(), kg);
+  /* olhos: três desenhos, troca conforme o humor */
+  const olho = f => tela(256, 128, x => { x.strokeStyle = x.fillStyle = '#1b1014'; x.lineCap = 'round'; for (const s of [-1, 1]) { x.save(); x.translate(128 + s * 58, 66); f(x, s); x.restore(); } x.strokeStyle = '#9b5f3c'; x.lineWidth = 4; for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(128 + s * (100 + i * 4), 56 + i * 16); x.lineTo(128 + s * 120, 48 + i * 22); x.stroke(); } });
+  const olhos = { normal: olho(x => { x.beginPath(); x.ellipse(0, 4, 11, 15, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(4, -2, 4.5, 0, 7); x.fill(); x.lineWidth = 7; x.beginPath(); x.moveTo(-24, -10); x.quadraticCurveTo(0, -24, 24, -8); x.stroke(); }), pisca: olho(x => { x.lineWidth = 7; x.beginPath(); x.moveTo(-22, 2); x.quadraticCurveTo(0, 14, 22, 2); x.stroke(); }), feliz: olho(x => { x.lineWidth = 8; x.beginPath(); x.moveTo(-22, 12); x.quadraticCurveTo(0, -20, 22, 12); x.stroke(); }) };
+  const rosto = new T.Mesh(new T.SphereGeometry(.2025, 20, 10, Math.PI / 2 - .72, 1.44, 1.12, .66), new T.MeshBasicMaterial({ map: olhos.normal, transparent: true })); rosto.position.y = .13; rosto.scale.set(1, 1.08, .98); cab.add(rosto); o.add(cab);
+  /* braços: o esquerdo apoia no balcão, o direito segura o cachimbo e gesticula */
+  const braco = (s, pipe) => { const g = new T.Group(); g.position.set(s * .27, 1.36, .05); const b = new Peca(); b.torno([[.12, -.35], [.16, -.36], [.115, -.16], [.085, .02], [.0, .03]], COR.indigo, [0, 0, 0], [0, 0, 0], 14); b.aro(.146, .009, COR.papel, [0, -.36, 0], [Math.PI / 2, 0, 0]); b.cil(.042, .038, .16, COR.pele, [0, -.4, 0]); b.bola(.056, COR.pele, [0, -.5, .005], [1, .95, 1.05], 12); for (let i = 0; i < 3; i++) b.bola(.021, COR.pele, [(i - 1) * .032, -.535, .035], [1, 1.2, 1], 8); if (pipe) { b.cil(.009, .009, .26, COR.escura, [-.02, -.52, .13], [1.35, 0, 0], 8); b.cil(.026, .02, .045, COR.latao, [-.02, -.52, .27], [0, 0, 0], 10); } g.add(b.monta()); return g; };
+  const be = braco(-1), bd = braco(1, 1); be.rotation.set(-1.02, 0, .22); bd.rotation.set(-1.12, 0, -.26); o.add(be, bd); o.position.set(0, 0, S.balcao - .72); o.scale.setScalar(1.04);
+  let humor = 'normal', ate = 0, pisca = 3.1, fala = 0, alvo = new T.Vector2(), gesto = 0;
+  return {
+    o, humor(h, ms = 2600) { humor = h; ate = ms / 1000; }, fala(s = 1.6) { fala = s; gesto = 1; }, olha(x, y) { alvo.set(x, y); },
+    passo(dt, t) {
+      pisca -= dt; ate -= dt; fala -= dt; gesto = Math.max(0, gesto - dt * .55); if (pisca < -.12) pisca = 2 + Math.random() * 3; if (ate < 0) humor = 'normal';
+      rosto.material.map = olhos[humor === 'normal' && pisca < 0 ? 'pisca' : humor]; o.children[0].scale.y = 1 + Math.sin(t * 1.7) * .006; const k = 1 - Math.exp(-dt * 5), f = fala > 0 ? 1 : 0;
+      cab.rotation.y += (alvo.x - cab.rotation.y) * k; cab.rotation.x += (alvo.y + Math.sin(t * 13) * .035 * f - cab.rotation.x) * k * (f ? 3 : 1); cab.rotation.z = Math.sin(t * .8) * .02; cab.position.y = 1.56 + Math.sin(t * 1.7) * .005 + Math.abs(Math.sin(t * 9)) * .008 * f;
+      const e = Math.sin(Math.min(1, gesto) * Math.PI); bd.rotation.x = -1.12 - e * .55 + Math.sin(t * 7) * .05 * f; bd.rotation.z = -.26 - e * .28;
+    }
+  };
+}
+
+/* ---------- objetos com segredo ---------- */
+export function segredos() {
+  const Z = S.z, B = S.balcao, L = {}, põe = (id, P, pos, rot = [0, 0, 0], extra) => { const g = P.monta(); if (extra) g.add(...[].concat(extra)); g.position.set(...pos); g.rotation.set(...rot); g.userData.seg = id; L[id] = g; };
+  { const P = new Peca(), c = 0x25212b; P.bola(.13, c, [0, .09, 0], [1.45, .75, 1], 16); P.bola(.082, c, [.17, .1, .05], [1, .92, .95], 14); for (const s of [-1, 1]) { P.p(new T.ConeGeometry(.03, .06, 4), c, [.17 + s * .045, .18, .05], [0, .7, s * -.2]); P.caixa(.026, .005, .004, COR.ouro, [.17 + s * .032, .103, .127], [0, 0, s * -.15]); } P.bola(.01, 0xd98a8a, [.17, .083, .129], 1, 6); P.tubo([[-.17, .06, 0], [-.24, .04, .08], [-.12, .03, .15], [.04, .03, .15]], .022, c, 16); P.aro(.062, .012, COR.selo, [.115, .09, .03], [0, 1.2, 0]); P.bola(.016, COR.ouro, [.14, .04, .1], 1, 8); põe('gato', P, [-.4, 1.04, B + .1], [0, .25, 0]); L.gato.scale.setScalar(.86); }
+  { const P = new Peca(); P.bola(.15, COR.branco, [0, 0, 0], [.88, 1.12, .42], 20); for (const s of [-1, 1]) { P.placa([[0, 0], [s * .1, .02], [s * .085, .15]], .02, COR.branco, [s * .025, .11, .01], [0, 0, 0], .006); P.placa([[0, 0], [s * .055, .01], [s * .05, .085]], .02, COR.selo, [s * .045, .125, .014]); P.placa([[0, 0], [s * .06, .026], [s * .066, .012], [s * .01, -.012]], .012, COR.sumi, [s * .028, .02, .062], [0, s * .35, 0]); P.placa([[0, 0], [s * .075, .02], [s * .06, -.012]], .01, COR.selo, [s * .045, -.045, .056], [0, s * .5, 0]); } P.placa([[0, .05], [.018, .1], [0, .13], [-.018, .1]], .012, COR.selo, [0, .02, .062]); P.p(new T.ConeGeometry(.03, .06, 5), COR.branco, [0, -.04, .075], [Math.PI / 2, 0, 0], [1.1, 1, .8]); P.bola(.012, COR.sumi, [0, -.036, .106], 1, 6); põe('mascara', P, [-S.x + .13, 1.75, 2.62], [0, Math.PI / 2, .08]); }
+  { const P = new Peca(); P.caixa(.42, .055, .012, COR.sumi, [0, 0, 0]).caixa(.2, .075, .014, COR.aco, [0, 0, .01]); P.caixa(.17, .007, .006, COR.sumi, [0, .002, .019], [0, 0, .12]); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) P.bola(.0065, COR.ferro, [s * .088, (i - .5) * .045, .018], 1, 6); P.placa([[0, 0], [.05, 0], [.075, -.2], [.02, -.18]], .008, COR.sumi, [.19, .02, 0], [0, 0, .1]); P.placa([[0, 0], [.045, 0], [-.02, -.24], [-.055, -.2]], .008, COR.sumi, [.17, .02, -.004]); põe('bandana', P, [2.02, .72, B + .4], [0, 0, -.05]); }
+  { const P = new Peca(); P.torno([[0, 0], [.055, 0], [.06, .015], [.11, .07], [.125, .11], [.115, .11], [.1, .08], [0, .075]], COR.selo, [0, 0, 0], [0, 0, 0], 20); P.torno([[0, .085], [.108, .088]], 0xe8b35a); for (let i = 0; i < 5; i++) P.aro(.03 + i * .012, .006, 0xf7e3a0, [(i % 3 - 1) * .03, .092, (i % 2) * .04 - .02], [Math.PI / 2, 0, 0]); P.cil(.032, .032, .01, COR.branco, [.045, .1, .035], [.2, 0, 0]); P.aro(.012, .004, 0xe57a94, [.045, .107, .036], [Math.PI / 2 + .2, 0, 0]); P.bola(.03, COR.branco, [-.045, .095, .03], [1, .6, 1.2], 10); P.bola(.015, 0xf0902a, [-.045, .11, .032], [1, .6, 1], 8); for (const s of [0, 1]) P.cil(.005, .003, .26, COR.escura, [-.02 + s * .016, .128, -.02], [Math.PI / 2 + .12, 0, .5 + s * .05], 6); põe('tigela', P, [-.02, 1.04, B + .22]); }
+  { const P = new Peca(); P.caixa(.24, .19, .018, COR.escura).caixa(.03, .15, .01, COR.madeira, [0, -.03, -.05], [.5, 0, 0]); põe('retrato', P, [.98, 1.84, -Z + .24], [-.12, -.25, 0], plano(.2, .15, tela(200, 150, (x, w, h) => { x.fillStyle = '#c9b48a'; x.fillRect(0, 0, w, h); x.fillStyle = '#a08a62'; x.fillRect(0, 95, w, 55); x.fillStyle = '#4a3a2c'; for (const [a, b] of [[45, 78], [82, 84], [118, 80]]) { x.beginPath(); x.arc(a, b, 13, 0, 7); x.fill(); x.fillRect(a - 15, b + 11, 30, 50); } x.beginPath(); x.arc(158, 50, 16, 0, 7); x.fill(); x.fillRect(138, 64, 40, 80); x.fillStyle = '#c9b48a'; x.beginPath(); x.moveTo(136, 20); x.lineTo(182, 26); x.lineTo(174, 72); x.lineTo(142, 64); x.fill(); x.strokeStyle = '#8a744e'; x.lineWidth = 2; x.stroke(); }), [0, 0, .0105])); }
+  { const P = new Peca(), c = 0x6f5a48; P.caixa(.62, .42, .5, c, [0, .21, 0]); for (const x of [-.24, 0, .24]) P.caixa(.06, .44, .52, 0x54402f, [x, .215, 0]); P.tubo([[-.33, .3, .27], [0, .27, .275], [.33, .31, .27]], .016, COR.corda, 10); P.tubo([[0, .02, .28], [.01, .22, .285], [0, .445, .27], [0, .45, -.2]], .016, COR.corda, 14); P.bola(.035, COR.corda, [0, .28, .285], 1, 8); põe('caixote', P, [-.62, 0, Z - .62], [0, 2.9, 0], plano(.17, .17, escrito('封', { fundo: '#eddcb6', cor: '#7a1420', t: 200 }), [.15, .34, .272], [0, 0, .1])); }
+  { const P = new Peca(), c = 0x8a5a38; P.bola(.2, c, [0, .22, 0], [1, 1.15, .95], 16); P.bola(.155, 0xe9d3a6, [0, .21, .075], [1, 1.1, .9], 14); P.bola(.14, c, [0, .5, .01], [1.1, .95, .95], 16); P.bola(.06, 0xe9d3a6, [0, .465, .115], [1.1, .8, .9], 10); P.bola(.02, COR.sumi, [0, .485, .168], 1, 8); for (const s of [-1, 1]) { P.bola(.036, COR.sumi, [s * .055, .53, .108], [1.2, .9, .6], 8); P.bola(.012, COR.branco, [s * .052, .535, .132], 1, 6); P.bola(.04, c, [s * .1, .62, 0], [1, 1, .6], 8); P.bola(.05, c, [s * .19, .3, .06], [.8, 1.4, .9], 8); P.bola(.06, c, [s * .1, .035, .11], [1, .6, 1.4], 8); } P.torno([[.21, 0], [.1, .065], [0, .1]], COR.palha, [0, .63, -.01]); P.torno([[0, -.05], [.035, -.045], [.04, 0], [.012, .03], [.018, .055]], COR.branco, [.215, .24, .11]); põe('tanuki', P, [.68, 0, Z - .55], [0, 3.35, 0]); }
+  { const P = new Peca(); P.caixa(.2, .13, .006, COR.papel).cil(.02, .02, .006, COR.selo, [0, 0, .006], [Math.PI / 2, 0, 0], 12); P.placa([[-.1, .065], [.1, .065], [0, -.005]], .004, 0xd9c696, [0, 0, .005]); P.placa([[-.012, 0], [0, .05], [.012, 0], [0, -.09]], .01, COR.ferro, [.05, .085, .02], [.3, 0, .3]); P.cil(.007, .007, .06, COR.selo, [.035, .13, .03], [.3, 0, .3], 6); põe('carta', P, [S.x - .12, 1.7, 1.75], [0, -Math.PI / 2, .12]); }
+  return L;
+}

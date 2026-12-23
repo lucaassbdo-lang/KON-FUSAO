@@ -67,7 +67,8 @@ function lojaForm(it){
     <div class="ljPe"><button type="button" class="bt pri mini" data-ljok="${esc(it.id)}">Pronto</button><button type="button" class="bt mini" data-ljdup="${esc(it.id)}">Duplicar</button><button type="button" class="bt red mini" data-ljx="${esc(it.id)}">Tirar da loja</button></div>
   </article>`;
 }
-function abreLoja(fid,editar){
+/* a lista (com editor do mestre); a cena desenhada fica em loja-cena.js */
+function abreLojaLista(fid,editar){
   const L=fichasDaLoja();
   if(fid)lojaEst.fid=fid;if(!L.some(f=>f.id===lojaEst.fid))lojaEst.fid=L[0]?.id||null;
   lojaEst.editar=!!editar&&ehMestre();lojaEst.conf='';
@@ -175,7 +176,7 @@ async function compraLoja(f,it,qtd){
     if(NUV.pend.loja)return false;
     if(v!==null&&!(v&&Array.isArray(v.itens)))return false;
     LOJA=v;try{localStorage.setItem(LOJA_KEY,JSON.stringify(v))}catch(e){}nuvUlt[LOJA_KEY]=nuvSig(JSON.stringify(v));
-    if($('#ljModal'))pintaLoja();return true;
+    if($('#ljModal'))pintaLoja();if(typeof l2Pinta==='function')l2Pinta();return true;
   };
 }
 $$('[data-loja]').forEach(b=>b.onclick=()=>abreLoja());
