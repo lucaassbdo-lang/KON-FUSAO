@@ -1,17 +1,60 @@
-/* ---------- classe e clã ---------- */
-#ficha .kitF{display:grid;gap:8px;container-type:inline-size}
-.kfL{display:grid;grid-template-columns:44px minmax(150px,.42fr) minmax(0,1fr);background:var(--sumi);color:var(--tinta);min-width:0}
-.kfK{display:grid;justify-items:center;padding-top:12px;font:400 26px/1 var(--brush);color:var(--papel);background:var(--tinta)}
-.kf-l .kfK{color:var(--sobreSelo,#fff);background:var(--selo)}
-.kfT{display:grid;align-content:start;justify-items:start;gap:3px;padding:9px 12px 10px}
-.kfT small{font:700 13px/1 var(--body);color:var(--mut)}.kfT b{font:400 21px/1.05 var(--disp)}.kfT span{font-size:14px;line-height:1.35;color:var(--mut)}.kfT .bt{margin-top:4px}
-.kfB{display:grid;align-content:start;gap:3px;padding:7px 12px 8px 0}
-.kfG{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:baseline}.kfG em{font:700 13px/1.2 var(--body);font-style:normal;color:var(--mut)}.kfG[data-t=Ativa] em{color:#a33a08}.kfG[data-t=Fraqueza] em{color:#a3231c}.kfG[data-t=Hiden] em{color:#1f5f78}
-.kfG>span{display:flex;flex-wrap:wrap;gap:2px 4px}
-.kfB button{min-height:32px;padding:3px 8px;border:0;background:none;color:var(--tinta);font:700 15px/1.15 var(--body);text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
-.kfB button:hover{background:color-mix(in srgb,var(--tinta) 13%,#0000)}.kfB button[aria-expanded=true]{background:var(--tinta);color:var(--papel);text-decoration:none}
-.kfB button:focus-visible{outline:3px solid var(--ora);outline-offset:1px}
-#ficha .kfD{grid-column:2/-1;padding:0 14px 12px 12px}#ficha .kfD p{margin:0;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--tinta) 22%,#0000);max-width:70ch;font-size:16px;line-height:1.55;color:var(--tinta)}
-@container(max-width:480px){.kfL{grid-template-columns:38px minmax(0,1fr)}.kfK{grid-row:1/4}.kfB{grid-column:2;padding:0 8px 8px 12px}.kfG{grid-template-columns:1fr;gap:0}.kfG em{padding-top:5px}.kfG>span{margin-left:-8px}#ficha .kfD{grid-column:2}}
-@media(pointer:coarse){.kfB button{min-height:44px}}
-
+/* ---------- classe e clã: duas flâmulas penduradas no quadro de atributos ---------- */
+#ficha .f6Atr:has(+.kitF){margin-bottom:0;border-bottom:0}
+#ficha .kitF{container-type:inline-size;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:30px;margin:0 0 26px;border-top:2px solid var(--tinta);--kfR:color-mix(in srgb,var(--tinta) 28%,#0000);--kfSelo:color-mix(in srgb,var(--selo) 60%,var(--tinta))}
+/* a primeira faixa é dividida entre as metades: lema de duas linhas não desalinha a outra */
+#ficha .kfM{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:start;min-width:0;color:var(--tinta)}
+#ficha .kfM :is(h3,h4,p,ul,ol,li){margin:0;padding:0;list-style:none}
+#ficha .kfM i{font-style:normal}
+/* cabeçalho: flâmula com o kanji, letreiro e lema */
+#ficha .kfM header{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding-bottom:7px}
+#ficha .kfK{display:grid;place-items:center;height:62px;padding-bottom:8px;font:400 33px/1 var(--brush);color:var(--papel);background:var(--tinta);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 10px),0 100%)}
+#ficha .kf-l .kfK{color:var(--sobreSelo,#fff);background:var(--selo)}
+#ficha .kfM header>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding-top:13px}
+#ficha .kfM header small{padding-right:6px;font:700 13px/1 var(--body);color:var(--mut)}
+#ficha .kfM h3{overflow-wrap:anywhere;font:400 27px/1 var(--nzFonte);letter-spacing:.01em;color:var(--tinta)}
+#ficha .kfMc{position:relative}#ficha .kfMc::before{content:'';position:absolute;left:14%;right:14%;top:.27em;height:.085em;background:currentColor}
+#ficha .kfM header p{grid-column:1/-1;font:italic 500 15px/1.25 var(--serif);color:color-mix(in srgb,var(--tinta) 82%,#0000)}
+/* bônus fixo: o número no lugar do kanji, como nos atributos */
+#ficha .kfBn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center;min-height:38px;border-top:1px solid var(--kfR)}
+#ficha .kfBn b{font:400 23px/1 var(--disp);color:var(--ora)}#ficha .kfBn b.kj{font:400 21px/1 var(--brush);color:var(--kfSelo)}
+#ficha .kfBn span{padding:3px 0;font:500 14px/1.3 var(--body)}
+/* linhas */
+#ficha .kfM li{border-top:1px solid var(--kfR)}
+#ficha .kfM li.par{display:grid;grid-template-columns:1.2fr 1fr}#ficha .kfM li.par button{grid-template-columns:30px minmax(0,1fr) 12px}#ficha .kfM li.par button::after{grid-column:3}#ficha .kfM li.par button+button{padding-left:8px}#ficha .kfM li.par .kfD{grid-column:1/-1}
+#ficha .kfM button{display:grid;grid-template-columns:30px minmax(0,1fr) auto 12px;gap:8px;align-items:center;width:100%;min-height:30px;padding:2px 6px 2px 0;border:0;background:none;color:var(--tinta);text-align:left;cursor:pointer}
+#ficha .kfM button::after{content:'';grid-column:4;justify-self:center;width:7px;height:11px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);transition:rotate .16s ease-out}
+#ficha .kfM button i{justify-self:start;display:grid;place-items:center;width:24px;height:24px;font:400 20px/1 var(--brush);color:var(--kfSelo)}
+#ficha .kfM button b{font:700 15px/1.2 var(--body);overflow-wrap:anywhere}
+#ficha .kfM button small{font:600 13px/1 var(--body);color:var(--mut)}
+#ficha .kfM button[data-t=Ativa] i{font-size:17px;color:var(--papel);background:var(--kfSelo)}
+@media(hover:hover){#ficha .kfM button:not([aria-expanded=true]):hover{background:color-mix(in srgb,var(--tinta) 8%,#0000)}}
+#ficha .kfM button:focus-visible{outline:3px solid var(--ora);outline-offset:-1px}
+#ficha .kfM button[aria-expanded=true]{color:var(--papel);background:var(--tinta)}
+#ficha .kfM button[aria-expanded=true] :is(i,small){color:var(--papel);background:none}
+#ficha .kfM button[aria-expanded=true]::after{rotate:90deg}
+#ficha .kfM .kfCasa::after{content:none}#ficha .kfM .kfCasa{grid-template-columns:30px minmax(0,1fr) auto}#ficha .kfCasa b{color:var(--ora);text-decoration:underline;text-underline-offset:4px}
+/* explicação */
+#ficha .kfD{display:grid;grid-template-rows:1fr;background:var(--sumi)}
+#ficha .kfD>div{min-height:0;overflow:hidden}
+#ficha .kfD>div>*{margin-inline:12px}#ficha .kfD>div>:first-child{margin-top:10px}#ficha .kfD>div>:last-child{margin-bottom:12px}
+#ficha .kfD h4{font:700 14px/1.3 var(--body);color:var(--ora)}
+#ficha .kfD p{max-width:66ch;font:500 15.5px/1.5 var(--body);color:var(--tinta)}
+#ficha .kfD mark{padding:0 4px;font-weight:700;color:var(--papel);background:var(--tinta)}
+#ficha .kfD p.kfLeg{margin-block:10px 5px;font-size:14px;line-height:1.3}
+#ficha .kfGr{display:grid;grid-template-columns:repeat(3,auto);border-block:1px solid var(--kfR)}
+#ficha .kfGr li{border:0;padding:6px 4px;display:grid;gap:4px;justify-items:center}
+#ficha .kfGr small{font:700 13px/1.1 var(--body)}#ficha .kfGr small i{display:none}
+#ficha .kfGr strong{font:400 24px/1 var(--disp)}
+#ficha .kfGr li.on{color:var(--papel);background:var(--tinta)}
+#ficha .kfGr.txt{grid-template-columns:1fr}
+#ficha .kfGr.txt li{justify-items:start;padding:7px 8px}#ficha .kfGr.txt li+li{border-top:1px solid var(--kfR)}
+#ficha .kfGr.txt small{display:flex;gap:6px;align-items:center}#ficha .kfGr.txt small i{display:block;font:400 18px/1 var(--brush)}
+#ficha .kfGr.txt span{font:500 15px/1.45 var(--body)}
+#ficha .kfD.abre{animation:kfAbre .18s ease-out}
+@keyframes kfAbre{from{grid-template-rows:0fr;opacity:.3}}
+@media(prefers-reduced-motion:reduce){#ficha .kfD.abre{animation:none}#ficha .kfM button::after{transition:none}}
+@container(max-width:609px){#ficha .kfM+.kfM{margin-top:20px;border-top:2px solid var(--tinta)}}
+/* celular: rótulo em cima do letreiro, pra o nome caber numa linha só */
+@container(max-width:420px){#ficha .kfM header>div{grid-template-columns:minmax(0,1fr);padding-top:7px}#ficha .kfM header small{order:-1}#ficha .kfM h3{font-size:25px}
+  #ficha .kfM li.par button{grid-template-columns:26px minmax(0,1fr) 9px;gap:5px}#ficha .kfM li.par button+button{padding-left:4px}}
+@media(pointer:coarse){#ficha .kfM button{min-height:44px}}

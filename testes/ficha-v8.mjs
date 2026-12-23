@@ -30,3 +30,13 @@ test('classe e clã: toda habilidade vira botão com texto, sem perder nada',()=
   assert.deepEqual([...kitClasse(CLS.find(c=>c.id==='tai')).map(x=>x[0])],['Ímpeto','Ritmo do Corpo','Folha Rodopiante','Corpo Treinado','Pouco Chakra','Corpo sem Chakra']);
   const ina=kitCla({cla:'inuzuka'},CLAS.find(c=>c.id==='inuzuka'));assert.deepEqual([...ina.find(x=>x[2]==='Hiden')].slice(0,1),['Gatsūga']);
 });
+test('classe e clã: degraus de maestria guardam o texto todo e marcam só o da ficha',()=>{
+  const c0={CLA_KJ:{},claVisto:c=>c,ramoDe:()=>null,podeIni:()=>true,fxTxt:()=>'+1 Taijutsu, +1 Chakra por nível',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
+  runInNewContext(ler('data.js')+';'+ler('kit-ficha.js')+';globalThis.S={CLS,CLAS,kitLista,kitTexto,kitFichaHTML}',c0);
+  const {CLS,CLAS,kitLista,kitTexto,kitFichaHTML}=c0.S,limpo=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,'').toLowerCase();let degraus=0;
+  for(const cl of CLS)for(const nv of [0,1,2])for(const x of kitLista('c',{},cl)){
+    const h=kitTexto(x,nv),marcas=h.split('aria-current').length-1;if(marcas){degraus++;assert.ok(x.as);assert.equal(marcas,1)}
+    const t=limpo(h);for(const p of x.t.split(/[\s:]+/))assert.ok(t.includes(p.toLowerCase()),x.n+' perdeu '+p)}
+  assert.ok(degraus>=21);
+  for(const c of CLAS){const h=kitFichaHTML({id:'<b>',cls:'tai',cla:c.id},CLS[1],c);assert.equal(h.split('data-kf=').length,h.split('class="kfD"').length);assert.ok(!h.includes('undefined'))}
+});
