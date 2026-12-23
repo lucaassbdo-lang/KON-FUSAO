@@ -1,0 +1,17 @@
+/* ---------- classe e clã ---------- */
+#ficha .kitF{display:grid;gap:8px;container-type:inline-size}
+.kfL{display:grid;grid-template-columns:44px minmax(150px,.42fr) minmax(0,1fr);background:var(--sumi);color:var(--tinta);min-width:0}
+.kfK{display:grid;justify-items:center;padding-top:12px;font:400 26px/1 var(--brush);color:var(--papel);background:var(--tinta)}
+.kf-l .kfK{color:var(--sobreSelo,#fff);background:var(--selo)}
+.kfT{display:grid;align-content:start;justify-items:start;gap:3px;padding:9px 12px 10px}
+.kfT small{font:700 13px/1 var(--body);color:var(--mut)}.kfT b{font:400 21px/1.05 var(--disp)}.kfT span{font-size:14px;line-height:1.35;color:var(--mut)}.kfT .bt{margin-top:4px}
+.kfB{display:grid;align-content:start;gap:3px;padding:7px 12px 8px 0}
+.kfG{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:baseline}.kfG em{font:700 13px/1.2 var(--body);font-style:normal;color:var(--mut)}.kfG[data-t=Ativa] em{color:#a33a08}.kfG[data-t=Fraqueza] em{color:#a3231c}.kfG[data-t=Hiden] em{color:#1f5f78}
+.kfG>span{display:flex;flex-wrap:wrap;gap:2px 4px}
+.kfB button{min-height:32px;padding:3px 8px;border:0;background:none;color:var(--tinta);font:700 15px/1.15 var(--body);text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
+.kfB button:hover{background:color-mix(in srgb,var(--tinta) 13%,#0000)}.kfB button[aria-expanded=true]{background:var(--tinta);color:var(--papel);text-decoration:none}
+.kfB button:focus-visible{outline:3px solid var(--ora);outline-offset:1px}
+#ficha .kfD{grid-column:2/-1;padding:0 14px 12px 12px}#ficha .kfD p{margin:0;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--tinta) 22%,#0000);max-width:70ch;font-size:16px;line-height:1.55;color:var(--tinta)}
+@container(max-width:480px){.kfL{grid-template-columns:38px minmax(0,1fr)}.kfK{grid-row:1/4}.kfB{grid-column:2;padding:0 8px 8px 12px}.kfG{grid-template-columns:1fr;gap:0}.kfG em{padding-top:5px}.kfG>span{margin-left:-8px}#ficha .kfD{grid-column:2}}
+@media(pointer:coarse){.kfB button{min-height:44px}}
+
