@@ -2,10 +2,10 @@
    As falas são escritas pra mesa, no jeito de cada personagem (não são as falas do anime).
    Inimigos: pelo nome no Cofre (canônicos importados); se não achar, entra um NPC genérico do nível. */
 const CENARIOS=[
-  {id:'guizos',n:'Teste dos guizos',arco:'Formação dos times',fundo:'assets/bm-treino.webp',w:30,h:20,m:1.5,escuro:0,
-    nota:'Os genin precisam tirar um dos dois guizos do cinto do sensei até o meio-dia. Quem não pegar fica sem almoço. O sensei não luta pra matar e foge se ficar cercado.',
+  {id:'guizos',n:'Teste do sino',arco:'Formação dos times',fundo:'assets/bm-treino.webp',w:30,h:20,m:1.5,escuro:0,
+    nota:'Os genin precisam tirar um dos dois sinos do cinto do sensei até o meio-dia. Quem não pegar fica sem almoço. O sensei não luta pra matar e foge se ficar cercado.',
     inimigos:[{cofre:'Kakashi Hatake',nv:64,estilo:'nin',chefe:1}],
-    falas:[['Kakashi','Dois guizos, três de vocês. Façam a conta. Quem não pegar, volta pra Academia.'],
+    falas:[['Kakashi','Dois sinos, três de vocês. Façam a conta. Quem não pegar, volta pra Academia.'],
       ['Kakashi','Podem vir com vontade de me matar. Se vierem com menos que isso, nem vou sair do lugar.'],
       ['Kakashi','Interessante… mas quem largou o colega pra trás acabou de perder o teste.']]},
   {id:'ponte',n:'Ponte inacabada na névoa',arco:'País das Ondas',fundo:'assets/bm-ponte.webp',w:34,h:16,m:1.5,escuro:0,

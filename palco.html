@@ -292,6 +292,10 @@ function limpaArena(A) {
   if (A.xpLuta !== undefined) A.xpLuta = alNum(A.xpLuta, 0, 0);
   if (A.dadoOrigem !== undefined) A.dadoOrigem = A.dadoOrigem === 'dc' ? 'dc' : 'site';
   if (A.cenario !== undefined) { const c = alObj(A.cenario); if (c) A.cenario = { ...c, id: alTxt(c.id, 60), n: alTxt(c.n, 120), nota: alTxt(c.nota, 2000) }; else delete A.cenario; }
+  if (A.amistosa !== undefined) { if (A.amistosa) A.amistosa = true; else delete A.amistosa; }
+  if (A.sino !== undefined) { const s = alObj(A.sino), num = (o, f) => { const r = {}; for (const [k, v] of Object.entries(alObj(o) || {})) if (alId(k)) r[k] = f(v); return r; };
+    if (s) A.sino = { n: Math.round(alNum(s.n, 2, 1, 9)), com: [...new Set(alLista(s.com).map(alId))].filter((id) => ja.has(id)), dt: alUm(s.dt, ['leve', 'normal', 'duro'], 'normal'), prazo: Math.round(alNum(s.prazo, 8, 1, 60)), dono: alId(s.dono), fez: num(s.fez, (v) => alNum(v, 0, 0)), stat: num(s.stat, (v) => ({ t: alNum(v?.t, 0, 0), a: alNum(v?.a, 0, 0) })), fim: alUm(s.fim, ['', 'ok', 'nao'], ''), ...(s.fala ? { fala: alTxt(s.fala, 400) } : {}) };
+    else delete A.sino; }
   const dado = (d) => (alObj(d) ? { ...d, d: alNum(d.d), b: alNum(d.b), tot: alNum(d.tot) } : null);
   if (A.rolagem !== undefined) { const R = alObj(A.rolagem); if (R && dado(R.atk)) A.rolagem = { ...R, t: alNum(R.t, 0, 0, 1e15), atk: dado(R.atk), def: dado(R.def), res: /^[a-z]{1,14}$/.test(R.res || '') ? R.res : '' }; else delete A.rolagem; }
   if (A.rolagensQueda !== undefined) A.rolagensQueda = alLista(A.rolagensQueda).filter(alObj).slice(-20).map((q) => ({ ...q, id: alTxt(q.id, 200), nome: alTxt(q.nome, 80), dado: alNum(q.dado), bonus: alNum(q.bonus), dt: alNum(q.dt), em: alNum(q.em, 0, 0, 1e15), passou: !!q.passou }));
@@ -498,9 +502,9 @@ function monta(host,op){
 
   /* --- câmera --- */
   /* enquadra: por padrão aproxima onde estão as peças; ⛶ alterna com a mesa inteira */
-  let auto=true,nAuto=-1;
+  let auto=true,nAuto=-1,semTam=false;
   const enquadra=(tudo)=>{const e=e0(),W=e.w*e.cel,H=e.h*e.cel,m=e.cel*.6;vb={x:-m,y:-m,w:W+m*2,h:H+m*2};
-    const r=svg.getBoundingClientRect(),ps=Object.values(e.pos);nAuto=ps.length;auto=true;
+    const r=svg.getBoundingClientRect(),ps=Object.values(e.pos);nAuto=ps.length;auto=true;semTam=!(r.width&&r.height);
     if(!tudo&&ps.length&&r.width&&r.height){let x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y));
       const cel=r.width<520,pad=e.cel*(cel?1.7:3.4),cx=(x0+x1)/2,cy=(y0+y1)/2,asp=r.width/r.height;let w=Math.max(x1-x0+pad*2,e.cel*(cel?7:12)),h=Math.max(y1-y0+pad*2,e.cel*9);if(w/h<asp)w=h*asp;else h=w/asp;
       if(w<vb.w||h<vb.h)vb={x:cx-w/2,y:cy-h/2,w,h}}
@@ -754,7 +758,8 @@ function monta(host,op){
   const CSS_ESC=s=>window.CSS&&CSS.escape?CSS.escape(s):String(s).replace(/"/g,'\\"');
 
   rBarra();
-  const ro=new ResizeObserver(()=>{if(vb)aplicaVb()});ro.observe(vista);
+  /* montada com a tela escondida (montagem da luta): enquadra de novo quando aparece */
+  const ro=new ResizeObserver(()=>{if(!vb)return;if(auto&&semTam&&svg.clientWidth)enquadra();else aplicaVb()});ro.observe(vista);
   return {desenha,efeito:fx=>{const e=E();if(!e)return;e.fx=Object.assign({t:Date.now()},fx);ultFx=e.fx.t;efAtaque(e.fx)},
     seleciona:id=>{sel=id;desenha()},focaPeca:id=>{
       const p=E()?.pos[id];if(!p||!vb)return;

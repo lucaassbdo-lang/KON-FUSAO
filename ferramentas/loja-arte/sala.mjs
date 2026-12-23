@@ -36,8 +36,6 @@ export function sala(cena) {
   for (const [x, z, k] of [[3.05, -2.85, 1], [2.6, -3, .8], [3.2, -2.35, .75]]) { P.torno([[0, 0], [.2, 0], [.25, .14], [.22, .34], [.1, .42], [.15, .5]], 0xb59a6c, [x, 0, z], [0, x, 0], 14); P.aro(.115, .018, COR.selo, [x, .42, z], [Math.PI / 2, 0, 0]); }
   P.cil(.16, .13, .5, 0x4d7c77, [1.28, .25, 2.95]); for (let i = 0; i < 4; i++) P.cil(.012, .055, .8, [COR.selo, COR.indigo, COR.papel, COR.musgo][i], [1.23 + i * .035, .68, 2.95 + (i % 2) * .06], [.1 * (i - 1.5), 0, .13 * (i - 1.5)], 8);
   for (let i = 0; i < 7; i++) { const x = -1.5 + i * .5; if (Math.abs(x) < .7) continue; for (let j = 0; j < 5; j++) P.p(new T.ConeGeometry(.03, .3, 5), [COR.musgo, 0x7c8a45, 0x8f5a4a][i % 3], [x + (j - 2) * .025, H - .5, -2.1], [Math.PI + (j - 2) * .05, 0, (j - 2) * .13]); P.cil(.008, .008, .25, COR.corda, [x, H - .28, -2.1], [0, 0, 0], 5); }
-  /* balança no balcão */
-  P.cil(.07, .05, .02, COR.latao, [.36, 1.05, B - .2]).cil(.009, .009, .32, COR.latao, [.36, 1.2, B - .2], [0, 0, 0], 8).caixa(.34, .012, .014, COR.latao, [.36, 1.35, B - .2], [0, 0, .09]); for (const s of [-1, 1]) { const y = 1.35 + s * .015; P.torno([[0, -.012], [.055, 0], [.06, .012]], COR.latao, [.36 + s * .165, y - .16, B - .2]); for (let k = 0; k < 3; k++) { const a = k * 2.1; P.tubo([[.36 + s * .165, y, B - .2], [.36 + s * .165 + Math.cos(a) * .055, y - .15, B - .2 + Math.sin(a) * .055]], .0025, COR.latao, 3); } }
   W.veio();
   const g = new T.Group(); g.add(W.monta({ mat: MAD }), P.monta()); cena.add(g);
   /* kakemono atrás do vendedor */
@@ -60,11 +58,11 @@ export function vendedor() {
   /* cabeça */
   const cab = new T.Group(); cab.position.set(0, 1.56, .03); const c = new Peca();
   c.bola(.2, COR.pele, [0, .13, 0], [1, 1.08, .98], 22); c.bola(.05, 0xcf8c5f, [0, .1, .2], [1.15, .95, 1], 12); for (const s of [-1, 1]) { c.bola(.045, COR.pele, [s * .198, .12, -.01], [.5, 1.1, .8], 10); c.placa([[0, .02], [s * .06, .034], [s * .14, -.012], [s * .19, -.09], [s * .1, -.05], [s * .03, -.035]], .03, COR.branco, [0, .045, .198], [0, s * .35, 0], .008); c.placa([[s * .035, 0], [s * .06, .028], [s * .125, .02], [s * .15, -.02], [s * .1, 0]], .02, COR.branco, [0, .222, .178], [-.2, s * .3, 0], .005); c.aro(.05, .0065, COR.latao, [s * .068, .148, .196], [-.05, s * .22, 0]); }
-  c.caixa(.04, .008, .008, COR.latao, [0, .155, .212]); c.placa([[-.06, 0], [.06, 0], [.045, -.1], [0, -.2], [-.045, -.1]], .04, COR.branco, [0, -.03, .165], [.12, 0, 0], .012);
+  c.caixa(.04, .008, .008, COR.latao, [0, .155, .212]); const bq = new Peca(); bq.placa([[-.06, 0], [.06, 0], [.045, -.1], [0, -.2], [-.045, -.1]], .04, COR.branco, [0, 0, 0], [.12, 0, 0], .012);
   for (let i = 0; i < 7; i++) c.bola(.05, COR.branco, [Math.cos(i / 6 * Math.PI) * .17, .1 + (i % 2) * .03, -.1 - Math.sin(i / 6 * Math.PI) * .05], 1, 8);
   /* kasa de palha, caída pra trás */
   const kasa = new Peca(); kasa.torno([[.42, 0], [.4, .012], [.2, .12], [.03, .2], [0, .205]], COR.palha, [0, 0, 0], [0, 0, 0], 26); kasa.torno([[0, .19], [.2, .1], [.41, -.004]], 0x9a7432, [0, 0, 0], [0, 0, 0], 26); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; kasa.tubo([[Math.cos(a) * .412, .008, Math.sin(a) * .412], [Math.cos(a) * .2, .125, Math.sin(a) * .2], [0, .21, 0]], .004, 0x9a7432, 5); } kasa.aro(.27, .009, COR.selo, [0, .085, 0], [Math.PI / 2, 0, 0]);
-  const kg = kasa.monta(); kg.position.set(0, .255, -.045); kg.rotation.x = -.24; cab.add(c.monta(), kg);
+  const kg = kasa.monta(); kg.position.set(0, .255, -.045); kg.rotation.x = -.24; const bg = bq.monta(); bg.position.set(0, -.03, .165); cab.userData.barba = bg; cab.add(c.monta(), kg, bg);
   /* olhos: três desenhos, troca conforme o humor */
   const olho = f => tela(256, 128, x => { x.strokeStyle = x.fillStyle = '#1b1014'; x.lineCap = 'round'; for (const s of [-1, 1]) { x.save(); x.translate(128 + s * 58, 66); f(x, s); x.restore(); } x.strokeStyle = '#9b5f3c'; x.lineWidth = 4; for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(128 + s * (100 + i * 4), 56 + i * 16); x.lineTo(128 + s * 120, 48 + i * 22); x.stroke(); } });
   const olhos = { normal: olho(x => { x.beginPath(); x.ellipse(0, 4, 11, 15, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(4, -2, 4.5, 0, 7); x.fill(); x.lineWidth = 7; x.beginPath(); x.moveTo(-24, -10); x.quadraticCurveTo(0, -24, 24, -8); x.stroke(); }), pisca: olho(x => { x.lineWidth = 7; x.beginPath(); x.moveTo(-22, 2); x.quadraticCurveTo(0, 14, 22, 2); x.stroke(); }), feliz: olho(x => { x.lineWidth = 8; x.beginPath(); x.moveTo(-22, 12); x.quadraticCurveTo(0, -20, 22, 12); x.stroke(); }) };
@@ -74,7 +72,7 @@ export function vendedor() {
   const be = braco(-1), bd = braco(1, 1); be.rotation.set(-1.02, 0, .22); bd.rotation.set(-1.12, 0, -.26); o.add(be, bd); o.position.set(0, 0, S.balcao - .72); o.scale.setScalar(1.04);
   let humor = 'normal', ate = 0, pisca = 3.1, fala = 0, alvo = new T.Vector2(), gesto = 0;
   return {
-    o, humor(h, ms = 2600) { humor = h; ate = ms / 1000; }, fala(s = 1.6) { fala = s; gesto = 1; }, olha(x, y) { alvo.set(x, y); },
+    o, cab, bd, be, rosto, olhos, barba: () => cab.userData.barba, humor(h, ms = 2600) { humor = h; ate = ms / 1000; }, fala(s = 1.6) { fala = s; gesto = 1; }, olha(x, y) { alvo.set(x, y); },
     passo(dt, t) {
       pisca -= dt; ate -= dt; fala -= dt; gesto = Math.max(0, gesto - dt * .55); if (pisca < -.12) pisca = 2 + Math.random() * 3; if (ate < 0) humor = 'normal';
       rosto.material.map = olhos[humor === 'normal' && pisca < 0 ? 'pisca' : humor]; o.children[0].scale.y = 1 + Math.sin(t * 1.7) * .006; const k = 1 - Math.exp(-dt * 5), f = fala > 0 ? 1 : 0;

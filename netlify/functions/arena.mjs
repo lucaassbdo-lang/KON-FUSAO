@@ -7,7 +7,8 @@ import { mascaraArena } from "../lib/arena-mascara.mjs";
 import { movCobra } from "../lib/movimento.mjs";
 import { limpaArena } from "../lib/arena-limpa.mjs";
 
-const CHAVE = "arena";
+const CHAVE = "arena", GUARDADAS = "arenas:guardadas", GUARDADA = "arena:guardada:";
+const idOk = (v) => typeof v === "string" && /^[\w.-]{1,60}$/.test(v);
 const LIMITE = 3_000_000; /* 20 lutadores com foto mais um fundo enviado cabem com folga */
 const VAZIA = { s: "null", rev: 0 };
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -16,7 +17,15 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
   return async (req) => {
     const store = abrir();
     if (req.method === "GET") {
-      const tem = new URL(req.url).searchParams.get("rev");
+      const par = new URL(req.url).searchParams;
+      /* arenas guardadas: só o mestre vê e abre */
+      if (par.has("guardadas") || par.has("guardada")) {
+        if (!(await mestreDaMesa(store, req))) return json({ erro: "Só o mestre vê as arenas guardadas." }, 403);
+        if (par.has("guardadas")) return json({ lista: (await store.get(GUARDADAS, { type: "json" })) ?? [] });
+        const g = idOk(par.get("guardada")) && (await store.get(GUARDADA + par.get("guardada"), { type: "json" }));
+        return g ? json({ s: g.s }) : json({ erro: "Essa arena não está mais guardada." }, 404);
+      }
+      const tem = par.get("rev");
       if (tem !== null) {
         const meta = await store.getMetadata(CHAVE);
         const rev = meta?.metadata?.rev;
@@ -37,6 +46,18 @@ export function criar(abrir = () => getStore({ name: "konfusao", consistency: "s
     const mover=corpo?.acao==="mover";
     const queda=corpo?.acao==="queda";
     if (!mestre && (!(mover||queda)||!perfil)) return json({erro:"Só o mestre resolve e grava alterações da luta."},403);
+    if (corpo?.acao==="guarda"||corpo?.acao==="tiraGuardada") {
+      if(!mestre)return json({erro:"Só o mestre guarda arena."},403);
+      const id=corpo.acao==="guarda"?corpo.luta:corpo.id;if(!idOk(id))return json({erro:"Arena inválida"},400);
+      const lista=((await store.get(GUARDADAS,{type:"json"}))??[]).filter(x=>x.id!==id);
+      if(corpo.acao==="tiraGuardada"){await store.setJSON(GUARDADAS,lista);await store.delete(GUARDADA+id);return json({ok:true})}
+      const agora=(await store.get(CHAVE,{type:"json"}))??VAZIA;let luta;try{luta=limpaArena(JSON.parse(agora.s))}catch{luta=null}
+      if(!luta||luta.id!==id||corpo.base!==agora.rev)return json({erro:"A luta mudou no servidor. Tenta de novo."},409);
+      if(lista.length>=12)return json({erro:"Já tem 12 arenas guardadas. Apague alguma antes."},409);
+      await store.setJSON(GUARDADA+id,{s:JSON.stringify(luta)});
+      await store.setJSON(GUARDADAS,[{id,nome:luta.nome,n:luta.comb.filter(c=>!c.mestreDe).length,rodada:luta.ordem.length?luta.rodada:0,sino:!!luta.sino,em:Date.now()},...lista]);
+      return json({ok:true});
+    }
     if (!Number.isSafeInteger(corpo?.base)||corpo.base<0) return json({erro:"Arena inválida"},400);
     for(let tentativa=0;tentativa<10;tentativa++){
     const registro = await store.getWithMetadata(CHAVE, { type: "json" });

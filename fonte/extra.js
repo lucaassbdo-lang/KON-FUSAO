@@ -307,7 +307,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
     const vai=()=>buscando||(buscando=busca().finally(()=>{buscando=null}));const busca=async()=>{clearTimeout(this.timer);
       /* não busca enquanto há jogada nossa por salvar: senão a versão velha do servidor atropela a jogada */
       if(!document.hidden&&['arena','mapa'].includes(atual)&&!this.sujo&&!this.salvando&&!this.encerrando){try{const base=this.rev;const r=await fetch('/api/arena?rev='+encodeURIComponent(base),{headers:arqHeaders(arqToken())});if(!r.ok)throw new Error();const v=await r.json();if(!v.igual)this.mascarada=!!v.mascarada;
-        if(!this.sujo&&!this.salvando&&!this.encerrando&&base===this.rev&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';const eraS=AR&&JSON.stringify(AR);AR=leArena(v.s);anotaRemoto(eraS);if(atual==='arena')rArenaSuave();else{$('#entrarBatalha').hidden=!AR;$('#arNova').hidden=!ehMestre()||!!AR}quietos=0}else quietos++}catch(e){quietos++}}
+        if(!this.sujo&&!this.salvando&&!this.encerrando&&base===this.rev&&v&&!v.igual&&v.rev!==this.rev){this.rev=v.rev;this.baseS=v.s||'null';const eraS=AR&&JSON.stringify(AR);AR=leArena(v.s);anotaRemoto(eraS);if(atual==='arena')rArenaSuave();else{$('#entrarBatalha').hidden=!AR;$('#arNova').hidden=!ehMestre()}quietos=0}else quietos++}catch(e){quietos++}}
       espera=quietos<10?1500:quietos<40?4000:10000;this.timer=setTimeout(vai,espera)};
     this.busca=vai;
     this.acorda=()=>{quietos=0;clearTimeout(this.timer);this.timer=setTimeout(vai,400)};
@@ -1074,7 +1074,7 @@ function iniciaLogin(){
 }
 async function hash(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h).toString(16).padStart(16,'0')}}
 $('#arQuemBt').onclick=login;
-$('#arNova').onclick=novaLuta;
+$('#arNova').onclick=()=>novaLuta();
 let nuvemPronta=null,arenaPronta=false;
 function abreArena(painel='arena'){
   if(!nuvemPronta)nuvemPronta=NUVEM.init();

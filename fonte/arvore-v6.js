@@ -123,7 +123,7 @@ function av6DetHTML(D,x){
     if(!cs[0])return `<p class="av6Nota">Não gasta chakra${e?` · ${esc(e.t)}`:''}</p>`;
     return `<h4>Custo de chakra por maestria</h4><div class="av6Custo">${AV6_M.map((m,i)=>`<div${i===at?' class="on"':''}><small>${m}</small><b>${fmt(cs[i])}</b></div>`).join('')}</div>${e?`<p class="av6Nota">${esc(e.t[0].toUpperCase()+e.t.slice(1))}</p>`:''}${contaCustoHTML(MOTOR.custoDetalhe(tp,hb.rank,quem,AV6_M[at],j[1]),{titulo:'Conta no '+AV6_M[at]})}`};
   return `<article class="av6Det e-${x.st}" style="--el:${ELEM_COR[x.cat]||'#e8b54a'}">
-    <header><span class="av6Med e-${x.st}" aria-hidden="true">${av6Forma(x.tipo[0])}<i>${x.st==='falta'||oculto?'封':x.tipo[1]}</i></span><div><small>${esc(EL[x.cat]||x.cat)} · rank ${x.rank} · ${x.tipo[2]}</small><h3>${esc(x.nome)}</h3></div></header>
+    <header><span class="av6Med e-${x.st}" aria-hidden="true">${av6Forma(x.tipo[0])}<i>${x.st==='falta'||oculto?'封':x.tipo[1]}</i></span><div><small>${JT_KAN[x.cat]?`<i class="elSel" style="--e:${EL_COR[x.cat]||''}" aria-hidden="true">${JT_KAN[x.cat]}</i> `:''}${esc(EL[x.cat]||x.cat)} · rank ${x.rank} · ${x.tipo[2]}</small><h3>${esc(x.nome)}</h3></div></header>
     <p class="av6Est">${x.pend&&x.st!=='tem'?'Pedido na mão do mestre':AV6_EST[x.st]}${x.st==='tem'&&x.mae?' · '+esc(x.mae):''}</p>
     ${x.st==='falta'&&faltaT.length?`<p class="av6Falta">Falta ${esc(faltaT.join(' e '))}.</p>`:''}
     <p class="av6Efeito">${oculto?'Alguém na vila sabe o que precisa pra liberar isso.':esc(j[3])}</p>

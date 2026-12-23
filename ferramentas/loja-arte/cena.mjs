@@ -46,3 +46,19 @@ export function estante(W = 1400, H = 900) {
   const cam = new T.PerspectiveCamera(14, W / H, .1, 40); cam.position.set(0, .0, 7.75); return foto(C, cam, W, H);
 }
 export const madeira = () => { P.g.traverse(m => { if (m.isMesh && m.material.map?.wrapS === T.RepeatWrapping && !P.mad) P.mad = m.material; }); return !!P.mad; };
+
+/* ---- o vendedor em partes, pra animar: corpo (com o braço de cá), cabeça em 11 giros × 4 caras, braço do cachimbo em 12 passos ---- */
+export const GIROS = 11, BRACO = 12;
+const soh = (...L) => { const V = P.V, guarda = []; V.o.traverse(m => { if (m.isMesh) { guarda.push([m, m.visible]); m.visible = L.some(g => g === 'corpo' ? !dentro(m, V.cab) && !dentro(m, V.bd) : dentro(m, g)) && m.visible; } }); return () => guarda.forEach(([m, v]) => { m.visible = v; }); };
+function tira(...L) { const volta = soh(...L); P.C.updateMatrixWorld(true); const u = recorta(P.V.o, m => !Object.values(P.seg).some(s => dentro(m, s)) && L[0] === 'corpo'); volta(); return u; }
+export function parte(q, i = 0, cara = 'normal') {
+  const V = P.V; V.cab.position.y = 1.56; V.be.rotation.set(-1.02, 0, .22); V.o.children[0].scale.y = 1;
+  if (q === 'corpo') return tira('corpo');
+  const b = V.barba(), gira = () => { V.cab.rotation.set(.02, (i / (GIROS - 1) - .5) * .84, 0); V.rosto.material.map = V.olhos[cara]; };
+  if (q === 'cab') { gira(); b.visible = false; b.traverse(m => { m.visible = false; }); const u = tira(V.cab); b.visible = true; b.traverse(m => { m.visible = true; }); return u; }
+  if (q === 'barba') { gira(); P.C.updateMatrixWorld(true); return recorta(b, m => dentro(m, V.cab)); }
+  const e = i / (BRACO - 1); V.bd.rotation.set(-1.12 - e * .62, 0, -.26 - e * .32); const u = tira(V.bd); return u;
+}
+/* boca do cachimbo em cada passo do braço, pra fumaça sair do lugar certo */
+export const cachimbo = i => { const e = i / (BRACO - 1); P.V.bd.rotation.set(-1.12 - e * .62, 0, -.26 - e * .32); P.C.updateMatrixWorld(true); const v = new T.Vector3(-.02, -.52, .3).applyMatrix4(P.V.bd.matrixWorld).project(P.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+export const eixos = () => { P.C.updateMatrixWorld(true); const f = g => { const v = new T.Vector3().setFromMatrixPosition(g.matrixWorld).project(P.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }; return { cab: f(P.V.cab), bd: f(P.V.bd) }; };

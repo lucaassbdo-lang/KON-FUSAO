@@ -106,7 +106,7 @@ function encerraLuta(luta,extras={}){
     if(AR?.id===id)luta=AR; /* o que chegou da nuvem com a janela aberta vale */
     const feitas=new Set();
     for(const c of luta.comb){const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);if(!f||feitas.has(f.id)||f.ultLuta===id)continue;
-      feitas.add(f.id);devolveFicha(f,c,calc(f))}
+      feitas.add(f.id);if(!luta.sino&&!luta.amistosa)devolveFicha(f,c,calc(f))} /* treino: a ficha sai como entrou */
     for(const [fid,x] of Object.entries(extras)){const f=fichas.find(y=>y.id===fid);if(!f||!feitas.has(fid))continue;
       if(x.nota){(f.notasMestre=f.notasMestre||[]).unshift({t:x.nota.slice(0,600),em:Date.now(),luta:luta.nome||''});f.notasMestre=f.notasMestre.slice(0,30)}
       if(x.ryo){f.ryo=(f.ryo||0)+x.ryo;ganho(f,'ryo',x.ryo,'Fim da luta')}

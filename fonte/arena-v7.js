@@ -19,8 +19,10 @@ const a7Nome=c=>a7Ve(c)?c.nome:'???';
 const a7Ficha=c=>c?.fichaId&&fichas.find(f=>f.id===c.fichaId)||null;
 const a7Restam=c=>Math.max(0,MOTOR.acoesDe(c)-(c.seq||0)); /* acoesDe já tira o que foi gasto andando */
 const a7Meus=()=>{const eu=EU();return eu&&AR?AR.comb.filter(c=>c.dono===eu.id&&!c.mestreDe):[]};
+/* quem tá escondido aparece de máscara */
+const A7_MASC='<img class="a7Masc" src="assets/loja/seg-mascara.webp" alt="">';
 function a7Img(c){const f=a7Ficha(c);return c.ret||(f?retratoDe(f):'')}
-const a7Foto=(c,cls='')=>{const u=a7Ve(c)&&a7Img(c);return `<span class="a7Foto ${cls}" aria-hidden="true">${u?`<img src="${esc(u)}" alt="">`:`<b>${esc(a7Ve(c)?c.kanji||'忍':'？')}</b>`}</span>`};
+const a7Foto=(c,cls='')=>{const u=a7Ve(c)&&a7Img(c);return `<span class="a7Foto ${cls}" aria-hidden="true">${u?`<img src="${esc(u)}" alt="">`:a7Ve(c)?`<b>${esc(c.kanji||'忍')}</b>`:A7_MASC}${a7Ve(c)&&(c.escondido||c.oculto)?A7_MASC.replace('a7Masc','a7Masc mini'):''}</span>`};
 const a7Poe=(el,h)=>{if(!el||el.__h===h)return false;el.__h=h;el.innerHTML=h;return true};
 const a7Grupos=c=>{const ant=arHabs,g=habsDe(c);arHabs=ant;return g};
 const a7Dist=(a,b)=>{const M=mesaDe(a)||AR.mesa,p=M?.pos||{};return camadaDe(a)===camadaDe(b)&&p[a.id]&&p[b.id]?Mesa.metros(M,p[a.id],p[b.id]):Infinity};
@@ -78,7 +80,15 @@ function a7Estados(c){
 function a7Barra(c){
   const mx=c.st.vidaMax||1,p=Math.max(0,Math.min(1,c.vida/mx));
   /* quatro faixas: as mesmas dos ferimentos (abaixo de 75%, 50% e 25%) */
-  return `<div class="a7Vida g${grau7(c)}" role="img" aria-label="Vida ${fmt(c.vida)} de ${fmt(mx)}">${[0,1,2,3].map(i=>`<i><s style="width:${Math.max(0,Math.min(1,(p-i*.25)/.25))*100}%"></s></i>`).join('')}${c.escudo?.v?`<em style="width:${Math.min(100,c.escudo.v/mx*100)}%"></em>`:''}</div>`;
+  return `<div class="a7Vida g${grau7(c)}" role="img" aria-label="Vida ${fmt(c.vida)} de ${fmt(mx)}">${[0,1,2,3].map(i=>{const w=Math.max(0,Math.min(1,(p-i*.25)/.25))*100;return `<i><u style="width:${w}%"></u><s style="width:${w}%"></s></i>`}).join('')}${c.escudo?.v?`<em style="width:${Math.min(100,c.escudo.v/mx*100)}%"></em>`:''}</div>`;
+}
+/* a vida que acabou de sair fica branca um instante e escorre, como em jogo de luta */
+const A7_ANT=new Map();
+function a7Rastro(E,c){
+  if(!c)return;const p=Math.max(0,Math.min(1,c.vida/(c.st.vidaMax||1))),k=E+c.id,a=A7_ANT.get(k);A7_ANT.set(k,p);if(a===undefined||a===p||!a7Anima())return;
+  $$('.a7Vida i',$(E)).forEach((x,i)=>{const w=v=>Math.max(0,Math.min(1,(v-i*.25)/.25))*100+'%';if(w(a)===w(p))return;const u=$('u',x),b=$('s',x);
+    if(p<a)u.animate([{width:w(a)},{width:w(a),offset:.38},{width:w(p)}],{duration:950,easing:'cubic-bezier(.5,0,.3,1)'});else b.animate([{width:w(a)},{width:w(p)}],{duration:420,easing:'ease-out'})});
+  if(p<a)$(E+' .a7Vida')?.animate([{translate:'0 0'},{translate:'-5px 2px'},{translate:'4px -1px'},{translate:'0 0'}],{duration:240});
 }
 const grau7=c=>{const p=c.vida/(c.st.vidaMax||1);return p<=0?4:p<.25?3:p<.5?2:p<.75?1:0};
 function a7Dossie(c,lado,rot){
@@ -92,7 +102,7 @@ function a7Dossie(c,lado,rot){
     <div class="a7Corpo">
       <header><small>${esc(rot)}</small><b class="a7N">${esc(c.nome)}</b><span class="a7Tp">${c.chefe?'Chefe · ':''}${esc(tp[1])}${c.nv&&(ehMestre()||podeMexer(c))?' · nv '+a7Num(c.nv):''}</span></header>
       <div class="a7Lin"><span class="a7R">Vida</span><b class="a7Q">${fmt(c.vida)}<small>/${fmt(c.st.vidaMax)}</small></b>${c.escudo?.v?`<span class="a7Esc" title="Escudo">盾 ${fmt(c.escudo.v)}</span>`:''}${fer?`<span class="a7Fer f${fer}">傷 ${esc(MOTOR.feridaDe(c).n)}</span>`:''}</div>${a7Barra(c)}
-      <div class="a7Lin ck"><span class="a7R">Chakra</span><b class="a7Q">${fmt(c.ck)}<small>/${fmt(c.st.ckMax)}</small></b></div><div class="a7Ck" role="img" aria-label="Chakra ${fmt(c.ck)} de ${fmt(c.st.ckMax)}"><s style="width:${pk*100}%"></s></div>
+      <div class="a7Lin ck"><span class="a7R">Chakra</span><b class="a7Q">${fmt(c.ck)}<small>/${fmt(c.st.ckMax)}</small></b></div><div class="a7Ck${pk>=1?' cheio':''}" role="img" aria-label="Chakra ${fmt(c.ck)} de ${fmt(c.st.ckMax)}"><s style="width:${pk*100}%"></s></div>
       <div class="a7Pe"><span class="a7Ac" role="img" aria-label="${r} de ${n} ações${daVez?'':' por turno'}">${Array.from({length:Math.min(6,n)},(_,i)=>`<i class="${i<r?'':'foi'}">動</i>`).join('')}<small>${daVez?(r===1?'ação':'ações'):'por turno'}</small></span>${est.map(e=>chip(e[0],e[1],e[2],e[3],'bom')).join('')}${cond}</div>
       ${a7Botoes(c,lado)}
     </div>`;
@@ -101,7 +111,7 @@ const A7_CURTO={'Próximo jutsu em 1 ação':'1 ação','Voltar às 2 ações':'
 function a7Botoes(c,lado){
   const M=ehMestre(),vez=MOTOR.daVez(AR),age=vez&&podeAgir(vez),B=[],G=[];
   if(lado==='alvo'&&age&&!c.caido){
-    if(MOTOR.hostil(vez,c))B.push(['soco','拳','Atacar'],['jutsu','術','Jutsu']);else if(c.id!==vez.id)B.push(['cura','癒','Curar'])}
+    if(AR.sino&&!AR.sino.fim&&sinoSensei(AR)?.id===c.id&&sinoRestam(AR))B.push(['sino','鈴','Pegar o sino']);if(MOTOR.hostil(vez,c))B.push(['soco','拳','Atacar'],['jutsu','術','Jutsu']);else if(c.id!==vez.id)B.push(['cura','癒','Curar'])}
   if(M){
     G.push(['px','lv','命','Vida e chakra'],['px','lk','状','Condição'],['px','le','記','Ficha']);
     if(c.lado==='a'&&!c.caido)G.push(['px','lb',liberado(c)?'封':'解',liberado(c)?'Travar':'Liberar']);
@@ -157,7 +167,7 @@ function a7ReacaoPedida(c){
 /* ---------- registro em tira ---------- */
 function a7Log(){
   let L=AR.log||[];
-  if(!ehMestre()){const fora=AR.comb.filter(c=>!a7Ve(c)).map(c=>c.nome);meus=a7Meus().map(c=>c.nome);
+  if(!ehMestre()){const fora=AR.comb.filter(c=>!a7Ve(c)).map(c=>c.nome),meus=a7Meus().map(c=>c.nome);
     /* player: sem anotação do mestre, sem nome de quem está escondido, sem defesa guardada de adversário */
     L=L.filter(l=>!/^\s*[✎✦]/.test(l.t)&&!fora.some(n=>n&&l.t.includes(n))&&(!/preparou|prepara|DT/.test(l.t)||meus.some(n=>l.t.includes(n))))}
   const G=[];for(const l of L){if(/^\s/.test(l.t)&&G.length)G.at(-1).d.push(l.t.trim());else G.push({t:l.t,d:[],em:l.em,r:l.r})}
@@ -184,7 +194,7 @@ function a7PintaLobby(){
   const fora=M?fichas.filter(f=>!f.morto&&!f.teste&&!AR.comb.some(c=>c.fichaId===f.id)):[],ok=V.some(c=>c.lado==='a')&&V.some(c=>c.lado==='i');
   a7Poe(E,`<header><small>${M?'Monte os dois lados':'A luta está sendo montada'}</small><h2>${esc(AR.nome)}</h2></header>
     <div class="a7Vs">${lado('a','Aliados','味')}<b class="a7VsKj" aria-hidden="true">対</b>${lado('i','Inimigos','敵')}</div>
-    ${M?`${fora.length?`<div class="a7Fora"><h4>Fichas da mesa</h4><div>${fora.map(f=>`<button type="button" data-a7="entra" data-id="${esc(f.id)}"><img src="${esc(retratoDe(f))}" alt=""><span>${esc(f.nome)}</span></button>`).join('')}</div></div>`:''}
+    ${M?`${lobbyRegras()}${fora.length?`<div class="a7Fora"><h4>Fichas da mesa</h4><div>${fora.map(f=>`<button type="button" data-a7="entra" data-id="${esc(f.id)}"><img src="${esc(retratoDe(f))}" alt=""><span>${esc(f.nome)}</span></button>`).join('')}</div></div>`:''}
     <footer><button type="button" class="bt" data-a7="chama">NPC, Cofre e bestiário</button><button type="button" class="bt" data-a7="clima">Clima e hora</button><button type="button" class="bt" data-a7="vermapa">Arrumar o mapa</button><label>Quem começa<select data-a7ini><option value="a"${AR.ini!=='i'?' selected':''}>Aliados</option><option value="i"${AR.ini==='i'?' selected':''}>Inimigos</option></select></label><button type="button" class="bt pri a7Comeca" data-a7="comeca"${ok?'':' disabled'}>${ok?'Começar a luta':'Falta um dos lados'}</button></footer>`:`<p class="a7Aguarda">O mestre está chamando os lutadores. A luta começa sozinha nesta tela.</p>`}`);
 }
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-a7ini]')&&AR&&ehMestre()){AR.ini=e.target.value;salvaAR()}});
@@ -204,7 +214,7 @@ function a7Menu(){
     $('div',cx.Contas).append(extra('calc','算','Calculadora de combate'),extra('avan','全','Comandos avançados'));
     $('div',cx.Mapa).append(extra('clima','天','Clima e hora'),extra('cen','景','Trocar cenário'));
     $('div',cx.Players).append(extra('cheio','満','Encher vida e chakra'));
-    $('div',cx.Mesa).append(extra('chat','話','Chat da mesa'),extra('xp','験','Experiência guardada'),extra('falas','声','Falas dos NPCs'))}
+    $('div',cx.Mesa).append(extra('hub','新','Nova arena ou trocar'),extra('chat','話','Chat da mesa'),extra('xp','験','Experiência guardada'),extra('falas','声','Falas dos NPCs'))}
   for(const s of Object.values(cx))if($('div',s).children.length)L.append(s);
 }
 
@@ -226,7 +236,7 @@ function a7Pinta(){
   {const L=$('#mesaChatLateral');if(L?.children.length&&!$('.a7ChX',L)){const x=document.createElement('button');x.type='button';x.className='a7ChX bt mini';x.textContent='Fechar chat';x.dataset.mesaChat='';L.prepend(x)}}
   /* cartão de quem está escondido não fica nem no código da página do player */
   if(!ehMestre())$$('#arCorpo .arCampo [data-lc],#arHudAvancado option').forEach(el=>{const c=a7C(el.dataset.lc||el.value);if(c&&!a7Ve(c))el.remove()});
-  if(lobby){a7PintaLobby();if(A7.mapaLobby)a7Poe($('#a7Vez'),'<i class="a7Kj" aria-hidden="true">図</i><div><b>Arrume o mapa</b><small>Arraste as peças pro lugar.</small></div><button type="button" class="bt mini pri" data-a7="vermapa">Pronto</button>');return}
+  if(lobby){a7PintaLobby();if(typeof sinoPinta==='function')sinoPinta(null);if(A7.mapaLobby)a7Poe($('#a7Vez'),'<i class="a7Kj" aria-hidden="true">図</i><div><b>Arrume o mapa</b><small>Arraste as peças pro lugar.</small></div><button type="button" class="bt mini pri" data-a7="vermapa">Pronto</button>');return}
   const vez=MOTOR.daVez(AR),M=ehMestre(),meus=a7Meus();
   const eu=M?vez:meus.find(c=>c.id===vez?.id)||meus.find(c=>!c.caido)||meus[0]||null;
   let alvo=a7C(A7.foco);if(!a7Ve(alvo)){alvo=null;A7.foco=null}
@@ -234,6 +244,7 @@ function a7Pinta(){
   if(alvo&&alvo.id===eu?.id)alvo=null;
   a7Poe($('#a7Eu'),a7Dossie(eu||(!meus.length&&vez&&a7Ve(vez)?vez:null),'eu',M?'Na vez':eu?(eu.id===vez?.id?'Sua vez':'Você'):'Na vez'));
   a7Poe($('#a7Alvo'),a7Dossie(eu||meus.length||alvo?.id!==vez?.id?alvo:null,'alvo',alvo?.id===vez?.id?'Agindo agora':eu&&alvo?(M?'Selecionado':MOTOR.hostil(eu,alvo)?'Adversário':'Aliado'):'Lutador'));
+  a7Rastro('#a7Eu',eu);a7Rastro('#a7Alvo',alvo);if(typeof sinoPinta==='function')sinoPinta(sit);
   for(const [s,c] of [['#a7Eu',eu],['#a7Alvo',alvo]]){const E=$(s);E.classList.toggle('vz',!c);E.dataset.lado=c?.lado||''}
   if(A7.foco&&A7.extrasDe===A7.foco){const h=$('#a7Alvo .a7Mais')||$('#a7Eu .a7Mais');h?.append(...A7.extras)}
   a7Poe($('#a7Vez'),`<i class="a7Kj" aria-hidden="true">${sit.kj}</i><div><b>${esc(sit.t)}</b><small>${esc(sit.s||'')}</small></div>${(sit.bt||[]).map(([k,n,c])=>`<button type="button" class="bt mini ${c}" data-a7="${k}">${n}</button>`).join('')}`);
@@ -265,6 +276,7 @@ function a7Clique(e){
   const id=b.dataset.id,c=a7C(id),k=b.dataset.a7;
   if(k==='diz')return toast(b.dataset.t);
   if(k==='abre'){const P=b.closest('#a7Eu,#a7Alvo'),on=!P.classList.contains('aberto');$$('#a7Eu,#a7Alvo').forEach(x=>x.classList.remove('aberto'));P.classList.toggle('aberto',on);return}
+  if(k==='age'&&b.dataset.k==='sino')return sinoAbre();
   if(k==='age'){iniciaGuia(b.dataset.k);if(escolhaGuia)selecionaGuia(id);return}
   if(k==='px'){const o=$(`#arCorpo .arCampo [data-${b.dataset.p}="${CSS.escape(id)}"]`);if(o)o.click();else if(b.dataset.p==='le')editaLutador(c);return}
   if(k==='lugar')return abreMoverCamada([id]);
@@ -286,7 +298,7 @@ function a7Clique(e){
   if(k==='entra'){const f=fichas.find(x=>x.id===id);if(!f)return;snapshot();const L=lutadorDeFicha(f,'a');encheLutador(L);AR.comb.push(L);MOTOR.log(AR,`＋ ${f.nome} entrou na luta.`);salvaAR();rArena();return}
   if(k==='menu'){const m=b.dataset.k,d=$('#arFerramentas');if(d)d.open=false;
     if(m==='calc'||m==='avan'){const x=$(m==='calc'?'#acoesTurno':'#arAvancado');x.hidden=false;x.open=true;return}
-    if(m==='chat')return $('[data-mesa-chat]').click();
+    if(m==='hub')return novaLuta();if(m==='chat')return $('[data-mesa-chat]').click();
     if(m==='clima')return abreClima();if(m==='xp')return abreXp();if(m==='falas')return abreFalas();
     $(m==='cen'?'#aMestreCen':'#aMestreCheio')?.click()}
 }
@@ -560,6 +572,7 @@ async function a7Envia(e){
 /* o pedido do player chega pronto na folha do mestre */
 function a7AbrePedido(){
   const v=MOTOR.daVez(AR),p=v&&a7Pedido(v);if(!p)return;
+  if(p.txt==='Pegar o sino')return sinoAbre(p);
   if(p.txt==='Defender'&&p.d){A7.usados.add(p.id);snapshot();v.defesaPreparada=p.d;MOTOR.log(AR,v.nome+' preparou bloqueio com d20 '+p.d);salvaAR();rArena();return}
   const G=a7Grupos(v),t=G.hab.some(o=>o.n===p.txt&&a7Util(o))?'jutsu':Object.keys(A7_TP).find(k=>A7_TP[k].g.some(q=>G[q].some(o=>o.n===p.txt)))||'soco';
   A7.foco=null;a7GuiaDe(v,t);const g=escolhaGuia;if(!g)return;

@@ -195,9 +195,9 @@ function monta(host,op){
 
   /* --- câmera --- */
   /* enquadra: por padrão aproxima onde estão as peças; ⛶ alterna com a mesa inteira */
-  let auto=true,nAuto=-1;
+  let auto=true,nAuto=-1,semTam=false;
   const enquadra=(tudo)=>{const e=e0(),W=e.w*e.cel,H=e.h*e.cel,m=e.cel*.6;vb={x:-m,y:-m,w:W+m*2,h:H+m*2};
-    const r=svg.getBoundingClientRect(),ps=Object.values(e.pos);nAuto=ps.length;auto=true;
+    const r=svg.getBoundingClientRect(),ps=Object.values(e.pos);nAuto=ps.length;auto=true;semTam=!(r.width&&r.height);
     if(!tudo&&ps.length&&r.width&&r.height){let x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y));
       const cel=r.width<520,pad=e.cel*(cel?1.7:3.4),cx=(x0+x1)/2,cy=(y0+y1)/2,asp=r.width/r.height;let w=Math.max(x1-x0+pad*2,e.cel*(cel?7:12)),h=Math.max(y1-y0+pad*2,e.cel*9);if(w/h<asp)w=h*asp;else h=w/asp;
       if(w<vb.w||h<vb.h)vb={x:cx-w/2,y:cy-h/2,w,h}}
@@ -451,7 +451,8 @@ function monta(host,op){
   const CSS_ESC=s=>window.CSS&&CSS.escape?CSS.escape(s):String(s).replace(/"/g,'\\"');
 
   rBarra();
-  const ro=new ResizeObserver(()=>{if(vb)aplicaVb()});ro.observe(vista);
+  /* montada com a tela escondida (montagem da luta): enquadra de novo quando aparece */
+  const ro=new ResizeObserver(()=>{if(!vb)return;if(auto&&semTam&&svg.clientWidth)enquadra();else aplicaVb()});ro.observe(vista);
   return {desenha,efeito:fx=>{const e=E();if(!e)return;e.fx=Object.assign({t:Date.now()},fx);ultFx=e.fx.t;efAtaque(e.fx)},
     seleciona:id=>{sel=id;desenha()},focaPeca:id=>{
       const p=E()?.pos[id];if(!p||!vb)return;

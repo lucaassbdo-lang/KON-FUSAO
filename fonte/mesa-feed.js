@@ -158,7 +158,7 @@ function atualizaPainelMesa(){
   $('#arenaPrincipal').hidden=!mostraArena;
   $('#entrarBatalha').hidden=!ativa;
   $('#arCombCalc').hidden=!mostraArena;
-  $('#arNova').hidden=ativa||!arenaPronta||!ehMestre();
+  $('#arNova').hidden=!arenaPronta||!ehMestre();
   for(const b of $$('[data-mesa-painel]')){
     if(b.dataset.mesaPainel==='arena')b.hidden=!ativa;
     b.setAttribute('aria-pressed',String(b.dataset.mesaPainel===painelMesaAt));
@@ -300,8 +300,8 @@ async function sincronizaEntradaArena(){
 setTimeout(sincronizaEntradaArena,0);setInterval(sincronizaEntradaArena,8000);
 
 function abreMapaCampanha(){
-  $('#arNova').hidden=!ehMestre()||!!AR;
+  $('#arNova').hidden=!ehMestre();
   $('#entrarBatalha').hidden=!AR;
   if(!nuvemPronta)nuvemPronta=NUVEM.init();
-  nuvemPronta.then(()=>{arenaPronta=true;if(atual==='mapa'){$('#arNova').hidden=!ehMestre()||!!AR;$('#entrarBatalha').hidden=!AR}});
+  nuvemPronta.then(()=>{arenaPronta=true;if(atual==='mapa'){$('#arNova').hidden=!ehMestre();$('#entrarBatalha').hidden=!AR}});
 }

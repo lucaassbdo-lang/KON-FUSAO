@@ -402,7 +402,7 @@ function selosFicha(f) {
   return elsDe(f).map(seloAfinidade).join('')+[...outros.values()].map(e=>`<span class="claHeranca">${esc(e)}</span>`).join('');
 }
 function seloAfinidade(e) {
-  return `<span class="el el-${e}">${EL[e]}</span>`;
+  return `<span class="el el-${e}">${typeof JT_KAN!=='undefined'&&JT_KAN[e]?`<i class="elSel" style="--e:${EL_COR[e]||''}" aria-hidden="true">${JT_KAN[e]}</i>`:''}${EL[e]}</span>`;
 }
 function cartaClaCriacao(c, f) {
   const ocupado = c.u && unicoOcupado(c.id,f.id);

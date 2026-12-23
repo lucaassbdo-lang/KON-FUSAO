@@ -102,6 +102,10 @@ function limpaArena(A) {
   if (A.xpLuta !== undefined) A.xpLuta = alNum(A.xpLuta, 0, 0);
   if (A.dadoOrigem !== undefined) A.dadoOrigem = A.dadoOrigem === 'dc' ? 'dc' : 'site';
   if (A.cenario !== undefined) { const c = alObj(A.cenario); if (c) A.cenario = { ...c, id: alTxt(c.id, 60), n: alTxt(c.n, 120), nota: alTxt(c.nota, 2000) }; else delete A.cenario; }
+  if (A.amistosa !== undefined) { if (A.amistosa) A.amistosa = true; else delete A.amistosa; }
+  if (A.sino !== undefined) { const s = alObj(A.sino), num = (o, f) => { const r = {}; for (const [k, v] of Object.entries(alObj(o) || {})) if (alId(k)) r[k] = f(v); return r; };
+    if (s) A.sino = { n: Math.round(alNum(s.n, 2, 1, 9)), com: [...new Set(alLista(s.com).map(alId))].filter((id) => ja.has(id)), dt: alUm(s.dt, ['leve', 'normal', 'duro'], 'normal'), prazo: Math.round(alNum(s.prazo, 8, 1, 60)), dono: alId(s.dono), fez: num(s.fez, (v) => alNum(v, 0, 0)), stat: num(s.stat, (v) => ({ t: alNum(v?.t, 0, 0), a: alNum(v?.a, 0, 0) })), fim: alUm(s.fim, ['', 'ok', 'nao'], ''), ...(s.fala ? { fala: alTxt(s.fala, 400) } : {}) };
+    else delete A.sino; }
   const dado = (d) => (alObj(d) ? { ...d, d: alNum(d.d), b: alNum(d.b), tot: alNum(d.tot) } : null);
   if (A.rolagem !== undefined) { const R = alObj(A.rolagem); if (R && dado(R.atk)) A.rolagem = { ...R, t: alNum(R.t, 0, 0, 1e15), atk: dado(R.atk), def: dado(R.def), res: /^[a-z]{1,14}$/.test(R.res || '') ? R.res : '' }; else delete A.rolagem; }
   if (A.rolagensQueda !== undefined) A.rolagensQueda = alLista(A.rolagensQueda).filter(alObj).slice(-20).map((q) => ({ ...q, id: alTxt(q.id, 200), nome: alTxt(q.nome, 80), dado: alNum(q.dado), bonus: alNum(q.bonus), dt: alNum(q.dt), em: alNum(q.em, 0, 0, 1e15), passou: !!q.passou }));

@@ -2,10 +2,10 @@
    Cada uma pode trazer: cenário da arena, etapas de missão solo e uma notícia pronta pro jornal.
    A notícia usa {quem} (quem participou), {vila} e {data}; ela entra como rascunho quando o mestre paga a missão. ---------- */
 const MISSOES_ARCO=[
-  {id:'arco-guizos',nome:'Teste dos guizos',rank:'D',ryo:0,niveis:1,tags:'Arco inicial · formação',cenario:'guizos',
+  {id:'arco-guizos',nome:'Teste do sino',rank:'D',ryo:0,niveis:1,tags:'Arco inicial · formação',cenario:'guizos',
     texto:'Primeiro dia como time. O sensei marcou o encontro no campo de treino ao amanhecer e mandou não tomar café da manhã.',
     segredo:'O teste é trabalho em equipe: quem tenta sozinho falha. O sensei aprova o time que dividir o almoço com quem ficou amarrado no toco.',
-    noticia:{sec:'vila',tit:'Novos times saem da Academia',sub:'Teste dos guizos aprova mais um time: {quem}',txt:'O campo de treino amanheceu barulhento nesta semana. No teste dos guizos, o time de {quem} terminou o dia dividindo um almoço amassado, segundo testemunhas.\n\nA Academia confirma: o time está apto pra missões de rank D a partir de {data}.'}},
+    noticia:{sec:'vila',tit:'Novos times saem da Academia',sub:'Teste do sino aprova mais um time: {quem}',txt:'O campo de treino amanheceu barulhento nesta semana. No teste do sino, o time de {quem} terminou o dia dividindo um almoço amassado, segundo testemunhas.\n\nA Academia confirma: o time está apto pra missões de rank D a partir de {data}.'}},
   {id:'arco-gato',nome:'O gato fujão da esposa do daimyō',rank:'D',ryo:1500,niveis:0,tags:'Arco inicial · rank D',
     texto:'O gato de estimação da esposa do senhor feudal fugiu de novo. Laço vermelho na orelha esquerda. Arranha.',
     segredo:'O gato se esconde no telhado do armazém de arroz. Quem chegar perto sem cuidado leva arranhão (−1 no próximo dado).',

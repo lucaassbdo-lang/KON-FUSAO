@@ -18,11 +18,7 @@ salva('fundo',np.clip(f*255,0,255).astype(np.uint8),80)
 pos={}
 def corta(n,arq,q=86,esc=1,m=3):
     im=cv2.imread(f'{d}/{arq}.png',cv2.IMREAD_UNCHANGED);y,x=np.where(im[...,3]>12);y0,y1,x0,x1=max(0,y.min()-m),min(h,y.max()+m),max(0,x.min()-m),min(w,x.max()+m);im=im[y0:y1,x0:x1];im[...,:3]=pinta(im[...,:3].copy());salva(n,im,q);return x0/w,y0/h,(x1-x0)/w,(y1-y0)/h
-# as poses do dono dividem o mesmo recorte
-L=['normal','pisca','fala','feliz','seco'];I={n:cv2.imread(f'{d}/dono-{n}.png',cv2.IMREAD_UNCHANGED) for n in L};u=np.max([i[...,3] for i in I.values()],0);y,x=np.where(u>12);y0,y1,x0,x1=y.min(),y.max()+1,x.min(),x.max()+1
-for n,i in I.items():
-    i=i[y0:y1,x0:x1].copy();i[...,:3]=pinta(i[...,:3].copy());salva('dono-'+n,i,86)
-pos['dono']=[x0/w,y0/h,(x1-x0)/w,(y1-y0)/h]
+pos['dono']=corta('dono-normal','dono-normal')
 for g in glob.glob(d+'/seg-*.png'):
     n=os.path.basename(g)[4:-4];pos[n]=corta('seg-'+n,'seg-'+n)
 e=cv2.imread(d+'/estante.png');e=pinta(e).astype(np.float32)/255;eh,ew=e.shape[:2];e+=grao(eh,ew,.014)[...,None];salva('estante',np.clip(e*255,0,255).astype(np.uint8),80)

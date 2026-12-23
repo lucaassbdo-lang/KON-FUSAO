@@ -1,7 +1,7 @@
 /* ===== LOJA NINJA: a cena =====
    Vendedor de um lado, estante do outro, plaquinha do item embaixo. Só imagem e HTML: abre em qualquer celular.
    Preço, saldo e dono continuam sendo conferidos por compraLoja (servidor). Desenhos em assets/loja (gerados por ferramentas/loja-arte). */
-const L2_POS={"dono":[17.4,15.19,27.92,60.37],"tigela":[11.25,67.69,9.06,10.56],"carta":[49.64,26.02,5.62,11.39],"mascara":[3.33,10.19,7.08,19.35],"bandana":[42.4,50.65,11.41,11.67],"caixote":[10.05,9.35,9.69,12.59],"gato":[46.04,64.72,16.61,12.96],"retrato":[44.48,35.28,6.04,8.52],"tanuki":[0.0,46.85,11.41,30.28]};
+const L2_POS={"dono":[17.5,15.56,27.92,60.19],"tigela":[11.25,67.69,9.06,10.56],"carta":[49.64,26.02,5.62,11.39],"mascara":[3.33,10.19,7.08,19.35],"bandana":[42.4,50.65,11.41,11.67],"caixote":[10.05,9.35,9.69,12.59],"gato":[46.04,64.72,16.61,12.96],"retrato":[44.48,35.28,6.04,8.52],"tanuki":[0.0,46.85,11.41,30.28]};
 const L2_IDS=new Set(LOJA_BASE.map(i=>i.id));
 /* item que o mestre inventou ganha o desenho mais parecido pelo nome */
 const L2_PARECE={arma:[[/kunai|shuriken/,'arm-kunai'],[/kusari|foice|corrente/,'arm-kusarigama'],[/soqueira|chakra|garra/,'arm-laminas'],[/bast|\bbo\b|cajado|lanca/,'arm-bo'],[/espadao|larga|machado|martelo/,'arm-espadao'],[/nodachi|odachi/,'arm-nodachi'],[/wakizashi/,'arm-wakizashi'],[/tanto|adaga|faca/,'arm-tanto'],[/lend/,'arm-lendaria'],[/^/,'arm-katana']],
@@ -11,6 +11,7 @@ const L2_PARECE={arma:[[/kunai|shuriken/,'arm-kunai'],[/kusari|foice|corrente/,'
  ferramenta:[[/luz|clar/,'fer-luz'],[/makibishi|espinho/,'fer-makibishi'],[/fio|corda|arame/,'fer-fio'],[/senbon|agulha/,'fer-senbon'],[/^/,'fer-fumaca']],
  remedio:[[/kit|socorro|bandag/,'rem-kit'],[/soldado|chakra/,'rem-soldado'],[/sangue/,'rem-sangue'],[/^/,'rem-antidoto']]};
 function lojaArte(it){
+  if(imgOk(it.img))return it.img; /* foto que o mestre pôs vale mais que o desenho */
   const pre={arma:'arm',armadura:'ard',livro:'liv',pergaminho:'per',ferramenta:'fer',remedio:'rem'}[it.cat]||'fer';
   if(L2_IDS.has(it.id)&&it.id.startsWith(pre+'-'))return 'assets/loja/'+it.id+'.webp';
   const s=String(it.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),L=L2_PARECE[it.cat]||L2_PARECE.ferramenta;
@@ -51,36 +52,47 @@ function l2Comenta(it,f,mot){
   const r=lojaRank(it.rank);if(r==='S')return 'Fala baixo. Esse aí não era nem pra estar na prateleira.';if(r==='A')return 'Olho bom. Desse aí eu só arrumo um por ano.';
   return it.cat==='livro'?'Leva e mostra pro teu mestre. Sem ele, é só um peso de porta bonito.':l2Um(['Esse sai bastante. Dono vivo voltando pra elogiar.','Preço justo. Pergunta pra qualquer um que ainda tá de pé.','Simples e não te deixa na mão. Queria dizer o mesmo dos clientes.']);
 }
+/* imagem que o mestre trocou: vendedor, cenário e objetos (LOJA.fotos) */
+const l2Foto=k=>imgOk(LOJA?.fotos?.[k]);
+/* foto sem transparência entra emoldurada; PNG recortado entra solto. Olha os quatro cantos da imagem */
+function l2Molda(img){
+  const ve=()=>{let ch=true;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,8,8);ch=[[0,0],[7,0],[0,7],[7,7]].filter(([a,b])=>x.getImageData(a,b,1,1).data[3]>240).length>=2}catch(e){}img.classList.toggle('l2Mold',ch)};
+  img.complete&&img.naturalWidth?ve():img.addEventListener('load',ve,{once:true});
+}
 /* ---------- tela ---------- */
 const l2={cat:'arma',id:'',pag:0,conf:0,txt:'',tt:0,pt:0,pose:'normal',levou:''};
 const l2R=()=>document.getElementById('l2');
 const l2Itens=()=>lojaLista().filter(i=>i&&!i.off&&LOJA_CATS[i.cat]);
 const l2F=()=>fichas.find(x=>x.id===lojaEst.fid)||null;
 const l2Celular=()=>innerWidth<860||innerHeight>innerWidth;
+/* o desenho parado do vendedor, em % do botão dele */
+const l2Rel=k=>{const [x,y,w,h]=L2_POS[k].map(v=>v/100),[a,b,c,d]=L2_CX,p=v=>(v*100).toFixed(2)+'%';return `left:${p((x-a)/c)};top:${p((y-b)/d)};width:${p(w/c)};height:${p(h/d)}`};
 function abreLoja(fid,editar){
   if(editar)return abreLojaLista(fid,editar);
   const L=fichasDaLoja();if(fid)lojaEst.fid=fid;if(!L.some(f=>f.id===lojaEst.fid))lojaEst.fid=L[0]?.id||null;
   l2R()?.remove();const antes=document.activeElement,R=document.createElement('div');R.id='l2';R.className='l2 abre';R.setAttribute('role','dialog');R.setAttribute('aria-modal','true');R.setAttribute('aria-label','Loja ninja');R.tabIndex=-1;
   const cx=k=>{const [x,y,w,h]=L2_POS[k];return `left:${x}%;top:${y}%;width:${w}%;height:${h}%`};
-  R.innerHTML=`<div class="l2Palco"><img class="l2Fundo" src="assets/loja/fundo.webp" alt="">
-      ${['caixote','retrato','carta','mascara','bandana'].map(k=>`<button type="button" class="l2Seg" data-l2s="${k}" style="${cx(k)}" aria-label="${L2_SEG[k][0]}"><img src="assets/loja/seg-${k}.webp" alt=""></button>`).join('')}
-      <button type="button" class="l2Dono" id="l2Dono" style="${cx('dono')}" aria-label="Falar com ${esc(l2Dono())}">${['normal','pisca','fala','feliz','seco'].map(p=>`<img data-p="${p}" src="assets/loja/dono-${p}.webp" alt=""${p==='normal'?' class="on"':''}>`).join('')}</button>
-      ${['tanuki','gato','tigela'].map(k=>`<button type="button" class="l2Seg ${k}" data-l2s="${k}" style="${cx(k)}" aria-label="${L2_SEG[k][0]}"><img src="assets/loja/seg-${k}.webp" alt=""></button>`).join('')}</div>
+  R.innerHTML=`<div class="l2Palco"><img class="l2Fundo" src="${esc(l2Foto('fundo')||'assets/loja/fundo.webp')}" alt="">
+      ${['caixote','retrato','carta','mascara','bandana'].map(k=>`<button type="button" class="l2Seg" data-l2s="${k}" style="${cx(k)}" aria-label="${L2_SEG[k][0]}"><img src="${esc(l2Foto(k)||'assets/loja/seg-'+k+'.webp')}" alt=""></button>`).join('')}
+      <button type="button" class="l2Dono${l2Foto('dono')?' foto':''}" id="l2Dono" aria-label="Falar com ${esc(l2Dono())}">${l2Foto('dono')?`<img src="${esc(l2Foto('dono'))}" alt="">`:`<img style="${l2Rel('dono')}" src="assets/loja/dono-normal.webp" alt="">${comEfeitos()?'<canvas aria-hidden="true"></canvas>':''}`}</button>
+      ${['tanuki','gato','tigela'].map(k=>`<button type="button" class="l2Seg ${k}" data-l2s="${k}" style="${cx(k)}" aria-label="${L2_SEG[k][0]}"><img src="${esc(l2Foto(k)||'assets/loja/seg-'+k+'.webp')}" alt=""></button>`).join('')}</div>
     <div class="l2Fala" id="l2Fala"><b id="l2Quem">${esc(l2Dono())}</b><p id="l2Tx" aria-live="polite"></p></div>
     <section class="l2Loja"><header class="l2Topo" id="l2Topo"></header><nav class="l2Abas" id="l2Abas" aria-label="Seções da loja"></nav><div class="l2Est" id="l2Est"></div><div class="l2Item" id="l2Item"></div></section>
     <div class="l2Pano" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
   document.body.append(R);
+  for(const b of R.querySelectorAll('.l2Seg,.l2Dono'))if(l2Foto(b.dataset.l2s||'dono'))l2Molda(b.querySelector('img'));
   const ls=l2Itens();if(!ls.some(i=>i.cat===l2.cat))l2.cat=ls[0]?.cat||'arma';l2.pag=0;l2.conf=0;l2.levou='';l2.id=l2Celular()?'':(ls.find(i=>i.cat===l2.cat)?.id||'');
-  l2Pinta();R.focus({preventScroll:true});
-  const fecha=()=>{clearInterval(l2.tt);clearTimeout(l2.pt);clearInterval(l2.bk);removeEventListener('resize',rs);R.remove();if(antes?.isConnected)antes.focus({preventScroll:true})};
+  l2.boneco=$('#l2Dono canvas',R)?l2Boneco($('#l2Dono',R)):null;l2Pinta();R.focus({preventScroll:true});
+  R.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&l2.boneco&&!e.target.closest('.l2Item')){const b=$('#l2Dono').getBoundingClientRect();l2.boneco.olha(Math.max(-1,Math.min(1,(e.clientX-b.left-b.width/2)/(b.width*.9)))||.01)}});
+  const fecha=()=>{clearInterval(l2.tt);l2.boneco?.fecha();l2.boneco=null;removeEventListener('resize',rs);R.remove();if(antes?.isConnected)antes.focus({preventScroll:true})};
   let cel=l2Celular();const rs=()=>{const c=l2Celular();if(c!==cel){cel=c;l2.pag=0;l2Pinta()}};addEventListener('resize',rs);
-  l2.bk=setInterval(()=>{if(!l2R()){clearInterval(l2.bk);removeEventListener('resize',rs);return}if(l2.pose==='normal'&&comEfeitos()){l2Pose('pisca',130)}},3700);
   R.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(b.id==='l2X')return fecha();
     if(b.id==='l2Lista'){fecha();return abreLojaLista(lojaEst.fid)}
     if(b.id==='l2Ed'){fecha();return abreLojaLista(lojaEst.fid,true)}
     if(b.id==='l2Falas')return l2Editor();
+    if(d.l2fx){const it=lojaEditavel().itens.find(i=>i.id===d.l2fx);if(it){delete it.img;salvaLoja();l2Pinta();toast('Voltou pro desenho')}return}
     if(b.id==='l2Dono')return l2Fala(l2Um([l2Oi(l2F()),'Se não vai comprar, pelo menos espanta as moscas.','Trinta anos atrás eu também corria em telhado. Aí veio o joelho.','Já olhou direito a loja? Tem coisa aqui que não tem etiqueta.']),'fala');
     if(d.l2s){const novo=segAcha('loja-'+d.l2s),n=Object.keys(L2_SEG).filter(k=>segLidos()['loja-'+k]).length,T=Object.keys(L2_SEG).length;b.classList.remove('pula');void b.offsetWidth;b.classList.add('pula');sfx('hover');
       l2Fala(l2SegTxt(d.l2s)+(novo&&n===T?' ...Pronto, agora tu mexeu em tudo. Satisfeito?':''),d.l2s==='gato'||n===T?'feliz':'seco');l2.cont=novo?`${n} de ${T} curiosidades da loja`:'';const q=$('#l2Quem');if(q)q.innerHTML=esc(l2Dono())+(l2.cont?`<small>${l2.cont}</small>`:'');return}
@@ -91,7 +103,7 @@ function abreLoja(fid,editar){
     if(b.id==='l2Compra')return l2Compra(b);
     if(b.id==='l2Equipa'){const f=l2F(),it=l2Itens().find(i=>i.id===l2.id);if(!f||!it)return;f[it.cat==='arma'?'equipArma':'equipArmadura']=it.n;salvar();sfx('ok');l2.levou='';l2Pinta();l2Fala(it.cat==='arma'?'Ficou bem na mão. Não aponta pra mim.':'Caiu bem. Agora vê se não volta com buraco.','feliz');if(atual==='ficha'&&fAtual===f.id&&typeof rFicha==='function')rFicha();return}
   });
-  R.addEventListener('change',e=>{if(e.target.id==='l2Quem2'){lojaEst.fid=e.target.value;l2.conf=0;l2.levou='';l2Pinta();l2Fala(l2Oi(l2F()),'fala')}});
+  R.addEventListener('change',async e=>{const tf=e.target.dataset?.l2f;if(tf){const a=e.target.files[0];if(!a)return;toast('Guardando a foto…');try{const u=await guardaImg(a,640),it=lojaEditavel().itens.find(i=>i.id===tf);if(it){it.img=u;salvaLoja();l2.novo=1;l2Pinta();toast('Foto trocada')}}catch(x){toast(x.message)}return}if(e.target.id==='l2Quem2'){lojaEst.fid=e.target.value;l2.conf=0;l2.levou='';l2Pinta();l2Fala(l2Oi(l2F()),'fala')}});
   R.addEventListener('keydown',e=>{
     if(document.querySelector('.modal'))return;
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(l2.id&&l2Celular()){l2.id='';l2Pinta()}else fecha();return}
@@ -101,14 +113,14 @@ function abreLoja(fid,editar){
   setTimeout(()=>{R.classList.remove('abre');l2Fala(l2Oi(l2F()),'fala')},comEfeitos()?620:0);
   return R;
 }
-function l2Pose(p,ms){const D=$('#l2Dono');if(!D)return;l2.pose=p;$$('img',D).forEach(i=>i.classList.toggle('on',i.dataset.p===p));clearTimeout(l2.pt);if(ms)l2.pt=setTimeout(()=>l2Pose('normal'),ms)}
+function l2Pose(p,ms){l2.pose=p;l2.boneco?.pose(p,ms)}
 function l2Fala(t,pose='fala'){
-  const e=$('#l2Tx');if(!e)return;clearInterval(l2.tt);const q=$('#l2Quem');if(q)q.textContent=l2Dono();l2Pose(pose,Math.max(1500,t.length*32));
+  const e=$('#l2Tx');if(!e)return;clearInterval(l2.tt);const q=$('#l2Quem');if(q)q.textContent=l2Dono();{const ms=Math.max(1500,t.length*32);l2Pose(pose,ms);l2.boneco?.fala(Math.max(500,t.length*13))}
   if(!comEfeitos()){e.textContent=t;return}
   /* o texto inteiro já ocupa o espaço; as letras só vão aparecendo */
   e.innerHTML=`<span></span><span class="l2Oculta"></span>`;const [a,b]=e.children;let i=0;b.textContent=t;l2.tt=setInterval(()=>{i=Math.min(t.length,i+2);a.textContent=t.slice(0,i);b.textContent=t.slice(i);if(i>=t.length)clearInterval(l2.tt)},26);
 }
-function l2Escolhe(id){const it=l2Itens().find(i=>i.id===id);if(!it)return;l2.id=id;l2.conf=0;l2.levou='';l2.novo=1;const G=l2Itens().filter(i=>i.cat===it.cat);l2.pag=Math.floor(G.indexOf(it)/l2Grade(G.length)[1]);sfx('hover');l2Pinta();$(`[data-l2i="${CSS.escape(id)}"]`)?.focus({preventScroll:true});const f=l2F();l2Fala(l2Comenta(it,f,f?motivoCompra(f,it,1):''),lojaRank(it.rank)==='S'?'seco':'fala')}
+function l2Escolhe(id){const it=l2Itens().find(i=>i.id===id);if(!it)return;l2.id=id;l2.conf=0;l2.levou='';l2.novo=1;const G=l2Itens().filter(i=>i.cat===it.cat);l2.pag=Math.floor(G.indexOf(it)/l2Grade(G.length)[1]);l2.boneco?.olha(l2Celular()?.2:.8);sfx('hover');l2Pinta();$(`[data-l2i="${CSS.escape(id)}"]`)?.focus({preventScroll:true});const f=l2F();l2Fala(l2Comenta(it,f,f?motivoCompra(f,it,1):''),lojaRank(it.rank)==='S'?'seco':'fala')}
 function l2Grade(n){const c=Math.max(2,Math.min(l2Celular()?4:6,Math.ceil(n/3)));return [c,c*3]}
 /* quanto o item muda na ficha, pra barra: [antes, depois, nome] */
 function l2Muda(f,it){
@@ -123,7 +135,7 @@ function l2Pinta(){
   const R=l2R();if(!R)return;const f=l2F(),L=fichasDaLoja(),M=ehMestre(),T=l2Itens(),G=T.filter(i=>i.cat===l2.cat),[cols,porP]=l2Grade(G.length),pgs=Math.max(1,Math.ceil(G.length/porP));l2.pag=Math.max(0,Math.min(pgs-1,l2.pag));
   if(l2.id&&!G.some(i=>i.id===l2.id))l2.id='';const it=G.find(i=>i.id===l2.id)||null;R.classList.toggle('temItem',!!it);
   $('#l2Topo',R).innerHTML=`<h2>Loja ninja</h2>${f?`<div class="l2Cart"><img src="${esc(retratoDe(f))}" alt=""><span>${L.length>1?`<select id="l2Quem2" aria-label="Quem tá comprando">${L.map(x=>`<option value="${esc(x.id)}"${x.id===f.id?' selected':''}>${esc(x.nome)}</option>`).join('')}</select>`:`<small>${esc(f.nome)}</small>`}<b>${lojaRyo(f.ryo)}</b></span></div>`:''}
-    <span class="l2Bts">${M?'<button type="button" id="l2Ed">Editar itens</button><button type="button" id="l2Falas">Editar falas</button>':'<button type="button" id="l2Lista">Ver em lista</button>'}<button type="button" id="l2X" aria-label="Sair da loja">✕</button></span>`;
+    <span class="l2Bts">${M?'<button type="button" id="l2Ed">Editar itens</button><button type="button" id="l2Falas">Fotos e falas</button>':'<button type="button" id="l2Lista">Ver em lista</button>'}<button type="button" id="l2X" aria-label="Sair da loja">✕</button></span>`;
   $('#l2Abas',R).innerHTML=Object.entries(LOJA_CATS).map(([k,v])=>`<button type="button" data-l2c="${k}" class="${k===l2.cat?'on':''}" aria-pressed="${k===l2.cat}"><i aria-hidden="true">${v.kj}</i><span>${v.n}</span></button>`).join('');
   const V=G.slice(l2.pag*porP,(l2.pag+1)*porP);
   $('#l2Est',R).classList.toggle('temPag',pgs>1);$('#l2Est',R).innerHTML=[0,1,2].map(r=>`<div class="l2And" style="--n:${cols}">${V.slice(r*cols,(r+1)*cols).map(x=>{const zero=typeof x.estoque==='number'&&x.estoque<=0,rk=lojaRank(x.rank);
@@ -131,7 +143,7 @@ function l2Pinta(){
     +(G.length?'':'<p class="l2Vazio">Prateleira vazia. O mestre ainda não colocou nada aqui.</p>')+(pgs>1?`<div class="l2Pag"><button type="button" data-l2p="-1" ${l2.pag?'':'disabled'} aria-label="Prateleira anterior">◀</button><b>${l2.pag+1}/${pgs}</b><button type="button" data-l2p="1" ${l2.pag<pgs-1?'':'disabled'} aria-label="Próxima prateleira">▶</button></div>`:'');
   const B=$('#l2Item',R);if(!it){B.innerHTML='<p class="l2Nada">Toca num item da estante pra ver de perto.</p>';return}
   const mot=f?motivoCompra(f,it,1):(M?'Nenhuma ficha na mesa.':'Vincule sua ficha em Conta pra comprar.'),rk=lojaRank(it.rank),q=Math.max(1,Math.round(+it.q||1)),mu=l2Muda(f,it),nota=lojaLivroNota(f,it),ef=lojaEfeito({loja:lojaSnap(it)},f?attrs(f):null),preco=Math.round(+it.preco||0),tem=f&&(f.itens||[]).find(x=>x&&x.n===it.n&&x.loja?.id===it.id&&+x.q>0),eq=tem&&['arma','armadura'].includes(it.cat)&&f[it.cat==='arma'?'equipArma':'equipArmadura']!==it.n;
-  B.innerHTML=`<button type="button" class="l2Volta" id="l2Volta" aria-label="Voltar pra estante">✕</button><figure class="r-${rk}${l2.novo?' entra':''}"><img src="${esc(lojaArte(it))}" alt=""><i aria-label="Rank ${rk}">${rk}</i>${l2.levou===it.id?'<b class="l2Carimbo" aria-hidden="true">売<small>vendido</small></b>':''}</figure>
+  B.innerHTML=`<button type="button" class="l2Volta" id="l2Volta" aria-label="Voltar pra estante">✕</button><figure class="r-${rk}${l2.novo?' entra':''}"><img src="${esc(lojaArte(it))}" alt=""><i aria-label="Rank ${rk}">${rk}</i>${l2.levou===it.id?'<b class="l2Carimbo" aria-hidden="true">売<small>vendido</small></b>':''}${M?`<label class="l2Tf">${imgOk(it.img)?'Trocar foto':'Pôr foto'}<input type="file" accept="image/*" data-l2f="${esc(it.id)}" hidden></label>`:''}</figure>${M&&imgOk(it.img)?`<button type="button" class="l2Tx0" data-l2fx="${esc(it.id)}">Voltar pro desenho</button>`:''}
     <div class="l2Tx"><h3>${esc(it.n)}${q>1?` <small>vem ${q}</small>`:''}</h3><p>${esc(it.txt||'')}</p>${l2Barra(mu)}${ef?`<p class="l2Ef">${esc(ef)}</p>`:''}${nota?`<p class="l2Nota">${esc(nota)}</p>`:''}</div>
     <div class="l2Caixa"><b class="l2Preco">${lojaRyo(preco)}</b>${f&&!mot?`<small>sobra ${lojaRyo((+f.ryo||0)-preco)}</small>`:`<small class="nao">${esc(mot)}</small>`}${typeof it.estoque==='number'&&it.estoque>0?`<small>${it.estoque} no estoque</small>`:''}${tem?`<small>você tem ${+tem.q}</small>`:''}
       ${eq?`<button type="button" id="l2Equipa">${it.cat==='arma'?'Empunhar':'Vestir'}</button>`:''}<button type="button" id="l2Compra" class="pri${l2.conf?' conf':''}" ${mot?'disabled':''}>${l2.conf?'Confirmar compra':tem?'Comprar outro':'Comprar'}</button></div>`;l2.novo=0;
@@ -145,12 +157,18 @@ async function l2Compra(b){
 }
 /* ---------- mestre: nome, saudação e o que cada coisa escondida conta ---------- */
 function l2Editor(){
-  const c=LOJA||{},m=modal(`<h2>Falas e segredos</h2><p class="trv">Vazio usa o texto padrão. Dá pra esconder pista da campanha aqui: só aparece pra quem achar.</p>
-   <div class="l2Form"><label>Nome do vendedor<input data-k="nome" maxlength="40" value="${esc(c.dono?.nome||'')}" placeholder="Velho Genpachi"></label><label>Saudação ({nome} vira o nome do ninja)<input data-k="oi" maxlength="200" value="${esc(c.dono?.oi||'')}" placeholder="muda sozinha"></label>
-   ${Object.entries(L2_SEG).map(([k,v])=>`<label>${v[0]}<textarea data-s="${k}" rows="2" maxlength="300" placeholder="${esc(v[1])}">${esc(c.seg?.[k]||'')}</textarea></label>`).join('')}
-   <label class="larga">Corvo do dia (uma frase por linha; ele pousa cada dia numa tela diferente do site)<textarea data-k="corvo" rows="5" maxlength="3000" placeholder="${esc(L2_CORVO.join('\n'))}">${esc((Array.isArray(c.corvo)?c.corvo:[]).join('\n'))}</textarea></label></div>
+  const c=LOJA||{},fotos={...(c.fotos||{})},F=(k,n)=>`<div class="l2Ft" data-ft="${k}"><span></span><div><b>${n}</b><label class="bt mini">Escolher foto<input type="file" accept="image/*" hidden></label><button type="button" class="bt mini" data-tira>Usar o desenho</button></div></div>`;
+  const pad=k=>k==='fundo'?'assets/loja/fundo.webp':k==='dono'?'assets/loja/dono-normal.webp':'assets/loja/seg-'+k+'.webp';
+  const m=modal(`<h2>Personalizar a loja</h2><p class="trv">Texto vazio e foto vazia usam o padrão. Pra pessoa e objeto, PNG com fundo transparente encaixa melhor; foto comum entra com moldura. A foto de cada item troca clicando nele na loja.</p>
+   <div class="l2Form"><section>${F('dono','Vendedor')}<label>Nome<input data-k="nome" maxlength="40" value="${esc(c.dono?.nome||'')}" placeholder="Velho Genpachi"></label><label>Saudação ({nome} vira o nome do ninja)<input data-k="oi" maxlength="200" value="${esc(c.dono?.oi||'')}" placeholder="muda sozinha"></label></section>
+   <section>${F('fundo','Cenário')}<label>Corvo do dia (uma frase por linha; ele pousa cada dia numa tela do site)<textarea data-k="corvo" rows="4" maxlength="3000" placeholder="${esc(L2_CORVO.join('\n'))}">${esc((Array.isArray(c.corvo)?c.corvo:[]).join('\n'))}</textarea></label></section>
+   ${Object.entries(L2_SEG).map(([k,v])=>`<section>${F(k,v[0])}<label>O que o vendedor conta<textarea data-s="${k}" rows="2" maxlength="300" placeholder="${esc(v[1])}">${esc(c.seg?.[k]||'')}</textarea></label></section>`).join('')}</div>
    <div class="ljPe"><button type="button" class="bt pri" id="l2Salva">Salvar</button><button type="button" class="bt" data-fecha>Fechar</button></div>`);
-  $('#l2Salva',m).onclick=()=>{const d=lojaEditavel(),v=k=>$(`[data-k="${k}"]`,m).value.trim();d.dono={nome:v('nome'),oi:v('oi')};d.seg={};$$('[data-s]',m).forEach(t=>{if(t.value.trim())d.seg[t.dataset.s]=t.value.trim()});d.corvo=v('corvo').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,30);salvaLoja();m.remove();l2Pinta();l2Fala(l2Oi(l2F()),'feliz');toast('Falas salvas')};
+  m.firstElementChild.classList.add('larga');let indo=0;
+  $$('[data-ft]',m).forEach(B=>{const k=B.dataset.ft,p=()=>{$('span',B).innerHTML=`<img src="${esc(imgOk(fotos[k])||pad(k))}" alt="">`;$('[data-tira]',B).hidden=!fotos[k]};p();
+    $('input',B).onchange=async e=>{const a=e.target.files[0];if(!a)return;indo++;$('#l2Salva',m).disabled=true;try{fotos[k]=await guardaImg(a,k==='fundo'?1600:900);p()}catch(x){toast(x.message)}indo--;$('#l2Salva',m).disabled=indo>0};
+    $('[data-tira]',B).onclick=()=>{delete fotos[k];p()}});
+  $('#l2Salva',m).onclick=()=>{const d=lojaEditavel(),v=k=>$(`[data-k="${k}"]`,m).value.trim();d.dono={nome:v('nome'),oi:v('oi')};d.seg={};$$('[data-s]',m).forEach(t=>{if(t.value.trim())d.seg[t.dataset.s]=t.value.trim()});d.corvo=v('corvo').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,30);d.fotos=fotos;salvaLoja();m.remove();const fid=lojaEst.fid;l2.boneco?.fecha();l2R()?.remove();abreLoja(fid);toast('Loja salva')};
 }
 /* ---------- segredos fora da loja ---------- */
 /* o corvo pousa por dia numa tela diferente; tocar nele deixa uma frase e ele some até amanhã */

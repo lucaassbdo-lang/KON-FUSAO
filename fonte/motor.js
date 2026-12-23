@@ -188,6 +188,8 @@ function zerou(A,c,L){
   if(c.vida>0||c.caido)return;
   if(c.parceiro==='clone'){c.caido=true;A.comb=A.comb.filter(x=>x.id!==c.id);L(`   煙 ${c.nome} some numa nuvem de fumaça.`);return}
   if(c.byakugo){delete c.byakugo;c.vida=1;L(`癒 Byakugō segura ${c.nome} com 1 de vida.`);return}
+  /* treino (teste do sino, duelo amistoso): cai fora, mas não morre, não se fere e não testa queda */
+  if((A.sino||A.amistosa)&&!c.mestreDe&&!c.parceiro){c.vida=0;c.caido=true;delete c.execucao;delete c.queda;const sen=A.sino&&c.lado==='i';L(sen?`止 ${c.nome} levanta a mão e para de lutar.`:A.sino?`木 ${c.nome} foi amarrado no toco: fora do teste.`:`止 ${c.nome} não consegue continuar. Fim do duelo.`);return}
   c.vida=0;
   c.caido=true;
   delete c.execucao;
