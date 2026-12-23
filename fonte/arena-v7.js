@@ -324,7 +324,7 @@ function a7Info(a,p){
   if(!trava&&a.soCorpo&&(!['soco','arma','tecnica'].includes(p.tipo)||p.distancia))trava='Só na mão agora';
   if(!trava&&pede>a7Restam(a))trava=a7Restam(a)?`Pede ${pede} ações`:'Sem ações';
   if(!trava&&ck>a.ck&&MOTOR.vidaPorChakra(a,p.tipo,ck)===null)trava='Falta chakra';
-  return {ck,num,pede,so1,vida,kj,cor:EL_COR[nat]||EL_COR[p.elem]||p.cor||'',trava,rk:p.nomeTec&&p.rank?p.rank:''};
+  return {ck,num,pede,so1,vida,kj,cor:EL_COR[nat]||EL_COR[p.elem]||p.cor||'',selo:kj&&(kj===JT_KAN[nat]||kj===JT_KAN[p.elem])?elSelo(kj===JT_KAN[nat]?nat:p.elem):'',trava,rk:p.nomeTec&&p.rank?p.rank:''};
 }
 /* quem pode ser alvo de cada comando */
 function a7Pode(a,p,c){
@@ -426,7 +426,7 @@ function a7SecJeito(a,g){
   const fl=FL.filter(([k])=>g.opcoes.some(o=>bate(o,k))),L=g.opcoes.map((o,i)=>[o,i]).filter(([o])=>(!g.fl||bate(o,g.fl))&&(!q||semAcento(o.n+' '+(o.sub||'')).includes(q)));
   const muitos=g.opcoes.length>6;
   return `${muitos?`<div class="a7gBusca"><input type="search" name="q" value="${esc(g.q)}" placeholder="Buscar" aria-label="Buscar técnica">${fl.length>1?`<div role="group" aria-label="Filtrar">${fl.map(([k,n])=>`<button type="button" data-g="fl" data-k="${k}" class="${g.fl===k?'on':''}" aria-pressed="${g.fl===k}">${n}</button>`).join('')}</div>`:''}</div>`:''}
-    <div class="a7gLista">${L.map(([o,i])=>{const f=a7Info(a,o);return `<button type="button" data-g="cmd" data-i="${i}" class="a7gT${a7Igual(o,p)?' on':''}"${f.trava?' data-trava="1"':''}${f.cor?` style="--el:${esc(f.cor)}"`:''} aria-pressed="${a7Igual(o,p)}"><i aria-hidden="true">${esc(f.kj)}</i><span><b>${esc(o.n)}</b><small>${f.trava?`<em>${esc(f.trava)}</em>`:esc(o.perkNome||o.item||!o.nomeTec?o.sub||'':(o.sub||'').split(' · ').slice(0,2).join(' · '))}</small></span><u>${f.num?`<b>${fmt(f.num)}</b>`:''}${f.ck?`<small>${fmt(f.ck)} ck</small>`:''}${f.pede!==1?`<small class="ac">${f.pede?f.pede+' ações':'sem ação'}</small>`:''}${f.vida?`<small class="vd">−${fmt(f.vida)} vida</small>`:''}</u></button>`}).join('')||'<p class="a7gNota">Nada com esse nome.</p>'}</div>
+    <div class="a7gLista">${L.map(([o,i])=>{const f=a7Info(a,o);return `<button type="button" data-g="cmd" data-i="${i}" class="a7gT${a7Igual(o,p)?' on':''}"${f.trava?' data-trava="1"':''}${f.cor?` style="--el:${esc(f.cor)}"`:''} aria-pressed="${a7Igual(o,p)}">${f.selo||`<i aria-hidden="true">${esc(f.kj)}</i>`}<span><b>${esc(o.n)}</b><small>${f.trava?`<em>${esc(f.trava)}</em>`:esc(o.perkNome||o.item||!o.nomeTec?o.sub||'':(o.sub||'').split(' · ').slice(0,2).join(' · '))}</small></span><u>${f.num?`<b>${fmt(f.num)}</b>`:''}${f.ck?`<small>${fmt(f.ck)} ck</small>`:''}${f.pede!==1?`<small class="ac">${f.pede?f.pede+' ações':'sem ação'}</small>`:''}${f.vida?`<small class="vd">−${fmt(f.vida)} vida</small>`:''}</u></button>`}).join('')||'<p class="a7gNota">Nada com esse nome.</p>'}</div>
     ${a7Ajustes(a,g)}`;
 }
 /* escolhas que só alguns golpes têm: rank e elemento do livre, estilo da lâmina, folha, bisturi */

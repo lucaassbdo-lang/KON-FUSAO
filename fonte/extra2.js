@@ -81,7 +81,7 @@ function vitrine(){
   V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" style="${f.ret?vzFoto(vzEst(f)):''}">${vzCamadas(f)}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
   <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>${vzTitulo(f)?`<p class="m7Tit">${esc(vzTitulo(f))}</p>`:''}
   <p>${esc(f.vila)} · ${esc(f.patente)} · Nível ${f.nivel} <span>${k.t[2]}</span></p>
-  ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${esc(a)}</span>`).join('')}</div>`:''}
+  ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${elSelo(a)}${esc(a)}</span>`).join('')}</div>`:''}
   <div class="vtNum"><div><small>Vida</small><b>${fmt(vida)}</b><meter min="0" max="${k.vida}" value="${vida}" aria-label="Vida atual"></meter></div><div><small>Chakra</small><b>${fmt(chakra)}</b><meter min="0" max="${k.ck}" value="${chakra}" aria-label="Chakra atual"></meter></div><div><small>Ações</small><b>${k.acoes}</b></div></div>
   <div class="vtRadar">${radar(k.a)}</div>
   ${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="vtIni">Jutsus iniciais pendentes</button>':''}

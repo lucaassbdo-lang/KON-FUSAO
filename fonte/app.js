@@ -399,10 +399,10 @@ function selosFicha(f) {
     const k=chaveElemento(e);
     if(e&&!ELEM_JT.includes(k)&&!outros.has(k))outros.set(k,e);
   }
-  return elsDe(f).map(seloAfinidade).join('')+[...outros.values()].map(e=>`<span class="claHeranca">${esc(e)}</span>`).join('');
+  return elsDe(f).map(seloAfinidade).join('')+[...outros.values()].map(e=>`<span class="claHeranca">${elSelo(e)}${esc(e)}</span>`).join('');
 }
 function seloAfinidade(e) {
-  return `<span class="el el-${e}">${typeof JT_KAN!=='undefined'&&JT_KAN[e]?`<i class="elSel" style="--e:${EL_COR[e]||''}" aria-hidden="true">${JT_KAN[e]}</i>`:''}${EL[e]}</span>`;
+  return `<span class="el el-${e}">${elSelo(e)}${EL[e]}</span>`;
 }
 function cartaClaCriacao(c, f) {
   const ocupado = c.u && unicoOcupado(c.id,f.id);
@@ -785,7 +785,7 @@ function rFicha(){
     <div class="campo"><label for="fAf">Afinidades</label><input id="fAf" value="${esc(f.afin)}"></div>
     <div class="campo"><label for="fAs">Maestria da assinatura${CLSF(f.cls)?' ('+esc(CLSF(f.cls).as[0])+')':''}</label><select id="fAs">${['Iniciante','Intermediário','Avançado'].map((r,i)=>`<option value="${i}"${i===(f.assin||0)?' selected':''}>${r}</option>`).join('')}</select></div>`:
     `<div class="ptInfo"><div><small>Patente</small><b>${esc(f.patente||'Genin')}</b></div><div><small>Rompimentos</small><b>${f.romp||0}</b></div>
-    <div class="ptAfin"><small>Afinidades</small><span>${String(f.afin||'').split(/[·,\/]+/).map(x=>x.trim()).filter(Boolean).map(x=>`<i>${esc(x)}</i>`).join('')||'<em>nenhuma ainda</em>'}</span></div>
+    <div class="ptAfin"><small>Afinidades</small><span>${String(f.afin||'').split(/[·,\/]+/).map(x=>x.trim()).filter(Boolean).map(x=>`<i>${elSelo(x)} ${esc(x)}</i>`).join('')||'<em>nenhuma ainda</em>'}</span></div>
     <div><small>Assinatura${CLSF(f.cls)?' · '+esc(CLSF(f.cls).as[0]):''}</small><b>${['Iniciante','Intermediário','Avançado'][f.assin||0]}</b></div></div>`}</div>
     ${f.libera?`<div class="aviso ok">解 O mestre liberou a redistribuição: tira e põe onde quiser. Toque em Pronto quando acabar e tudo trava de novo. <button class="bt pri" id="ptPronto">Pronto</button></div>`:M?`<p><button class="bt" id="ptLibera">Liberar redistribuição</button></p>`:''}
     ${distHTML(f)}

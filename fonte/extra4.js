@@ -202,12 +202,12 @@ async function listaLixeira(){
 $('#fEditaM').onclick=()=>{
   if(!ehMestre())return toast('Só o mestre edita a ficha por aqui.');
   const f=fichas.find(x=>x.id===fAtual);if(!f)return;
-  const conhecidas=[...EL_BASE,...EL_KG];
+  const raros=ELEMENTOS.filter(e=>e.g!=='b'&&!EL_KG.some(k=>elAcha(k)===e)).map(e=>e.jp||e.n),conhecidas=[...EL_BASE,...EL_KG,...raros];
   const canon=nome=>conhecidas.find(e=>chaveElemento(e)===chaveElemento(nome));
   const escritas=afinidadesEscritas(f);
   const tem=new Set(escritas.map(canon).filter(Boolean));
   const outros=escritas.filter(e=>!canon(e));
-  const chip=e=>`<button type="button" class="elChip" data-el="${esc(e)}">${esc(e)}</button>`;
+  const chip=e=>`<button type="button" class="elChip" data-el="${esc(e)}">${elSelo(e)}${esc(e)}</button>`;
   const opt=(v,t,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`;
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">EDITAR ${esc(f.nome||'NINJA')}</h2><p class="trv" style="margin:0 0 14px">Só o mestre vê isso. A mudança sobe pra nuvem e aparece no aparelho do player.</p>
   <div class="campos">
@@ -225,7 +225,7 @@ $('#fEditaM').onclick=()=>{
   </div>
   <div class="campo" style="margin-top:10px"><label for="meMot">Motivo (vai pro registro de ganhos, opcional)</label><input id="meMot" placeholder="Ex.: venceu o chefe da missão"></div>
   <div class="campo"><label>Elementos</label><div class="elChips">${EL_BASE.map(chip).join('')}</div></div>
-  <div class="campo" style="margin-top:10px"><label>Kekkei Genkai</label><div class="elChips">${EL_KG.map(chip).join('')}</div></div>
+  <div class="campo" style="margin-top:10px"><label>Kekkei Genkai</label><div class="elChips">${EL_KG.map(chip).join('')}</div><details class="elMaisCh"${raros.some(e=>tem.has(e))?' open':''}><summary>Todos os outros elementos</summary><div class="elChips">${raros.map(chip).join('')}</div></details></div>
   <div class="campo" style="margin-top:10px"><label for="meElOutro">Outros elementos (separe com ·)</label><input id="meElOutro" value="${esc(outros.join(' · '))}" placeholder="Yin · Yang"></div>
   <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
   m.classList.add('meModal');

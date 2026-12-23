@@ -111,7 +111,7 @@ function av6Filtra(D){
 function av6ListaHTML(D){
   const L=av6Filtra(D),sel=av6.sel[D.f.id+arvCat];
   if(!L.length)return `<div class="av6Nada"><b aria-hidden="true">無</b><p>${av6.busca.trim()?'Nenhuma técnica com esse nome entre as que a ficha pode aprender.':({pode:'Nada pronto agora. Veja em "Mais perto de abrir" o que falta menos.',mestre:'Nenhuma técnica esperando o mestre.',tem:'Nenhum jutsu desta árvore aprendido ainda.'})[av6.filtro]||'Nada aqui.'}</p><button type="button" class="bt verSo" data-av6limpa>Ver a árvore toda</button></div>`;
-  return `<div class="av6Lista">${D.cats.filter(c=>L.some(x=>x.cat===c)).map(c=>`<section style="--el:${ELEM_COR[c]||'#e8b54a'}"><h3><i aria-hidden="true">${ARV_CAT_KJ[c]||'忍'}</i>${esc(EL[c]||c)}</h3><div>${L.filter(x=>x.cat===c).sort((a,b)=>ARV_RANK.indexOf(a.rank)-ARV_RANK.indexOf(b.rank)).map(x=>av6No(x,x.i===sel&&c===arvCat).replace('<small>',`<small><span>${x.rank}</span> `)).join('')}</div></section>`).join('')}</div>`;
+  return `<div class="av6Lista">${D.cats.filter(c=>L.some(x=>x.cat===c)).map(c=>`<section style="--el:${ELEM_COR[c]||'#e8b54a'}"><h3>${elSelo(c)}${esc(EL[c]||c)}</h3><div>${L.filter(x=>x.cat===c).sort((a,b)=>ARV_RANK.indexOf(a.rank)-ARV_RANK.indexOf(b.rank)).map(x=>av6No(x,x.i===sel&&c===arvCat).replace('<small>',`<small><span>${x.rank}</span> `)).join('')}</div></section>`).join('')}</div>`;
 }
 
 /* ---------- detalhe: o mesmo miolo no painel do lado, na folha de baixo e no modal ---------- */
@@ -123,7 +123,7 @@ function av6DetHTML(D,x){
     if(!cs[0])return `<p class="av6Nota">Não gasta chakra${e?` · ${esc(e.t)}`:''}</p>`;
     return `<h4>Custo de chakra por maestria</h4><div class="av6Custo">${AV6_M.map((m,i)=>`<div${i===at?' class="on"':''}><small>${m}</small><b>${fmt(cs[i])}</b></div>`).join('')}</div>${e?`<p class="av6Nota">${esc(e.t[0].toUpperCase()+e.t.slice(1))}</p>`:''}${contaCustoHTML(MOTOR.custoDetalhe(tp,hb.rank,quem,AV6_M[at],j[1]),{titulo:'Conta no '+AV6_M[at]})}`};
   return `<article class="av6Det e-${x.st}" style="--el:${ELEM_COR[x.cat]||'#e8b54a'}">
-    <header><span class="av6Med e-${x.st}" aria-hidden="true">${av6Forma(x.tipo[0])}<i>${x.st==='falta'||oculto?'封':x.tipo[1]}</i></span><div><small>${JT_KAN[x.cat]?`<i class="elSel" style="--e:${EL_COR[x.cat]||''}" aria-hidden="true">${JT_KAN[x.cat]}</i> `:''}${esc(EL[x.cat]||x.cat)} · rank ${x.rank} · ${x.tipo[2]}</small><h3>${esc(x.nome)}</h3></div></header>
+    <header><span class="av6Med e-${x.st}" aria-hidden="true">${av6Forma(x.tipo[0])}<i>${x.st==='falta'||oculto?'封':x.tipo[1]}</i></span><div><small>${elSelo(x.cat)}${esc(EL[x.cat]||x.cat)} · rank ${x.rank} · ${x.tipo[2]}</small><h3>${esc(x.nome)}</h3></div></header>
     <p class="av6Est">${x.pend&&x.st!=='tem'?'Pedido na mão do mestre':AV6_EST[x.st]}${x.st==='tem'&&x.mae?' · '+esc(x.mae):''}</p>
     ${x.st==='falta'&&faltaT.length?`<p class="av6Falta">Falta ${esc(faltaT.join(' e '))}.</p>`:''}
     <p class="av6Efeito">${oculto?'Alguém na vila sabe o que precisa pra liberar isso.':esc(j[3])}</p>
@@ -184,7 +184,7 @@ arvoreHTML=function(f,k){
     <div class="av6Topo"><div><small>Pergaminho de técnicas</small><h2>Árvore de jutsus</h2></div>
       <p>O fio do meio é o seu rank: ele acende até onde o nível e o atributo já chegam. Cada técnica sai do degrau dela.</p></div>
     <div class="av6Cats" role="group" aria-label="Escolas">${D.cats.map(c=>{const xs=D.L.filter(y=>y.cat===c),t=xs.filter(y=>y.st==='tem').length,p=xs.filter(y=>y.st==='pode').length;
-      return `<button type="button" class="av6Cat verSo${c===arvCat?' on':''}" data-arvc="${c}" aria-pressed="${c===arvCat}" style="--el:${ELEM_COR[c]||'#e8b54a'};--p:${Math.round(t/xs.length*100)}%"><i aria-hidden="true">${ARV_CAT_KJ[c]||'忍'}</i><span><b>${esc(EL[c]||c)}</b><small>${t}/${xs.length}${p?` · <em>${p} pronto${p>1?'s':''}</em>`:''}</small></span></button>`}).join('')}</div>
+      return `<button type="button" class="av6Cat verSo${c===arvCat?' on':''}" data-arvc="${c}" aria-pressed="${c===arvCat}" style="--el:${ELEM_COR[c]||'#e8b54a'};--p:${Math.round(t/xs.length*100)}%">${elSelo(c)}<span><b>${esc(EL[c]||c)}</b><small>${t}/${xs.length}${p?` · <em>${p} pronto${p>1?'s':''}</em>`:''}</small></span></button>`}).join('')}</div>
     <div class="av6Barra"><label class="av6Busca"><span>Buscar</span><input type="search" class="verSo" id="av6Q" value="${esc(av6.busca)}" placeholder="Nome, tipo ou rank" autocomplete="off"></label>
       <div class="av6Filtros" role="group" aria-label="Filtrar">${[['todos','Árvore',D.L.length],['pode',ehMestre()?'Prontos':'Dá pra pedir',n('pode')],['mestre','Falta o mestre',n('mestre')],['tem','Aprendidos',n('tem')]].map(([id,t,q])=>`<button type="button" class="verSo f-${id}" data-av6f="${id}" aria-pressed="${av6.filtro===id}">${t} <b>${q}</b></button>`).join('')}</div></div>
     ${perto.length?`<div class="av6Perto"><h3>Mais perto de abrir</h3><div>${perto.map(y=>`<button type="button" class="verSo" data-av6vai="${y.i}" style="--el:${ELEM_COR[y.cat]||'#e8b54a'}"><i aria-hidden="true">${ARV_CAT_KJ[y.cat]||'忍'}</i><span><b>${esc(y.nome)}</b><small>${y.rank} · falta ${esc(y.falta.map(av6Longo).join(' e '))}</small></span></button>`).join('')}</div></div>`:''}
