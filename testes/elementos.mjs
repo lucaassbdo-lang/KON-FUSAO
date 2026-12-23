@@ -7,5 +7,5 @@ test('elementos: todos com origem válida, sem repetir id nem lugar na roda',()=
 });
 test('elementos: acha pelo nome escrito na ficha',()=>{
   for(const [t,id] of [['Fūton','fuuton'],['futon','fuuton'],['Futton','futton'],['Shōton','shouton'],['Gelo','hyoton'],['Jinton','po'],['Yōton','yoton'],['corpo','corpo']])assert.equal(X.elAcha(t)?.id,id,t);
-  assert.equal(X.elAcha('nada'),null);assert.equal(X.elSelo('<b>'),'');
+  assert.equal(X.elAcha('nada'),null);assert.equal(X.elSelo('<b>'),'');assert.match(X.elSelo('Fūton'),/sx:2;--sy:0/);
 });

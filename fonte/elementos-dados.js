@@ -22,9 +22,9 @@ const ELEMENTOS=[
   ["mokuton","木","Madeira","Mokuton","#6fae34","#3f7711","suiton doton","k","Floresta que cresce do nada e bebe chakra.",300,782],
   ["ranton","嵐","Tempestade","Ranton","#5b5b7c","#23233a","suiton raiton","k","Raio que escorre e faz curva como água.",403,841],
   ["bakuton","爆","Explosão","Bakuton","#ffb04a","#dd5608","doton raiton","k","Tudo que ele toca pode ir pelos ares.",740,782],
-  ["jiton","磁","Magnetismo","Jiton","#b04bff","#7a10e6","fuuton raiton","k","Move areia de ferro, ouro e metal pelo ar.",857,579],
+  ["jiton","磁","Magnetismo","Jiton","#b04bff","#7a10e6","fuuton doton","k","Move areia de ferro, ouro e metal pelo ar.",857,579],
   ["shouton","晶","Cristal","Shōton","#f0a8dc","#b872ae","doton raiton","k","Cristaliza o ar, o chão e, se deixar, a pessoa.",520,862],
-  ["enton","炎","Chama negra","Enton","#8e1010","#2c0000","katon raiton","k","Fogo que não apaga com água nem com tempo.",520,178],
+  ["enton","炎","Chama negra","Enton","#8e1010","#2c0000","katon","k","Fogo que não apaga com água nem com tempo.",520,178],
   ["po","塵","Poeira","Jinton","#c99a5c","#93642a","katon fuuton doton","k","Três naturezas numa. O que ela pega vira pó.",740,258],
   ["aco","鋼","Aço","Kōton","#8c9cb0","#556478","doton raiton","k","A pele vira metal.",637,841],
   ["veloz","迅","Velocidade","Jinton (Veloz)","#ffd24a","#eb9f0c","fuuton luz","k","O corpo chega antes do olho.",816,349],
@@ -55,14 +55,15 @@ const ELEMENTOS=[
   ["thyoton","冥氷","Gelo das trevas","","#6aa3a6","#356468","hyoton treva","s","Congela por dentro primeiro.",51,552],
   ["tyoton","冥熔","Lava das trevas","","#a07048","#5c3a1c","yoton treva","s","Escorre preta e não esfria.",177,199],
   ["tluz","冥光","Luz das trevas","","#6c6c5a","#35352a","luz treva","s","Uma luz que escurece a sala.",980,424],
-  ["tsombra","冥影","Sombra das trevas","","#3c3c42","#060608","sombra treva","s","A sombra da sombra.",103,304]].map(([id,kj,n,jp,c1,c2,de,g,t,x,y])=>({id,kj,n,jp,c1,c2,de:de?de.split(' '):[],g,t,x,y}));
+  ["tsombra","冥影","Sombra das trevas","","#3c3c42","#060608","sombra treva","s","A sombra da sombra.",103,304]].map(([id,kj,n,jp,c1,c2,de,g,t,x,y],i)=>({id,kj,n,jp,c1,c2,sp:i,de:de?de.split(' '):[],g,t,x,y}));
 /* categorias de jutsu que não são elemento usam o mesmo selo */
 const EL_CAT=[['neutro','忍','#f2ead6','#b9ae94'],['corpo','体','#ffb473','#d1712a'],['gen','幻','#cfa8ff','#8b55dc'],['med','医','#9cf0b4','#3da862'],['fuu','封','#f0d490','#b48c38'],['yy','陰陽','#f4f4f4','#8d8d96'],['cla','家','#ff9a5c','#cf4a14'],['kekkei','血','#ff8d7a','#b8281e']];
+/* os ícones recortados das imagens dele ficam em assets/elementos.webp, na ordem da lista (ferramentas/elementos/recorta.py) */
 const EL_MAPA=new Map([...EL_CAT.map(([id,kj,c1,c2])=>[id,{id,kj,c1,c2,g:'cat'}]),...ELEMENTOS.map(e=>[e.id,e])]);
 /* acha pelo id, pelo nome ou pelo nome japonês, com ou sem acento */
 const elChave=v=>{const k=String(v||'').normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();return k==='futon'?'fuuton':k};
 const EL_NOME=new Map(ELEMENTOS.flatMap(e=>[[elChave(e.n),e],...(e.jp?[[elChave(e.jp),e]]:[])]));
 const elAcha=v=>EL_MAPA.get(v)||EL_MAPA.get(elChave(v))||EL_NOME.get(elChave(v))||null;
 /* o selo: octógono liso pros básicos, chanfrado pras fusões, borda de tinta */
-const elSelo=(v,cls='')=>{const e=typeof v==='object'?v:elAcha(v);if(!e)return '';return `<i class="elB g-${e.g}${e.kj.length>1?' dois':''}${cls?' '+cls:''}${EL_ESCURO(e)?' esc':''}" style="--c1:${e.c1};--c2:${e.c2}" aria-hidden="true"><span>${e.kj}</span></i>`};
+const elSelo=(v,cls='')=>{const e=typeof v==='object'?v:elAcha(v);if(!e)return '';const sp=e.id==='yy'?EL_MAPA.get('yinyang').sp:e.sp;if(sp!=null)return `<i class="elB fig${cls?' '+cls:''}" style="--sx:${sp%8};--sy:${sp>>3}" aria-hidden="true"></i>`;return `<i class="elB g-${e.g}${e.kj.length>1?' dois':''}${cls?' '+cls:''}${EL_ESCURO(e)?' esc':''}" style="--c1:${e.c1};--c2:${e.c2}" aria-hidden="true"><span>${e.kj}</span></i>`};
 function EL_ESCURO(e){const f=h=>{const n=parseInt(h.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11};return (f(e.c1)+f(e.c2))/2<92}

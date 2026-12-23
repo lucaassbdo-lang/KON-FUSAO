@@ -72,3 +72,7 @@
 .av6Cat>.elB{width:36px;height:36px;font-size:19px;color:#0d0a08;background:#0d0a08;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}.av6Cat>.elB.esc{color:#f7f2e4}
 .elChip{display:inline-flex;align-items:center;gap:7px}.elChip .elB{font-size:13px}.elMaisCh>summary{cursor:pointer;margin:10px 0 8px;font:700 14px var(--body)}
 .claHeranca .elB{font-size:.95em;margin-right:6px}
+/* ícone recortado das imagens do Lucas */
+.elB.fig{background:url("assets/elementos.webp") calc(var(--sx)*100%/7) calc(var(--sy)*100%/6)/800% 700% no-repeat!important;clip-path:none!important}.elB.fig::before,.elB.fig::after{content:none!important}
+.elB:not(.fig){font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif!important}
+.elB.fig{filter:drop-shadow(0 0 .8px #efe5cfcc) drop-shadow(0 0 .6px #efe5cf88)!important}

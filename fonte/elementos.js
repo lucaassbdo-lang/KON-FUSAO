@@ -17,7 +17,7 @@ function elDetalhe(e){
     ${c?`<p class="elTxt"><b>Clã:</b> ${esc(c.n)}</p>`:''}${q.length?`<p class="elTxt"><b>Na mesa:</b> ${q.map(f=>esc(f.nome)).join(', ')}</p>`:''}
     ${js.length&&!G6_EL[e.id]&&e.id!=='yinyang'?`<p class="elTxt"><b>Jutsus:</b> ${js.map(j=>esc(j[1].replace(/^[^:]+: /,''))).join(', ')}.</p>`:js.length?`<button type="button" class="bt mini pri" data-el6j="${e.id}">Ver ${js.length===1?'1 jutsu':js.length+' jutsus'}</button>`:'<p class="elTxt fraco">Nenhum jutsu registrado ainda.</p>'}</div>`;
 }
-const elNo=e=>`<button type="button" class="elNo${e.g==='b'?' b':''}" data-el6="${e.id}" aria-pressed="${e.id===elSelAt}" aria-label="${elLacrado(e)?'Arquivo selado':e.n}">${elLacrado(e)?elSelo({...e,kj:'封'}):elSelo(e)}<span>${elLacrado(e)?'Selado':e.n}</span></button>`;
+const elNo=e=>`<button type="button" class="elNo${e.g==='b'?' b':''}" data-el6="${e.id}" aria-pressed="${e.id===elSelAt}" aria-label="${elLacrado(e)?'Arquivo selado':e.n}">${elLacrado(e)?elSelo({...e,sp:null,kj:'封'}):elSelo(e)}<span>${elLacrado(e)?'Selado':e.n}</span></button>`;
 function elRoda(){
   const li=[];for(const e of ELEMENTOS){const de=e.id==='caos'?['katon','fuuton','raiton','doton','suiton','luz','sombra','treva']:e.de;for(const k of de){const p=EL_MAPA.get(k);
     /* linha curva pra fora do centro: não passa por cima do Caos */
