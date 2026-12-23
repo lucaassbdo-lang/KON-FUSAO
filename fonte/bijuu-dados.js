@@ -25,7 +25,7 @@ const BIJUUS=[
   {id:'gyuki',n:'Gyūki',caudas:8,kj:'牛',cor:'#8a5ad6',el:['suiton','raiton'],elTxt:'Tinta e tentáculos (Suiton)',ck:50,regen:5,
     skill:{n:'Tentáculos da Bijū',txt:'Agarra até 2 alvos na zona curta: ficam Presos até passarem num teste DT 14.'},
     passiva:'Tinta: uma vez por luta, foge de uma prisão ou genjutsu sem teste.'},
-  {id:'kurama',n:'Kurama',caudas:9,kj:'狐',cor:'#ff6a1f',el:['katon','fuuton'],elTxt:'Fogo e vento (Katon e Fūton)',ck:60,regen:5,
+  {id:'kurama',n:'Kurama',caudas:9,kj:'狐',cor:'#ff6a1f',el:['katon','fuuton'],elTxt:'Katon e Fūton',ck:60,regen:5,
     skill:{n:'Bijūdama',txt:'Esfera de chakra puro, rank B e sem elemento: ignora 30% da resistência do alvo.'},
     passiva:'Ódio da raposa: sente intenção assassina. +2 no teste de perceber emboscada (cena) e nunca é pego de surpresa.'}];
 const BIJUU_LACO=[[0,'Hostil','A bijū rosna por dentro. Entrar em estágio II ou mais pede teste DT 14 pra não perder o controle.'],

@@ -12,3 +12,4 @@
 
 @media(max-width:560px){#ficha .diGal:not(.n1) img{height:116px;border-width:4px!important}#ficha .rPapel .diEnt header{flex-wrap:wrap}#ficha .rPapel .diEnt header b{flex:1 0 100%}}
 .rqPe{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:560px){#ficha .bjLacoT{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}#ficha .bjLacoT small{flex-basis:100%}#ficha .bjLacoT span{position:static;margin-left:auto}}
