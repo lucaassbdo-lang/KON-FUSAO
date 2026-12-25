@@ -19,6 +19,7 @@ function fundeAR(b,l,r){
         v.push(x0?{...x,nome:eq(x0.nome,x1.nome)?x.nome:x1.nome,mesa:x.mesa&&x1.mesa?fundeMesa(x0.mesa,x1.mesa,x.mesa):x1.mesa||x.mesa}:x1)}
       for(const x of l.camadas)if(!bc.has(x.id)&&!v.some(y=>y.id===x.id))v.push(x);
       out.camadas=v;continue}
+    if(k==='prat'){out.prat=maeUne(b.prat,l.prat,r.prat);continue} /* prática: junta por execução, não perde nem repete */
     if(k==='comb'||k==='log'||k==='rev')continue;
     if(!eq(b[k],l[k]))out[k]=l[k]}
   const turno=(!eq(b.vez,l.vez)||!eq(b.ordem,l.ordem)?l:r);const ativo=turno.ordem?.[turno.vez];

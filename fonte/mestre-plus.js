@@ -35,7 +35,7 @@ async function abreHistorico(f){
 /* visão da mesa: todo mundo numa tabela, com o que está pendente */
 function abreVisaoMesa(){
   if(!ehMestre())return;
-  const vivas=fichas.filter(f=>!f.teste).sort((a,b)=>(b.em||0)-(a.em||0));
+  const vivas=fichas.filter(f=>!f.teste&&!f.npc).sort((a,b)=>(b.em||0)-(a.em||0));
   const pend=f=>{const p=[];try{if(typeof iniPendente==='function'&&iniPendente(f))p.push('jutsus iniciais')}catch(e){}
     if(esperaMestre(f).length)p.push(...esperaMestre(f).map(x=>x==='treino'?'treino p/ aprovar':'missão solo p/ aprovar'));
     if(treinoPendente(f))p.push('treino liberado');if(soloPendente(f))p.push('missão solo em andamento');if(f.morto)p.push('caído');return p};

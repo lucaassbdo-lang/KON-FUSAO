@@ -10,7 +10,7 @@ function cartazHTML(f,i){
   const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls),vp=vilaInfoF(f.vila),les=(f.lesoes||[]).length,rep=typeof repNivel==='function'?repNivel(f)[1]:'';
   return `<button type="button" class="mfCartaz${f.morto?' morto':''}" data-mf="${esc(f.id)}" style="--c:${esc(e.cor||'var(--selo)')};--i:${i}">
     <span class="mfFaixa"><span>${esc(f.vila||'?')}</span><span>${esc(f.patente||tierDe(f.nivel||1)[2])}</span></span>
-    <span class="mfRet" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" loading="lazy">${vp?`<i class="mfVk" aria-hidden="true">${esc(vp.vk)}</i>`:''}<span class="mfNv">${Number(f.nivel)||1}</span></span>
+    <span class="mfRet" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f,'menu'))}" alt="" loading="lazy">${vp?`<i class="mfVk" aria-hidden="true">${esc(vp.vk)}</i>`:''}<span class="mfNv">${Number(f.nivel)||1}</span></span>
     <span class="mfNome">${esc(f.nome||'Sem nome')}</span>
     <span class="mfSub">${esc(c?.n||'?')} · ${esc(cl?.n||'?')}</span>
     <span class="mfRodape">${rep?`<em>${esc(rep)}</em>`:''}${les?`<em class="mfLes" title="${les} lesão(ões)">✚ ${les}</em>`:''}${f.morto?'<em>caído</em>':''}</span></button>`;
@@ -22,8 +22,8 @@ const SEN_PAT=/jounin|jōnin|kage\b|sannin|anbu|sensei/i;
 /* quem pode ser sensei: indivíduos do Cofre e fichas da mesa. Jounin pra cima vem primeiro */
 function senseisPossiveis(){
   const L=[],visto=new Set(),poe=x=>{const k=semAcento(x.n);if(!x.n||visto.has(k))return;visto.add(k);L.push(x)};
-  for(const f of fichas)if(!f.teste&&SEN_PAT.test(f.patente||''))poe({n:f.nome,img:f.ret||'',kj:f.est?.kanji,d:[f.patente,CLA(f.cla)?.n].filter(Boolean).join(' · '),alto:1,busca:f.vila});
-  for(const i of ARQ.itens)if(i.pasta==='ind')poe({n:i.nome,img:i.img||i.ficha?.ret||'',kj:i.kanji||i.ficha?.est?.kanji,d:i.ficha?.patente?[i.ficha.patente,i.ficha.vila].filter(Boolean).join(' · '):String(i.tags||''),
+  for(const f of fichas)if(!f.teste&&SEN_PAT.test(f.patente||''))poe({n:f.nome,img:aparImg(f,'menu'),kj:f.est?.kanji,d:[f.patente,CLA(f.cla)?.n].filter(Boolean).join(' · '),alto:1,busca:f.vila});
+  for(const i of ARQ.itens)if(i.pasta==='ind')poe({n:i.nome,img:aparImg(i,'menu'),kj:i.kanji||i.ficha?.est?.kanji,d:i.ficha?.patente?[i.ficha.patente,i.ficha.vila].filter(Boolean).join(' · '):String(i.tags||''),
     alto:/\bsensei\b/i.test(i.tags||'')?2:SEN_PAT.test([i.ficha?.patente,i.tags,String(i.texto||'').slice(0,60)].join(' '))?1:0,busca:i.tags});
   return L.sort((a,b)=>b.alto-a.alto||a.n.localeCompare(b.n,'pt'));
 }
@@ -56,7 +56,7 @@ function editaTime(t){
 function rMuralFichas(){
   const sec=$('#fichas');if(!sec)return;
   let box=$('#muralFichas');if(!box){box=document.createElement('div');box.id='muralFichas';box.className='wrap wide';$('.selWrap',sec).after(box)}
-  const todas=fichas.filter(f=>!f.teste),M=ehMestre(),T=MURAL().times;
+  const todas=fichas.filter(f=>!f.teste&&(!f.npc||f.time)),M=ehMestre(),T=MURAL().times;
   const vilas=[...new Set(todas.map(f=>f.vila).filter(Boolean))],times=[...new Set(todas.map(f=>f.time||'Sem time'))].sort((a,b)=>a==='Sem time'?1:b==='Sem time'?-1:a.localeCompare(b,'pt',{numeric:true}));
   const q=semAcento(MF.busca);
   const L=todas.filter(f=>(!MF.vila||f.vila===MF.vila)&&(!MF.time||(f.time||'Sem time')===MF.time)&&(!q||semAcento([f.nome,CLA(f.cla)?.n,CLSF(f.cls)?.n,f.vila,f.time].join(' ')).includes(q)));
@@ -64,13 +64,14 @@ function rMuralFichas(){
   box.innerHTML=`<div class="mfFiltros"><input class="busca" id="mfBusca" type="search" placeholder="Buscar por nome, clã, classe" value="${esc(MF.busca)}" aria-label="Buscar ficha">
     <div class="mfChips" role="group" aria-label="Vila"><button class="chip${!MF.vila?' on':''}" data-mfv="">Todas as vilas</button>${vilas.map(v=>`<button class="chip${MF.vila===v?' on':''}" data-mfv="${esc(v)}">${esc(v)}</button>`).join('')}</div>
     <div class="mfChips" role="group" aria-label="Time"><button class="chip${!MF.time?' on':''}" data-mft="">Todos os times</button>${times.map(t=>`<button class="chip${MF.time===t?' on':''}" data-mft="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
-    ${grupos.length?grupos.map(([t,l])=>`<section class="mfTime" style="--n:${Math.min(5,l.length+(t===grupos.at(-1)[0]&&!q?1:0))}"><header><h2>${esc(t)}</h2>${t!=='Sem time'?mfSenseiHTML(T[t],M)+(M?`<button type="button" class="mfEdita" data-mfsen="${esc(t)}" aria-label="Editar ${esc(t)}" title="Editar time e sensei"><i aria-hidden="true">筆</i>Editar</button>`:''):''}<span class="mfQt">${l.length} ninja${l.length>1?'s':''}</span></header>
+    ${grupos.length?grupos.map(([t,l])=>`<section class="mfTime" style="--n:${Math.min(5,l.length+(t===grupos.at(-1)[0]&&!q?1:0))}"><header><h2>${esc(t)}</h2>${t!=='Sem time'?mfSenseiHTML(T[t],M)+(M?`<button type="button" class="mfEdita" data-mfsen="${esc(t)}" aria-label="Editar ${esc(t)}" title="Editar time e sensei"><i aria-hidden="true">筆</i>Editar</button><button type="button" class="mfEdita" data-mfnpc="${esc(t)}" aria-label="NPCs de ${esc(t)}" title="Colocar ou tirar NPC do time"><i aria-hidden="true">加</i>NPC</button>`:''):''}<span class="mfQt">${l.length} ninja${l.length>1?'s':''}</span></header>
       <div class="mfGrade">${l.map((f,i)=>cartazHTML(f,i)).join('')}${t===grupos.at(-1)[0]&&!q?'<button type="button" class="m7Novo" data-ir="novo"><i aria-hidden="true">新</i><b>Registrar ninja</b><small>Abre a criação de ficha</small></button>':''}</div></section>`).join('')
       :vazioHTML('忍',todas.length?'Ninguém com esse filtro':'Nenhum ninja ainda',todas.length?'Tira um filtro ou muda a busca.':'Crie a primeira ficha pra começar o mural.',`<button class="bt pri" data-ir="novo">+ Novo ninja</button>`)}`;
   const bu=$('#mfBusca',box);bu.oninput=()=>{MF.busca=bu.value;const c=bu.selectionStart;rMuralFichas();const b2=$('#mfBusca');b2.focus();b2.setSelectionRange(c,c)};
   $$('[data-mfv]',box).forEach(b=>b.onclick=()=>{MF.vila=b.dataset.mfv;toca('aba');rMuralFichas()});
   $$('[data-mft]',box).forEach(b=>b.onclick=()=>{MF.time=b.dataset.mft;toca('aba');rMuralFichas()});
   $$('[data-mf]',box).forEach(b=>b.onclick=()=>abreNinja(b.dataset.mf));
+  $$('[data-mfnpc]',box).forEach(b=>b.onclick=()=>npcNoTime(b.dataset.mfnpc));
   $$('[data-mfsen]',box).forEach(b=>b.onclick=()=>editaTime(b.dataset.mfsen));
 }
 function poeVistaFichas(){
@@ -98,6 +99,7 @@ function avisosDoQuadro(){
   for(const f of fichas.filter(f=>!f.teste))for(const g of (f.ganhos||[]).filter(g=>g.em>dias(14))){
     if(g.tipo==='nivel')A.push({k:'nivel',kj:'昇',tit:`${f.nome} subiu ${g.valor} nível${+g.valor>1?'s':''}`,txt:g.motivo||'',em:g.em,ficha:f.id});
     else if(g.tipo==='lesao'&&!String(g.valor).startsWith('−'))A.push({k:'lesao',kj:'傷',tit:`${f.nome} se machucou`,txt:g.valor,em:g.em,ficha:f.id});
+    else if(g.tipo==='maestria'&&/ → /.test(g.valor))A.push({k:'nivel',kj:'修',tit:`${f.nome}: ${g.valor}`,txt:g.motivo||'',em:g.em,ficha:f.id});
     else if(g.tipo==='xp')A.push({k:'xp',kj:'経',tit:`${f.nome} ganhou ${g.valor} de experiência`,txt:g.motivo||'',em:g.em,ficha:f.id});
   }
   return A.sort((a,b)=>(b.fixo?1:0)-(a.fixo?1:0)||b.em-a.em).slice(0,30);

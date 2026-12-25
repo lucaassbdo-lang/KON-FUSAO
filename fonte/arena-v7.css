@@ -93,7 +93,7 @@
 #arena .turnoVez.prox{background:var(--sumi);color:var(--txt);box-shadow:none;font-size:12px;padding:2px 4px}
 #arena .turnoFicha.caido .turnoRetrato img{filter:grayscale(1) brightness(.55)}#arena .turnoFicha.caido .turnoNome{text-decoration:none;color:var(--mut)}
 #arena .turnoCaido{position:absolute;left:50%;top:5px;translate:-50% 0;rotate:-10deg;display:grid;place-items:center;width:34px;height:34px;background:var(--m6mestre);color:#fff;font:400 23px/1 var(--brush)}
-#arena .turnoCond{position:absolute;right:0;top:28px;display:flex;align-items:center;gap:1px;padding:2px 3px;background:#8b1f33;color:#fff;font:700 13px/1.1 var(--kan)}#arena .turnoCond small{font:700 11px/1 var(--rot)}
+#arena .turnoCond{position:absolute;right:0;top:28px;display:flex;align-items:center;gap:1px;padding:2px 3px;background:#8b1f33;color:#fff;font:700 13px/1.1 var(--kan)}#arena .turnoCond small{font:700 12px/1 var(--rot)}
 #arena .turnoFicha.atual .turnoCond{top:44px}
 #arena .turnoRetrato:focus-visible{outline:3px solid var(--ouro);outline-offset:-3px}
 #arena .camTag{position:absolute;left:0;right:0;top:100%;font:700 12px/1.1 var(--rot);background:var(--sumi);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 3px}#arena .camTag.aqui{display:none}
@@ -316,7 +316,7 @@ body:has(#arena.emBatalha:not([hidden])) #toast#toast{top:calc(110px + env(safe-
   #arena#arena.emBatalha .arIdentidade{left:58px;right:92px;top:4px;width:auto;height:40px;display:flex;align-items:center}#arena#arena.emBatalha .arIdentidade b{-webkit-line-clamp:1;font-size:17px}
   #arena#arena.emBatalha .arTopoInfo>.bt[data-ir]{left:4px;top:2px}#arena#arena.emBatalha .arAcoesLuta{right:4px;top:2px}#arena .grupoAcoes>summary{padding:0 12px}
   #arena#arena.emBatalha .ordemAtaque{left:0;right:0;top:46px;translate:none;width:auto;max-width:none;padding:0}
-  #arena .ordemRodada{width:46px;height:64px}#arena .ordemRodada b{font-size:25px}#arena .ordemRodada small{font-size:11px}
+  #arena .ordemRodada{width:46px;height:64px}#arena .ordemRodada b{font-size:25px}#arena .ordemRodada small{font-size:12px}
   #arena#arena.emBatalha .ordemAtaque ol{padding:0 4px;gap:2px}#arena#arena .turnoFicha .turnoRetrato{width:52px}#arena#arena .turnoFicha.atual .turnoRetrato{width:80px}
   #arena#arena .turnoFoto{height:40px}#arena#arena .turnoFicha.atual .turnoFoto{height:42px}#arena#arena .turnoFicha .turnoNome{padding:3px 2px}#arena#arena .turnoFicha.atual .turnoNome{padding:4px 3px;font-size:14px}#arena .turnoCond{top:22px}#arena .turnoFicha.atual .turnoCond{top:22px}
   #arena#arena.emBatalha .msBarra{left:auto;right:4px;top:calc(var(--a7topo) + 2px);display:flex;gap:3px}#arena#arena.emBatalha .msMais>div{left:auto;right:0;bottom:auto;top:50px;width:min(290px,78vw)}#arena .msPainel{left:6px;right:auto}
@@ -328,7 +328,7 @@ body:has(#arena.emBatalha:not([hidden])) #toast#toast{top:calc(110px + env(safe-
   .a7Ret{width:44px;height:58px;min-height:0;padding:2px;rotate:0deg!important;box-shadow:none;align-self:center}.a7Ret .a7Foto b{font-size:30px}.a7Placa{display:none}.a7Caiu{width:36px;height:36px;font-size:25px;border-width:2px}
   :is(#a7Eu,#a7Alvo) .a7Corpo{padding:4px 7px;gap:2px;background:none;clip-path:none!important}.a7N{font-size:15px;grid-row:1}.a7Corpo header small,.a7Tp{display:none}
   :is(#a7Eu,#a7Alvo):not(.aberto) :is(.a7R,.a7Pe>.a7Ac small,.a7Bts,.a7Q small,.a7Fer,.a7Esc,.a7Lin.ck){display:none}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Lin{position:absolute;right:7px;top:4px}#a7Alvo:not(.aberto) .a7Lin{right:7px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Q{font-size:14px}:is(#a7Eu,#a7Alvo):not(.aberto) header{padding-right:46px;grid-template-columns:minmax(0,1fr)}
-  :is(#a7Eu,#a7Alvo):not(.aberto) .a7Vida{height:9px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Ck{height:4px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Pe{min-height:18px;height:18px;flex-wrap:nowrap;overflow:hidden;gap:2px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Ac i{width:17px;height:17px;font-size:11px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip{min-height:18px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip i{width:18px;height:18px;font-size:12px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip em{padding:0 3px;font-size:12px}
+  :is(#a7Eu,#a7Alvo):not(.aberto) .a7Vida{height:9px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Ck{height:4px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Pe{min-height:18px;height:18px;flex-wrap:nowrap;overflow:hidden;gap:2px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Ac i{width:17px;height:17px;font-size:12px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip{min-height:18px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip i{width:18px;height:18px;font-size:12px}:is(#a7Eu,#a7Alvo):not(.aberto) .a7Chip em{padding:0 3px;font-size:12px}
   .a7Abre{display:block;position:absolute;inset:0;z-index:3;background:none}.aberto>.a7Abre{inset:0 0 auto auto;width:44px;height:44px;z-index:5}.aberto>.a7Abre::before{content:"×";font:400 26px/44px var(--body);color:var(--txt)}
   :is(#a7Eu,#a7Alvo).aberto{left:4px;right:4px;width:auto;grid-template-columns:96px minmax(0,1fr);padding:10px;z-index:16;align-items:start;border-top:4px solid var(--lado)}
   .aberto .a7Ret{grid-column:1!important;grid-row:1;width:92px;height:118px;align-self:start;padding:4px}.aberto .a7Corpo{grid-column:2!important;gap:5px}.aberto .a7N{font-size:22px;grid-row:2;padding-right:34px}.aberto .a7Corpo header small{display:block}

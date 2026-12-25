@@ -1,0 +1,17 @@
+/* NPCs: jeito de brigar e o que o civil resolve */
+.npTat{display:grid;gap:6px;margin:10px 0 0}
+.npTat div{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:baseline}
+.npTat dt{font:400 14px var(--disp);letter-spacing:.03em}
+.npTat dd{margin:0;font-size:14px;line-height:1.35}
+.npCivil h3{font:400 18px var(--disp);margin:14px 0 6px}
+.npCivil ul{list-style:none;margin:0;padding:0}
+.npCivil li{display:grid;gap:2px;padding:8px 0;border-top:1px dashed var(--linha)}
+.npCivil li span,.npCivil li small{font-size:13px}
+#a7Vez .npBt{flex:none;width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+.npBt i{font:400 22px/1 var(--brush)}
+#a7Vez .npBt[aria-expanded=true]{background:var(--selo2);color:var(--sumi)}
+#npPainel{position:absolute;z-index:8;box-sizing:border-box;background:var(--sumi);color:var(--txt);border-left:5px solid var(--selo2);padding:10px 14px}
+#npPainel[hidden]{display:none}
+#npPainel .npTat{margin:0 0 10px}
+#npPainel .npTat dt{color:var(--selo2)}
+#npPainel .bt{min-height:44px}

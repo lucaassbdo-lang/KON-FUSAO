@@ -19,7 +19,7 @@ const painelBijuu={
       <div class="bjLaco"><div class="bjLacoT"><small>LAÇO COM ${esc(b.n.toUpperCase())}</small><b>${nv}</b><span>${l}/100</span></div>
         <div class="bjBarra"><i style="width:${l}%"></i>${BIJUU_LACO.slice(1).map(([m])=>`<u style="left:${m}%"></u>`).join('')}</div><p>${esc(txt)}</p>
         ${M?`<div class="bjLacoM"><input type="range" min="0" max="100" step="5" value="${l}" id="bjLaco" aria-label="Laço com a bijū"><button type="button" class="bt mini" id="bjLacoMenos">−10</button><button type="button" class="bt mini" id="bjLacoMais">+10</button></div>`:''}</div>
-      <div class="bjModos"><small>MODOS (Além do Limite)</small><ol>${est.map((n,i)=>{const e=ESTAGIO[i];if(!M&&i>jaI)return `<li><b>${['I','II','III','IV','V'][i]} · ???</b><span>Ainda selado</span></li>`;return `<li><b>${['I','II','III','IV','V'][i]} · ${esc(n)}</b><span>${e?esc(e[1])+' dano · '+esc(e[2])+' escudo'+(e[3]&&e[3]!=='—'?' · '+esc(e[3]):''):''}</span></li>`}).join('')}</ol></div>
+      <div class="bjModos"><small>MODOS (Além do Limite)</small><ol>${est.map((n,i)=>{const e=ESTAGIO[i];if(!M&&i>jaI)return `<li><b>${['I','II','III','IV','V'][i]} · ???</b><span>Ainda selado</span></li>`;return `<li><b>${['I','II','III','IV','V'][i]} · ${esc(n)}</b><span>${e?esc(e[1])+' dano · '+esc(e[2])+' escudo'+(e[3]&&e[3]!=='sem extra'?' · '+esc(e[3]):''):''}</span></li>`}).join('')}</ol></div>
       ${M?`<div class="bjM"><button type="button" class="bt mini red" id="bjTira">Tirar a bijū da ficha</button></div>`:''}</section>`;
   },
   bind(f,re){

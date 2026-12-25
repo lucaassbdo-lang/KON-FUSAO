@@ -93,8 +93,7 @@ const CAD_KEY='konfusao.caderno';let CAD=pega(CAD_KEY,null);if(!CAD||!Array.isAr
 /* revelação: escondido (players não veem), só o nome (nome, imagem, rank) ou completo (tudo menos o segredo) */
 const VER_ARQ=[['oculto','Escondido','os players não veem'],['nome','Só o nome','nome, imagem e rank'],['tudo','Completo','tudo menos o segredo']];
 const verDe=x=>x.ver||(x.oculto?'oculto':'tudo');
-function publicoArq(x){if(!x||x.pasta==='meu')return null;const v=verDe(x);if(v==='oculto')return null;const {segredo,oculto,rec,ver,...r}=x;
-  return v==='nome'?{id:r.id,pasta:r.pasta,nome:r.nome,img:r.img,rank:r.rank,tags:r.tags,texto:'',ver:'nome'}:{...r,ver:'tudo'}}
+function publicoArq(x){return cofrePublico(x)} /* a mesma lista do servidor: criacao-regras.js */
 const filtraArq=v=>({itens:v.itens.map(publicoArq).filter(Boolean)});
 const arqFonte=()=>arqPasta==='meu'?CAD.itens:ehMestre()?ARQ.itens:filtraArq(ARQ).itens;
 function cacheArq(){try{localStorage.setItem(ARQ_KEY,JSON.stringify(filtraArq(ARQ)))}catch(e){toast('Sem espaço: use imagens menores.')}}
@@ -124,7 +123,7 @@ async function atualizaCofre(){
 const salvaArq=()=>{if(arqPasta==='meu'){try{localStorage.setItem(CAD_KEY,JSON.stringify(CAD))}catch(e){toast('Sem espaço: use imagens menores.')}}/* com o caderno aberto, o que o mestre mudou no Cofre (missão, aviso, visão) também tem que ficar salvo */
   if(arqPasta==='meu'&&!editaCofre())return;if(nuvemOn){cacheArq();nuvemSobe(ARQ_KEY,ARQ)}else guarda(ARQ_KEY,ARQ)};
 let ARQ=pega(ARQ_KEY,null);
-if(!ARQ||!Array.isArray(ARQ.itens))ARQ={itens:[{id:'i1',pasta:'ind',nome:'Examinador da Academia',img:'',tags:'Konoha · chunin',texto:'Aplica o exame de formatura. Fala pouco, anota tudo.',segredo:''},{id:'i2',pasta:'ini',nome:'O Mascarado',img:'assets/silhueta.webp',tags:'??? · rank S',texto:'Visto na noite da Kyuubi. Ninguém sabe o rosto.',segredo:'Ligado aos olhos azuis. Não revelar antes do arco 3.',rank:'S',nv:90,estilo:'nin',rec:0}]};
+if(!ARQ||!Array.isArray(ARQ.itens))ARQ={itens:[{id:'i1',pasta:'ind',nome:'Examinador da Academia',img:'',tags:'Konoha · chunin',texto:'Aplica o exame de formatura. Fala pouco, anota tudo.',segredo:''},{id:'i2',pasta:'ini',nome:'O Mascarado',img:'assets/silhueta.webp',tags:'??? · rank S',texto:'Visto na noite da Kyuubi. Ninguém sabe o rosto.',segredo:'',rank:'S',nv:90,estilo:'nin',rec:0}]};
 let crAba='linha',arqPasta='ind',arqBusca='';
 const ARQ_FILTRO={tags:new Set(),todas:false,ord:''};
 try{Object.defineProperty(window,'__ARQ',{get(){return ARQ},configurable:true})}catch(e){} /* gancho pros testes */
@@ -135,26 +134,28 @@ function inimigoPraArena(x,{qtd=1,chefe=x.chefe||0,lado='i',nv=x.nv||30,escondid
   if(!AR){toast('Abra uma luta na Arena primeiro.');return 0}
   for(let i=1;i<=qtd;i++){
     let L;
-    if(x.ficha&&typeof x.ficha==='object'){ /* ficha completa (canônicos importados): atributos, perks e jutsus de verdade */
-      const f=JSON.parse(JSON.stringify(x.ficha));f.id=f.id||'cofre-'+x.id;f.ret=x.img||f.ret||'';
+    const pronta=fichaDoItem(x,nv);
+    if(pronta){ /* ficha completa, guardada no item ou montada pelo banco: atributos, perks e jutsus de verdade */
+      const f=pronta;f.id=f.id||'cofre-'+x.id;f.ret=x.img||f.ret||'';
       L=lutadorDeFicha(f,lado);L.fichaId=null;L.fichaNpc=f;L.ret=f.ret;if(qtd>1)L.nome=`${L.nome} ${i}`;
       if(+chefe){const cn=CHEFE_NIVEIS[chefe-1];if(cn){L.chefe=true;L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}}
     }else L=npc(qtd>1?`${x.nome} ${i}`:x.nome,nv,x.estilo||'tai',lado,+chefe||0);
-    if(!x.ficha&&x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
+    if(!(x.ficha&&typeof x.ficha==='object')&&x.vida>0){L.st.vidaMax=Math.round(x.vida*(+chefe?(CHEFE_NIVEIS[chefe-1]?.vida||1):1));L.vida=L.st.vidaMax}
     if(x.img)L.ret=x.img;if(x.kanji)L.kanji=x.kanji;
     L.cofreId=x.id;if(escondido)L.escondido=true;
-    AR.comb.push(L);
+    AR.comb.push(L);parceirosDoNpc(L);
   }
   if(!escondido)MOTOR.log(AR,(qtd>1?`＋ ${qtd}× ${x.nome} (do Cofre) entraram na luta`:`＋ ${x.nome} (do Cofre) entrou na luta`)+' e entra na ordem na próxima rodada.');
   salvaAR();return qtd;
 }
 /* resumo da ficha completa guardada num inimigo do Cofre */
-function fichaCofreTxt(x){let k;try{k=calc(x.ficha)}catch(e){return ''}
-  const f=x.ficha,n=v=>fmt(Math.round(v||0));
+function fichaCofreTxt(x){const f=fichaDoItem(x);if(!f)return '';let k;try{k=calc(f)}catch(e){return ''}
+  const n=v=>fmt(Math.round(v||0));
   return `<p class="axFicha2">Ficha completa · nível ${f.nivel} · ${esc(CLA(f.cla)?.n||'sem clã')} · ${esc(CLSF(f.cls)?.n||'')} · vida ${n(k.vida)} · chakra ${n(k.ck)} · soco ${n(k.soco)} · arma ${n(k.arma)} · jutsu ${n(k.jut)} · genjutsu ${n(k.gen)} · resistência ${n(k.res)} · ${k.acoes} ação(ões)${x.chefe?' · chefe '+esc(CHEFE_NIVEIS[x.chefe-1]?.n||''):''}</p>
-  ${(f.jutsus||[]).length?`<p class="axFicha2">Jutsus: ${f.jutsus.map(j=>esc(j.n)).join(', ')}</p>`:''}${Object.keys(f.perks||{}).length?`<p class="axFicha2">Perks: ${Object.entries(f.perks).map(([p,v])=>esc(p)+' '+['','I','II','III'][v]).join(', ')}</p>`:''}${f.dj?`<p class="axFicha2">Olho: ${esc(djPorId(f.dj)?.n||f.dj)} · estágio ${f.djEst} · ${OLHO_MAESTRIA[(f.djM||{})[f.dj]||0]}</p>`:''}`}
+  ${(f.jutsus||[]).length?`<p class="axFicha2">Jutsus: ${f.jutsus.map(j=>esc(j.n)).join(', ')}</p>`:''}${Object.keys(f.perks||{}).length?`<p class="axFicha2">Perks: ${Object.entries(f.perks).map(([p,v])=>esc(p)+' '+['','I','II','III'][v]).join(', ')}</p>`:''}${f.dj?`<p class="axFicha2">Olho: ${esc(djPorId(f.dj)?.n||f.dj)} · estágio ${f.djEst} · ${OLHO_MAESTRIA[(f.djM||{})[f.dj]||0]}</p>`:''}${taticaHTML(x)}`}
 function mandaPraArena(x){
-  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">MANDAR PRA ARENA</h2><p class="trv">${esc(x.nome)} · nível ${x.ficha?.nivel||x.nv||30} · ${x.ficha?'ficha completa (atributos, perks e jutsus próprios)':esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}</p>
+  const comFicha=!!fichaDoItem(x);
+  const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">MANDAR PRA ARENA</h2><p class="trv">${esc(x.nome)} · nível ${x.ficha?.nivel||x.nv||30} · ${comFicha?'ficha completa (atributos, perks e jutsus próprios)':esc((NPC_TIPO[x.estilo]||NPC_TIPO.tai)[0])}</p>
   <div class="campos"><div class="campo"><label for="maQ">Quantos</label><input id="maQ" type="number" min="1" max="20" value="${x.qtd||1}"></div>
   ${x.ficha?'':`<div class="campo"><label for="maN">Nível</label><input id="maN" type="number" min="1" max="100" value="${x.nv||30}"></div>`}
   <div class="campo"><label for="maC">Chefe</label><select id="maC"><option value="0">Não é chefe</option>${CHEFE_NIVEIS.map((c,i)=>`<option value="${i+1}"${+x.chefe===i+1?' selected':''}>${c.n} · vida ×${String(c.vida).replace('.',',')}${c.acao?' e +1 ação':''}</option>`).join('')}</select></div>
@@ -236,6 +237,7 @@ function importaCofre(){
   inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{
     let d;try{d=JSON.parse(r.result)}catch(e){toast('Esse arquivo não é um Cofre válido.');return}
     const itens=Array.isArray(d?.itens)?d.itens.filter(x=>x&&typeof x.nome==='string'&&PASTAS.some(p=>p[0]===x.pasta&&p[0]!=='meu')):[];
+    if(d?.formato==='konfusao-segredos'){guardaSegredos(d);return}
     if(d?.formato!=='konfusao-cofre'||!itens.length){toast('Nada pra importar nesse arquivo.');return}
     const nomes=new Set(ARQ.itens.map(x=>x.pasta+'|'+x.nome.toLowerCase()));
     const repetidos=itens.filter(x=>nomes.has(x.pasta+'|'+x.nome.toLowerCase())).length;
@@ -258,12 +260,12 @@ function importaCofre(){
 
 /* ---------- PEDIDOS E GANHOS ---------- */
 function ganho(f,tipo,valor,motivo,u){(f.ganhos=f.ganhos||[]).push({em:Date.now(),tipo,valor:String(valor),motivo:motivo||'',...(u?{u}:{})});if(f.ganhos.length>300)f.ganhos.splice(0,f.ganhos.length-300)}
-const PD_T={perk:'Perk',jutsu:'Jutsu',item:'Item',nivel:'Nível',treino:'Treino',redis:'Redistribuir pontos',outro:'Outro'};
+const PD_T={perk:'Perk',jutsu:'Jutsu',item:'Item',nivel:'Nível',treino:'Treino',redis:'Redistribuir pontos',equip:'Equipamento',outro:'Outro'};
 function pedidoHTML(f,p,M){return `<article class="pd st-${p.st}"><header><b>${esc(f.nome)}</b><span class="tag">${PD_T[p.tipo]||'Outro'}</span><span class="pdSt">${p.st}</span><time>${new Date(p.em).toLocaleDateString('pt-BR')}</time></header><p>${esc(p.txt)}</p>${p.resp?`<p class="pdResp"><b>Mestre:</b> ${esc(p.resp)}</p>`:''}
   ${M&&p.st==='pendente'?`<div class="pdBt"><input placeholder="Resposta (opcional)" data-pr="${esc(f.id)}|${esc(p.id)}"><button class="bt pri mini" data-pa="${esc(f.id)}|${esc(p.id)}">Aprovar</button><button class="bt red mini" data-pn="${esc(f.id)}|${esc(p.id)}">Negar</button></div>`:''}</article>`}
 function bindPedidos(R,depois){
   const acha=k=>{const [fi,pi]=k.split('|'),f=fichas.find(x=>x.id===fi);return [f,f?.pedidos?.find(x=>x.id===pi)]};
-  const decide=(k,st)=>{const [f,p]=acha(k);if(!p)return;p.st=st;p.resp=($(`[data-pr="${CSS.escape(k)}"]`,R)?.value||'').trim();if(st==='aprovado'&&p.tipo==='redis'){f.libera=true;toast('Redistribuição liberada pra '+f.nome)}ganho(f,'pedido',`${PD_T[p.tipo]} ${st}`,p.txt.slice(0,80));salvar();sfx(st==='aprovado'?'ok':'hover');depois()};
+  const decide=(k,st)=>{const [f,p]=acha(k);if(!p)return;if(st==='aprovado'&&p.tipo==='equip'&&p.eqv){const r=pedidoEquip(f,p);if(r.erro)return toast(r.erro)}p.st=st;p.resp=($(`[data-pr="${CSS.escape(k)}"]`,R)?.value||'').trim();if(st==='aprovado'&&p.tipo==='redis'){f.libera=true;toast('Redistribuição liberada pra '+f.nome)}ganho(f,'pedido',`${PD_T[p.tipo]} ${st}`,p.txt.slice(0,80));salvar();sfx(st==='aprovado'?'ok':'hover');depois()};
   $$('[data-pa]',R).forEach(b=>b.onclick=()=>decide(b.dataset.pa,'aprovado'));$$('[data-pn]',R).forEach(b=>b.onclick=()=>decide(b.dataset.pn,'negado'));
 }
 /* seção dentro do Diário */
@@ -383,7 +385,7 @@ NUV.base=(()=>{try{return JSON.parse(localStorage.getItem('konfusao.nuvBase')||'
 function guardaBase(){try{localStorage.setItem('konfusao.nuvBase',JSON.stringify(NUV.base))}catch(e){}}
 var nuvSig=s=>{let h=0;for(let i=0;i<s.length;i+=3)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h};
 var fSig=f=>nuvSig(JSON.stringify(Object.assign({},f,{em:0})));
-var fSuja=f=>NUV.fsig[f.id]!==fSig(f);
+var fSuja=f=>!f.pubNpc&&(ehMestre()||!f.npc)&&NUV.fsig[f.id]!==fSig(f); /* NPC só sobe do aparelho do mestre */
 function nuvAviso(t){if(Date.now()-NUV.avisou<60000)return;NUV.avisou=Date.now();toast(t)}
 async function nuvPost(corpo,manter){
   const body=JSON.stringify(corpo);
@@ -408,6 +410,7 @@ async function sobeFichas(manter){
     const v=await nuvPost({k:'fichas',fichas:mudou.map(f=>NUV.base[f.id]!==undefined?{...f,_base:NUV.base[f.id]}:f),apagar,desapagar,mestre:ehMestre()?chaveMestre():undefined,...perfilMesa()},manter);
     if(v.jutsusBarrados)nuvAviso(ehMestre()?'A nuvem barrou o jutsu: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.':'Só o mestre ensina jutsu. O que você mexeu nos jutsus voltou ao que o mestre deu.');
     if(v.djBarrados)nuvAviso(ehMestre()?'A nuvem barrou o doujutsu: entre pela porta do mestre de novo.':'Doujutsu, estágio e selo são do mestre. O que você mexeu voltou ao que ele deu.');
+    if(v.pontosBarrados)nuvAviso('Ponto, perk ou controle fora do que a ficha permite não entrou. A nuvem devolve o certo em instantes.');
     if(v.alheias)nuvAviso('Uma ficha que você mexeu não é sua ou ainda não tem dono, então a mudança não foi salva. Vincule em Conta → "É meu".');
     if(v.negado)nuvAviso('A nuvem não aceitou apagar: este aparelho não está guardado como do mestre. Entre pela porta do mestre de novo.');
     for(const [id,sg] of sigs)NUV.fsig[id]=sg;
@@ -507,7 +510,7 @@ function nuvRedesenha(quais,aberta){
   if(quais.doujutsus&&atual==='ficha'&&typeof aba!=='undefined'&&aba==='dj')rFicha();
 }
 /* pergunta só as versões; baixa o que mudou */
-let fichasSessao=null;
+let fichasSessao=null,lojaSessao=null;
 async function nuvemPuxa(agora){
   if(NUV.puxando||document.hidden)return;
   if(!nuvemOn){if(agora||Date.now()-NUV.ultPuxa>30000)nuvemLiga();return}
@@ -519,13 +522,14 @@ async function nuvemPuxa(agora){
     const token=arqToken();
     const mudou=Object.keys(rv).filter(k=>rv[k]&&rv[k]!==NUV.revs[k]);
     if(fichasSessao!==token&&!mudou.includes('fichas'))mudou.push('fichas');
+    const quemLoja=token+'|'+(EU()?.id||'');if(lojaSessao!==quemLoja&&!mudou.includes('loja'))mudou.push('loja'); /* a vitrine muda com a conta e com a porta do mestre */
     const quais={};let aberta=false;
     for(const k of mudou){
       if(k==='arquivos'){await atualizaCofre();continue}
       const d=await (await fetch('/api/dados?k='+k,{headers:arqHeaders(token)})).json();
       if(k==='fichas'){if(Array.isArray(d.v)){aberta=mesclaFichas(d.v.map(numeraFicha),d.apagadas);tiraOcultas(d.ocultas);quais.fichas=1;fichasSessao=token}}
-      else if(aplicaOutra(k,d.v))quais[k]=1;
-      NUV.revs[k]=rv[k];
+      else{if(aplicaOutra(k,d.v))quais[k]=1;if(k==='loja')lojaSessao=quemLoja}
+      if(rv[k])NUV.revs[k]=rv[k];
     }
     if(mudou.length)nuvRedesenha(quais,aberta);
   }catch(e){}
@@ -540,14 +544,14 @@ async function nuvemLiga(){
   if(!r.ok){nuvAviso('A nuvem da mesa não respondeu: por enquanto tudo fica salvo só neste aparelho.');return}
   try{
     const T=await r.json();nuvemOn=true;arqSessao=t;arqMestre=T.arquivosMestre;cacheArq();NUV.revs=Object.assign({},T.revs||{});
-    if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);tiraOcultas(T.ocultas);fichasSessao=t}
+    if(Array.isArray(T.fichas)){mesclaFichas(T.fichas,T.apagadas);tiraOcultas(T.ocultas);fichasSessao=t}lojaSessao=t+'|'+(EU()?.id||'');
     for(const n of ['cronica','mapa','arquivos','doujutsus','jornal','loja']){if(NUV.pend[n]){const k=NUV_LOCAL[n];let v;try{v=n==='arquivos'?ARQ:JSON.parse(localStorage.getItem(k)||'null')}catch(e){}nuvemSobe(k,v)}else if(n!=='arquivos'||arqToken()===t)aplicaOutra(n,T[n])}
     sobeFichas();
     toast('Mesa sincronizada com a nuvem');if(t!==arqToken())atualizaCofre().catch(()=>{});
     nuvRedesenha({fichas:1,cronica:1,mapa:1,jornal:1},true);
   }catch(e){}
 }
-nuvemLiga();
+setTimeout(nuvemLiga,0); /* depois de o arquivo inteiro carregar: antes, a primeira leitura saía sem a conta e o player perdia as fichas da mesa dele até algo mudar */
 setInterval(()=>nuvemPuxa(false),10000);
 
 /* ---------- backup completo ---------- */

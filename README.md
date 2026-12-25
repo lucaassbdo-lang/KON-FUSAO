@@ -1,6 +1,6 @@
 # KON//FUSÃO
 
-RPG de Naruto (clãs, classes, Chaos) mesclado com a escala do API//CULTURA. Site de uma página só, com ficha, arena, mesa tática e o Palco (arena cinematográfica).
+RPG de Naruto (clãs, classes, bijū) mesclado com a escala do API//CULTURA. Site de uma página só, com ficha, arena, mesa tática e o Palco (arena cinematográfica).
 
 ## Páginas
 - `index.html`: o site principal (já minificado, é o que o Netlify serve)

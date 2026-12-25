@@ -30,7 +30,7 @@ function f6Presa(){
   const v=$('#vrap');if(v&&presa.contains(v))$('#fichaAjustes').append(v);
   presa.innerHTML=`<div class="f6PLin">
     <button type="button" class="f6PVit" aria-expanded="${gaveta==='vida'}" aria-label="Vida ${f.vidaAt} de ${Math.round(k.vida)}, chakra ${f.ckAt} de ${Math.round(k.ck)}.${alheia?'':' Gastar ou curar'}"${alheia?' disabled':''}>
-      <img src="${esc(retratoDe(f))}" alt=""><span class="f6PBs"><span class="f6PB"><i style="width:${p(f.vidaAt,k.vida)}%"></i><b>${fmt(f.vidaAt)}</b></span><span class="f6PB ck"><i style="width:${p(f.ckAt,k.ck)}%"></i><b>${fmt(f.ckAt)}</b></span></span>${alheia?'':'<em aria-hidden="true">±</em>'}</button>
+      <img src="${esc(retratoDe(f,'ficha'))}" alt=""><span class="f6PBs"><span class="f6PB"><i style="width:${p(f.vidaAt,k.vida)}%"></i><b>${fmt(f.vidaAt)}</b></span><span class="f6PB ck"><i style="width:${p(f.ckAt,k.ck)}%"></i><b>${fmt(f.ckAt)}</b></span></span>${alheia?'':'<em aria-hidden="true">±</em>'}</button>
     <button type="button" class="f6PAba" aria-expanded="${gaveta==='abas'}" aria-label="Trocar de aba. Agora em ${esc($('span',at)?.textContent||'')}">${at?`<i aria-hidden="true">${$('i',at).textContent}</i><span>${esc(F6_CURTO[at.dataset.fa]||$('span',at).textContent)}</span>`:''}</button></div>
     <div class="f6PGav"${gaveta?'':' hidden'}></div>`;
   const G=$('.f6PGav',presa);

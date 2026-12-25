@@ -104,7 +104,7 @@ const favorita = (f) => (cfg.favoritas || []).includes(f.id);
 let filtroElenco = '', tipoElenco = 'todas', ordemElenco = 'recentes';
 function listaElenco() {
   const termo = nomeLore(filtroElenco);
-  return fichas.filter((f) =>
+  return fichas.filter((f) => !f.npc && /* NPC mora no mural, junto do time */
     (tipoElenco !== 'favoritas' || favorita(f)) &&
     (tipoElenco !== 'vivas' || !f.morto) &&
     [f.nome, f.vila, f.patente, CLA(f.cla)?.n, CLSF(f.cls)?.n].some((x) => nomeLore(x).includes(termo)))

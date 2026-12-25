@@ -170,7 +170,7 @@ EXTRA_ABA.cartao={html(f){
   const prontoBB=bb&&fontes.then(()=>bb.isConnected&&ehMestre()&&bingoBook(f,bb));
   $('#cdBaixa').onclick=async()=>{await pronto;baixaCanvas(card,`cartao-${slug(f.nome)}.png`)};
   if(!bb)return;
-  for(const id of camposBingo)$('#'+id).onchange=e=>{
+  for(const id of camposBingo)if($('#'+id))$('#'+id).onchange=e=>{ /* a lista também guarda campo do mestre que não tem caixa na tela */
     if(!ehMestre())return;
     f[id]=id==='bbRec'?Math.max(0,+e.target.value):e.target.value;
     salvar();bingoBook(f,bb);
@@ -198,14 +198,14 @@ async function cartaoNinja(f,cv){
   x.save();x.globalAlpha=.07;txt(x,e.kanji||'忍',W-40,H-60,'700 620px "Yuji Syuku",serif','#fff','right');x.restore();
   x.fillStyle=cor;x.beginPath();x.moveTo(0,0);x.lineTo(W,0);x.lineTo(W,26);x.lineTo(0,70);x.fill();
   txt(x,'CARTÃO NINJA',60,130,'400 34px "Anton",Impact','#efe5cf');txt(x,'忍者情報カード',W-60,130,'400 30px "Yuji Syuku",serif',cor,'right');
-  const ret=await carregaImg(retratoDe(f));const RX=60,RY=170,RW=405,RH=540;
+  const ret=await carregaImg(retratoDe(f,'ficha'));const RX=60,RY=170,RW=405,RH=540;
   x.fillStyle='#1d1a22';x.fillRect(RX,RY,RW,RH);if(ret)cobre(x,ret,RX,RY,RW,RH);else txt(x,e.kanji||'忍',RX+RW/2,RY+RH/2+90,'400 260px "Yuji Syuku",serif','#ffffff22','center');
   x.strokeStyle=cor;x.lineWidth=6;x.strokeRect(RX,RY,RW,RH);
   const tx=530;txt(x,f.nome.toUpperCase(),tx,250,cabe(x,f.nome.toUpperCase(),W-tx-60,'400 92px "Anton",Impact'),'#efe5cf');
   txt(x,`${c.n} · ${cl.n}`,tx,310,'700 40px "Rajdhani",sans-serif',cor);
   txt(x,`${f.vila} · ${f.patente}`,tx,360,'600 34px "Rajdhani",sans-serif','#b3abbe');
   txt(x,`Nível ${f.nivel} · ${k.t[2]}`,tx,408,'600 34px "Rajdhani",sans-serif','#b3abbe');
-  const afinidades=(f.afin||'').split(/\s*·\s*/).filter(Boolean);
+  const afinidades=afinidadesVistas(f);
   let tagX=tx, tagY=470;
   for(const a of afinidades.slice(0,6)){
     x.font='700 28px "Rajdhani",sans-serif';
@@ -233,7 +233,7 @@ async function bingoBook(f,cv){
   const v=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.75);v.addColorStop(0,'#0000');v.addColorStop(1,'#5a3a1455');x.fillStyle=v;x.fillRect(0,0,W,H);
   x.strokeStyle='#3a2410';x.lineWidth=4;x.strokeRect(40,40,W-80,H-80);x.lineWidth=1.5;x.strokeRect(54,54,W-108,H-108);
   txt(x,'ビンゴブック',W/2,150,'400 64px "Yuji Syuku",serif','#2b1d10','center');txt(x,'BINGO BOOK',W/2,205,'400 44px "Anton",Impact','#7a1f1f','center');
-  const ret=await carregaImg(retratoDe(f));const RX=W/2-230,RY=250,RW=460,RH=560;
+  const ret=await carregaImg(retratoDe(f,'ficha'));const RX=W/2-230,RY=250,RW=460,RH=560;
   x.fillStyle='#cdbb96';x.fillRect(RX,RY,RW,RH);if(ret){x.save();x.filter='sepia(.55) contrast(1.1)';cobre(x,ret,RX,RY,RW,RH);x.restore()}else txt(x,e.kanji||'忍',W/2,RY+RH/2+90,'400 260px "Yuji Syuku",serif','#2b1d1033','center');
   x.strokeStyle='#2b1d10';x.lineWidth=8;x.strokeRect(RX,RY,RW,RH);
   txt(x,'PROCURADO',W/2,905,'400 96px "Anton",Impact','#2b1d10','center');
@@ -271,9 +271,7 @@ const NUVEM={modo:'local',db:null,rev:0,ouvindo:false,
         const db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),6000))]);
         if(db){const u=await claude.use('user');this.db=db;this.modo='artefato';
           try{const id=await u.id();const me=await u.me?.();cfg.perfil=Object.assign({},cfg.perfil||{},{id,apelido:cfg.perfil?.apelido||me?.name||'Ninja',online:true});salvaCfg()}catch(e){}
-          try{mestreOnline=!!(await u.isOwner())}catch(e){}
           this.ouve();return}
-        try{const u=await claude.use('user');if(u)mestreOnline=!!(await u.isOwner())}catch(e){}
       }
     }catch(e){}
     if(typeof window.claude?.use!=='function')try{const r=await fetch('/api/arena',{headers:{accept:'application/json',...arqHeaders(arqToken())}});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const v=await r.json();this.mascarada=!!v.mascarada;
@@ -396,7 +394,7 @@ function classeDeFicha(f,k=calc(f)){return {cls:f.cls,assin:Math.max(0,Math.min(
 function estadoDeFicha(f){
   const k=calc(f);
   return {...k.a,genA:k.a.gen,...numerosDeFicha(f,k),acoes:k.acoes,cla:f.cla,...classeDeFicha(f,k),
-    passo:pl(f,'Passo Fantasma'),perks:{...f.perks},armaProp:(typeof equipLoja==='function'&&equipLoja(f,'arma')?.prop)||'',ctrl:f.ctrl?{...f.ctrl}:null,...herancaDeFicha(f)};
+    passo:pl(f,'Passo Fantasma'),perks:{...f.perks},armaProp:(typeof equipLoja==='function'&&equipLoja(f,'arma')?.prop)||'',armaGolpe:(typeof equipLoja==='function'&&equipLoja(f,'arma')?.golpe)||'',ctrl:f.ctrl?{...f.ctrl}:null,...herancaDeFicha(f)};
 }
 /* bijū selada e casa Hyūga entram na luta junto com os números (e se o mestre mexer no meio, atualizam) */
 const herancaDeFicha=f=>{const b=typeof bijuuDe==='function'?bijuuDe(f):null,r=ramoDe(f);return {bijuu:b?{id:b.id,n:b.n,laco:lacoDe(f)}:null,regen:b?bijuuRegen(f):0,selo:!!(r?.selo&&!f.seloOff),casaSec:r?.id==='secundaria'}};
@@ -414,7 +412,7 @@ function atualizaNumerosFicha(c,f){
   c.baseClasse=cn;
   Object.assign(c.st,herancaDeFicha(f));
   c.st.passo=+c.st.perks['Passo Fantasma']||0;
-  c.st.armaProp=(typeof equipLoja==='function'&&equipLoja(f,'arma')?.prop)||'';
+  c.st.armaProp=(typeof equipLoja==='function'&&equipLoja(f,'arma')?.prop)||'';c.st.armaGolpe=(typeof equipLoja==='function'&&equipLoja(f,'arma')?.golpe)||'';
   {const les=(f.lesoes||[]).map(l=>l.n);if(JSON.stringify(les)!==JSON.stringify(c.lesoes||[]))c.lesoes=les} /* o mestre deu ou tirou lesão no meio da luta */
   if(c.st.vidaMax!==vida){
     if(c.vida>=vida)MOTOR.recuperaVida(c,c.st.vidaMax-c.vida);
@@ -425,21 +423,25 @@ function atualizaNumerosFicha(c,f){
 function lutadorDeFicha(f,lado){
   const st=estadoDeFicha(f),e=est(f);
   const assinatura=validaEquipamento(f,f.equipamento);
-  if(assinatura?.tipo==='arma')st.equipamento=assinatura;
+  if(assinatura?.tipo==='arma')st.equipamento=typeof equipNaLuta==='function'?equipNaLuta(assinatura):assinatura;
   const L0=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:f.nome,lado,fichaId:f.id,nv:f.nivel,st,kanji:e.kanji||'忍',cor:e.cor||'',vida:Math.min(st.vidaMax,f.vidaAt??st.vidaMax),ck:Math.min(st.ckMax,f.ckAt??st.ckMax),dono:f.dono||null,ret:f.ret||''});
   if(st.bijuu)L0.bijuu=st.bijuu.n;
   L0.baseFicha=numerosDeFicha(f);L0.basePerks=JSON.stringify(f.perks||{});L0.baseClasse=classeDeFicha(f);L0.time=f.time||'';L0.lesoes=(f.lesoes||[]).map(l=>l.n);
   /* ferimento que não foi tratado continua; quem está com 0 de vida entra caído e estável */
   L0.ferida=Math.max(L0.ferida||0,Math.min(MOTOR.FER.length-1,+f.ferida||0));
   if(L0.vida<=0){L0.vida=0;L0.caido=true;L0.queda={estado:'estavel',turnos:0}}
-  L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.t||'',usos:i.q==null||i.q===''?'':+i.q,q0:i.q==null||i.q===''?'':+i.q,cat:i.loja?.cat||'',...(i.loja?.dano?{dano:i.loja.dano,rank:i.loja.rank,cond:i.loja.cond||''}:{})}));return L0;
+  L0.itens=(f.itens||[]).map((i,ix)=>({id:'fi'+ix,n:i.n,nota:i.loja?.ef?lojaEfeito(i):i.loja?LOJA_BASE.find(x=>x.id===i.loja.id)?.txt||'':i.t||'',usos:i.q==null||i.q===''?'':+i.q,q0:i.q==null||i.q===''?'':+i.q,cat:i.loja?.cat||'',...(i.loja?.ef?{ef:i.loja.ef,efv:i.loja.efv||0}:{}),...(i.loja?.cena?{cena:true}:{}),...(i.loja?.dano?{dano:i.loja.dano,rank:i.loja.rank,cond:i.loja.cond||''}:{})})).filter((_,ix)=>!f.itens[ix].fixo);return L0;
 }
 /* entra na luta descansado: vida e chakra cheios, sem ferimento e de pé */
 function encheLutador(L){L.vida=L.st.vidaMax;L.ck=L.st.ckMax;L.ferida=0;L.caido=false;delete L.queda;return L}
 const NPC_TIPO={tai:['Taijutsu',{tai:.4,agi:.25,con:.25,cha:.1}],ken:['Espadachim',{agi:.4,tai:.2,con:.25,cha:.15}],nin:['Ninjutsu',{nin:.4,cha:.3,con:.2,agi:.1}],gen:['Genjutsu',{gen:.4,cha:.3,men:.15,con:.15}],shi:['Tanque',{con:.5,tai:.2,cha:.2,agi:.1}]};
-function npc(nome,nv,tipo,lado,chefe,jt){
+/* a ficha por trás do NPC rápido: o mesmo cálculo serve pra arena, pro mural e pra ficha rápida */
+function fichaDeNpc(nome,nv,tipo,jt){
   const [_,p]=NPC_TIPO[tipo]||NPC_TIPO.tai,tot=3*nv+30+2*nv,livres={};for(const k in p)livres[k]=Math.round(tot*p[k]);
-  const f={id:'npc',nome,cla:'semcla',cls:tipo==='shi'?'shi':tipo,nivel:nv,livres,clsp:{},perks:{},jutsus:(jt||[]).filter(n=>JT.some(j=>j[1]===n)).map(n=>({n,m:nv>=45?'Avançado':nv>=20?'Intermediário':'Iniciante',a:0,ma:0}))};
+  return {id:'npc',nome,cla:'semcla',cls:tipo==='shi'?'shi':tipo,nivel:nv,livres,clsp:{},perks:{},jutsus:(jt||[]).filter(n=>JT.some(j=>j[1]===n)).map(n=>({n,m:nv>=45?'Avançado':nv>=20?'Intermediário':'Iniciante',a:0,ma:0}))};
+}
+function npc(nome,nv,tipo,lado,chefe,jt){
+  const f=fichaDeNpc(nome,nv,tipo,jt);
   const L=lutadorDeFicha(f,lado);L.chefe=!!chefe;L.fichaId=null;if(f.jutsus.length)L.fichaNpc=f;if(chefe){const cn=CHEFE_NIVEIS[(chefe===true?1:chefe)-1]||CHEFE_NIVEIS[0];L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}return L;
 }
 function podeMexer(c){if(!c)return false;if(ehMestre())return true;const eu=EU();return !!(eu&&c.dono&&c.dono===eu.id)}
@@ -466,10 +468,11 @@ function rArena(){
     foco={id:ae.id||'',sel:da?`[data-${da.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${ae.dataset[da]}"]`:'',ini:ae.selectionStart,fim:ae.selectionEnd}}
   for(const c of AR?.comb||[]){
     const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
+    if(f?.pubNpc)continue; /* player: a cópia pública não tem número, vale o que veio da luta */
     if(f){
       atualizaNumerosFicha(c,f);
       const e=validaEquipamento(f,f.equipamento);
-      if(e?.tipo==='arma')c.st.equipamento=e;
+      if(e?.tipo==='arma')c.st.equipamento=equipNaLuta(e);
       else delete c.st.equipamento;
     }else if(c.parceiro==='marionete')atualizaMarionete(c);
   }
@@ -502,7 +505,7 @@ function rArena0(){
   const meus=eu?AR.comb.filter(c=>!c.caido&&c.dono&&c.dono===eu.id):[],travado=!ehMestre()&&meus.length&&!meus.some(podeAgir);
   const card=c=>{const v=Math.max(0,c.vida/c.st.vidaMax*100),k=c.st.ckMax?Math.max(0,c.ck/c.st.ckMax*100):0,eu2=EU();
     const tp=tipoLutador(c);return `<div class="luta${c.caido?' caido':''}${vez&&vez.id===c.id?' vez':''}${arAcao.alvos.includes(c.id)?' alvo':''}${arFiltroEsconde(c)?' arFora':''}" data-lc="${c.id}" data-tipo="${tp[0]}" style="--c:${esc(c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'))}">
-      <div class="lTopo">${c.ret?`<img class="lFoto" src="${esc(c.ret)}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b><span class="tag lt-${tp[0]}">${tp[1]}</span>${c.escondido?'<span class="tag esc" title="Os players não veem">ESCONDIDO</span>':''}${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">封</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
+      <div class="lTopo">${aparViva(c)?`<img class="lFoto" src="${esc(aparViva(c))}" alt="">`:`<i>${esc(c.kanji||'忍')}</i>`}<b>${esc(c.nome)}</b><span class="tag lt-${tp[0]}">${tp[1]}</span>${c.escondido?'<span class="tag esc" title="Os players não veem">ESCONDIDO</span>':''}${c.chefe?'<span class="tag r">CHEFE</span>':''}${vez&&vez.id===c.id?'<span class="tag">VEZ</span>':''}${c.lado==='a'&&!c.caido?(liberado(c)?'<span class="tag lib">LIBERADO</span>':'<span class="tag trv">封</span>'):''}${c.dono&&eu2&&c.dono===eu2.id?'<span class="tag b">seu</span>':''}</div>
       <div class="lBar"><span class="v" style="width:${v}%"></span>${c.escudo.v?`<span class="e" style="width:${Math.min(100,c.escudo.v/c.st.vidaMax*100)}%"></span>`:''}</div><small>${fmt(c.vida)} / ${fmt(c.st.vidaMax)}${c.escudo.v?` · ⛨ ${fmt(c.escudo.v)}`:''}</small>
       <div class="lBar ck"><span class="v" style="width:${k}%"></span></div><small>${fmt(c.ck)} / ${fmt(c.st.ckMax)} chakra · ${MOTOR.acoesDe(c)-(vez&&vez.id===c.id?c.seq:0)} ação(ões)</small>
       ${c.cond.length||(c.ferida||0)>=2?`<div class="lCond">${(c.ferida||0)>=2?`<span class="fer f${c.ferida}" title="${esc(feridaTxt(c))}">Ferimento ${esc(MOTOR.feridaDe(c).n)}</span>`:''}${c.cond.map(k=>`<span title="${esc(condTxt(k.n))}">${esc(k.n)}${k.c?' ×'+k.c:''}${k.t<90?' '+k.t:''}</span>`).join('')}</div>`:''}
@@ -562,7 +565,7 @@ function rArena0(){
      ${A.tipo==='habil'?`<div class="campo"><label for="aTxt">Efeito / anotação (vai pro registro)</label><textarea id="aTxt" rows="2">${esc(A.txt||'')}</textarea></div><label class="aChk"><input type="checkbox" id="aLivre"${A.livre?' checked':''}> Não gasta ação</label>`:''}
      ${opcoesAcao(autor)}
      ${['plano','alem','soltar'].includes(A.tipo)?'':`<div class="campo"><label>Alvos${A.tipo==='habil'?' (opcional)':''} <small>${A.tipo==='apoio'?'(um aliado)':'(toque nos cartões ou aqui; mais de um = em área)'}</small></label><div class="aAlvos">${AR.comb.filter(c=>podeMirar(autor,c)).map(c=>`<button class="${A.alvos.includes(c.id)?'on':''}" data-aa="${c.id}">${esc(c.nome)}</button>`).join('')}</div></div>`}
-     ${ehDano?`<div class="campos"><div class="campo"><label for="aDado">d20 do ataque</label><input id="aDado" type="number" min="1" max="20" placeholder="auto" value="${A.dAtk||''}"></div>
+     ${ehDano?`<div class="campos"><div class="campo"><label for="aDado">d${MOTOR.dadoDe(autor,'atk')} do ataque</label><input id="aDado" type="number" min="1" max="${MOTOR.dadoDe(autor,'atk')}" placeholder="auto" value="${A.dAtk||''}"></div>
       <div class="campo"><label for="aExtra">Bônus extra</label><input id="aExtra" type="number" value="${A.extra||0}"></div>
 </div>
       <details class="aAjustes"${A.tipo==='controle'?' hidden':''}${+A.ignora||A.conds.length?' open':''}><summary>Mais ajustes do golpe${+A.ignora||A.conds.length?' ·  em uso':''}</summary>
@@ -571,7 +574,7 @@ function rArena0(){
       `:''}</div>
       ${ehDano?`${A.alvos.length?`<div class="aDefs"><h3>Defesa de cada alvo</h3>${A.alvos.map(id=>{const a=MOTOR.achar(AR,id);if(!a)return '';const d=A.def[id]||{tipo:'nenhuma'};return `<div class="aAl"><div class="aDef"><b>${esc(a.nome)}</b>
         <select data-dt="${id}" aria-label="Defesa de ${esc(a.nome)}">${Object.entries(MOTOR.DEFS).filter(([k])=>k===d.tipo||MOTOR.defesasDe(AR,a,A,autor).includes(k)).map(([k,n])=>`<option value="${k}"${k===d.tipo?' selected':''}>${n}${k==='kawarimi'?' (50 chakra)':k==='negar'?' (só jutsu)':''}</option>`).join('')}</select>
-        ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="20" placeholder="d20 auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
+        ${d.tipo!=='nenhuma'?`<input type="number" min="1" max="${MOTOR.dadoDe(MOTOR.achar(AR,id),'def')}" placeholder="d${MOTOR.dadoDe(MOTOR.achar(AR,id),'def')} auto" data-dd="${id}" value="${d.d||''}" aria-label="Dado da defesa"><input type="number" placeholder="bônus" data-dx="${id}" value="${d.extra||''}" aria-label="Bônus extra da defesa">`:''}
         ${d.tipo==='esquiva'&&MOTOR.temC(a,'Cego')&&!MOTOR.perk(a,'Sensor')?`<label class="aChk"><input type="checkbox" data-dsente="${id}"${d.sente?' checked':''}> Cego: ouve ou sente o golpe</label>`:''}${d.tipo==='negar'?`<select data-dr="${id}" aria-label="Rank do jutsu de defesa">${Object.keys(MOTOR.RKM).map(r=>`<option${r===(d.rank||'C')?' selected':''}>${r}</option>`).join('')}</select>`:''}</div>${cartaAlvo(autor,a)}</div>`}).join('')}</div>`:'<div class="aDefs vazio"><span aria-hidden="true">☛</span><p>Toque num inimigo (no campo ou nos cartões) para ver a conta do golpe aqui.</p></div>'}`:''}</div>
      ${autor?`<p class="aPrev">${previa(autor)}</p>${contaCustoArena(autor)}`:''}
      <div class="aBts"><button class="bt pri" id="aVai"${ehMestre()&&autor&&podeAgir(autor)&&!MOTOR.recargaDe(autor,A)&&(A.livre||(autor.seq||0)+MOTOR.acoesPede(autor,A)<=MOTOR.acoesDe(autor))?'':' disabled'}>Resolver</button></div>
@@ -603,7 +606,8 @@ function custoPreset(c,p){
 function etiquetasEfeito(p){
   const e=MOTOR.efeitoJutsu(p),L=[],n=MOTOR.quantosClones(p);
   if(MOTOR.acoesPede({st:{acoes:9}},p)>1)L.push(['acao','2 ações']);
-  if(e.projeteis)L.push(['proj',e.distintos?'Até 3 alvos, metade do dano em cada':e.projeteis+' projéteis de metade do dano']);
+  if(e.projeteis)L.push(['proj',e.distintos?'Até 3 alvos, metade do dano em cada':e.projeteis+' projéteis de '+(e.mult===.5?'metade':Math.round(e.mult*100)+'%')+' do dano']);
+  if(e.noAlvo)L.push(['cond',[e.noAlvo.resist?'−'+-e.noAlvo.resist+'% de resistência':'',e.noAlvo.dado?'−'+-e.noAlvo.dado+' nos dados':''].filter(Boolean).join(' e ')+' no alvo, '+e.noAlvo.t+(e.noAlvo.t>1?' turnos':' turno')]);
   if(e.custaVida)L.push(['preco','Custa '+Math.round(e.custaVida*100)+'% da sua vida']);
   if(n)L.push(['clone',n+(n>1?' clones':' clone')+', 30% do dano']);
   if(e.copias)L.push(['clone',e.copias.chance<1?'50% de pegar no '+(e.copias.ninken?'ninken':'clone'):'Clone leva 1 golpe']);
@@ -629,10 +633,12 @@ function dadosCartaJutsu(f,j){
   const m=MOTOR.MAESTRIA[p.maestria]||[1,0];
   let num='',numL='';
   const ehApoio=papelKit(d)==='apoio'&&!['cura'].includes(p.tipo);
-  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{nomeTec:p.nomeTec||''})*(MOTOR.efeitoJutsu(p).mult||1)));numL=p.tipo==='cura'?'cura':MOTOR.efeitoJutsu(p).mult?'dano por projétil':'dano'}
+  if(!ehApoio&&['jutsu','genjutsu','tecnica','cura'].includes(p.tipo)&&!MOTOR.efeitoJutsu(p).semDano&&au){num=fmt(Math.round(MOTOR.danoBase(au,p.tipo,p.rank,{nomeTec:p.nomeTec||''})*(MOTOR.efeitoJutsu(p).mult||1)));numL=p.tipo==='cura'?'cura':MOTOR.efeitoJutsu(p).mult?'dano por projétil':'dano'}
   else if(ef.escudo){num=st?fmt(Math.round(st.vidaMax*ef.escudo/100)):ef.escudo+'%';numL='escudo'}
   else if(ef.reducao){num='−'+ef.reducao+'%';numL='dano sofrido'}
   else if(ef.danoFisico){num='+'+ef.danoFisico+'%';numL='dano físico'}
+  else if(ef.dano){num='+'+ef.dano+'%';numL='dano em tudo'}
+  else if(ef.dado){num='+'+ef.dado;numL='em todos os dados'}
   else if(ta?.controle){num=ta.controle[0];numL=ta.controle[1]+(ta.controle[1]>1?' turnos':' turno')}
   const chips=[];
   const condEl={katon:'Queimado',raiton:'Paralisado',suiton:'Encharcado'}[p.elem];
@@ -641,7 +647,8 @@ function dadosCartaJutsu(f,j){
   if(p.ignora)chips.push(['ign','Ignora '+Math.round(p.ignora*100)+'% da resistência']);
   if(/área/i.test(d?.[3]||p.txt||''))chips.push(['area','Área']);
   {const al=/Alcance: ([^.]+)\./.exec(d?.[3]||p.txt||'');if(al)chips.unshift(['al',al[1].length>34?al[1].slice(0,32)+'…':al[1]])}
-  if(ef.t)chips.push(['dur',ef.t+' turnos']);
+  if(ef.queima)chips.push(['cond','Queima quem encosta']);if(ef.reducao&&ef.danoFisico)chips.push(['dado','+'+ef.danoFisico+'% de dano físico']);
+  if(ef.t)chips.push(['dur',ef.t+(ef.t>1?' turnos':' turno')]);
   if(ta?.recarga)chips.push(['rec','Recarga '+ta.recarga]);
   if(m[1]&&['jutsu','genjutsu','tecnica','controle'].includes(p.tipo))chips.push(['dado',(m[1]>0?'+':'')+m[1]+' no seu ataque ('+p.maestria+')']);
   return {nome,rank:p.rank,nat,natN:({hyoton:'Hyōton',jiton:'Jiton',...EL})[nat]||'Técnica',kan:JT_KAN[nat]||'術',cor:EL_COR[nat]||EL_COR[p.elem]||'',
@@ -662,7 +669,7 @@ function cartaJutsu(f,j,extra=''){
   const c=dadosCartaJutsu(f,j);
   return `<article class="jCarta" style="${c.cor?'--el:'+c.cor:''}">
     <header><span class="jKan" aria-hidden="true">${c.kan}</span><div class="jTit"><b>${esc(c.nome)}</b><small>${esc(c.natN)} · ${esc(c.papel)} · ${esc(c.maestria)}</small></div><span class="jRank" aria-label="Rank ${c.rank}">${c.rank}</span></header>
-    <div class="jNums">${c.num?`<div class="jPri"${/^(dano|cura)/.test(c.numL)?` data-conta="j" data-jn="${esc(j.n)}"`:''}><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'—'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?contaCustoHTML(c.ckConta):''}
+    <div class="jNums">${c.num?`<div class="jPri"${/^(dano|cura)/.test(c.numL)?` data-conta="j" data-jn="${esc(j.n)}"`:''}><b>${c.num}</b><small>${esc(c.numL)}</small></div>`:''}<div><b>${c.ck?fmt(c.ck):'0'}</b><small>chakra</small></div></div>${c.ckConta&&c.ckConta.passos.length?contaCustoHTML(c.ckConta):''}
     ${c.chips.length?`<div class="jChips">${c.chips.map(([k,t])=>`<span class="jc-${k}">${esc(t)}</span>`).join('')}</div>`:''}
     <p>${esc(c.txt)}</p>${extra}</article>`;
 }
@@ -675,8 +682,7 @@ function habsDe(c){
   add('atq',{k:'arremesso',...gen('arma','Arremesso','➶','ataque à distância'),distancia:true});
   for(const x of golpesDeClasse(c))add('atq',x);
   if(MOTOR.propriedadeAssinatura(c,'arma',true)){
-    const e=c.st.equipamento;
-    add('atq',{k:'assinatura',...gen('arma',e.tipo==='arma'?e.nome:'Ataque de '+e.nome,'刃',propriedadesEquipamento[e.propriedade][0]),assinatura:true});
+    for(const g of golpesDoEquip(c.st.equipamento))if(!g.item||(c.itens||[]).some(i=>i.id===g.item&&+i.usos>0))add('atq',g);
   }
   add('jut',gen('jutsu','Jutsu livre','術','você escolhe rank e elemento'));add('jut',gen('genjutsu','Genjutsu livre','眼','ilusão'));
   add('apo',gen('cura','Cura','✚','recupera vida'));add('apo',gen('escudo','Escudo','⛨','absorve dano'));
@@ -726,7 +732,11 @@ function habsDe(c){
   /* saídas de condição */
   if(MOTOR.temC(c,'Preso'))add('hab',{tipo:'soltar',nomeTec:'',n:'Soltar-se',ic:'縛',sub:'1 ação · teste contra quem prendeu',txt:'d20 contra d20 de quem prendeu. Empate continua Preso.'});
   if(MOTOR.trataveis(c).length)add('apo',{tipo:'tratar',nomeTec:'',n:'Tratar condição',ic:'医',sub:'1 ação · '+MOTOR.trataveis(c).slice(0,2).join(', ')+(MOTOR.trataveis(c).length>2?'…':''),txt:'Tira uma condição de um aliado ou sua: '+MOTOR.trataveis(c).join(', ')+'.'});
+  /* lâmina lendária na mão: o golpe próprio dela (loja-catalogo.js), com recarga */
+  {const g=c.st?.armaGolpe,T=g&&Object.values(LOJA_GOLPES).find(x=>x.n===g);if(T&&!MOTOR.temC(c,'Desarmado'))add('atq',{tipo:'arma',nomeTec:g,n:g,ic:'刀',sub:(T.dist?`até ${T.dist} m · ${T.ck} ck`:'golpe da lâmina')+' · recarga '+T.recarga,...(T.dist?{distancia:true,alc:T.dist}:{}),txt:(T.dist?`Dano normal da arma, a até ${T.dist} m. `:'Dano normal da arma, corpo a corpo. ')+T.d[0].toUpperCase()+T.d.slice(1)+'.',conds:[...(T.conds||[])]})}
   for(const it of (c.itens||[])){
+    if(it.cat==='mecanismo')continue; /* compartimento da marionete: já virou comando de ataque */
+    if(it.cena||['armadura','livro'].includes(it.cat)||it.cat==='arma'&&!(it.dano>0))continue; /* arma, armadura, livro e item de cena não se gastam na luta */
     /* pergaminho selado da loja: ataque de dano fixo, sem chakra, gasta 1 uso */
     if(it.dano>0){if(+it.usos>0||it.usos===''||it.usos==null)add('atq',{tipo:'arma',rank:it.rank||'C',fixo:it.dano,distancia:true,nomeTec:it.n,n:it.n,ic:'巻',sub:'pergaminho · dano '+it.dano+' · '+(it.usos===''||it.usos==null?'ilimitado':it.usos+' uso(s)'),txt:(it.cond?it.cond+' se acertar. ':'')+'Dano fixo de quem selou: não soma o seu atributo.',item:it.id,conds:it.cond?[it.cond]:[]});continue}
     /* kunai, shuriken e senbon: arremesso que gasta 1 da bolsa */
@@ -851,14 +861,14 @@ function bindArena(){
   on('#aMestreVC','onclick',()=>{const id=A.alvos[0]||A.autor;const b=$(`[data-lv="${id}"]`);if(b)b.click();else toast('Marque um alvo.')});
   on('#aMestreCd','onclick',()=>{const id=A.alvos[0]||A.autor;const b=$(`[data-lk="${id}"]`);if(b)b.click();else toast('Marque um alvo.')});
   $$('[data-crit]').forEach(b=>b.onclick=()=>{A.dAtk=b.dataset.crit==='1'?20:'';re()});on('#aRank','onchange',e=>{A.rank=e.target.value;re()});on('#aElem','onchange',e=>{A.elem=e.target.value;re()});
-  on('#aDado','onchange',e=>{A.dAtk=e.target.value===''?'':Math.max(1,Math.min(20,Math.trunc(+e.target.value)||1));re()});on('#aExtra','onchange',e=>{A.extra=+e.target.value||0;re()});on('#aIgn','onchange',e=>{A.ignora=+e.target.value;re()});
+  on('#aDado','onchange',e=>{A.dAtk=e.target.value===''?'':Math.max(1,Math.min(+e.target.max||20,Math.trunc(+e.target.value)||1));re()});on('#aExtra','onchange',e=>{A.extra=+e.target.value||0;re()});on('#aIgn','onchange',e=>{A.ignora=+e.target.value;re()});
   $$('[data-aa]').forEach(b=>b.onclick=()=>{marcaAlvoArena(b.dataset.aa)});
   $$('[data-lc]').forEach(c=>c.onclick=e=>{if(e.target.closest('button,summary,select,details'))return;marcaAlvoArena(c.dataset.lc)});
   $$('[data-acn]').forEach(b=>b.onclick=()=>{const n=b.dataset.acn;A.conds=A.conds.includes(n)?A.conds.filter(x=>x!==n):[...A.conds,n];re()});
   $$('[data-dt]').forEach(s=>s.onchange=()=>{A.def[s.dataset.dt]={...(A.def[s.dataset.dt]||{}),tipo:s.value};re()});
   $$('[data-dsente]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dsente]||={tipo:'esquiva'}).sente=s.checked;re()});
   on('#aForma','onchange',e=>{A.forma=e.target.value;re()});on('#aQuantia','onchange',e=>{A.quantia=Math.max(0,Math.round(+e.target.value||0))});on('#aCondT','onchange',e=>{A.condT=e.target.value});
-  $$('[data-dd]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dd]=A.def[s.dataset.dd]||{tipo:'esquiva'}).d=s.value===''?0:Math.max(1,Math.min(20,Math.trunc(+s.value)||1));re()});
+  $$('[data-dd]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dd]=A.def[s.dataset.dd]||{tipo:'esquiva'}).d=s.value===''?0:Math.max(1,Math.min(+s.max||20,Math.trunc(+s.value)||1));re()});
   $$('[data-dx]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dx]=A.def[s.dataset.dx]||{tipo:'esquiva'}).extra=+s.value||0;re()});
   $$('[data-dr]').forEach(s=>s.onchange=()=>{(A.def[s.dataset.dr]=A.def[s.dataset.dr]||{tipo:'negar'}).rank=s.value});
   on('#aMae','onchange',e=>{A.maestria=e.target.value;re()});on('#aEst','onchange',e=>{A.est=e.target.value;re()});on('#aEstilo','onchange',e=>{A.estilo=e.target.value;re()});
@@ -885,9 +895,9 @@ function bindArena(){
   };on('#aVai','onclick',()=>vai());
   on('#aProx','onclick',()=>{if(!ehMestre())return; if(!AR)return;snapshot();passaVez();A.autor=MOTOR.daVez(AR)?.id||A.autor;A.alvos=[];A.def={};aplicaPreset({tipo:'soco'});toca('aba');salvaAR();re()});
   on('#aDesfaz','onclick',()=>{if(desfazArena()){salvaAR();toast('Desfeito'+(arHist.length?' · dá pra voltar mais '+arHist.length:''));re()}});
-  on('#arLogBt','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">REGISTRO</h2><div id="arLogTx">${AR.log.slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')||'<p>Nada ainda.</p>'}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" id="arCopia">Copiar pro Discord</button><button class="bt" data-fecha>Fechar</button></div>`);
-    $('#arCopia',m).onclick=async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){const x=$('#arLogTx',m);if(x){const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}}}});
-  on('#arCopia','onclick',async()=>{const t=AR.log.slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
+  on('#arLogBt','onclick',()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">REGISTRO</h2><div id="arLogTx">${AR.log.filter(l=>ehMestre()||!l.mestre).slice(-80).reverse().map(l=>`<p>${esc(l.t)}</p>`).join('')||'<p>Nada ainda.</p>'}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" id="arCopia">Copiar pro Discord</button><button class="bt" data-fecha>Fechar</button></div>`);
+    $('#arCopia',m).onclick=async()=>{const t=AR.log.filter(l=>!l.mestre).slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){const x=$('#arLogTx',m);if(x){const r=document.createRange();r.selectNodeContents(x);getSelection().removeAllRanges();getSelection().addRange(r)}}}});
+  on('#arCopia','onclick',async()=>{const t=AR.log.filter(l=>!l.mestre).slice(-40).map(l=>l.t).join('\n');try{await navigator.clipboard.writeText('```\n'+t+'\n```');toast('Copiado')}catch(e){modal(`<textarea readonly style="min-height:300px">${esc(t)}</textarea><button class="bt" data-fecha>Fechar</button>`)}});
   $$('[data-lx]').forEach(b=>b.onclick=()=>{if(!MOTOR.achar(AR,b.dataset.lx))return re();snapshot();tiraDaLuta(AR,b.dataset.lx);A.alvos=A.alvos.filter(x=>x!==b.dataset.lx);salvaAR();re()});
   $$('[data-lm]').forEach(b=>b.onclick=()=>{const c=MOTOR.achar(AR,b.dataset.lm),eu=EU();if(!eu)return login();if(!ehMestre())return;snapshot();c.dono=eu.id;salvaAR();toast(`${c.nome} agora é seu.`);re()});
   {const bu=$('#arBusca');if(bu)bu.oninput=()=>{AR_FILTRO.q=bu.value;aplicaFiltroArena()};$$('[data-arf]').forEach(b=>b.onclick=()=>{AR_FILTRO.t=b.dataset.arf;aplicaFiltroArena()})}
@@ -952,10 +962,11 @@ function addLutador(){
       let L;
       if(d.full){L=JSON.parse(JSON.stringify(d.full));L.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+i;L.lado=lado;L.nome=q>1?`${d.full.nome} ${i}`:d.full.nome;L.vida=L.st.vidaMax;L.adapt={};delete L.vidaPerdidaInimigos;L.ck=L.st.ckMax;(L.itens||[]).forEach(it=>{it.id=it.id||'it'+Math.random().toString(36).slice(2,6)})}
       else if(d.modelo&&d.modelo.startsWith('f:')){L=lutadorDoBanco(d.modelo.slice(2),lado);if(q>1)L.nome=`${L.nome} ${i}`;if(d.chefe){const cn=CHEFE_NIVEIS[d.chefe-1];L.chefe=true;L.st.vidaMax=Math.round(L.st.vidaMax*cn.vida);L.vida=L.st.vidaMax;if(cn.acao)L.st.acoes=Math.min(4,(L.st.acoes||1)+1)}}
-      else{const bx=d.modelo&&bancoTodos().find(y=>'b:'+y.id===d.modelo);L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe,bx?.jt);L.meta={tipo:d.tipo};if(bx)L.kanji=bx.kanji;
+      else{const bx=d.modelo&&bancoTodos().find(y=>'b:'+y.id===d.modelo),fm=bx&&d.tipo===bx.tipo?fichaDoModelo(bx,d.nv):null;
+      if(fm){fm.nome=q>1?`${d.nome} ${i}`:d.nome;L=lutadorNpc(fm,lado,d.chefe)}else L=npc(q>1?`${d.nome} ${i}`:d.nome,d.nv,d.tipo,lado,d.chefe,bx?.jt);L.meta={tipo:d.tipo};if(bx){L.kanji=bx.kanji;L.bancoId='b:'+bx.id}
       if(vida>0){L.st.vidaMax=vida;L.vida=vida}}
       if(d.img)L.ret=d.img;
-      AR.comb.push(L);ult=L}
+      AR.comb.push(L);parceirosDoNpc(L);ult=L}
     MOTOR.log(AR,q>1?`＋ ${q}× ${d.nome} (NPC) entraram na luta.`:`＋ ${ult.nome} (NPC) entrou na luta.`);
     salvaAR();toast(q>1?`${q} NPCs criados`:ult.nome+' criado');rArena();return ult};
   let fotoNpc='',modelo='';
@@ -1044,7 +1055,7 @@ function sairConta(){delete cfg.perfil;cfg.loginAdiado=1;salvaCfg();gravaPerfil(
 function perguntaFichas(forcar){
   const eu=EU();if(!eu)return;if(ehMestre()&&!forcar)return;
   const visto=new Set(Array.isArray(cfg.donoVisto)?cfg.donoVisto:[]);
-  const livres=fichas.filter(f=>!f.teste&&!f.dono&&(forcar||!visto.has(f.id)));
+  const livres=fichas.filter(f=>!f.teste&&!f.npc&&!f.dono&&(forcar||!visto.has(f.id)));
   const minhas=fichas.filter(f=>!f.teste&&f.dono===eu.id);
   if(!livres.length&&!forcar)return;
   if(!livres.length&&!minhas.length){toast('Nenhuma ficha sem dono por aqui.');return}
@@ -1076,6 +1087,8 @@ async function hash(t){try{const b=await crypto.subtle.digest('SHA-256',new Text
 $('#arQuemBt').onclick=login;
 $('#arNova').onclick=()=>novaLuta();
 let nuvemPronta=null,arenaPronta=false;
+/* quem monta luta de fora da Arena (guia do arco, saga) espera a conexão: antes, a leitura do servidor chegava depois e apagava a luta recém-montada */
+async function arenaLiga(){if(arenaPronta)return;if(!nuvemPronta)nuvemPronta=NUVEM.init();await nuvemPronta;arenaPronta=true}
 function abreArena(painel='arena'){
   if(!nuvemPronta)nuvemPronta=NUVEM.init();
   /* já conectado: confere o servidor antes de decidir se tem luta (o mestre pode ter aberto outra enquanto a pessoa estava fora) */
@@ -1246,7 +1259,7 @@ function editaLutador(c){
 const PARC_T={invocacao:['Invocação','5 pontos por nível + 30, fórmulas normais'],companheiro:['Companheiro','5 pontos por nível + 30, fórmulas normais'],ninken:['Ninken','1 ponto por nível · vida 600 + 25 × nível'],marionete:['Marionete','vida 1.200 + 60 × Mente do dono · dano 25 × Mente do dono']};
 function parcStats(f,p){
   const a=Object.fromEntries(ATR.map(x=>[x.k,+(p.at?.[x.k]||0)])),nv=+p.nv||1,dono=attrs(f);
-  if(p.tipo==='marionete'){const m=dono.men;return {...a,equipamento:p.equipamento,genA:0,soco:25*m,arma:25*m,jut:0,gen:0,cura:0,res:Math.round(dono.con/2),acoes:+f.nivel>=SEQ.jounin?2:1,cls:'kug',assin:0,passo:0,vidaMax:1200+60*m,ckMax:0}}
+  if(p.tipo==='marionete'){const m=dono.men,q=typeof marioneteAjuste==='function'?marioneteAjuste(p.equipamento):{vida:0};return {...a,equipamento:p.equipamento&&typeof equipNaLuta==='function'?equipNaLuta(p.equipamento):p.equipamento,genA:0,soco:25*m,arma:25*m,jut:0,gen:0,cura:0,res:q.resCheia?dono.con:Math.round(dono.con/2),acoes:+f.nivel>=SEQ.jounin?2:1,cls:'kug',assin:0,passo:0,vidaMax:1200+60*m+q.vida,ckMax:0}}
   if(p.tipo==='ninken')return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:0,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:'tai',assin:0,passo:0,vidaMax:600+25*nv,ckMax:500+100*a.cha};
   return {...a,genA:a.gen,soco:10*a.tai,arma:10*a.agi,jut:18*a.nin,gen:12*a.gen,cura:15*a.nin,res:a.con,acoes:Math.min(4,1+Math.floor(a.agi/SEQ.agi)),cls:p.cls||'tai',assin:0,passo:0,vidaMax:2000+50*(nv+a.con),ckMax:500+100*a.cha};
 }
@@ -1278,10 +1291,14 @@ function editaParc(f,p,re){
   const d=$('#qDel',m);if(d)d.onclick=()=>{f.parceiros=f.parceiros.filter(x=>x.id!==n.id);salvar();m.remove();re()};
 }
 function campoImg2(id,atual){return `<div class="campo"><label>Imagem</label><div class="crImg"><span class="crPrev" id="${id}P" ${atual?`style="background-image:url('${esc(atual)}')"`:''}></span><label class="bt">Escolher<input type="file" accept="image/*" id="${id}" hidden></label></div></div>`}
-function lutadorDeParceiro(f,p,dono){return MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:p.nome,lado:dono.lado,fichaId:null,nv:p.nv||1,st:parcStats(f,p),ret:p.ret,kanji:p.tipo==='marionete'?'傀':p.tipo==='ninken'?'犬':'召',cor:dono.cor,dono:dono.dono,mestreDe:dono.id,parceiro:p.tipo})}
+function lutadorDeParceiro(f,p,dono){const L=MOTOR.lutador({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:p.nome,lado:dono.lado,fichaId:null,nv:p.nv||1,st:parcStats(f,p),ret:p.ret,kanji:p.tipo==='marionete'?'傀':p.tipo==='ninken'?'犬':'召',cor:dono.cor,dono:dono.dono,mestreDe:dono.id,parceiro:p.tipo});const its=itensDaMarionete(L.st.equipamento);if(its.length)L.itens=its;return L}
 /* a marionete cresce junto com a Mente e o nível do dono, inclusive no meio da luta */
 function atualizaMarionete(c){
   const d=MOTOR.achar(AR,c.mestreDe),f=d?.fichaId&&fichas.find(x=>x.id===d.fichaId);if(!f)return;
+  /* a peça da ficha é a que vale: renomeou, trocou peça ou melhorou, a luta acompanha */
+  const eq=c.st.equipamento&&validaEquipamento(f,f.equipamento);
+  if(eq?.tipo==='marionete'&&(!c.st.equipamento.eq||c.st.equipamento.eq===eq.eq)){if(c.nome===c.st.equipamento.nome)c.nome=eq.nome;c.st.equipamento=equipNaLuta(eq);
+    const tem=new Map((c.itens||[]).map(i=>[i.id,i])),its=itensDaMarionete(eq).map(i=>tem.get(i.id)||i);if(its.length)c.itens=its;else delete c.itens}
   const n=parcStats(f,{tipo:'marionete',equipamento:c.st.equipamento,at:{}}),b=c.baseMar;
   for(const k of ['soco','arma','res','acoes','vidaMax']){if(b&&c.st[k]===b[k]&&n[k]!==b[k]){if(k==='vidaMax'&&c.vida>=c.st.vidaMax)c.vida=n[k];c.st[k]=n[k]}}
   c.vida=Math.min(c.vida,c.st.vidaMax);c.baseMar={soco:n.soco,arma:n.arma,res:n.res,acoes:n.acoes,vidaMax:n.vidaMax};

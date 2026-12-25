@@ -40,13 +40,14 @@ test('prévia, custo e golpe iguais em qualquer situação (jutsu × perk × cla
     acao.alvos = pega([['i'], ['i'], ['i', 'j'], ['j', 'i', 'k']]); acao.dAtk = 1 + Math.floor(rnd() * 20); acao.extra = pega([0, 0, 2, -2]);
     acao.def = { i: { tipo: pega(['nenhuma', 'esquiva', 'bloqueio', 'kawarimi', 'negar', 'aparar']), d: 1 + Math.floor(rnd() * 20), extra: pega([0, 1]) } };
     A.katonUsado = true;
-    const quem = i, pv = M.previa(A, p, acao, i), antes = quem.vida + quem.escudo.v, ck = p.ck, vp = p.vida, meio = p.st.cls === 'tai' && acao.alvos[0] !== 'i'; /* Ímpeto sobe entre um alvo e outro */
+    const quem = i, pv = M.previa(A, p, acao, i), antes = quem.vida + quem.escudo.v, esc0 = quem.escudo.v, ck = p.ck, vp = p.vida, meio = p.st.cls === 'tai' && acao.alvos[0] !== 'i'; /* Ímpeto sobe entre um alvo e outro */
     const r = M.agir(A, acao), ctx = `${acao.nomeTec || acao.tipo} ${acao.rank} ${maestria} d${acao.dAtk} ${JSON.stringify(acao.def.i)} ${JSON.stringify(perks)} alvo ${JSON.stringify(pAlvo)} ${p.st.cls}/${p.st.cla}`;
     if (!r.ok) { const e = r.erro.replace(/\d+/g, 'n').slice(0, 40); recusas[e] = (recusas[e] || 0) + 1; continue; }
     feitos++;
     const ruim = numeroRuim(A); if (ruim) erros.push(ctx + ': ' + ruim);
     /* quem bate também leva reflexo e contra-ataque: compara só o lado do alvo, sem o que vai além da vida */
-    const tirou = antes - quem.vida - quem.escudo.v, espera = Math.min(antes, pv.fim.dano);
+    const engoliu = M.efeitoJutsu(acao).engole === 'escudo' && !quem.escudo.v ? Math.max(0, esc0 - pv.fim.dano) : 0; /* escudo que some depois do golpe não é dano */
+    const tirou = antes - quem.vida - quem.escudo.v - engoliu, espera = Math.min(antes, pv.fim.dano);
     const sorte = /Sorte do Diabo: .*o golpe erra|acerta uma cópia/.test(r.linhas.join(' ')); /* sorteio de perk, não é conta */
     if (!meio && !sorte && Math.abs(tirou - espera) > 1) erros.push(`${ctx}: prévia ${espera} (${pv.fim.res}), tirou ${tirou}`);
     if (espera > 0) comDano++;
@@ -140,7 +141,7 @@ test('calculadora lê a conta do jeito brasileiro, com vírgula solta e campo pe
 test('conta do motor aberta fecha: custo da ação = o que sai do chakra em todo jutsu', () => {
   for (let n = 0; n < 1500; n++) {
     const L = luta({ perks: { [pega(S.PERKS)]: 1 + Math.floor(rnd() * 3), 'Controle Refinado': Math.floor(rnd() * 4) }, cls: pega(S.CLS.map((c) => c.id)), cla: pega(S.CLAS.map((c) => c.id)), ctrl: pega([null, { ramo: 'refino', m: 2 }, { ramo: 'total', m: 1 }]) });
-    const j = pega(JT)[1]; if (['Chakra Kyūshū', 'Hijutsu: Mushidama'].includes(j) || S.JT_DRENA[j] || /^Rasen/.test(j)) continue;
+    const j = pega(JT)[1]; if (j === 'Hijutsu: Mushidama' || S.JT_EFEITOS[j]?.drena || S.JT_DRENA[j] || /^Rasen/.test(j)) continue;
     L.p.fadiga = { n: j, k: pega([1, 3, 5]) }; L.p.lesoes = pega([[], ['Chakra instável']]); L.A.katonUsado = true; L.a.ck = 0;
     if (L.p.st.cla === 'hoshigaki') continue;
     const m = pega(['Iniciante', 'Intermediário', 'Avançado']), acao = acaoDe({ n: j, m }, L), c = M.custoAcao(L.p, acao), ck = L.p.ck, r = M.agir(L.A, acao);

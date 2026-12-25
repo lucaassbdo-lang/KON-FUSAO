@@ -70,7 +70,8 @@ function buscaGlobalLore() {
     ...telas.map(([nome, id]) => ({ nome, grupo: 'Tela', abrir: fechaE(() => ir(id)) })),
     ...ehMestre() ? [{ nome: 'Cofre · Lore', grupo: 'Tela', abrir: fechaE(() => { crAba = 'arq'; arqPasta = 'lore'; ir('cronica'); }) }, { nome: 'Painel do mestre', grupo: 'Tela', abrir: fechaE(() => abrePainelMestre()) }] : [],
     ...q ? [
-      ...fichas.map((f) => ({ nome: f.nome, grupo: 'Ficha', termos: f.vila, abrir: fechaE(() => abreNinja(f.id)) })),
+      ...npcBusca().map((x) => ({ nome: x.nome, grupo: x.grupo, termos: x.termos, abrir: fechaE(x.abrir) })),
+      ...fichas.filter((f) => !f.npc).map((f) => ({ nome: f.nome, grupo: 'Ficha', termos: f.vila, abrir: fechaE(() => abreNinja(f.id)) })),
       ...JT.map((j) => ({ nome: j[1], grupo: 'Jutsu', termos: j[0] + ' ' + j[3], abrir: fechaE(() =>
         modal(`<h2>${esc(j[1])}</h2><p class="trv">Rank ${esc(j[2])} · ${esc(j[0])}</p><p>${esc(j[3])}</p><button class="bt" data-fecha>Fechar</button>`)) })),
       ...(ARQ?.itens || []).filter((x) => x.pasta === 'ini' && (verDe(x) !== 'oculto' || arqMestre && ehMestre())).map((x) => ({

@@ -67,8 +67,8 @@ if(cfg.tutorial&&!(cfg.tours||{}).titulo){cfg.tours={...(cfg.tours||{}),titulo:1
 {const ag=MOTOR.agir;MOTOR.agir=function(A,acao){
   const t0=Date.now(),r=ag.apply(this,arguments);
   try{if(r?.ok&&A===AR){const L=(A.log||[]).filter(x=>x.em>=t0).map(x=>x.t),au=MOTOR.achar(A,acao.autor);
-    const at=L.map(l=>/賽 Ataque(?: em ([^:]+))?: d20=(\d+) ([+-]\d+) = (\d+)(.*)/.exec(l)).find(Boolean);
-    if(at){const df=L.map(l=>/盾 (.+?) — ([^:]+): d20=(\d+) ([+-]\d+) = (\d+)/.exec(l)).find(Boolean),crit=/CRÍTICO/.test(at[5]),falha=/FALHA/.test(at[5]);
+    const at=L.map(l=>/賽 Ataque(?: em ([^:]+))?: d\d+=(\d+) ([+-]\d+) = (\d+)(.*)/.exec(l)).find(Boolean);
+    if(at){const df=L.map(l=>/盾 (.+?) (?:—|com) ([^:]+): d\d+=(\d+) ([+-]\d+) = (\d+)/.exec(l)).find(Boolean),crit=/CRÍTICO/.test(at[5]),falha=/FALHA/.test(at[5]);
       const res=falha?'falha':crit?'critico':df?(+df[5]>+at[4]?'evitou':+df[5]===+at[4]?'raspao':/Defender|Bloque/i.test(df[2])?'bloqueou':'acertou'):'acertou';
       A.rolagem={t:Date.now(),quem:au?.nome||'',tec:acao.nomeTec||'',atk:{d:+at[2],b:+at[3],tot:+at[4]},def:df?{nome:df[1],tipo:df[2],d:+df[3],b:+df[4],tot:+df[5]}:null,alvo:at[1]||df?.[1]||'',res}}}}catch(e){}
   return r}}

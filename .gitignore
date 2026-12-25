@@ -1,5 +1,6 @@
-node_modules/
+node_modules
 fonte/_dev.html
 .env
 *.zip
 .DS_Store
+__pycache__

@@ -1,0 +1,37 @@
+/* ===== Jornal da saga: foto com legenda, boato, coluna, tempo, cartas, prévia e galeria ===== */
+.jrMat figure{border:0;background:none}.jrMat figure::after{content:none}
+.jrFoto{display:block;position:relative;border:1px solid var(--c7t);background:#000}
+.jrFoto::after{content:"";position:absolute;inset:0;background:radial-gradient(#000 .8px,transparent 1.2px) 0 0/4px 4px;opacity:.28;mix-blend-mode:multiply;pointer-events:none}
+.jrMat figcaption{padding:5px 0 5px 9px;border-left:4px solid var(--c7t);margin-top:5px;font:500 14px/1.35 var(--body);overflow-wrap:anywhere}
+.jrPor{margin:0 0 8px;font:700 14px/1.3 var(--body)}.jrPor.fim{margin:6px 0 0;text-align:right}
+/* a coluna da direita desce ao lado das matérias, sem buraco embaixo da manchete */
+.j7Corpo.comLado{grid-template-rows:auto 1fr}.j7Corpo.comLado .j7Lado{grid-column:2;grid-row:1/span 2}.j7Corpo.comLado .jrColunas{grid-column:1;columns:2 230px}.j7Corpo.comLado .jrColunas.n1{columns:auto}
+/* boato: papel de recado, borda picotada, sempre com o aviso */
+.jrDiz{margin:0 0 10px;font:700 14px/1.3 var(--body)}
+.s-boato{padding:12px 12px 6px;background:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--c7t) 13%,transparent) 23px 24px),color-mix(in srgb,#d8c25a 26%,var(--c7p));border:2px dashed var(--c7t)}
+.s-boato h4{border-bottom-style:dashed}.s-boato h4 i{border-radius:50%}
+.s-boato .jrDiz,.jrManchete .jrDiz{display:inline-block;padding:3px 8px;background:var(--c7t);color:var(--c7p)}
+.s-boato .jrMat h3{font-style:italic;font-weight:500}.s-boato .jrMat h3::before{content:"“"}.s-boato .jrMat h3::after{content:"”"}
+.s-boato .jrMat+.jrMat{border-top-style:dashed}
+.s-opiniao{break-inside:avoid;padding:14px 0 4px;border-block:5px double var(--c7t)}.s-opiniao h4{border-bottom:0;margin-bottom:4px}.s-opiniao .jrTx p{font-style:italic}
+.s-tempo{padding:12px;border:1px solid var(--c7t);outline:1px solid var(--c7t);outline-offset:3px}.s-tempo .jrTx p{font:500 15px/1.45 var(--body);hyphens:none}
+.jrRodape{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 28px;margin-top:20px;padding-top:18px;border-top:3px solid var(--c7t)}.jrRodape .jrSec{margin:0}.jrRodape .jrMat h3{font-size:20px}
+.s-classificado .jrPor.fim{text-align:center}
+.jrRodape .s-classificado{columns:2 200px;column-gap:10px}.jrRodape .s-classificado h4{column-span:all}
+.jrPrevia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;max-width:1080px;margin:0 auto 14px;padding:10px 14px;background:var(--sumi2);border-left:6px solid var(--m6mestre)}.jrPrevia p{margin:0;font:500 16px/1.4 var(--body);color:var(--txt)}.jrPrevia b{margin-right:8px;font:400 20px/1 var(--disp)}.jrPrevia .bt{min-height:44px}
+.ltPapel figcaption{margin-top:6px;font:500 15px/1.4 var(--body)}
+/* galeria do editor */
+.jgGal{margin:8px 0}.jgGal summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font:400 18px var(--disp)}.jgGal summary::before{content:"+";width:22px;font:700 20px var(--body)}.jgGal[open] summary::before{content:"−"}
+.jgCorpo{max-height:46vh;overflow:auto;padding:0 6px 8px 0}.jgCorpo h3{margin:12px 0 6px;font:700 15px var(--body)}
+.jgLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.jgLista button{display:grid;align-content:start;gap:4px;min-width:0;padding:4px;text-align:left;background:none;border:2px solid transparent;color:inherit;font:600 13px/1.25 var(--body);cursor:pointer}
+.jgLista img{display:block;width:100%;height:84px;object-fit:cover;object-position:50% 20%;background:#0002}.jgLista button:hover{border-color:currentColor}.jgLista [aria-pressed=true]{border-color:var(--selo);background:color-mix(in srgb,var(--selo) 16%,transparent)}.jgLista button:focus-visible{outline:3px solid var(--sinal);outline-offset:1px}
+/* a folha se ajeita pela largura que sobra (o Guia aberto do lado espreme a tela) */
+#jrCorpo{container:jrTela/inline-size}.j7Folha{container:jrFolha/inline-size}
+#jornal .jrNome{font-size:clamp(58px,13.6cqi,148px)}
+@container jrTela (max-width:980px){.j7Grade.com{grid-template-columns:minmax(0,1fr)}.j7Grade.com .j7Mesa{order:0;position:static}.j7Pauta{max-height:300px}}
+@container jrFolha (max-width:900px){#jornal .j7Corpo.comLado{display:block}#jornal .j7Corpo .j7Lado{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:18px;padding:20px 0 0;border-left:0;border-top:3px solid var(--c7t)}}
+@container jrFolha (max-width:680px){#jornal .j7Kj{position:static;writing-mode:horizontal-tb;display:inline-block;margin:4px 0 6px}#jornal .jrNome{font-size:min(19cqi,90px);white-space:nowrap}}
+@media(max-width:760px){.jgLista{grid-template-columns:repeat(3,minmax(0,1fr))}.jgLista img{height:72px}}
+/* croqui de mapa de luta é escuro: clareia pra imprimir */
+.jrMat img[src*="/bm-"]{filter:grayscale(1) brightness(2.3) contrast(1.15) sepia(.16)}

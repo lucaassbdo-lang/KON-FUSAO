@@ -67,9 +67,9 @@ export class Peca {
 }
 /* folha com vários desenhos: uma textura só pra todas as capas e etiquetas */
 export class Folha {
-  constructor(cols, rows, w, h) { Object.assign(this, { cols, rows, w, h, n: 0 }); this.c = document.createElement('canvas'); this.c.width = cols * w; this.c.height = rows * h; this.x = this.c.getContext('2d'); this.t = new T.CanvasTexture(this.c); this.t.colorSpace = T.SRGBColorSpace; this.t.anisotropy = 4; }
+  constructor(cols, rows, w, h, k = 1) { Object.assign(this, { cols, rows, w, h, k, n: 0 }); this.c = document.createElement('canvas'); this.c.width = cols * w * k; this.c.height = rows * h * k; this.x = this.c.getContext('2d'); this.t = new T.CanvasTexture(this.c); this.t.colorSpace = T.SRGBColorSpace; this.t.anisotropy = 4; }
   plano(larg, alt, f) {
-    const i = this.n++ % (this.cols * this.rows), a = i % this.cols, b = i / this.cols | 0; this.x.save(); this.x.beginPath(); this.x.rect(a * this.w, b * this.h, this.w, this.h); this.x.clip(); this.x.translate(a * this.w, b * this.h); f(this.x, this.w, this.h); this.x.restore(); this.t.needsUpdate = true;
+    const i = this.n++ % (this.cols * this.rows), a = i % this.cols, b = i / this.cols | 0; this.x.save(); this.x.scale(this.k, this.k); this.x.beginPath(); this.x.rect(a * this.w, b * this.h, this.w, this.h); this.x.clip(); this.x.translate(a * this.w, b * this.h); f(this.x, this.w, this.h); this.x.restore(); this.t.needsUpdate = true;
     const g = new T.PlaneGeometry(larg, alt), u = g.attributes.uv, W = this.cols * this.w, H = this.rows * this.h;
     for (let k = 0; k < 4; k++) u.setXY(k, (a * this.w + 1 + u.getX(k) * (this.w - 2)) / W, 1 - ((b + 1) * this.h - 1 - u.getY(k) * (this.h - 2)) / H);
     return g;

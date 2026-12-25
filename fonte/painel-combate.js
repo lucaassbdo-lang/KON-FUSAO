@@ -230,10 +230,10 @@ function apresentaCombate() {
     ...(autor.st.cls==='bar'?[['Adaptação · alvo selecionado',MOTOR.adaptacao(autor,alvo)?'+1 no ataque e na defesa · +'+(MOTOR.adaptacao(autor,alvo)+Math.round(baransuNivel(autor.st.nivel)*100))+'% de dano':'Inativa']]:[]),
     ...(autor.sobrecarga?[['Sobrecarga','+'+autor.sobrecarga+'% no próximo jutsu ofensivo']]:[]),
     ['Ímpeto Kon Fusão', autor.impeto || 0],
-    ['Planos ativos', (autor.buffs || []).map(({v}) => (v >= 0 ? '+' : '') + v).join(', ') || '—'],
-    ['Apoios ativos', (autor.efeitos || []).map(e => e.n+' · '+e.t+'t').join(', ') || '—'],
-    ['Condições', (autor.cond || []).map((c) => c.n).join(', ') || '—'],
-    ['Modo', autor.modo?.est || '—'],
+    ['Planos ativos', (autor.buffs || []).map(({v}) => (v >= 0 ? '+' : '') + v).join(', ') || 'nenhum'],
+    ['Apoios ativos', (autor.efeitos || []).map(e => e.n+' · '+e.t+'t').join(', ') || 'nenhum'],
+    ['Condições', (autor.cond || []).map((c) => c.n).join(', ') || 'nenhum'],
+    ['Modo', autor.modo?.est || 'nenhum'],
     ...passivasClaLuta(AR, autor),
   ] : [['Passivas', 'Escolha um combatente para ver os efeitos ativos.']];
   painelCombate.innerHTML = `<div class="combCab"><div><h2 id="combTitulo" tabindex="-1">Calculadora de combate</h2>
@@ -273,7 +273,7 @@ function apresentaCombate() {
       <label class="combCheck"><input type="checkbox" data-comb-dado="defende"${marcado('defende')}> Defendendo</label>
       <label class="combCheck"><input type="checkbox" data-comb-dado="critico"${marcado('critico')}> Crítico confirmado</label>
       </div>
-      <button type="button" class="bt" data-discord>Dado do Discord</button> <button type="button" class="bt" data-comb-rola ${AR&&(!autor||!podeAgir(autor))?'disabled':''}>Rolar d20 · ${d.d20 || '—'}</button>` : ''}
+      <button type="button" class="bt" data-discord>Dado do Discord</button> <button type="button" class="bt" data-comb-rola ${AR&&(!autor||!podeAgir(autor))?'disabled':''}>Rolar d20 · ${d.d20 || '?'}</button>` : ''}
       <div data-comb-saida></div>
     </section>
     <section class="combCol" aria-label="Defesa e vida"><h3>Defesa e vida</h3>
@@ -444,8 +444,8 @@ painelCombate.onclick = (e) => {
   if('discord' in t){
     const {autor,alvo,acao}=parametrosCombate();if(!autor||!podeAgir(autor))return toast('Aguarde sua vez.');
     const completo=ehMestre()&&alvo&&['jutsu','soco','arma','tecnica','genjutsu'].includes(acao.tipo);
-    const m=modal(`<form class="dzModal"><h2>Dados do Discord</h2><label>Atacante · d20<input name="ataque" type="number" required min="1" max="20"></label><label>Bônus extra do ataque<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}
-      ${completo?`<label>Defesa<select name="defesa">${opcoesDefesa(alvo,acao,autor)}</select></label><label>Defensor · d20<input name="d" type="number" min="1" max="20"></label><label>Bônus extra da defesa<input name="dx" type="number" value="0"></label>`:''}
+    const m=modal(`<form class="dzModal"><h2>Dados do Discord</h2><label>Atacante · d${MOTOR.dadoDe(autor,'atk')}<input name="ataque" type="number" required min="1" max="${MOTOR.dadoDe(autor,'atk')}"></label><label>Bônus extra do ataque<input name="bx" type="number" value="0"></label>${guiaChipsHTML()}
+      ${completo?`<label>Defesa<select name="defesa">${opcoesDefesa(alvo,acao,autor)}</select></label><label>Defensor · d${MOTOR.dadoDe(alvo,'def')}<input name="d" type="number" min="1" max="${MOTOR.dadoDe(alvo,'def')}"></label><label>Bônus extra da defesa<input name="dx" type="number" value="0"></label>`:''}
       <button class="bt pri">${completo?'Resolver no Kon Fusão':'Registrar dado'}</button><button type="button" class="bt" data-fecha>Cancelar</button></form>`);
     const f=m.querySelector('form');f.querySelectorAll('[data-dzb]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dzb;f.elements.bx.value=n?(+f.elements.bx.value||0)+n:0});f.onsubmit=async ev=>{
       ev.preventDefault();const dado=Number(f.elements.ataque.value);
@@ -632,7 +632,7 @@ function selecionaGuia(id){
     const rolar=form.elements.rolar;rolar.disabled=true;
     try{
       estadoCombate.autor=a.id;
-      const valor=ehMestre()?MOTOR.d20():(await rolaDadoDaMesa(20)).valores[0];
+      const valor=ehMestre()?MOTOR.rolaDado(a,g.tipo==='defesa'?'def':'atk'):(await rolaDadoDaMesa(20)).valores[0];
       if(!form.isConnected)return;
       campo.value=valor;
       calcula();

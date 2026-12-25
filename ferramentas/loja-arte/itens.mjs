@@ -13,7 +13,7 @@ export function octogono(x, cx, cy, r, cor, kj) {
   x.fillStyle = '#140f12'; x.font = `${r * 1.05}px ${PINCEL}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(kj, cx, cy + r * .04);
 }
 let capas, matCapa;
-export const abreCapas = () => { capas = new Folha(8, 8, 128, 176); matCapa = new T.MeshToonMaterial({ map: capas.t, gradientMap: MAT.gradientMap }); return () => { capas.t.dispose(); matCapa.dispose(); }; };
+export const abreCapas = (k = 1) => { capas = new Folha(8, 8, 128, 176, k); matCapa = new T.MeshToonMaterial({ map: capas.t, gradientMap: MAT.gradientMap }); return () => { capas.t.dispose(); matCapa.dispose(); }; };
 
 /* lâmina: comprimento, altura, curva (quanto levanta na ponta) */
 function lamina(P, x0, L, h, curva, cor = COR.aco, d = .012) {

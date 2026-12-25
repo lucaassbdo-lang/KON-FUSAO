@@ -389,3 +389,8 @@ html.m6On #creditos .cdRolo{width:min(760px,calc(100vw - var(--m6E) - 28px))}
 .mtLista b{font-size:15px;line-height:1.15;overflow-wrap:anywhere}.mtLista small{font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtLista button:focus-visible{outline:3px solid var(--ora);outline-offset:0}
 .mtPe{display:flex;flex-wrap:wrap;gap:8px}
 .modal .campo:has(#mtN),.modal .campo:has(#mfS){margin-bottom:14px}.modal .campo:has(#mtQ){margin-bottom:8px}
+
+/* conta: dois botões não espremem o nome */
+#conta .ctTx b{line-height:1.25}
+#conta .ctFicha:has(.bt+.bt){grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:10px}#conta .ctFicha:has(.bt+.bt) .ctRet{grid-row:1/3;height:100%;min-height:112px}#conta .ctFicha:has(.bt+.bt) .ctTx{grid-column:2/-1;padding-top:10px}#conta .ctFicha:has(.bt+.bt)>.bt{margin:0 0 10px!important;grid-column:auto;min-width:0;white-space:normal}
+@media(max-width:620px){#conta .ctFicha:has(.bt+.bt)>.bt{margin:0 0 10px!important}}

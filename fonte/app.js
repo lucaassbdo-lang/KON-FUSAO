@@ -102,7 +102,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&$
   /* qual faixa toca no título: no Wind, o som do próprio clipe; no resto, a trilha do título */
   window.faixaTitulo=()=>fase==='wind'&&temWind()?'wind':'titulo';
   const noTitulo=()=>!$('#titulo').hidden&&comEfeitos();
-  function hist(){const v=innerWidth/innerHeight<.9?'assets/hist-v.mp4':'assets/hist-h.mp4';if(!V.src.endsWith(v))V.src=v}
+  function hist(){const v=innerWidth/innerHeight<.9&&!T.classList.contains('mc')?'assets/hist-v.mp4':'assets/hist-h.mp4';if(!V.src.endsWith(v))V.src=v}
   /* fundo ambiente: o próprio clipe, minúsculo e desfocado, preenchendo as laterais */
   function amb(){if(!vivo||fase!=='wind')return;try{ax.drawImage(W,0,0,36,48)}catch(e){}tAmb=setTimeout(amb,90)}
   function mostra(q){T.classList.toggle('wind',q==='wind');T.classList.toggle('vid',q==='wind'||q==='filme');T.classList.toggle('filmeK',q==='filme');if(q!=='arte')T.classList.remove('arte')}
@@ -115,12 +115,12 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&$
   W.addEventListener('error',()=>{window.__semWind=true;if(fase==='wind'){fase='filme';if(noTitulo())vaiFilme()}});
   V.addEventListener('error',()=>{if(fase==='filme')vaiArte()});
   window.menuVid=on=>{
+    if(on)window.menuCenaLiga?.();
     if(on&&comEfeitos()){vivo=true;({wind:vaiWind,filme:()=>{if(window.__lento)return vaiArte();hist();mostra('filme');V.play().catch(vaiArte)},arte:()=>{if(!T.classList.contains('arte'))vaiArte()}})[fase]()}
     else{vivo=false;W.pause();V.pause();clearTimeout(tArte);clearTimeout(tAmb);L.classList.remove('on')}};
   addEventListener('resize',()=>{if(fase==='filme'&&noTitulo()){const p=!V.paused,t=V.currentTime;hist();V.currentTime=t;if(p)V.play().catch(()=>{})}});
 }
-/* dono do site entra como mestre */
-(async()=>{try{if(typeof window.claude?.use==='function'){const u=await claude.use('user');if(u&&await u.isOwner()){window.__dono=true}}}catch(e){}})();
+/* ninguém entra como mestre sozinho, nem o dono da página: só pela porta, com a senha (extra2.js) */
 /* ---------- portão e céu ---------- */
 $('#portao').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -217,22 +217,23 @@ const soma=o=>Object.values(o||{}).reduce((s,v)=>s+(Number(v)||0),0);
 /* progresso do jutsu (19/12): o player vê o rank de maestria em degraus e duas barras;
    os controles (rank, barras arrastáveis, remover) só aparecem pro mestre */
 const JT_RANKS=['Iniciante','Intermediário','Avançado','Oculto I','Oculto II'];
-function jtProgressoHTML(j,i){
-  const M=ehMestre(),at=Math.max(0,JT_RANKS.indexOf(j.m||'Iniciante')),a=Math.max(0,Math.min(100,+j.a||0)),ma=Math.max(0,Math.min(100,+j.ma||0));
+function jtProgressoHTML(j,i,f){
+  const M=ehMestre(),at=Math.max(0,JT_RANKS.indexOf(j.m||'Iniciante')),a=Math.max(0,Math.min(100,+j.a||0)),ma=Math.max(0,Math.min(100,+j.ma||0)),mae=f?maeJutsuHTML(f,j):null;
   const degraus=`<ol class="jtDegraus" aria-label="Rank de maestria: ${esc(j.m||'Iniciante')}">${JT_RANKS.map((r,k)=>`<li class="${k<at?'feito':k===at?'aqui':''}${k>2?' oculto':''}"><i></i><span>${r}</span></li>`).join('')}</ol>`;
   const barra=(n,v,cls,dica)=>`<div class="jtBarra ${cls}"><p><span>${n}</span><b>${v}%</b></p><div role="progressbar" aria-label="${n}" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${v}%"></i></div>${dica?`<small>${dica}</small>`:''}</div>`;
-  const ver=`<div class="jtVer">${degraus}${barra('Aprendizagem',a,'apr',a>=100?'Pronta pra virar maestria: fala com o mestre.':'Quando chega em 100%, vira maestria.')}${barra('Maestria no rank',ma,'mae',ma>=100?'Pronto pro próximo rank.':'')}</div>`;
+  const ver=`<div class="jtVer">${degraus}${barra('Aprendizagem',a,'apr',mae?mae.apr:'')}${barra('Maestria no rank',ma,'mae',mae?mae.ma:'')}${mae?.req||''}</div>`;
   if(!M)return `<div class="jtLado">${ver}</div>`;
   return `<div class="jtLado">${ver}<details class="jtMestre"><summary><span>Ajustar</span><em>só o mestre vê</em></summary>
     <div class="campo"><label for="jr${i}">Rank de maestria</label><select id="jr${i}" data-jr="${i}">${JT_RANKS.map(r=>`<option${r===j.m?' selected':''}>${r}</option>`).join('')}</select></div>
     <div class="campo"><label for="ja${i}">Aprendizagem · ${a}%</label><input id="ja${i}" type="range" min="0" max="100" value="${a}" data-ja="${i}"></div>
     <div class="campo"><label for="jm${i}">Maestria no rank · ${ma}%</label><input id="jm${i}" type="range" min="0" max="100" value="${ma}" data-jm="${i}" class="azul"></div>
+    ${mae?.mestre||''}
     <button class="bt mini" data-jx="${i}" aria-label="Tirar ${esc(j.n)} da ficha">Tirar da ficha</button></details></div>`;
 }
 function rFichas(){
   const g=$('#selGrade');
   g.innerHTML=fichas.map(f=>{const c=CLA(f.cla),cl=CLSF(f.cls);const e=est(f);return `<button class="ninja${f.morto?' morto':''}" data-abre="${esc(f.id)}" aria-label="Abrir ${esc(f.nome)}" style="--c:${esc(e.cor||'#ff6a13')}">
-    <img src="${esc(retratoDe(f))}" alt="">${f.ret&&e.kanji?`<span class="kjC">${esc(e.kanji)}</span>`:''}${f.teste?'<span class="tTeste">TESTE</span>':''}
+    <img src="${esc(retratoDe(f,'menu'))}" alt="">${aparImg(f,'menu')&&e.kanji?`<span class="kjC">${esc(e.kanji)}</span>`:''}${f.teste?'<span class="tTeste">TESTE</span>':''}
     <span class="nv">${f.nivel}</span>${iniPendente(f)&&podeIni(f)?'<span class="tAviso">escolher jutsus</span>':''}
     <span class="rot"><b>${esc(f.nome)}</b><span>${esc(c?c.n:'?')} · ${esc(cl?cl.n:'?')}${f.morto?' · caído':''}${f.dono?(cfg.perfil&&f.dono===cfg.perfil.id?' · sua':(f.donoNome?' · '+esc(f.donoNome):'')):''}</span></span></button>`}).join('')+
     `<button class="ninja novo" data-ir="novo">+ Novo ninja</button>`;
@@ -391,11 +392,13 @@ function detalheCls(id,escolher){const c=CLSF(id),u=CLS_UI[id]||['忍',''];
 const PASSOS=['Identidade','Clã','Classe','Nível','Pontos','Jutsus','Fim'];
 let rasc=null,passo=0;
 const novaF=()=>({id:'f'+Date.now().toString(36),nome:'',idade:'',vila:'Konoha',ret:'',cla:'',cls:'',nivel:null,patente:'Genin',afin:'',livres:{},clsp:{},perks:{},jutsus:[],romp:0,vidaAt:null,ckAt:null,inv:'',hist:'',parc:'',alem:'',morto:false});
-const unicoOcupado=(id,eu)=>fichas.some(f=>f.cla===id&&!f.morto&&f.id!==eu);
+const unicoOcupado=(id,eu)=>fichas.some(f=>f.cla===id&&!f.npc&&!f.morto&&f.id!==eu);
 const rotuloNaturezaJutsu = j => ({hyoton:'Hyōton',jiton:'Jiton',...EL})[naturezaJutsu(j)] || 'Técnica';
+/* o mestre lê tudo o que está escrito; o player não vê afinidade lacrada */
+const afinidadesVistas = f => ehMestre() ? afinidadesEscritas(f) : afinidadesAbertas(f);
 function selosFicha(f) {
   const outros = new Map();
-  for (const e of [herancaElemental(f), ...afinidadesEscritas(f)]) {
+  for (const e of [herancaElemental(f), ...afinidadesVistas(f)]) {
     const k=chaveElemento(e);
     if(e&&!ELEM_JT.includes(k)&&!outros.has(k))outros.set(k,e);
   }
@@ -454,9 +457,9 @@ function rNovo(){
   else if(passo===4){h=`<h2>Distribua os pontos</h2><p>Os fixos do clã já entram sozinhos. Você distribui os livres em qualquer atributo e os da classe nos atributos dela.</p>${distHTML(f)}`}
   else if(passo===5){h=kitInicialHTML(f)}
   else{const k=calc(f),c=CLA(f.cla),cl=CLSF(f.cls),fl=livresTot(f)-soma(f.livres),fc=clsTot(f)-soma(f.clsp);
-    h=`<h2>${esc(f.nome)||'Sem nome'}</h2><p>${c?c.n:'?'} · ${cl?cl.n:'?'} · nível ${f.nivel} (${k.t[2]}) · afinidade ${elsDe(f).map(e=>EL[e]).join(' · ')||'—'}${herancaElemental(f)?' · '+herancaElemental(f):''}</p>
+    h=`<h2>${esc(f.nome)||'Sem nome'}</h2><p>${c?c.n:'?'} · ${cl?cl.n:'?'} · nível ${f.nivel} (${k.t[2]}) · afinidade ${elsDe(f).map(e=>EL[e]).join(' · ')||'a definir'}${herancaElemental(f)?' · '+herancaElemental(f):''}</p>
     ${fl||fc?`<div class="aviso">Ainda sobram ${fl} livres e ${fc} da classe. Dá pra terminar e distribuir depois na ficha.</div>`:'<div class="okk">Pontos distribuídos.</div>'}
-    <div class="stats">${statsHTML(k)}</div>${classeEquipamento(f)?equipamentoHTML(f):''}` }
+    <div class="stats">${statsHTML(k)}</div>${equipCriacaoHTML(f)}` }
   C.innerHTML=h;
   $('#navSt').textContent=passo===4?`Livres: ${livresTot(f)-soma(f.livres)} · Classe: ${clsTot(f)-soma(f.clsp)}`:'';
   $('#pAnt').disabled=passo===0;$('#pProx').textContent=passo===6?'Criar ninja':'Próximo';
@@ -648,8 +651,7 @@ function bindNovo(){
     };
   }
   if(passo===4)bindDist(C,f,rNovo);
-  const equip=$('.equipFicha',C);
-  if(equip)equip.oninput=equip.onchange=()=>{f.equipamento=leEquipamento(f,equip)};
+  if(passo===6)ligaEquip(f,true);
 }
 
 /* ===== rolagem de nível e afinidades ===== */
@@ -713,13 +715,9 @@ $('#pProx').onclick=()=>{
   if(passo===3){if(f.nivel==null)return toast('Role o nível');const A=rolaEstado(f).af;if(!A.fim)return toast('Termine as chances de elemento');if(!A.els.length)return toast('Gire os elementos')}
   if(passo===5&&selecaoKit(f).nomes.slice(0,2).includes(''))return toast('Escolha o apoio e o ataque da sua natureza.');
   if(passo<6){passo++;sfx('ok');rNovo();$('#novo').scrollTop=0;return}
-  if(classeEquipamento(f)){
-    const equipado=leEquipamento(f,$('.equipFicha',$('#passo')));
-    if(!equipado)return toast('Dê um nome ao seu equipamento de assinatura.');
-    f.equipamento=equipado;
-  }else delete f.equipamento;
+  {const falta=equipCriacaoFalta(f);if(falta){toast(falta);$('#novo .eqvHost')?.scrollIntoView({block:'start'});return}}
   f.jutsus=selecaoKit(f).nomes.filter(Boolean).map(n=>({n,m:'Iniciante',a:0,ma:0,ini:1}));
-  f.iniModelo=2;f.iniOk=1;delete f._jx;delete f._kit;delete f._papelKit;
+  f.iniModelo=2;f.iniOk=1;equipCriacaoFecha(f,Date.now());delete f._jx;delete f._kit;delete f._papelKit;
   f.vidaAt=null;f.ckAt=null;delete f._r;travar(f);f.hp=[];{const eu=cfg.perfil;if(eu&&!ehMestre()){f.dono=eu.id;f.donoNome=eu.apelido}}fichas.push(f);salvar();sfx('gongo');fAtual=f.id;rasc=null;aba='status';ir('ficha');toast('Ninja registrado');
 };
 $('#pCancel').onclick=()=>{rasc=null;ir('titulo')};
@@ -742,14 +740,14 @@ function rFicha(){
   {const e=est(f);fichaCena.dataset.layout=e.layout||'registro';fichaCena.dataset.barra=e.barra||'segmentada';fichaCena.dataset.ret=e.retLado||'esq';fichaCena.style.setProperty('--fcCor',e.cor||'');fichaCena.dataset.esconde=(e.esconde||[]).join(' ')}
   $('#fEditaM').hidden=!ehMestre();{const hb=$('#fHistM');if(hb){hb.hidden=!ehMestre();hb.onclick=()=>abreHistorico(fichas.find(x=>x.id===fAtual))}}
   const kanjiF=est(f).kanji||'忍',pctV=Math.max(0,Math.min(100,f.vidaAt/k.vida*100)),pctC=Math.max(0,Math.min(100,f.ckAt/k.ck*100));
-  const olhoF=typeof olhosDaFicha==='function'?olhosDaFicha(f).map(({d,n})=>{const md=typeof modoOlho==='function'?modoOlho(f,d,n):null;return md?`${md.nome} · ${md.est.split(' —')[0]} · ${md.maestria}`:d.n.split(' →')[0]}):[];
+  const olhoF=typeof olhosDaFicha==='function'?olhosDaFicha(f).map(({d,n})=>{const md=typeof modoOlho==='function'?modoOlho(f,d,n):null;return md?`${md.nome} · ${md.est.split(/ [—·]/)[0]} · ${md.maestria}`:d.n.split(' →')[0]}):[];
   const ctrlF=f.ctrl&&CONTROLE_CK[f.ctrl.ramo]?`${CONTROLE_CK[f.ctrl.ramo].n} · ${OLHO_MAESTRIA[f.ctrl.m]||''}`:'';
   const num=(n,v,cls='')=>`<div class="fcN ${cls}"><small>${n}</small><b>${v}</b></div>`;
   $('#fichaCab').className='fCab v3';
   {const cab=$('#fichaCab'),pt=String(k.t?.[2]||f.patente||'Genin').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');cab.dataset.patente=pt;
     const vp=vilaInfoF(f.vila);cab.style.setProperty('--vilaCor',vp?.cor||'transparent');cab.dataset.vilaKj=vp?.vk||''}
   $('#fichaCab').innerHTML=`<span class="fcVilaKj" aria-hidden="true">${esc(vilaInfoF(f.vila)?.vk||'')}</span><div class="fcFaixa" aria-hidden="true"><span>忍 Registro ninja</span><span>${esc(f.vila||'')}</span><span class="fcId">Nº ${String([...String(f.id||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))%100000,7)).padStart(5,'0')}</span></div>
-  <div class="ret" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt=""${f.ret?'':' class="retPadrao"'}><span class="fcHanko" aria-hidden="true">${esc(kanjiF)}</span><label>Trocar<input type="file" accept="image/*" hidden id="fRet"></label></div>
+  <div class="ret" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f,'ficha'))}" alt=""${aparImg(f,'ficha')?'':' class="retPadrao"'}><span class="fcHanko" aria-hidden="true">${esc(kanjiF)}</span><label>Trocar<input type="file" accept="image/*" hidden id="fRet"></label></div>
   <div class="fInfo"><span class="sub2">${esc(c.n)} · ${esc(cl.n)} · ${esc(f.vila)}</span><h1 class="placa">${esc(f.nome)}</h1>
   <div class="selosCab">${f.patente&&f.patente!==k.t[2]?`<span class="tag b">${esc(f.patente)}</span>`: ''}${selosFicha(f)}${olhoF.map(t=>`<span class="fcChip olho">眼 ${esc(t)}</span>`).join('')}${ctrlF?`<span class="fcChip ck">${esc(ctrlF)}</span>`:''}${f.morto?'<span class="seloEstado">Caído</span>':''}${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="iniAbre">Jutsus iniciais pendentes</button>':''}${teto?'<span class="tag r">Teto do tier: precisa de Rompimento</span>':''}</div></div>
   <div class="fcNivel" aria-label="Nível ${f.nivel}, ${esc(k.t[2])}"><small>Nível</small><b>${f.nivel}</b><span>${esc(k.t[2])}</span></div>
@@ -785,7 +783,7 @@ function rFicha(){
     <div class="campo"><label for="fAf">Afinidades</label><input id="fAf" value="${esc(f.afin)}"></div>
     <div class="campo"><label for="fAs">Maestria da assinatura${CLSF(f.cls)?' ('+esc(CLSF(f.cls).as[0])+')':''}</label><select id="fAs">${['Iniciante','Intermediário','Avançado'].map((r,i)=>`<option value="${i}"${i===(f.assin||0)?' selected':''}>${r}</option>`).join('')}</select></div>`:
     `<div class="ptInfo"><div><small>Patente</small><b>${esc(f.patente||'Genin')}</b></div><div><small>Rompimentos</small><b>${f.romp||0}</b></div>
-    <div class="ptAfin"><small>Afinidades</small><span>${String(f.afin||'').split(/[·,\/]+/).map(x=>x.trim()).filter(Boolean).map(x=>`<i>${elSelo(x)} ${esc(x)}</i>`).join('')||'<em>nenhuma ainda</em>'}</span></div>
+    <div class="ptAfin"><small>Afinidades</small><span>${afinidadesVistas(f).map(x=>`<i>${elSelo(x)} ${esc(x)}</i>`).join('')||'<em>nenhuma ainda</em>'}</span></div>
     <div><small>Assinatura${CLSF(f.cls)?' · '+esc(CLSF(f.cls).as[0]):''}</small><b>${['Iniciante','Intermediário','Avançado'][f.assin||0]}</b></div></div>`}</div>
     ${f.libera?`<div class="aviso ok">解 O mestre liberou a redistribuição: tira e põe onde quiser. Toque em Pronto quando acabar e tudo trava de novo. <button class="bt pri" id="ptPronto">Pronto</button></div>`:M?`<p><button class="bt" id="ptLibera">Liberar redistribuição</button></p>`:''}
     ${distHTML(f)}
@@ -805,11 +803,13 @@ function rFicha(){
       return '<li><strong>'+esc(n)+'</strong> · '+esc(situacao)+'<br>'+esc(j[3])+'<br><small>'+esc(habilidade.rank)+' · '+esc(habilidade.maestria)+' · '+fmt(custo)+' chakra'+(habilidade.tipo==='habil'?' · Mestre resolve o efeito':'')+'</small>'+(conta&&conta.passos.length?contaCustoHTML(conta):'')+'</li>';
     }).join('');
     const grupos=Object.entries(EL).map(([e,n])=>[n,JT.filter(j=>j[0]===e&&jtLiberado(j,f)&&!conhecidos.has(j[1]))]).filter(([,jt])=>jt.length);
-    h=`${ehMestre()?`<div class="bloco"><h2>Aprender</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="jSel" class="busca" style="max-width:420px">${grupos.map(([n,jt])=>`<optgroup label="${n}">${jt.map(j=>`<option value="${esc(j[1])}">${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`).join('')||'<option value="">Sem novas técnicas compatíveis</option>'}</select><button class="bt pri" id="jAdd"${grupos.length?'':' disabled'}>Adicionar</button><button class="bt" id="jNovo">Técnica própria</button></div><p>A barra laranja é a aprendizagem (100% vira maestria). A azul é a maestria dentro do rank. Treinar sozinho ×1, pergaminho ×1,5, mestre ×2.</p></div>`:`<div class="bloco"><h2>Jutsus</h2><p>Só o mestre ensina jutsu e muda o rank ou o treino. Pra aprender algo, faça um <b>pedido</b> no Diário da ficha.</p></div>`}
+    /* elemento raro fora do sangue da ficha: não aparece pra ninguém, mas o mestre pode ensinar */
+    const foraDoSangue=ehMestre()?JT.filter(j=>jutsuRaro(j)&&!jtLiberado(j,f)&&!conhecidos.has(j[1])):[];
+    h=`${ehMestre()?`<div class="bloco"><h2>Aprender</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="jSel" class="busca" style="max-width:420px">${grupos.map(([n,jt])=>`<optgroup label="${n}">${jt.map(j=>`<option value="${esc(j[1])}">${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`).join('')||'<option value="">Sem novas técnicas compatíveis</option>'}${foraDoSangue.length?`<optgroup label="Elemento raro, fora do sangue">${foraDoSangue.map(j=>`<option value="${esc(j[1])}">${esc(EL[j[0]])} · ${esc(j[1])} (${j[2]})</option>`).join('')}</optgroup>`:''}</select><button class="bt pri" id="jAdd"${grupos.length||foraDoSangue.length?'':' disabled'}>Adicionar</button><button class="bt" id="jNovo">Técnica própria</button></div><p>A barra laranja é a aprendizagem (100% vira maestria). A azul é a maestria dentro do rank. As duas sobem sozinhas com o uso na arena. Treino fora da luta: sozinho ×1, pergaminho ×1,5, mestre ×2.</p></div>`:`<div class="bloco"><h2>Jutsus</h2><p>Só o mestre ensina jutsu e muda o rank ou o treino. Pra aprender algo, faça um <b>pedido</b> no Diário da ficha.</p></div>`}
     ${guia?'<details class="bloco"><summary>'+(f.cla==='semcla'?'Treino geral':'Técnicas associadas ao clã')+'</summary><ul>'+guia+'</ul></details>':''}
     ${jtReqBloco(f)}
     <div class="lista">${(f.jutsus||[]).map((j,i)=>{if(JT_RETIRADOS.has(j.n))return '';const nome=nomeJutsu(j.n),d=jtInfo(nome);return `<div class="jt jtV2">${cartaJutsu(f,j,(j.s||SELOS[j.n])?`<div class="selos" aria-label="Selos de mão">${[...(j.s||SELOS[j.n])].map(c=>`<span title="${SELO_N[c]||'Selo cruzado'}">${esc(c)}<small>${SELO_N[c]||'Cruz'}</small></span>`).join('')}</div>`:'')}
-    ${jtProgressoHTML(j,i)}</div>`}).join('')||'<p style="color:var(--mut)">Nenhum jutsu ainda.</p>'}</div>`;
+    ${jtProgressoHTML(j,i,f)}</div>`}).join('')||'<p style="color:var(--mut)">Nenhum jutsu ainda.</p>'}</div>`;
   }else if(aba==='perks'&&!EXTRA_ABA.perks){
     const p=k.pools;
     h=`<div class="bolsos"><div class="bolso"><b>${k.prof-k.gasto}</b>proficiência sobrando de ${k.prof}</div><div class="bolso cl"><b>${p.classe}</b>classe</div><div class="bolso cl"><b>${p.origem}</b>origem (gerais)</div><div class="bolso cl"><b>${p.mente}</b>Mente (gerais e Mente)</div><div class="bolso cl"><b>${ATR.reduce((s,x)=>s+p['a_'+x.k],0)}</b>atributos em 50</div><div class="bolso cl"><b>${p.romp}</b>Rompimentos</div></div>
@@ -825,7 +825,7 @@ function rFicha(){
   }else{
     h=`<div class="campos"><div class="campo"><label for="fInv">Inventário e ryō</label><textarea id="fInv" style="min-height:220px">${esc(f.inv)}</textarea></div><div class="campo"><label for="fHist">História e anotações</label><textarea id="fHist" style="min-height:220px">${esc(f.hist)}</textarea></div></div>`;
   }
-  const extrasFicha=aba==='alem'?[...(djTem(f)?['dj']:[]),...(trilhasDaFicha(f).length?['linhagem']:[])]:aba==='estilo'?['cartao']:aba==='inv'&&classeEquipamento(f)?['equip']:[];
+  const extrasFicha=aba==='alem'?[...(djTem(f)?['dj']:[]),...(trilhasDaFicha(f).length?['linhagem']:[])]:aba==='estilo'?['cartao']:aba==='inv'&&temEquipFicha(f)?['equip']:[];
   if(aba==='status')h+=painelVila.html(f)+relacoesHTML(f);
   if(aba==='status')h+='<details id="sobreFicha"'+(window.__sobreAberto?' open':'')+'><summary>Sobre o personagem</summary>'+EXTRA_ABA.bio.html(f,k)+'</details>';
   for(const id of extrasFicha)h+=EXTRA_ABA[id].html(f,k);
@@ -937,18 +937,18 @@ function bindFicha(f){
   if(aba==='pontos'){
     const lb=$('#ptLibera');if(lb)lb.onclick=()=>{f.libera=true;toast('Redistribuição liberada');re()};const pr=$('#ptPronto');if(pr)pr.onclick=()=>{f.libera=false;travar(f);toast('Pontos travados');re()};
     if($('#nvM'))$('#nvM').onclick=()=>{if(f.nivel>1){f.nivel--;ajustaLivres(f);re()}};if($('#nvP'))$('#nvP').onclick=()=>{if(f.nivel<100){f.nivel++;sfx('ok');toast('+'+(CLA(f.cla)?.livre?5:3)+' pontos livres');re()}};
-    {const x=$('#fPat');if(x)x.onchange=e=>{f.patente=e.target.value;re()}};{const fm=$('#fMesa');if(fm)fm.onchange=e=>{if(e.target.value)f.mesa=e.target.value;else delete f.mesa;re()}}{const x=$('#fRomp');if(x)x.onchange=e=>{f.romp=Math.max(0,+e.target.value||0);{const s=aplicaXp(f,0,'Rompimento');if(s)toast(`A experiência guardada subiu ${s} nível${s>1?'s':''}`)}re()}};{const x=$('#fAf');if(x)x.onchange=e=>{f.afin=e.target.value;re()}};const fas=$('#fAs');if(fas)fas.onchange=e=>{f.assin=+e.target.value;re()};
+    {const x=$('#fPat');if(x)x.onchange=e=>{f.patente=e.target.value;re()}};{const fm=$('#fMesa');if(fm)fm.onchange=e=>{if(e.target.value)f.mesa=e.target.value;else delete f.mesa;re()}}{const x=$('#fRomp');if(x)x.onchange=e=>{f.romp=Math.max(0,+e.target.value||0);{const s=aplicaXp(f,0,'Rompimento');if(s)toast(`A experiência guardada subiu ${s} nível${s>1?'s':''}`)}re()}};{const x=$('#fAf');if(x)x.onchange=e=>{f.afin=e.target.value;re()}};const fas=$('#fAs');if(fas)fas.onchange=e=>{maeMao(f,'assin',+e.target.value);re()};
     bindDist(B,f,re);
   }
   if(aba==='jutsus'&&ehMestre()){
     ligaJtReq(f,()=>{salvar();rFicha()});
-    $('#jAdd').onclick=async()=>{const n=$('#jSel').value;if(!jtLiberado(jtInfo(n),f))return toast('Escolha um jutsu compatível com a ficha.');if(jtReq(n)&&!jtCumpriu(f,n)){if(!await kfConfirma(`${n} tem requisito secreto:\n"${jtReq(n)}"\n\n${f.nome} cumpriu?`,{titulo:'Requisito secreto',ok:'Cumpriu, ensinar'}))return;(f.jutLib=f.jutLib||[]).push(n)}if((f.jutsus||[]).some(j=>nomeJutsu(j.n)===n))return toast('Já está na lista');(f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});sfx('ok');re()};
+    $('#jAdd').onclick=async()=>{const n=$('#jSel').value;if(!jtLiberado(jtInfo(n),f)){if(!jutsuRaro(infoJutsu(n)))return toast('Escolha um jutsu compatível com a ficha.');if(!await kfConfirma(`${f.nome} não tem ${EL[infoJutsu(n)[0]]} no sangue. Ensinar ${n} mesmo assim?`,{titulo:'Elemento raro',ok:'Ensinar'}))return}if(jtReq(n)&&!jtCumpriu(f,n)){if(!await kfConfirma(`${n} tem requisito secreto:\n"${jtReq(n)}"\n\n${f.nome} cumpriu?`,{titulo:'Requisito secreto',ok:'Cumpriu, ensinar'}))return;(f.jutLib=f.jutLib||[]).push(n)}if((f.jutsus||[]).some(j=>nomeJutsu(j.n)===n))return toast('Já está na lista');(f.jutsus=f.jutsus||[]).push({n,m:'Iniciante',a:0,ma:0});sfx('ok');re()};
     $('#jNovo').onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">TÉCNICA PRÓPRIA</h2><div class="campos"><div class="campo"><label for="tN">Nome</label><input id="tN"></div><div class="campo"><label for="tR">Rank</label><select id="tR">${Object.keys(RK).map(r=>`<option>${r}</option>`).join('')}</select></div></div><div class="campo"><label for="tE">Efeito</label><textarea id="tE"></textarea></div><div class="campo"><label>Selos de mão <small>(toque na ordem)</small></label><div class="selos pick">${Object.entries(SELO_N).map(([c,n])=>`<button type="button" data-sl="${c}">${c}<small>${n}</small></button>`).join('')}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><output id="tS" style="font:400 24px var(--brush);letter-spacing:.2em;min-height:30px"></output><button type="button" class="bt mini" id="tSx">Limpar</button></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Adicionar</button><button class="bt" data-fecha>Cancelar</button></div>`);
       let sl='';$$('[data-sl]',m).forEach(b=>b.onclick=()=>{if(sl.length<24){sl+=b.dataset.sl;$('#tS',m).textContent=sl;toca('aba')}});$('#tSx',m).onclick=()=>{sl='';$('#tS',m).textContent=''};
       $('[data-ok]',m).onclick=()=>{const n=$('#tN',m).value.trim();if(!n)return;(f.jutsus=f.jutsus||[]).push({n,r:$('#tR',m).value,e:$('#tE',m).value,s:sl,m:'Iniciante',a:0,ma:0});m.remove();re()}};
-    $$('[data-jr]',B).forEach(s=>s.onchange=()=>{f.jutsus[+s.dataset.jr].m=s.value;re()});
-    $$('[data-ja]',B).forEach(s=>s.onchange=()=>{f.jutsus[+s.dataset.ja].a=+s.value;re()});
-    $$('[data-jm]',B).forEach(s=>s.onchange=()=>{f.jutsus[+s.dataset.jm].ma=+s.value;re()});
+    $$('[data-jr]',B).forEach(s=>s.onchange=()=>{maeMao(f,'j:'+nomeJutsu(f.jutsus[+s.dataset.jr].n),JT_RANKS.indexOf(s.value));re()});
+    $$('[data-ja]',B).forEach(s=>s.onchange=()=>{maeSaldo(f,f.jutsus[+s.dataset.ja],'a',+s.value);re()});
+    $$('[data-jm]',B).forEach(s=>s.onchange=()=>{maeSaldo(f,f.jutsus[+s.dataset.jm],'ma',+s.value);re()});
     $$('[data-jx]',B).forEach(b=>b.onclick=()=>{f.jutsus.splice(+b.dataset.jx,1);re()});
   }
   if(aba==='perks'&&!EXTRA_ABA.perks){

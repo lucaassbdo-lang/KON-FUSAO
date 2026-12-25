@@ -45,33 +45,44 @@ function lesoesDoFim(luta){
 function lesoesDescansa(f){
   if(!f.lesoes?.length)return '';
   const saram=[];f.lesoes.forEach(l=>{l.desc=(l.desc??LESAO_DESC)-1;if(l.desc<=0)saram.push(l.n)});
-  f.lesoes=f.lesoes.filter(l=>l.desc>0);
+  f.lesoes=f.lesoes.filter(l=>l.desc>0);if(!f.lesoes.length)delete f.lesoes;
   return saram.length?' · sarou: '+saram.join(', '):'';
 }
 
-/* ---------- painel da aba Status ---------- */
+/* ---------- painel da aba Status ----------
+   Player: reputação é só barra, porcentagem e número. Lesões, experiência e notas são seções à parte, só leitura,
+   e só existem quando o mestre definiu. Experiência 0 é um valor registrado (f.xp===0); campo ausente é vazio.
+   O servidor repete a regra: ver soMestre e fichaPro em netlify/functions/dados.mjs. */
+const xpDefinida=f=>f.xp!==undefined&&f.xp!==null&&f.xp!=='';
+const temLesao=f=>!!f.lesoes?.length||+f.ferida>=2;
 const painelVila={
   html(f){
-    const M=ehMestre(),v=repDe(f),[,nome,txt]=repNivel(f),prox=repProx(f),les=f.lesoes||[];
-    const pct=Math.round((v+50)/150*100);
-    return `<section class="bloco vlSec">
-      <div class="vlTopo"><div><small>REPUTAÇÃO NA VILA${f.vila?' · '+esc(f.vila).toUpperCase():''}</small><h2>${esc(nome)}</h2><p class="trv">${esc(txt)}</p></div>
-        <div class="vlNum"><b>${v>0?'+':''}${v}</b><span>${prox?`faltam ${prox[0]-v} pra ${esc(prox[1])}`:'topo da vila'}</span></div></div>
-      <div class="vlBarra" aria-hidden="true"><i style="width:${pct}%"></i>${REP_NIVEIS.slice(1).map(([m])=>`<u style="left:${(m+50)/150*100}%"></u>`).join('')}</div>
-      ${M?`<div class="vlM"><button type="button" class="bt mini" data-vlr="-5">−5</button><button type="button" class="bt mini" data-vlr="5">+5</button>
-        <label class="vlTime">Time <input id="vlTime" maxlength="24" value="${esc(f.time||'')}" placeholder="ex.: Time 7"></label></div>`:f.time?`<p class="vlTimeTx">${esc(f.time)}</p>`:''}
-      ${f.rep?.hist?.length?`<details class="vlHist"><summary>O que mexeu na reputação</summary><ul>${f.rep.hist.slice(0,8).map(h=>`<li><b class="${h.d>0?'up':'down'}">${h.d>0?'+':''}${h.d}</b> ${esc(h.m)}</li>`).join('')}</ul></details>`:''}
-      ${les.length||M||+f.ferida>=2?`<div class="vlLes"><small>LESÕES</small>${+f.ferida>=2?`<div class="vlLe"><b>Ferimento ${esc(MOTOR.feridaDe({ferida:+f.ferida}).n)}</b><span>Veio da última luta. ${esc(feridaTxt({ferida:+f.ferida}))} Sai com descanso ou ninja médico.</span>${M?'<button type="button" class="bt mini" id="vlFerida">Tratar</button>':''}</div>`:''}${les.length?les.map((l,i)=>`<div class="vlLe"><b>${esc(l.n)}</b><span>${esc(lesaoTxt(l.n))} Sara em ${l.desc} descanso${l.desc>1?'s':''} longo${l.desc>1?'s':''} ou com ninja médico.</span>${M?`<button type="button" class="bt mini" data-vltrata="${i}">Tratar</button>`:''}</div>`).join(''):'<p class="trv">Nenhuma. Quem sai da luta com menos de 20% da vida leva uma.</p>'}
-        ${M?`<div class="vlLeAdd"><select id="vlLesSel" aria-label="Lesão">${LESOES.map(l=>`<option>${esc(l[0])}</option>`).join('')}</select><button type="button" class="bt mini" id="vlLesAdd">Dar lesão</button></div>`:''}</div>`:''}
-    </section>`;
+    const M=ehMestre(),v=repDe(f),[,nome,txt]=repNivel(f),prox=repProx(f),les=f.lesoes||[],pct=Math.round((v+50)/150*100),num=(v>0?'+':'')+v;
+    const S=[`<section class="bloco vlSec"><div class="vlTopo"><div><h2>Reputação na vila</h2>${M?`<p class="trv"><b>${esc(nome)}.</b> ${esc(txt)} ${prox?`Faltam ${prox[0]-v} pra ${esc(prox[1])}.`:''}</p>`:''}</div></div>
+      <div class="vlMed"><div class="vlBarra" role="img" aria-label="Reputação ${num}, ${pct}% da barra"><i style="width:${pct}%"></i>${REP_NIVEIS.slice(1).map(([m])=>`<u style="left:${(m+50)/150*100}%"></u>`).join('')}</div><b class="vlPct">${pct}%</b><b class="vlNum1">${num}</b></div>
+      ${M&&f.rep?.hist?.length?`<details class="vlHist"><summary>O que mexeu na reputação</summary><ul>${f.rep.hist.slice(0,8).map(h=>`<li><b class="${h.d>0?'up':'down'}">${h.d>0?'+':''}${h.d}</b> ${esc(h.m)}</li>`).join('')}</ul></details>`:''}
+      ${M?`<div class="vlMestre" role="group" aria-label="Só do mestre"><small>Mestre</small><div class="vlM"><button type="button" class="bt mini" data-vlr="-5" aria-label="Tirar 5 de reputação">−5</button><button type="button" class="bt mini" data-vlr="5" aria-label="Dar 5 de reputação">+5</button><label class="vlTime">Time <input id="vlTime" maxlength="24" value="${esc(f.time||'')}" placeholder="Time 7"></label></div>
+        <div class="vlM"><select id="vlLesSel" aria-label="Lesão">${LESOES.map(l=>`<option>${esc(l[0])}</option>`).join('')}</select><button type="button" class="bt mini" id="vlLesAdd">Dar lesão</button><button type="button" class="bt mini" id="vlXp">Dar experiência</button><button type="button" class="bt mini" id="vlNota">Nota do mestre</button></div></div>`:''}</section>`];
+    if(temLesao(f))S.push(`<section class="bloco vlLes" data-vl="lesoes"><header><h2><i aria-hidden="true">傷</i>Lesões</h2>${M?'<button type="button" class="bt mini" id="vlLesLimpa">Limpar</button>':''}</header>${+f.ferida>=2?`<div class="vlLe"><b>Ferimento ${esc(MOTOR.feridaDe({ferida:+f.ferida}).n)}</b><span>Veio da última luta. ${esc(feridaTxt({ferida:+f.ferida}))} Sai com descanso ou ninja médico.</span>${M?'<button type="button" class="bt mini" id="vlFerida">Tratar</button>':''}</div>`:''}${les.map((l,i)=>{const d=Number(l.desc)||1;return `<div class="vlLe"><b>${esc(l.n)}</b><span>${esc(lesaoTxt(l.n))} Sara em ${d} descanso${d>1?'s':''} longo${d>1?'s':''} ou com ninja médico.</span>${M?`<button type="button" class="bt mini" data-vltrata="${i}">Tratar</button>`:''}</div>`}).join('')}</section>`);
+    if(xpDefinida(f)){const xp=Number(f.xp)||0,need=xpProx(f.nivel||1),teto=(+f.nivel||1)>=tetoNivel(f);
+      S.push(`<section class="bloco vlXp" data-vl="xp"><header><h2><i aria-hidden="true">験</i>Experiência</h2>${M?'<button type="button" class="bt mini" id="vlXpLimpa">Limpar</button>':''}</header><div class="xpBarra" role="img" aria-label="Experiência ${xp} de ${need}"><i style="width:${Math.min(100,xp/need*100)}%"></i></div><p>${teto?`No teto do nível ${tetoNivel(f)}. ${fmt(xp)} guardada até o Rompimento.`:`<b>${fmt(xp)}</b> de ${fmt(need)} pro nível ${(+f.nivel||1)+1}`}</p></section>`)}
+    const N=f.notasMestre||[];
+    if(N.length)S.push(`<section class="bloco vlNotas" data-vl="notas"><header><h2><i aria-hidden="true">記</i>Notas do mestre</h2></header><ul>${N.slice(0,6).map((n,i)=>`<li><p>${esc(n.t)}</p><small>${n.luta?esc(n.luta)+' · ':''}${new Date(n.em).toLocaleDateString('pt-BR')}</small>${M?`<button type="button" class="bt mini" data-ntx="${i}" aria-label="Apagar nota">✕</button>`:''}</li>`).join('')}</ul></section>`);
+    return S.join('');
   },
   bind(f,re){
-    if(!ehMestre())return;
+    if(!ehMestre())return;const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
     $$('[data-vlr]').forEach(b=>b.onclick=()=>{repGanha(f,+b.dataset.vlr,'Ajuste do mestre');re()});
     const t=$('#vlTime');if(t)t.onchange=()=>{f.time=t.value.trim().slice(0,24);re()};
-    $$('[data-vltrata]').forEach(b=>b.onclick=()=>{const l=f.lesoes.splice(+b.dataset.vltrata,1)[0];if(l)ganho(f,'lesao','−'+l.n,'Tratada');re()});
-    const fe=$('#vlFerida');if(fe)fe.onclick=()=>{delete f.ferida;re()};
-    const a=$('#vlLesAdd');if(a)a.onclick=()=>{const n=$('#vlLesSel').value;if((f.lesoes||[]).some(l=>l.n===n))return toast('Já tem essa lesão.');(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});re()};
+    $$('[data-vltrata]').forEach(b=>b.onclick=()=>{const l=f.lesoes.splice(+b.dataset.vltrata,1)[0];if(!f.lesoes.length)delete f.lesoes;if(l)ganho(f,'lesao','−'+l.n,'Tratada');re()});
+    on('#vlFerida',()=>{delete f.ferida;re()});
+    on('#vlLesLimpa',()=>{const v=[f.lesoes,f.ferida];delete f.lesoes;delete f.ferida;re();avisoAcao('Lesões limpas','Desfazer',()=>{if(v[0])f.lesoes=v[0];if(v[1])f.ferida=v[1];re()},7000)});
+    on('#vlLesAdd',()=>{const n=$('#vlLesSel').value;if((f.lesoes||[]).some(l=>l.n===n))return toast('Já tem essa lesão.');(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});re()});
+    on('#vlXp',async()=>{const r=await kfPergunta('Quanta experiência dar pra '+f.nome+'? Com 0 a barra aparece zerada pro player.','100');if(r===null||String(r).trim()==='')return;const v=Math.max(0,Math.round(+r||0)),s=aplicaXp(f,v,'Dada pelo mestre');toast(v?`+${v} de experiência`+(s?` · subiu ${s} nível${s>1?'s':''}`:''):'Experiência zerada, à vista do player');re()});
+    on('#vlXpLimpa',()=>{const v=f.xp;delete f.xp;re();avisoAcao('Experiência limpa','Desfazer',()=>{f.xp=v;re()},7000)});
+    $$('[data-ntx]').forEach(b=>b.onclick=()=>{f.notasMestre.splice(+b.dataset.ntx,1);if(!f.notasMestre.length)delete f.notasMestre;re()});
+    on('#vlNota',()=>{const m=modal(`<h2>Nota do mestre</h2><div class="campo"><label for="ntT">O player vê isto na ficha</label><textarea id="ntT" maxlength="600"></textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
+      $('[data-ok]',m).onclick=()=>{const t=$('#ntT',m).value.trim();if(!t)return;(f.notasMestre=f.notasMestre||[]).unshift({t,em:Date.now()});m.remove();re()}});
   }
 };
 
@@ -88,6 +99,8 @@ const IMPREVISTOS={
   S:[['Membro da Akatsuki','Um manto preto com nuvens vermelhas aparece no caminho. Ele não veio por vocês… ainda.',['Membro da Akatsuki'],70],
      ['Esquadrão ANBU de outra vila','Quatro máscaras. Ordem de não deixar ninguém voltar.',['ANBU estrangeiro','ANBU estrangeiro','ANBU estrangeiro','ANBU estrangeiro'],45],
      ['Guerra na fronteira','A missão cruza com um conflito entre vilas. Escolher um lado muda tudo.',null]]};
+/* de qual modelo do banco sai a ficha de cada um */
+const IMPREVISTO_FICHA={'Chūnin renegado':'ninja-desertor','Mercenário':'ronin','Jōnin desertor':'nevoa','Assassino contratado':'fl-assassino','Membro da Akatsuki':'fl-desertorS','ANBU estrangeiro':'kn-anbu'};
 const imprevistosDe=r=>IMPREVISTOS[r==='S+'?'S':r]||null;
 function sorteiaImprevisto(x){
   const L=imprevistosDe(x.rank);if(!L)return;
@@ -98,7 +111,7 @@ function sorteiaImprevisto(x){
   $('[data-ip="outro"]',m).onclick=()=>{m.remove();sorteiaImprevisto(x)};
   $('[data-ip="ok"]',m).onclick=()=>{
     (x.imprevistos=x.imprevistos||[]).push({t,txt,em:Date.now()});salvaArq();
-    if(ini&&AR){snapshot();ini.forEach(n=>AR.comb.push(npc(n,nv,n.includes('Assassino')||n.includes('ANBU')?'ken':n.includes('Akatsuki')?'nin':'tai','i',n.includes('Akatsuki')?2:0)));
+    if(ini&&AR){snapshot();ini.forEach(n=>{const f=fichaDoModelo({id:IMPREVISTO_FICHA[n]},nv);if(f)f.nome=n;AR.comb.push(f?lutadorNpc(f,'i',n.includes('Akatsuki')?2:0):npc(n,nv,'tai','i',0))});
       MOTOR.log(AR,`警 Imprevisto: ${t}. ${txt}`);salvaAR();if(atual==='arena')rArena()}
     else if(AR){MOTOR.log(AR,`警 Imprevisto: ${t}. ${txt}`);salvaAR()}
     m.remove();toast(ini&&!AR?'Anotado na missão. Abra uma luta pra mandar os inimigos.':'Imprevisto aprovado');

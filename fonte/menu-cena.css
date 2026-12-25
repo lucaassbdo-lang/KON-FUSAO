@@ -1,0 +1,146 @@
+/* ===================== MENU CINEMATOGRÁFICO (fonte/menu-cena.js) ===================== */
+/* Só vale com .mc no título. Sem a classe, o menu antigo fica como sempre foi. Em movimento: transform, translate, rotate e opacity, mais nada. */
+#titulo.v5.t6.mc{overflow:clip;background:#120b12}
+#titulo.mc :is(.mcEsp,.mcFora,.mcFrente,.mcPo){position:absolute;left:0;top:0;pointer-events:none}
+#titulo.mc :is(.mcEsp,.mcFora){transform-origin:0 0}
+#titulo.mc .mcDentro{z-index:2;opacity:0}
+#titulo.mc.mcPronto .mcDentro{opacity:1;transition:opacity .5s}
+#titulo.mc .mcSala{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* fora da janela: o fundo de sempre */
+#titulo.v5.t6.mc .tArte{position:absolute;inset:0 auto auto 0;z-index:0;transform-origin:0 0;overflow:hidden}
+#titulo.v5.t6.mc .tArte::after,#titulo.v5.t6.mc .tArte::before{content:none}
+#titulo.v5.t6.mc .tArte .barra{display:none}
+#titulo.v5.t6.mc .tArte :is(video,#tWind,img.tPoster){inset:0;top:0;right:0;width:100%;height:100%;aspect-ratio:auto;border:0;outline:0;box-shadow:none;object-fit:cover;-webkit-mask-image:none;mask-image:none;transform:none!important;translate:none;rotate:none;animation:none}
+#titulo.v5.t6.mc .tArte #tWind{object-position:50% 45%}
+#titulo.v5.t6.mc .tArte .tPoster{object-position:50% 38%}
+#titulo.v5.t6.mc .tArte .tAmb{display:none}
+#titulo.mc #ceu{z-index:1}
+#titulo.mc .mcFora{z-index:1;overflow:hidden}
+.mcFora i{position:absolute;left:0;will-change:transform}
+.mcLonge{bottom:0;width:2080px;height:112px;background:url(assets/menu/fora-longe.svg) 0 100%/1040px 150px repeat-x}
+.mcPerto{bottom:0;width:2600px;height:120px;background:url(assets/menu/fora-perto.svg) 0 0/1300px 190px repeat-x}
+.mcPoste{top:0;width:180px;height:570px;background:url(assets/menu/poste.svg) 0 0/100% 100% no-repeat;transform:translateX(780px)}
+.mcCabo{top:70px;width:100%;height:4px;background:#1a1318;box-shadow:0 26px 0 -1px #1a1318}
+/* dentro: selos, lanterna, ninja, facho de luz */
+.mcVivo i,.mcVivo div{position:absolute;display:block}
+.mcSelo{background:url(assets/menu/selo.svg) 0 0/100% 100% no-repeat;transform-origin:50% 0;rotate:calc((var(--i) - 3)*.7deg)}
+.mcLant{background:url(assets/menu/lanterna.svg) 0 0/100% 100% no-repeat;transform-origin:50% 0}
+.mcNinja .mcCorpo{inset:0;background:url(assets/menu/ninja.svg) 0 0/100% 100% no-repeat;transform-origin:50% 100%}
+.mcNinja .mcPonta{left:47%;top:10%;width:47%;aspect-ratio:150/60;background:url(assets/menu/ponta.svg) 0 0/100% 100% no-repeat;transform-origin:3% 40%;rotate:14deg}
+.mcNinja .mcPonta.b{rotate:34deg;scale:.86}
+.mcNinja .mcChao{left:-6%;bottom:-2.2%;width:128%;height:7%;border-radius:50%;background:#120b12b8}
+.mcFacho{position:absolute;inset:0;display:block;opacity:.85;background:linear-gradient(118deg,#ffcf8a00 30%,#ffcf8a2e 44%,#ff9a4a12 62%,#ff9a4a00 74%)}
+.mcPc .mcFacho{clip-path:polygon(12% 48%,24% 48%,58% 100%,20% 100%,20% 100%,29% 48%,41% 48%,72% 86%,63% 97%,29% 48%,45% 48%,54.5% 48%,78% 77%,73% 83%,45% 48%)}
+.mcCel .mcFacho{clip-path:polygon(0 42%,14% 42%,70% 100%,0 100%,0 42%,20% 42%,46% 42%,100% 78%,100% 96%,20% 42%)}
+#titulo.mc .mcFrente{z-index:3;inset:0}
+.mcEsteio{position:absolute;right:.6vw;top:-4vh;height:108vh;width:clamp(84px,10.2vw,19vh);background:url(assets/menu/esteio.svg) 50% 50%/100% 100% no-repeat}
+.mcCel .mcEsteio{display:none}
+#titulo.mc .mcPo{z-index:3;inset:0;overflow:hidden}
+.mcPo i{position:absolute;width:5px;height:5px;background:#ffe6b0;opacity:.75;scale:var(--e);rotate:45deg}
+.mcPo .fo{width:14px;height:8px;background:#ff8a3a;border-radius:90% 0;opacity:.9}
+/* ---------- as peças do menu ---------- */
+#titulo.v5.t6.mc .tMolde{position:absolute;inset:0;z-index:4;display:block;padding:0;min-height:0;overflow:visible}
+#titulo.v5.t6.mc .tPalco{display:contents}
+#titulo.v5.t6.mc .tTopo{position:absolute;inset:0 0 auto;z-index:3;padding:max(12px,env(safe-area-inset-top)) max(clamp(14px,2.4vw,40px),env(safe-area-inset-right)) 0 max(clamp(14px,2.4vw,40px),env(safe-area-inset-left));background:none;border:0}
+#titulo.v5.t6.mc :is(.logo,.menu,.t5Sec,.menuBusca,.slogan,.menuTeclas,.t5Ninja,.t6Quadro){position:absolute;left:0;top:0;right:auto;bottom:auto;margin:0;width:var(--mw);max-width:none;transform-origin:0 0;rotate:none;translate:none;scale:none;animation:none;transition:none;opacity:1}
+#titulo.v5.t6.mc .logo{height:auto;font-size:calc(var(--mw)*.158);z-index:2;pointer-events:auto}
+#titulo.v5.t6.mc .tTopo :is(.tCod,.tCod b,.tHora){color:#ffe7bd;text-shadow:0 0 5px #120b12,0 1px 2px #120b12,0 0 12px #120b12}
+/* opções pintadas no encosto */
+#titulo.v5.t6.mc .menu{height:var(--mh);display:flex;align-items:center;gap:calc(var(--mw)*.022);z-index:3}
+#titulo.v5.t6.mc .menuExtra{position:static;display:block;width:auto;margin:0;padding:0;line-height:0;animation:none;transform:none;opacity:1}
+#titulo.v5.t6.mc .menu>.mItem,#titulo.v5.t6.mc .menu>.menuExtra>summary,#titulo.v5.t6.mc .menu:has(.menuExtra[open])>.mItem,#titulo.v5.t6.mc .menu .menuExtra[open]>summary{width:auto;font-size:calc(var(--mw)*.0675);line-height:1.02;min-height:0;margin:0;white-space:nowrap;gap:.16em;align-items:center;color:#f6ead0;text-shadow:.035em .045em 0 #120b12;padding:.05em .14em .07em;transition:color .12s}
+#titulo.v5.t6.mc .menu:is(.menu):has(>[data-ir=arena]:not([hidden]))>.mItem,#titulo.v5.t6.mc .menu:is(.menu):has(>[data-ir=arena]:not([hidden]))>.menuExtra>summary{font-size:calc(var(--mw)*.055)}
+#titulo.v5.t6.mc .menu>[hidden]{display:none}
+#titulo.v5.t6.mc .menu>.mItem::before,#titulo.v5.t6.mc .menu>.menuExtra>summary::before{inset:.02em -.05em 0 0}
+#titulo.v5.t6.mc .menu>.mItem:is(:hover,:focus-visible),#titulo.v5.t6.mc .menu>.menuExtra>summary:is(:hover,:focus-visible),#titulo.v5.t6.mc .menu>.menuExtra[open]>summary{transform:none;color:#160e10;text-shadow:none}
+#titulo.v5.t6.mc .menu>.mItem>i,#titulo.v5.t6.mc .menu>.menuExtra>summary>i{position:absolute;left:-.55em;top:-.5em;z-index:2;order:0;font-size:.4em}
+#titulo.v5.t6.mc .menu>.mItem>small{position:absolute;left:1.3em;top:calc(100% - .1em);font-size:max(13px,calc(var(--mw)*.0145));line-height:1.1;white-space:nowrap;color:#ffb072!important;opacity:1;text-shadow:0 1px 0 #120b12}
+#titulo.v5.t6.mc .t5Novo .mTx::after{position:absolute;left:auto;right:-.4em;top:-.9em;margin:0;font-size:max(12px,.2em);text-shadow:none}
+#titulo.v5.t6.mc .menuExtra>summary::after{content:none}
+/* links menores, na mesma tábua */
+#titulo.v5.t6.mc .t5Sec{height:var(--mh);display:flex;flex-wrap:nowrap;align-items:center;gap:0 calc(var(--mw)*.05);z-index:3}
+#titulo.v5.t6.mc .t5Sec .mItem{min-height:44px;white-space:nowrap;font-size:max(15px,calc(var(--mw)*.0335));color:#eadbbd}
+#titulo.v5.t6.mc .t5Sec .mItem :is(i,.mTx){flex:none}
+#titulo.v5.t6.mc .t5Sec .mItem small{font-size:.86em;max-width:9em;overflow:hidden;text-overflow:ellipsis;padding-block:.2em}
+#titulo.v5.t6.mc .t5Sec .mItem:is(:hover,:focus-visible){color:#fff}
+#titulo.v5.t6.mc .menuBusca{height:var(--mh);min-height:44px;text-align:left;font-size:max(15px,calc(var(--mw)*.078));color:#eadbbd;white-space:nowrap;z-index:3}
+#titulo.v5.t6.mc .menuBusca:is(:hover,:focus-visible){color:#fff;text-decoration-color:var(--ora)}
+#titulo.v5.t6.mc :is(.t5Sec .mItem,.menuBusca,.mSub .mItem,.t5Ninja,.t5Sino):focus-visible{outline:3px solid var(--ora);outline-offset:3px}
+#titulo.v5.t6.mc .slogan{font-size:max(15px,calc(var(--mw)*.031));max-width:none;white-space:nowrap;color:#e3cfa9;text-shadow:0 1px 0 #120b12;z-index:1}
+#titulo.v5.t6.mc .menuTeclas{display:block;font-size:max(12px,calc(var(--mw)*.0175));color:#c9ac86;z-index:1}
+#titulo.v5.t6.mc .tMolde:has(.menuExtra[open]) :is(.slogan,.menuTeclas){visibility:hidden}
+/* Campanha aberta: plaquinhas de madeira na saia do banco */
+#titulo.v5.t6.mc .menuExtra>div.mSub{position:absolute;left:0;top:0;width:var(--mw);height:var(--mh);margin:0;transform-origin:0 0;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(var(--mw)*.008)}
+#titulo.v5.t6.mc .menuExtra>div.mSub>.mItem{min-height:0;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 calc(var(--mw)*.01);padding:.1em .45em;line-height:1;border:2px solid #120b12;clip-path:none;font-size:max(17px,calc(var(--mw)*.026));box-shadow:inset 0 3px 0 #ffb76555;background:linear-gradient(90deg,#1a1013e8,#1a1013a8),var(--arte) center/cover}
+#titulo.v5.t6.mc .menuExtra>div.mSub>.mItem>i{font-size:1.3em}
+#titulo.v5.t6.mc .menuExtra>div.mSub>.mItem small{margin-top:2px;font-size:max(12px,.47em);letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#titulo.v5.t6.mc .menuExtra>div.mSub>.mItem:is(:hover,:focus-visible){background:var(--ora);color:#160e10;border-color:#ffd58c}
+#titulo.v5.t6.mc .menuExtra>div.mSub>.mItem:is(:hover,:focus-visible) :is(i,small){color:#160e10;opacity:1}
+#titulo.v5.t6.mc .menuExtra>div.mSub>[data-cofre]{grid-column:auto;min-height:0;border-left:5px solid #d7263d}
+#titulo.v5.t6.mc.mcPc .menuExtra>div.mSub:has(>[data-cofre]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+#titulo.v5.t6.mc .menuExtra>div.mSub>[hidden]{display:none}
+/* foto do último ninja, encostada no banco */
+#titulo.v5.t6.mc .t5Ninja{height:var(--mh);aspect-ratio:auto;padding:calc(var(--mw)*.055);z-index:3;box-shadow:4px 5px 0 #120b12cc;transition:none}
+#titulo.v5.t6.mc .t5Ninja:is(:hover,:focus-visible){rotate:none;translate:none;background:#fff6de}
+#titulo.v5.t6.mc .t5Fig{height:58%}#titulo.v5.t6.mc .t5Cap{padding-top:3%;line-height:1.15;width:100%;box-sizing:border-box;overflow:hidden}
+#titulo.v5.t6.mc .t5Cap b{font-size:max(16px,calc(var(--mw)*.15))}#titulo.v5.t6.mc .t5Cap span,#titulo.v5.t6.mc .t5Cap em{font-size:max(12px,calc(var(--mw)*.085));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#titulo.v5.t6.mc .t5Cap :is(b,span,em){max-width:100%}
+#titulo.v5.t6.mc .t5Vk{font-size:calc(var(--mw)*.2);top:7%;left:8%}
+/* o quadro do destaque vira pintura pendurada na parede */
+#titulo.v5.t6.mc .t6Quadro{height:var(--mh);aspect-ratio:auto;z-index:0;display:block;opacity:1;border-width:3px;box-shadow:4px 6px 0 #120b12aa;outline-offset:-7px;background:#e6d3a6;pointer-events:none}
+#titulo.v5.t6.mc .t6Quadro::before{content:"混";position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--mw)*.6)/1 var(--brush);color:#2a1a20}
+#titulo.v5.t6.mc .t6Quadro :is(.t6Arte,i),#titulo.v5.t6.mc .t6Quadro::after{opacity:0;transition:opacity .18s}
+#titulo.v5.t6.mc .t6Quadro.on :is(.t6Arte,i),#titulo.v5.t6.mc .t6Quadro.on::after{opacity:1}
+#titulo.v5.t6.mc .t6Quadro b{display:none}#titulo.v5.t6.mc .t6Quadro i{left:10%;top:4%;font-size:calc(var(--mw)*.34)}
+@media(max-width:1240px){#titulo.v5.t6.mcPc .t5Cap em{display:none}#titulo.v5.t6.mcPc .t5Fig{height:60%}}
+#titulo.v5.t6.mcBaixo :is(.slogan,.menuTeclas){display:none}
+#titulo.v5.t6.mcBaixo .tMolde:has(.menuExtra[open]) .logo{visibility:hidden}
+#titulo.v5.t6.mcBaixo .t5Cap span{display:none}
+/* ---------- celular em pé: outra câmera, outra composição ---------- */
+#titulo.v5.t6.mcCel :is(.slogan,.menuTeclas,.t6Quadro){display:none}
+#titulo.v5.t6.mcCel .menu{display:flex;flex-direction:column;justify-content:space-evenly;align-items:flex-start;gap:0}
+#titulo.v5.t6.mc.mcCel .menu>.mItem,#titulo.v5.t6.mc.mcCel .menu>.menuExtra>summary,#titulo.v5.t6.mc.mcCel .menu:has(.menuExtra[open])>.mItem,#titulo.v5.t6.mc.mcCel .menu .menuExtra[open]>summary{font-size:calc(var(--mw)*.158);height:max(44px,1.12em);padding-block:0}
+#titulo.v5.t6.mc.mcCel .menu:is(.menu):has(>[data-ir=arena]:not([hidden]))>.mItem,#titulo.v5.t6.mc.mcCel .menu:is(.menu):has(>[data-ir=arena]:not([hidden]))>.menuExtra>summary{font-size:calc(var(--mw)*.132)}
+#titulo.v5.t6.mcCel .menu>.mItem>small{left:calc(100% + .35em);top:50%;translate:0 -50%;font-size:max(13px,calc(var(--mw)*.047))}
+#titulo.v5.t6.mcCel .tMolde:has(.menuExtra[open]) .logo{visibility:hidden}
+#titulo.v5.t6.mcCel .t5Novo .mTx::after{font-size:12px;right:-3.6em;top:.9em}
+#titulo.v5.t6.mcCel .t5Sec .mItem{font-size:max(14.5px,calc(var(--mw)*.048));gap:6px;letter-spacing:.02em}#titulo.v5.t6.mcCel .t5Sec{gap:0 14px}#titulo.v5.t6.mcCel .t5Sec .mItem small{max-width:5.6em;letter-spacing:0}
+#titulo.v5.t6.mcCel .menuExtra>div.mSub{grid-template-columns:1fr 1fr;gap:5px}
+#titulo.v5.t6.mcCel .menuExtra>div.mSub>.mItem{min-height:44px;padding:2px 8px;font-size:max(17px,calc(var(--mw)*.06))}
+#titulo.v5.t6.mcCel .menuExtra>div.mSub>[data-cofre]{grid-column:1/-1}
+#titulo.v5.t6.mcCel .t5Ninja{padding:5px 8px;min-height:54px}#titulo.v5.t6.mcCel .t5Fig{height:max(44px,calc(var(--mw)*.15));width:max(44px,calc(var(--mw)*.15))}#titulo.v5.t6.mc.mcCel .t5Ninja{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}#titulo.v5.t6.mc.mcCel .t5Cap{padding:0;gap:1px 8px}#titulo.v5.t6.mc.mcCel .t5Cap b{font-size:max(21px,calc(var(--mw)*.072))}#titulo.v5.t6.mc.mcCel .t5Cap :is(span,em){font-size:max(13px,calc(var(--mw)*.044))}
+#titulo.v5.t6.mc.mcCel .menuExtra>div.mSub:not(:has(>[data-cofre]:not([hidden])))>.mItem small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.15}
+#titulo.v5.t6.mcCel .menuBusca{font-size:max(15px,calc(var(--mw)*.083))}
+/* ---------- movimento ---------- */
+@media(prefers-reduced-motion:no-preference){
+html:not(.calmo) #titulo.mc .mcLonge{animation:mcPassaL 46s linear infinite}
+html:not(.calmo) #titulo.mc .mcPerto{animation:mcPassaP 15s linear infinite}
+html:not(.calmo) #titulo.mc .mcPoste{animation:mcPoste 15s linear infinite}
+html:not(.calmo) #titulo.mc .tArte{animation:mcBalanco 7s ease-in-out infinite alternate}
+html:not(.calmo) #titulo.mc :is(.mcFora,.mcFrente){transition:translate .7s cubic-bezier(.2,.7,.2,1)}
+html:not(.calmo) #titulo.mc .mcSelo{animation:mcPendulo 3.5s ease-in-out calc(var(--i)*-.42s) infinite alternate}
+html:not(.calmo) #titulo.mc .mcLant{animation:mcPendulo 3.5s ease-in-out -.9s infinite alternate}
+html:not(.calmo) #titulo.mc .mcCorpo{animation:mcRespira 3.2s ease-in-out infinite alternate}
+html:not(.calmo) #titulo.mc .mcPonta{animation:mcPonta 1.3s ease-in-out infinite alternate}
+html:not(.calmo) #titulo.mc .mcPonta.b{animation-duration:1.7s;animation-delay:-.6s}
+html:not(.calmo) #titulo.mc .mcFacho{animation:mcFacho 6s ease-in-out infinite alternate}
+html:not(.calmo) #titulo.mc .mcPo i{animation:mcPo var(--t) linear var(--d) infinite}
+html:not(.calmo) #titulo.mc .mcPo .fo{animation-name:mcFo}
+html:not(.calmo) #titulo.mc .menuExtra[open]>.mSub>.mItem{animation:mcPlaca .28s cubic-bezier(.2,.9,.3,1) both}
+html:not(.calmo) #titulo.mc .menuExtra[open]>.mSub>.mItem:nth-child(2n){animation-delay:.04s}
+html:not(.calmo) #titulo.mc .menuExtra[open]>.mSub>.mItem:nth-child(3n){animation-delay:.08s}
+}
+@keyframes mcPassaL{to{transform:translateX(-1040px)}}
+@keyframes mcPassaP{to{transform:translateX(-1300px)}}
+@keyframes mcPoste{0%,38%{transform:translateX(1250px)}62%,100%{transform:translateX(-260px)}}
+@keyframes mcBalanco{from{translate:-4px -3px}to{translate:4px 4px}}
+@keyframes mcPendulo{from{transform:rotate(-2.4deg)}to{transform:rotate(2.8deg)}}
+@keyframes mcRespira{to{transform:scaleY(1.007)}}
+@keyframes mcPonta{from{transform:rotate(-7deg)}to{transform:rotate(9deg) scaleX(.95)}}
+@keyframes mcFacho{from{opacity:.55}to{opacity:1}}
+@keyframes mcPo{0%{transform:translate(0,0);opacity:0}20%,75%{opacity:.8}100%{transform:translate(-90px,70px);opacity:0}}
+@keyframes mcFo{0%{transform:translate(60px,-60px) rotate(0);opacity:0}15%,80%{opacity:.95}100%{transform:translate(-220px,170px) rotate(420deg);opacity:0}}
+@keyframes mcPlaca{from{transform:translateY(18px);opacity:0}}
+
+/* botão do Guia do arco no início: do lado do boneco, pra não cobrir "Buscar na mesa" nem o cartão do ninja */
+@media(max-width:620px){body:has(#titulo:not([hidden])) #guiaBt{left:auto;right:12px}}

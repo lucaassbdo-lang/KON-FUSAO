@@ -4,15 +4,16 @@
    resistência ignorada, recarga, escudo, cura, clone, projéteis, preço em vida e o lembrete do que é do mestre.
    Uso: node ferramentas/audita-jutsus.mjs          (lista só as divergências)
         node ferramentas/audita-jutsus.mjs --tabela (mostra uma linha por jutsu) */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const le = (n) => readFileSync(new URL('../fonte/' + n + '.js', import.meta.url), 'utf8');
 /* presetJutsu é a função que a arena usa pra transformar jutsu em ação; sai do próprio arquivo pra não duplicar */
 const preset = /const ELEM_K=.*?;\n/.exec(le('extra'))[0] + /function presetJutsu\(j\)\{[\s\S]*?\n\}\n/.exec(le('extra'))[0];
-export const S = runInNewContext(['data', 'criacao-regras', 'linhagem-regras', 'balanco-dados', 'controle-ck', 'taticas', 'motor', 'conta-combate'].map(le).join('\n')
-  + '\n' + preset + '\n;({M:MOTOR,JT,JT_ALIASES,JT_RETIRADOS,INI,GUIA_TECNICAS_CLA,TECNICAS_COM_MARCO,JT_FX,JT_TATICOS,JT_EFEITOS,JT_TEXTO,JT_DRENA,PK,CLAS,CLS,CK_AFINADO,TENKETSU,nomeJutsu,infoJutsu,preset:presetJutsu,PERKS:PK.map(p=>p[1])})');
+const lotes = readdirSync(new URL('../fonte/', import.meta.url)).filter((n) => /^jutsus-novos-\w+\.js$/.test(n)).sort().map((n) => n.slice(0, -3));
+export const S = runInNewContext(['data', 'elementos-dados', 'jutsus-novos', ...lotes, 'criacao-regras', 'linhagem-regras', 'balanco-dados', 'controle-ck', 'taticas', 'motor', 'conta-combate'].map(le).join('\n')
+  + '\n' + preset + '\n;({M:MOTOR,JT,JT_ALIASES,JT_RETIRADOS,INI,GUIA_TECNICAS_CLA,TECNICAS_COM_MARCO,JT_FX,JT_TATICOS,JT_EFEITOS,JT_TEXTO,JT_DRENA,PK,CLAS,CLS,CK_AFINADO,TENKETSU,nomeJutsu,infoJutsu,preset:presetJutsu,jtFicha,JT_FICHA,JT_RARO,EL_RARO,JT_FAIXA,ELEMENTOS,jtNovos,jtConfere,EL,jtLiberado,jutsusKit,opcoesJutsuInicial,naturezaJutsu,chaveElemento,arvoreReq,PERKS:PK.map(p=>p[1])})');
 const { M } = S;
 
 export function luta({ perks = {}, cls = '', cla = '', nivel = 60, acoes = 4, alvo = {}, ctrl = null, clima = null } = {}) {
@@ -46,11 +47,13 @@ const PCT = (r, t) => { const m = r.exec(t); return m ? +m[1] / 100 : null; };
 const CONDS = [['Queimado', 'Queimado (Katon)'], ['Paralisado', 'Paralisado (Raiton)'], ['Encharcado', 'Encharcado (Suiton)'], ['Sangrando'], ['Envenenado'], ['Cego'], ['Atordoado'], ['Derrub', 'Derrubado'], ['Preso'], ['Amedrontado'], ['Chakra bloqueado']];
 /* textos em que a palavra da condição descreve outra coisa (quem bate no usuário, efeito que o mestre aplica, cura da condição) */
 const NAO_NO_ALVO = { 'Uchiha Kaenjin': ['Queimado'], 'Karamatsu no Mai': ['Sangrando'], 'Saikan Chūshutsu': ['Envenenado'] };
+/* condição que o texto cita mas só vem depois, ou que o alvo já precisa ter */
+const depende = (n, c) => { const e = S.JT_EFEITOS[n] || {}; return e.noAlvo?.depois === c || e.seAlvo?.cond === c; };
 /* o que o texto promete, lido do próprio texto */
 export function promessas(j) {
   const t = String(j[3]), P = { conds: {} };
   for (const [chave, nome = chave] of CONDS) {
-    if (!new RegExp(chave, 'i').test(t) || NAO_NO_ALVO[j[1]]?.includes(chave)) continue;
+    if (!new RegExp(chave, 'i').test(t) || NAO_NO_ALVO[j[1]]?.includes(chave) || S.JT_TATICOS[j[1]]?.efeito || depende(j[1], nome)) continue; /* apoio nunca põe condição no alvo */
     const m = new RegExp(chave + '\\S*(?: na hora)?(?: por)? (\\d+) turno', 'i').exec(t);
     P.conds[nome] = m ? +m[1] : null;
   }

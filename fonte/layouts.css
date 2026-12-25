@@ -1,0 +1,10 @@
+/* ===== Configurações > Layout das abas ===== */
+.lyIt{margin:0 0 14px;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.lyIt legend{padding:0 0 6px;font-weight:700}
+.lyIt label{display:flex;gap:9px;align-items:flex-start;min-height:44px;padding:10px;border:1px solid var(--risco,var(--linha));cursor:pointer;min-width:0}
+.lyIt label:has(:checked){border-color:var(--ora);box-shadow:inset 0 0 0 1px var(--ora)}
+.lyIt label:focus-within{outline:3px solid var(--ora);outline-offset:2px}
+.lyIt input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--ora)}
+.lyIt span{display:grid;gap:2px;min-width:0}.lyIt small{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.lyTodos{display:flex;flex-wrap:wrap;gap:8px}
+html.vcTecnica .jtFx{display:none}

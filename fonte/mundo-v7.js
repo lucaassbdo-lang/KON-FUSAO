@@ -44,7 +44,7 @@ cartazHTML=function(f,i){
   return `<button type="button" class="mfCartaz m7Reg${f.morto?' morto':''}" data-mf="${esc(f.id)}" style="${e.cor?`--c:${e.cor};`:''}--i:${Number(i)||0}">
     <span class="m7Tarja" aria-hidden="true"><b>忍者登録票</b><i>${esc(vp?.vk||'忍')}</i></span>
     <span class="m7Vk" aria-hidden="true">${esc(e.kanji||vp?.vk||'忍')}</span>
-    <span class="mfRet${e.moldura?' comMold':''}" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" loading="lazy" style="${f.ret?vzFoto(e):''}">${vzCamadas(f)}</span>
+    <span class="mfRet${e.moldura?' comMold':''}" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f,'menu'))}" alt="" loading="lazy" style="${retEnq(f,'menu')?vzFoto(e):''}">${vzCamadas(f)}</span>
     <span class="mfNv"><small>Nível</small><b>${Number(f.nivel)||1}</b></span>
     <span class="mfNome">${esc(f.nome||'Sem nome')}</span>
     ${tit?`<span class="m7Tit">${esc(tit)}</span>`:''}

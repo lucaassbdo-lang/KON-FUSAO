@@ -1,7 +1,8 @@
 /* ===== TODOS OS ELEMENTOS =====
    Tirado das três imagens do Lucas (tabela, roda de fusões e mapa completo). Só nome, cor, kanji e de onde sai: nenhuma regra de luta muda aqui.
    [id, kanji, nome, nome japonês, cor clara, cor escura, de que é feito, grupo, texto, x, y na roda de 1040]
-   grupos: b básico, p energia primordial, k kekkei genkai, r raro, s sombrio e sagrado, c caos (lacrado pro player) */
+   grupos: b básico, p energia primordial, k kekkei genkai, r raro, s sombrio e sagrado.
+   O 0 no meio da lista é uma casa vazia da folha de ícones: tirar ele muda o desenho de todo mundo que vem depois. */
 const ELEMENTOS=[
   ["katon","火","Fogo","Katon","#ff3a2a","#c30a0a","","b","Nasce do sopro. Queima, espalha e ilumina onde o inimigo se escondia.",520,315],
   ["suiton","水","Água","Suiton","#5cb6ff","#1673e6","","b","Muda de forma sem perder força. Perto de um rio, sai mais fácil.",375,665],
@@ -10,11 +11,11 @@ const ELEMENTOS=[
   ["doton","土","Terra","Doton","#c98a3c","#8a5510","","b","Muro, buraco e chão que obedece. A base de quem protege.",520,725],
   ["yang","陽","Yang","Yang","#ffffff","#d5d5d5","","p","A energia do corpo. Dá vida ao que tem forma.",428,520],
   ["yin","陰","Yin","Yin","#4a4a52","#0c0c10","","p","A energia da mente. Dá forma ao que não existe.",612,520],
-  ["yinyang","陰陽","Yin-Yang","Yin-Yang","#f4f4f4","#8d8d96","yin yang","p","As duas metades juntas: imaginar e fazer viver.",520,616],
+  ["yinyang","陰陽","Yin-Yang","Yin-Yang","#f4f4f4","#8d8d96","yin yang","p","As duas metades juntas: imaginar e fazer viver.",520,520],
   ["luz","光","Luz","","#ffffb8","#f4ec6a","","p","Não aquece nem corta. Revela.",725,520],
   ["sombra","影","Sombra","","#4b4b50","#141416","","p","Vive colada em tudo que tem corpo.",315,520],
   ["treva","冥","Trevas","Meiton","#6a2bd0","#2c0673","","p","Engole o chakra dos outros e devolve quando quer.",375,375],
-  ["caos","混沌","Caos","Chaos","#3a3a22","#0c0c08","","c","Todas as naturezas ao mesmo tempo, sem uma mandar na outra. Não é deste mundo.",520,520],
+  0,
   ["shakuton","灼","Calor","Shakuton","#ff8a3a","#d10d05","katon fuuton","k","Esferas que secam o alvo por dentro.",637,199],
   ["yoton","熔","Lava","Yōton","#c2561c","#7d2c08","katon doton","k","Rocha derretida que gruda e não larga.",300,258],
   ["futton","沸","Vapor","Futton","#ff9c94","#d4413c","katon suiton","k","Névoa fervente que corrói ou empurra o corpo.",224,349],
@@ -55,7 +56,7 @@ const ELEMENTOS=[
   ["thyoton","冥氷","Gelo das trevas","","#6aa3a6","#356468","hyoton treva","s","Congela por dentro primeiro.",51,552],
   ["tyoton","冥熔","Lava das trevas","","#a07048","#5c3a1c","yoton treva","s","Escorre preta e não esfria.",177,199],
   ["tluz","冥光","Luz das trevas","","#6c6c5a","#35352a","luz treva","s","Uma luz que escurece a sala.",980,424],
-  ["tsombra","冥影","Sombra das trevas","","#3c3c42","#060608","sombra treva","s","A sombra da sombra.",103,304]].map(([id,kj,n,jp,c1,c2,de,g,t,x,y],i)=>({id,kj,n,jp,c1,c2,sp:i,de:de?de.split(' '):[],g,t,x,y}));
+  ["tsombra","冥影","Sombra das trevas","","#3c3c42","#060608","sombra treva","s","A sombra da sombra.",103,304]].flatMap((e,i)=>{if(!e)return [];const [id,kj,n,jp,c1,c2,de,g,t,x,y]=e;return [{id,kj,n,jp,c1,c2,sp:i,de:de?de.split(' '):[],g,t,x,y}]});
 /* categorias de jutsu que não são elemento usam o mesmo selo */
 const EL_CAT=[['neutro','忍','#f2ead6','#b9ae94'],['corpo','体','#ffb473','#d1712a'],['gen','幻','#cfa8ff','#8b55dc'],['med','医','#9cf0b4','#3da862'],['fuu','封','#f0d490','#b48c38'],['yy','陰陽','#f4f4f4','#8d8d96'],['cla','家','#ff9a5c','#cf4a14'],['kekkei','血','#ff8d7a','#b8281e']];
 /* os ícones recortados das imagens dele ficam em assets/elementos.webp, na ordem da lista (ferramentas/elementos/recorta.py) */

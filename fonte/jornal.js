@@ -8,8 +8,8 @@ if(!JORNAL)JORNAL={edicoes:[{id:'ed1',num:1,data:new Date().toLocaleDateString('
   {id:'m2',sec:'fronteira',tit:'Caravana de Suna chega com atraso',sub:'',txt:'A caravana de mercadores do País do Vento chegou dois dias depois do previsto. Os guias falam em tempestades de areia fora de época.',img:''},
   {id:'m3',sec:'boato',tit:'Ichiraku promete ramen novo',sub:'',txt:'O dono do Ichiraku jura que o caldo novo sai antes do festival. Os clientes de sempre já reservaram lugar.',img:''},
   {id:'m4',sec:'classificado',tit:'Procura-se: gato Tora',sub:'',txt:'A esposa do senhor feudal oferece recompensa pela volta do gato Tora. Missão rank D na mesa de missões.',img:''}]}]};
-const JOR_SEC={vila:['Vila','木'],fronteira:['Fronteiras','境'],missao:['Missões','任'],guerra:['Conflitos','戦'],boato:['Rumores','噂'],procurado:['Procurados','賞'],classificado:['Classificados','告']};
-let jorEd=null;
+const JOR_SEC={vila:['Vila','木'],fronteira:['Fronteiras','境'],missao:['Missões','任'],guerra:['Conflitos','戦'],opiniao:['Opinião','論'],boato:['Boatos','噂'],procurado:['Procurados','賞'],tempo:['Tempo','天'],carta:['Cartas','便'],classificado:['Classificados','告']};
+let jorEd=null,jorPrevia=null; /* jorPrevia: id da edição que o mestre está vendo como player */
 const jorSaiu=e=>e.pub&&!(Number(e.sai)>Date.now());
 const jorAgenda=e=>Number(e.sai)>Date.now()?new Date(Number(e.sai)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function jorPublicas(){return JORNAL.edicoes.filter(e=>ehMestre()||jorSaiu(e)).sort((a,b)=>b.num-a.num)}
@@ -36,15 +36,28 @@ function editaMateria(e,M0){
   <div class="campo"><label for="jmT">Título</label><input id="jmT" value="${esc(n.tit)}"></div>
   <div class="campo"><label for="jmU">Linha fina (opcional)</label><input id="jmU" value="${esc(n.sub)}"></div>
   <div class="campo"><label for="jmX">Texto</label><textarea id="jmX" style="min-height:180px">${esc(n.txt)}</textarea><small class="trv">Linha em branco separa parágrafos.</small></div>
-  ${campoImg('jmI',img)}
+  <div class="campo"><label for="jmA">Assina a matéria (opcional)</label><input id="jmA" value="${esc(n.autor||'')}" placeholder="Nome do repórter ou do leitor"></div>
+  ${campoImg('jmI',img).replace('<label>Capa</label>','<label>Imagem</label>').replace('Sem capa','Sem imagem')}
+  ${aparNoJornal()}
+  <details class="jgGal" id="jmG"><summary>Imagens da campanha</summary><div class="jgCorpo"></div></details>
+  <div class="campo"><label for="jmL">Legenda</label><input id="jmL" value="${esc(n.leg||'')}"><small class="trv">Aparece embaixo da imagem.</small></div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bt pri" data-ok>Salvar</button>${M0?'<button class="bt red" id="jmDel">Apagar</button>':''}<button class="bt" data-fecha>Cancelar</button></div>`);
-  ligaImg(m,'jmI',u=>img=u);
+  ligaImg(m,'jmI',u=>{img=u;jorMarca(m,u)});
+  $('#jmG',m).addEventListener('toggle',()=>{const c=$('.jgCorpo',m);if(!c.innerHTML)c.innerHTML=jorGaleria();jorMarca(m,img)});
+  $('#jmG',m).onclick=ev=>{const b=ev.target.closest('[data-jg]');if(!b)return;img=b.dataset.jg;$('#jmIP',m).style.backgroundImage=`url('${img}')`;const L=$('#jmL',m);if(!L.value.trim())L.value=b.dataset.n;jorMarca(m,img);sfx('aba')};
+  {const s=$('#jmR',m);if(s)s.onchange=()=>{const u=aparImg(aparAcha(s.value),'jornal');if(u){img=u;$('#jmIP',m).style.backgroundImage=`url('${u}')`;jorMarca(m,u)}}}
   {const u=$('#jmUsa',m);if(u)u.onclick=()=>{const x=MISSOES_ARCO.find(y=>y.id===$('#jmP',m).value);if(!x)return toast('Escolha a matéria.');
     const nomes=$$('[data-jmq]',m).filter(c=>c.checked).map(c=>fichas.find(f=>f.id===c.dataset.jmq)?.nome).filter(Boolean),lista=nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes.at(-1):nomes[0]||'os genin da vila';
     const sub=t=>String(t||'').replaceAll('{quem}',lista).replaceAll('{vila}','Konoha').replaceAll('{data}',new Date().toLocaleDateString('pt-BR'));
     $('#jmS',m).value=x.noticia.sec||'vila';$('#jmT',m).value=sub(x.noticia.tit);$('#jmU',m).value=sub(x.noticia.sub);$('#jmX',m).value=sub(x.noticia.txt);toast('Preenchido. Ajuste o que quiser e ponha uma imagem.')}}
   $('#jmT',m).focus();
-  $('[data-ok]',m).onclick=()=>{n.sec=$('#jmS',m).value;n.tit=$('#jmT',m).value.trim()||'Sem título';n.sub=$('#jmU',m).value.trim();n.txt=$('#jmX',m).value;n.img=img;n.dest=$('#jmD',m).checked;
+  $('[data-ok]',m).onclick=()=>{n.sec=$('#jmS',m).value;n.tit=$('#jmT',m).value.trim()||'Sem título';n.sub=$('#jmU',m).value.trim();n.txt=$('#jmX',m).value;n.img=img;n.leg=$('#jmL',m).value.trim();n.autor=$('#jmA',m).value.trim();n.dest=$('#jmD',m).checked;
     e.materias||=[];if(n.dest)e.materias.forEach(x=>{if(x!==n)x.dest=false});if(!M0)e.materias.push(n);salvaJornal();m.remove();sfx('ok');rJornal();rTituloExtra()};
   const d=$('#jmDel',m);if(d)d.onclick=()=>{const i=e.materias.indexOf(M0);e.materias=e.materias.filter(x=>x!==M0);salvaJornal();m.remove();rJornal();rTituloExtra();desfaz7('Matéria apagada',()=>{const d=JORNAL.edicoes.find(x=>x.id===e.id);if(!d)return;d.materias.splice(Math.max(0,i),0,M0);salvaJornal();if(atual==='jornal')rJornal()})};
 }
+/* ---------- galeria "Imagens da campanha": só carrega quando o mestre abre ---------- */
+function jorGaleria(){
+  const nomes={};if(typeof BANCO_CANON!=='undefined')for(const f of Object.values(BANCO_CANON))nomes[f.id]=f.nome;
+  return jorFotos(typeof RETRATOS!=='undefined'?RETRATOS:{},nomes).map(([t,L])=>`<h3>${esc(t)}</h3><div class="jgLista">${L.map(([u,n])=>`<button type="button" data-jg="${esc(u)}" data-n="${esc(n)}" aria-pressed="false"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"><span>${esc(n)}</span></button>`).join('')}</div>`).join('');
+}
+const jorMarca=(m,u)=>$$('[data-jg]',m).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jg===u)));

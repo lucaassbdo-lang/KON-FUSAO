@@ -38,7 +38,7 @@ html.m6On.mestre .topo::after{content:none}
 .m6Mestre>small{display:block;padding:3px 0;background:var(--m6mestre);color:#fff4df;font:700 12px/1 var(--rot);text-align:center;letter-spacing:.06em}
 .m6Pe{flex:none;padding:4px 0 6px;border-top:1px solid var(--risco)}
 .m6Tira.m6Alerta .m6Pe{border-top:3px solid var(--ouro)}
-@media(max-height:760px){.m6Tira .m6It{min-height:44px}.m6Tira .m6It>i{font-size:19px}.m6Tira .m6Marca{min-height:48px}.m6Tira .m6Selo>i{width:27px;height:26px;font-size:18px}.m6Mestre{margin-top:2px}}
+@media(max-height:800px){.m6Tira .m6It{min-height:44px}.m6Tira .m6It>i{font-size:19px}.m6Tira .m6Marca{min-height:48px}.m6Tira .m6Selo>i{width:27px;height:26px;font-size:18px}.m6Mestre{margin-top:2px}}
 
 /* ---------- celular: barra de baixo ---------- */
 .m6Barra{inset:auto 0 0 0;height:var(--m6B);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--risco)}
@@ -200,3 +200,7 @@ html body:is(.temModal,:has(#m6Roda),:has(#novo:not([hidden]))) #toast#toast#toa
 .m6Carrega>i{display:grid;place-items:center;width:46px;height:50px;font:400 28px/1 var(--brush);font-style:normal;color:var(--m6sobre);background:var(--selo);clip-path:polygon(12% 0,100% 6%,92% 100%,0 90%);animation:m6Bate 1s steps(1) infinite}
 @keyframes m6Bate{50%{background:var(--sumi3);color:var(--selo2)}}
 @media(prefers-reduced-motion:reduce){#m6Nav,#m6Roda,.m6Rd,#toast.on,.m6Carrega>i,#cortina.vai{animation:none!important}.m6It::before,.m6It>i,.m6Op::before,.m6Rd{transition:none}}
+
+/* criação no celular: o número do ponto ficava sem largura e sumia entre os botões */
+@media(max-width:620px){#novo .distAtributo .distPool{grid-column:1/-1}#novo .distPool>div{display:grid;grid-template-columns:auto minmax(3.5rem,1fr) auto auto;gap:6px}#novo .distPool input{width:100%;min-width:0;min-height:44px;font-size:19px}#novo .distPool .bt{min-width:52px;min-height:44px;padding:.3rem .2rem;white-space:nowrap}
+  #novo .claElementos{justify-items:start}#novo .claElementos .el{flex:none;width:max-content;justify-self:start}}

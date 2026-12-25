@@ -48,7 +48,7 @@ function dadoRapido(){
   <div class="dadoTopo"><b>Dado rápido</b><button class="bt mini" id="dadoFecha" aria-label="Fechar">✕</button></div>
   <div class="dadoTipos">${[4,6,8,10,12,20,100].map(n=>`<button class="bt mini${n===20?' on':''}" data-dl="${n}">d${n}</button>`).join('')}</div>
   <div class="dadoLinha"><label>Qtd<input id="dadoQ" type="number" min="1" max="20" value="1"></label><label>Bônus<input id="dadoB" type="number" value="0"></label><button class="bt pri" id="dadoVai">Rolar</button></div>
-  <div class="dadoRes" id="dadoRes" aria-live="polite">—</div><div class="dadoH" id="dadoH"></div><button class="bt mini" id="dadoCp">Copiar pro Discord</button></div>`;
+  <div class="dadoRes" id="dadoRes" aria-live="polite">?</div><div class="dadoH" id="dadoH"></div><button class="bt mini" id="dadoCp">Copiar pro Discord</button></div>`;
   document.body.append(B);let lados=20;
   const P=$('#dadoP',B);
   $('#dadoAbre',B).onclick=()=>{P.hidden=!P.hidden;if(!P.hidden)$('#dadoVai',B).focus();toca('aba')};$('#dadoFecha',B).onclick=()=>{P.hidden=true};
@@ -255,7 +255,7 @@ $('#fEditaM').onclick=()=>{
     f.nome=v('meNome').trim()||f.nome;f.idade=v('meIdade').trim();f.vila=v('meVila').trim();
     f.nivel=Math.max(1,Math.min(100,Math.floor(+v('meNv')||1)));
     f.cla=v('meCla');f.cls=v('meCls');f.patente=v('mePat');
-    f.romp=Math.max(0,Math.floor(+v('meRomp')||0));f.assin=+v('meAs')||0;if(f.cls==='tai'){const et=v('meEt');if(et)f.estiloTai=et;else delete f.estiloTai}f.pkExtra=Math.max(0,Math.min(99,Math.floor(+v('mePk')||0)));
+    f.romp=Math.max(0,Math.floor(+v('meRomp')||0));maeMao(f,'assin',+v('meAs')||0);if(f.cls==='tai'){const et=v('meEt');if(et)f.estiloTai=et;else delete f.estiloTai}f.pkExtra=Math.max(0,Math.min(99,Math.floor(+v('mePk')||0)));
     const els=[...tem,...v('meElOutro').split(/\s*[·,;]\s*/).map(x=>x.trim()).filter(Boolean)];
     f.afin=[...new Set(els)].join(' · ');
     const avisos=[];

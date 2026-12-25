@@ -5,6 +5,7 @@ const CK_AFINADO=(()=>{const o={};
     .split('|').forEach(n=>o[n]='refino');
   'Gōkakyū|Gōryūka|Karyū Endan|Katon: Gōka Mekkyaku|Katon: Gōka Messhitsu|Haiseki-shō|Katon: Haisekishō Bakuen|Daitoppa|Shinkū Taigyoku|Fūton: Atsugai|Fūton: Kazekiri Senpū|Kirin|Gian|Raiton: Kuropansa|Kajū Gan|Doton: Chōkajū Gan|Doryū Taiga|Yomi Numa|Doton: Ganchūrō no Jutsu|Daibakufu|Suiton: Bakusui Shōha|Suiton: Daikōdan no Jutsu|Suiryūdan|Suikōdan|Suiton Suishōha|Kage Bunshin|Tajū Kage Bunshin|Kuchiyose|Jukai Kōtan|Mokuton: Mokuryū no Jutsu|Kirigakure'
     .split('|').forEach(n=>o[n]='total');
+  if(typeof JT_CTRL!=='undefined')Object.assign(o,JT_CTRL); /* lotes novos (jutsus-novos.js) */
   return o})();
 /* o que cada nível de maestria do controle dá (soma com CONTROLE_CK de data.js) */
 const CK_NIVEIS={
@@ -12,8 +13,11 @@ const CK_NIVEIS={
     passos:[['Iniciante','Jutsu afinado com Refino custa −10%.'],['Intermediário','Jutsu afinado custa −15% e ganha +1 no dado. Todo jutsu custa −15%.'],['Avançado','Jutsu afinado custa −20% e ganha +1 no dado. Todo jutsu custa −25%.']]},
   total:{lema:'Joga tudo e mais um pouco.',
     passos:[['Iniciante','Jutsu afinado com Controle Total bate +10%.'],['Intermediário','Jutsu afinado bate +15%. Todo jutsu ganha +1 no dado e +15% de dano, custando +15%.'],['Avançado','Jutsu afinado bate +25% e ganha +1 no dado. Todo jutsu bate +25%.']]}};
-/* pra subir de maestria: atributo Chakra e nível mínimos, mais o mestre confirmar o treino */
-const CK_SOBE=[null,{cha:20,nv:15},{cha:40,nv:35}];
+/* pra subir de maestria: ATRIBUTO Chakra e nível mínimos (precisa ter, não gasta), prática e o treino confirmado. Padrão: o mestre ajusta em maestria.js.
+   Antes era 20/nv 15 e 40/nv 35: classe de Chakra nascia com 20. */
+const CK_SOBE=[null,{cha:25,nv:20},{cha:45,nv:40}];
+/* nenhum desconto leva técnica de chakra a menos de 40% do preço do rank (motor.js, custoDetalhe) */
+const CUSTO_PISO=.4;
 const ckAfinado=n=>Object.hasOwn(CK_AFINADO,n||'')?CK_AFINADO[n]:'';
 /* efeito do controle num jutsu: {custo, dado, dano, t} */
 function ckEfeito(ctrl,nomeTec){
@@ -25,7 +29,7 @@ function ckEfeito(ctrl,nomeTec){
 }
 /* ---------- árvore de jutsus: requisitos ---------- */
 const ARV_RANK=['D','C','B','A','S'];
-const ARV_MIN={D:{at:0,nv:1},C:{at:8,nv:5},B:{at:20,nv:15},A:{at:40,nv:30},S:{at:65,nv:50}};
+const ARV_MIN={D:{at:0,nv:1},C:{at:8,nv:5},B:{at:20,nv:15},A:{at:50,nv:30},S:{at:80,nv:50}};
 const ARV_ATR={corpo:['tai','Taijutsu'],gen:['gen','Genjutsu']};
 /* f: ficha; a: atributos calculados; retorna [{t, ok, mestre?}] */
 function arvoreReq(j,f,a){

@@ -28,6 +28,8 @@ const LOJA_PROP = {
 };
 const LOJA_CONDS = ['', 'Sangrando', 'Derrubado', 'Cego', 'Amedrontado', 'Preso', 'Envenenado'];
 
+const LOJA_EF = ['antidoto', 'estanca', 'vida', 'ck', 'escudo']; /* efeito de item que o motor resolve sozinho (usaItem) */
+
 const danoPergaminho = rank => Math.round(18 * (LOJA_NJ_SELO[rank] || 25) * (LOJA_RK[rank] || 1));
 
 /* catálogo de fábrica: o mestre muda tudo (nome, rank, preço, texto, estoque) e pode criar itens novos */
@@ -93,15 +95,22 @@ const LOJA_BASE = [
 
 /* a loja que vale: a do mestre (salva na nuvem) ou a de fábrica */
 const lojaItens = doc => Array.isArray(doc?.itens) && doc.itens.length ? doc.itens : LOJA_BASE;
+/* o que dá pra pôr no corpo: 'arma', 'armadura' ou '' (arremesso e selado gastam, não vestem) */
+const lojaGasta = it => it?.cat === 'arma' && (!!it.selado || it.tipoArma === 'arremesso' && +it.q > 1);
+const lojaVeste = it => it?.cat === 'armadura' ? 'armadura' : it?.cat === 'arma' && !lojaGasta(it) ? 'arma' : '';
 const lojaRank = r => LOJA_RANKS.includes(r) ? r : 'D';
 
 /* o que a compra guarda junto do item na bolsa: só o que o combate precisa */
 function lojaSnap(it) {
   const r = lojaRank(it.rank), s = { id: String(it.id), cat: it.cat, rank: r };
-  if (it.cat === 'arma') { s.at = Object.hasOwn(LOJA_ATR, it.at) ? it.at : 'agi'; s.peso = LOJA_PESO_ARMA[r]; if (Object.hasOwn(LOJA_PROP, it.prop)) s.prop = it.prop; }
+  if (lojaGasta(it)) { s.cat = 'ferramenta'; if (!it.selado) s.arr = true; } /* vai pra bolsa como coisa que gasta, não como arma de empunhar */
+  else if (it.cat === 'arma') { s.at = Object.hasOwn(LOJA_ATR, it.at) ? it.at : 'agi'; s.peso = LOJA_PESO_ARMA[r]; if (Object.hasOwn(LOJA_PROP, it.prop)) s.prop = it.prop; }
   if (it.cat === 'armadura') { s.mult = LOJA_ARMADURA[r]; if (it.pesada) s.pesada = true; }
-  if (it.cat === 'pergaminho' && it.selado) { s.dano = danoPergaminho(r); if (LOJA_CONDS.includes(it.cond) && it.cond) s.cond = it.cond; }
+  if (['pergaminho', 'ferramenta', 'arma'].includes(it.cat) && it.selado) { s.dano = danoPergaminho(r); if (LOJA_CONDS.includes(it.cond) && it.cond) s.cond = it.cond; }
   if (it.cat === 'livro' && typeof it.jt === 'string') s.jt = it.jt.slice(0, 80);
+  if (it.cat === 'arma' && typeof LOJA_GOLPES !== 'undefined' && Object.hasOwn(LOJA_GOLPES, s.id)) s.golpe = LOJA_GOLPES[s.id].n;
+  if (LOJA_EF.includes(it.ef)) { s.ef = it.ef; if (+it.efv > 0) s.efv = Math.round(+it.efv); }
+  if (it.cena) s.cena = true;
   return s;
 }
 /* equipamento comprado e vestido pela ficha (só vale item que veio da loja) */
@@ -114,17 +123,19 @@ function equipLoja(f, cat) {
 /* texto da escala, pra loja e pra ficha */
 function lojaEfeito(it, a) {
   const s = it.loja || lojaSnap(it), num = v => String(v).replace('.', ',');
+  if (s.dano) return `Dano fixo: 18 × ${LOJA_NJ_SELO[s.rank]} (Ninjutsu de quem selou) × ${num(LOJA_RK[s.rank])} = ${s.dano}${s.cond ? ' · ' + s.cond + ' se acertar' : ''} · 1 uso, sem chakra`;
+  if (s.arr) return 'Arremesso: dano da sua arma (sem arma na mão, 10 × Agilidade) · gasta 1 da bolsa';
+  if (s.ef) return lojaUsoEf(s.ef, s.efv || 0);
   if (s.cat === 'arma') {
     const at = a ? (a[s.at] || 0) : null, tot = at === null ? '' : ` = ${Math.round(10 * at * s.peso)}`;
-    return `Dano de arma: 10 × ${LOJA_ATR[s.at]}${at === null ? '' : ' ' + at} × ${num(s.peso)}${tot}${s.prop ? ' · ' + LOJA_PROP[s.prop][0] + ': ' + LOJA_PROP[s.prop][1] : ''}`;
+    return `Dano de arma: 10 × ${LOJA_ATR[s.at]}${at === null ? '' : ' ' + at} × ${num(s.peso)}${tot}${s.prop ? ' · ' + LOJA_PROP[s.prop][0] + ': ' + LOJA_PROP[s.prop][1] : ''}${s.golpe ? ' · ' + s.golpe + ': ' + LOJA_GOLPES[s.id].d : ''}`;
   }
   if (s.cat === 'armadura') {
     const c = a ? (a.con || 0) : null;
     return `Resistência: +${s.mult} × Constituição${c === null ? '' : ' ' + c + ' = +' + s.mult * c}${s.pesada ? ' · Pesada: −1 no dado de Desviar' : ''}`;
   }
-  if (s.cat === 'pergaminho' && s.dano) return `Dano fixo: 18 × ${LOJA_NJ_SELO[s.rank]} (Ninjutsu de quem selou) × ${num(LOJA_RK[s.rank])} = ${s.dano}${s.cond ? ' · ' + s.cond + ' se acertar' : ''} · 1 uso, sem chakra`;
   if (s.cat === 'livro' && s.jt) return `Ensina ${s.jt} (rank ${s.rank}). A compra vira pedido pro mestre.`;
-  return '';
+  return LOJA_BASE.find(x => x.id === s.id)?.uso || '';
 }
 /* por que não dá pra comprar (texto) ou '' */
 function motivoCompra(f, it, qtd) {

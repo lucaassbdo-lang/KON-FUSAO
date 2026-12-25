@@ -1,5 +1,6 @@
 /* Crônica v7: o que o mestre muda com o caderno aberto fica salvo, player só vê os próprios pedidos e item "só o nome" não vaza texto. */
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync as rf} from 'node:fs';
+import {cofrePublico} from '../netlify/lib/catalogo-inicial.mjs';
 const E3=rf(new URL('../fonte/extra3.js',import.meta.url),'utf8'),C7=rf(new URL('../fonte/cronica-v7.js',import.meta.url),'utf8');
 const corta=(s,a,b)=>{const i=s.indexOf(a);assert.ok(i>=0,a);return s.slice(i,s.indexOf(b,i))};
 
@@ -15,8 +16,7 @@ test('pedidos: player vê só os das próprias fichas, mestre vê todos',()=>{
   assert.ok(!roda(false).includes('Alheia'));assert.ok(roda(false).includes('Minha'));assert.ok(roda(true).includes('Alheia'));
 });
 test('item "só o nome" aberto pelo player não traz texto nem segredo',()=>{
-  const src=corta(E3,'const verDe=','const filtraArq');
-  const pub=new Function(src+';return publicoArq')();
+  const pub=cofrePublico;assert.match(E3,/function publicoArq\(x\)\{return cofrePublico\(x\)\}/);
   const x=pub({id:'1',pasta:'ini',nome:'Alvo',texto:'fraqueza: fogo',segredo:'trai',tecs:'x',ver:'nome'});
   assert.equal(x.texto,'');assert.ok(!('segredo' in x)&&!('tecs' in x));
   assert.match(C7,/if\(!ehMestre\(\)&&x\.pasta!=='meu'\)x=publicoArq\(x\)/);

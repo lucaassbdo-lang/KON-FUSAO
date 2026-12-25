@@ -1,0 +1,32 @@
+/* ===== maestria por uso: barra, requisitos e tela do mestre ===== */
+.mae{display:grid;gap:14px;margin-top:20px;padding-top:16px;border-top:1px solid var(--risco)}.mae.fim{gap:0}
+.maeTit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px}.maeTit h3{margin:0;font:700 18px/1.2 var(--rot);color:var(--washi)}
+.maeSt{display:inline-block;padding:3px 9px;font:700 12px/1.4 var(--rot);color:var(--washi);border:1px solid var(--risco)}
+.maeSt.e-ok,.maeSt.e-fim{color:var(--av-ok,#2f7d45);border-color:currentColor}.maeSt.e-trava{color:var(--av-nao,#b3471c);border-color:currentColor}.maeSt.e-mestre{color:var(--ouro,#e8b54a);border-color:currentColor}
+.maeP p{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;margin:0 0 6px;font:600 15px/1.3 var(--rot);color:var(--mut)}.maeP p b{font:400 30px/1 var(--disp);color:var(--washi);font-variant-numeric:tabular-nums}.maeP p em{margin-left:auto;font-style:normal;color:var(--washi);font-variant-numeric:tabular-nums}
+.maeB{display:flex;height:12px;overflow:hidden;background:color-mix(in srgb,var(--washi) 14%,transparent);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.maeB i{height:100%;background:var(--el,var(--ora))}.maeB u{height:100%;background:repeating-linear-gradient(115deg,var(--el,var(--ora)) 0 4px,transparent 4px 8px)}
+.maeP small{display:block;margin-top:6px;font:500 13px/1.45 var(--body);color:var(--mut)}.maeP small b{color:var(--washi)}
+.maeC{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px 26px}.maeC section{min-width:0}
+.maeC h4{margin:0 0 8px;font:700 14px/1.2 var(--rot);color:var(--washi)}.maeC h4 small{margin-left:6px;font:600 12px var(--rot);color:var(--mut)}
+.maeC p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}.maeC p b{color:var(--washi)}.maeC .av6Reqs li{grid-template-columns:20px minmax(0,1fr)}.maeC .av6Reqs em{grid-column:2;font:600 12px/1.3 var(--rot)}
+.maeU{list-style:none;margin:0 0 8px;padding:0}.maeU li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--risco);font-size:13.5px}.maeU li{box-sizing:border-box}.maeU li span{min-width:0;overflow-wrap:anywhere}.maeU b{color:var(--washi);font-variant-numeric:tabular-nums}
+.mae>.bt{justify-self:start;min-height:44px}.maeAv{margin:0;font-size:13.5px;color:var(--ouro)}
+.maeSec .av6Topo .bt{margin-left:6px}
+.maeJ{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:13px;line-height:1.4}.maeJ .maeSt{color:inherit;border-color:currentColor}.jtLado .maeSt.e-ok{color:#2f7d45}.jtLado .maeSt.e-trava{color:#a63d12}.jtLado .maeSt.e-mestre{color:#7d5600}.jtVer>.bt{justify-self:start}
+/* painel do controle: os três degraus viram linhas quando a coluna aperta (antes o texto quebrava em tiras de 60 px) */
+@container av6 (max-width:940px){
+  html:not(.vcCtrl) .av6Via ol,html:not(.vcCtrl) .av6Via.refino ol{grid-template-columns:minmax(0,1fr);gap:14px;direction:ltr}
+  html:not(.vcCtrl) .av6Via li{grid-template-columns:46px minmax(0,1fr);justify-items:start;text-align:left;gap:12px}html:not(.vcCtrl) .av6Via li .av6Med{width:46px;height:46px}
+  html:not(.vcCtrl) .av6Via.total li::before,html:not(.vcCtrl) .av6Via.refino li::before{left:22px;right:auto;top:46px;width:3px;height:calc(100% - 32px)}html:not(.vcCtrl) .av6Via li:last-child::before{display:none}
+}
+.av6{min-width:0;max-width:100%}
+.av6Afin li{flex-wrap:wrap}.av6Afin li b,.av6Afin li span{overflow-wrap:anywhere}
+@media(max-width:700px){html:not(.vcEscolas) #ficha .av6Cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}html:not(.vcEscolas) #ficha .av6Cats>*{width:auto;min-width:0}
+  .mae>.bt,.jtVer>.bt{justify-self:stretch}.maeP p em{margin-left:0;flex-basis:100%}}
+/* só o grau atual leva nome: os cinco juntos se atropelavam. O próximo está escrito na linha de baixo. */
+html:not(.vcGraus) .jt .jtDegraus li span{display:none;font-size:12px}html:not(.vcGraus) .jt .jtDegraus li.aqui span{display:block;margin-top:0}html:not(.vcGraus) .jt .jtDegraus li:first-child.aqui span{justify-self:start}html:not(.vcGraus) .jt .jtDegraus li:last-child.aqui span{justify-self:end}
+/* tela do mestre */
+.maeH{margin:0 0 4px;font:400 26px var(--disp)}.maeL{list-style:none;margin:0;padding:0}.maeL li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--linha,var(--line))}.maeL li div{display:grid;min-width:0}.maeL li div span{font-size:13.5px;color:var(--mut)}.maeL .bt{min-height:44px}
+.maeG{border-bottom:1px solid var(--linha,var(--line))}.maeG summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}.maeG summary em{font-style:normal;font-size:12px;color:var(--ora)}
+.maeF{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px 16px;padding:4px 0 16px}.maeF label{display:grid;gap:4px;align-content:end;font-size:13.5px}.maeF small{font-size:12px;color:var(--mut)}.maeF input{min-height:44px;width:100%;box-sizing:border-box}

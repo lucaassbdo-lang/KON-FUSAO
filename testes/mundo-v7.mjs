@@ -14,7 +14,7 @@ test('cenário de batalha abre claro: sem véu e nunca de noite sozinho',()=>{
   const C=runInNewContext(pega(c,'const CENARIOS',']}];')+';CENARIOS',{});
   assert.ok(C.length>=8);for(const x of C)assert.equal(x.escuro,0,x.id);
   for(const x of C){const AR={comb:[]},M={cel:50,pos:{},clima:{t:'limpo',h:'noite'}};
-    runInNewContext(pega(c,'const TERRENO_CEN','\n};')+pega(c,'function aplicaCenario','\n}')+';aplicaCenario(id)',{CENARIOS:C,AR,id:x.id,mesaDoAR:()=>M,ARQ:{itens:[]},semAcento:s=>s,inimigoPraArena(){},npc:n=>({id:n,lado:'i'}),MOTOR:{log(){}},salvaAR(){}});
+    runInNewContext(pega(c,'const TERRENO_CEN','\n};')+pega(c,'function aplicaCenario','\n}')+';aplicaCenario(id)',{CENARIOS:C,AR,id:x.id,mesaDoAR:()=>M,ARQ:{itens:[]},semAcento:s=>s,achaCofre:()=>null,inimigoPraArena(){},npc:n=>({id:n,lado:'i'}),MOTOR:{log(){}},salvaAR(){}});
     assert.notEqual(M.clima?.h,'noite',x.id)}
 });
 test('mapa: "vocês estão aqui" acha a mesa no mapa que aparece hoje, não no antigo guardado',()=>{
@@ -26,7 +26,7 @@ test('mapa: "vocês estão aqui" acha a mesa no mapa que aparece hoje, não no a
 });
 test('relações: afinidade que não é número nunca chega no HTML',()=>{
   const js=ler('relacoes.js'),src=js.slice(js.indexOf('const REL_T='),js.indexOf('function relacoesHTML'))+pega(js,'function relListaHTML','\n}');
-  const roda=(f,alvo)=>runInNewContext(src+';'+alvo,{f,fichas:[],ARQ:{itens:[]},esc:s=>String(s).replace(/</g,'&lt;').replace(/"/g,'&quot;'),imgOk:u=>typeof u==='string'&&u.startsWith('/api/img/')?u:''});
+  const roda=(f,alvo)=>runInNewContext(src+';'+alvo,{f,aparImg:o=>o?.ret||o?.img||'',fichas:[],ARQ:{itens:[]},esc:s=>String(s).replace(/</g,'&lt;').replace(/"/g,'&quot;'),imgOk:u=>typeof u==='string'&&u.startsWith('/api/img/')?u:''});
   const html=af=>roda({nome:'A',rel:[{nome:'B',tipo:'amigo',af}]},'relListaHTML(f)');
   assert.doesNotMatch(html('"><img src=x onerror=alert(1)>'),/<img|onerror/);assert.match(html(40),/\+40/);assert.match(html(-999),/-100/);
   /* quadro: relação antiga ganha lugar sozinha; lixo na cor, no lugar e na linha não passa */

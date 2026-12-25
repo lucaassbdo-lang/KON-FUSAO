@@ -76,9 +76,9 @@ function editaHerancas(f){
     if(!ehMestre())return;
     if(olho.value)f.dj=olho.value;else delete f.dj;
     f.djEst=+estagio.value||0;
-    if(f.dj){f.djM={...(f.djM||{}),[f.dj]:+q('#herM').value||0};}
+    if(f.dj)maeMao(f,'dj:'+f.dj,+q('#herM').value||0);
     const ck=q('#herCk').value;
-    if(ck)f.ctrl={ramo:ck,m:+q('#herCkM').value||0};else delete f.ctrl;
+    if(ck){maeRamo(f,ck);maeMao(f,'ctrl',+q('#herCkM').value||0)}else maeTiraCtrl(f);
     if(q('#herCasa')){
       f.ramo=q('#herCasa').value;
       f.seloOff=!!ramoDe(f)?.selo&&q('#herSelo').checked;

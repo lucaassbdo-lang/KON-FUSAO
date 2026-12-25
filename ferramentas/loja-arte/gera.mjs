@@ -1,11 +1,12 @@
-/* Refaz as imagens da loja: node ferramentas/loja-arte/gera.mjs PASTA  (precisa de three, esbuild, playwright-core, chrome) → PNGs crus; pinta.py dá o acabamento e salva em assets/loja */
+/* Refaz as imagens da loja: node ferramentas/loja-arte/gera.mjs PASTA [itens|cena|dono] [lado]  (precisa de three, esbuild, playwright-core, chrome) → PNGs crus; pinta.py dá o acabamento e salva em assets/loja */
 import fs from 'fs'; import vm from 'vm'; import { launch } from '/tmp/nav.mjs'; import * as esbuild from '/home/claude/konfusao-repo/fonte/node_modules/esbuild/lib/main.js';
-const out = process.argv[2], so = process.argv[3] || '', aqui = new URL('.', import.meta.url).pathname; fs.mkdirSync(out, { recursive: true });
+const out = process.argv[2], so = process.argv[3] || '', N = +process.argv[4] || 420, aqui = new URL('.', import.meta.url).pathname; fs.mkdirSync(out, { recursive: true });
 await esbuild.build({ entryPoints: [aqui + 'cena.mjs'], bundle: true, format: 'iife', globalName: 'A', outfile: out + '/a.js', nodePaths: ['/home/claude/konfusao-repo/fonte/node_modules', '/tmp/l3/node_modules'], logLevel: 'error' });
 fs.writeFileSync(out + '/a.html', '<!doctype html><meta charset=utf8><body><script src="a.js"></script>');
 const x = {}; vm.runInNewContext(fs.readFileSync(aqui + '../../fonte/loja-regras.js', 'utf8') + ';this.L=LOJA_BASE', x); const L = JSON.parse(JSON.stringify(x.L));
 const b = await launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERRO', e.stack)); await p.goto('file://' + out + '/a.html'); const poe = (n, u) => fs.writeFileSync(`${out}/${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
 if (!so || so === 'cena') { await p.evaluate(() => { A.monta(); A.madeira(); }); poe('fundo', await p.evaluate(() => A.fundo())); for (const n of ['normal']) poe('dono-' + n, await p.evaluate(n => A.pose(n), n)); for (const n of ['gato', 'tigela', 'tanuki', 'mascara', 'carta', 'retrato', 'bandana', 'caixote']) poe('seg-' + n, await p.evaluate(n => A.segredo(n), n)); poe('estante', await p.evaluate(() => A.estante())); }
-if (!so || so === 'itens') for (const it of L) poe('it-' + it.id, await p.evaluate(it => A.item(it), it));
+if (N > 600) await p.evaluate(() => A.nitidez(3));
+if (!so || so === 'itens') for (const it of L) poe('it-' + it.id, await p.evaluate(([it, N]) => A.item(it, N), [it, N]));
 if (so === 'dono') { await p.evaluate(() => { A.monta(); A.madeira(); }); poe('p-corpo', await p.evaluate(() => A.parte('corpo'))); for (let i = 0; i < 11; i++) { for (const c of ['normal', 'pisca', 'feliz']) poe(`p-cab-${c}-${i}`, await p.evaluate(([i, c]) => A.parte('cab', i, c), [i, c])); poe('p-barba-' + i, await p.evaluate(i => A.parte('barba', i), i)); } for (let i = 0; i < 12; i++) poe('p-bd-' + i, await p.evaluate(i => A.parte('bd', i), i)); fs.writeFileSync(out + '/p.json', JSON.stringify(await p.evaluate(() => ({ eixos: A.eixos(), cach: Array.from({ length: 12 }, (_, i) => A.cachimbo(i)) })))); }
 await b.close();

@@ -19,9 +19,9 @@ function ckPainelHTML(f,k){
 function ckPainelBind(f,re){
   $$('[data-ckesc]').forEach(b=>b.onclick=async()=>{const r=b.dataset.ckesc,n=CONTROLE_CK[r].n;
     if(!ehMestre()&&!await kfConfirma(`Escolher ${n}? A escolha fica: só o mestre troca depois.`))return;
-    f.ctrl={ramo:r,m:ehMestre()?(+f.ctrl?.m||0):0};ganho(f,'controle',n,ehMestre()?'Mestre definiu':'Escolheu o caminho');sfx('ok');re()});
-  $$('[data-ckm]').forEach(b=>b.onclick=()=>{if(!ehMestre()||!f.ctrl)return;const v=Math.max(0,Math.min(2,(+f.ctrl.m||0)+ +b.dataset.ckm));if(v>(+f.ctrl.m||0))ganho(f,'controle',CK_NOMES[v],'Treino de controle confirmado');f.ctrl.m=v;re()});
-  const t=$('#ckTira');if(t)t.onclick=async()=>{if(await kfConfirma('Tirar o controle de chakra desta ficha?')){delete f.ctrl;re()}};
+    maeRamo(f,r);ganho(f,'controle',n,ehMestre()?'Mestre definiu':'Escolheu o caminho');sfx('ok');re()});
+  $$('[data-ckm]').forEach(b=>b.onclick=()=>{if(!ehMestre()||!f.ctrl)return;maeMao(f,'ctrl',Math.max(0,Math.min(2,(+f.ctrl.m||0)+ +b.dataset.ckm)));re()});
+  const t=$('#ckTira');if(t)t.onclick=async()=>{if(await kfConfirma('Tirar o controle de chakra desta ficha? O grau e a prática dele somem. Fica anotado no registro de ganhos.')){maeTiraCtrl(f);re()}};
   const p=$('#ckPede');if(p)p.onclick=()=>{(f.pedidos=f.pedidos||[]).push({id:'pd'+Date.now().toString(36),em:Date.now(),tipo:'treino',txt:`Treino de ${CONTROLE_CK[f.ctrl.ramo].n} pra ${CK_NOMES[(+f.ctrl.m||0)+1]}`,st:'pendente'});toast('Pedido de treino enviado ao mestre');re()};
 }
 
@@ -45,7 +45,7 @@ function arvoreHTML(f,k){
   return `<section class="bloco arvSec"><div class="arvTopo"><div><small>ÁRVORE DE JUTSUS</small><h2>O que dá pra aprender</h2></div><p class="arvLeg"><span class="tem">● aprendido</span><span class="pode">● pronto</span><span class="mestre">● falta o mestre</span><span class="falta">● ainda não</span></p></div>
     <div class="arvCats" role="tablist">${cats.map(c=>`<button type="button" role="tab" class="arvCat${c===arvCat?' on':''}" data-arvc="${c}" aria-selected="${c===arvCat}">${icoElem(c)}${esc(EL[c]||c)}<small>${L.filter(j=>j[0]===c&&tem.has(j[1])).length}/${L.filter(j=>j[0]===c).length}</small></button>`).join('')}</div>
     <div class="arvGrade">${ARV_RANK.map((r,i)=>{const js=col.filter(j=>j[2]===r);return `<div class="arvCol"><h3><b>${r}</b><small>${esc(RK[r]?.[2]||'')}</small></h3>${js.map(j=>{const st=arvEstado(j,f,a,tem),af=ckAfinado(j[1]),sec=jtReq(j[1])&&!jtCumpriu(f,j[1])&&!ehMestre()&&st!=='tem';
-      return `<button type="button" class="arvNo ${st}" data-arvj="${esc(j[1])}"><span>${sec?'???':esc(j[1])}</span>${af?`<i class="ckTag ${af}" aria-label="${af}">${af==='refino'?'◇':'◆'}</i>`:''}</button>`}).join('')||'<span class="arvVazio">—</span>'}</div>${i<4?'<span class="arvSeta" aria-hidden="true">›</span>':''}`}).join('')}</div>
+      return `<button type="button" class="arvNo ${st}" data-arvj="${esc(j[1])}"><span>${sec?'???':esc(j[1])}</span>${af?`<i class="ckTag ${af}" aria-label="${af}">${af==='refino'?'◇':'◆'}</i>`:''}</button>`}).join('')||'<span class="arvVazio">vazio</span>'}</div>${i<4?'<span class="arvSeta" aria-hidden="true">›</span>':''}`}).join('')}</div>
     <p class="arvRes">${n('tem')} aprendidos · ${n('pode')} prontos pra aprender · ${n('mestre')} esperando o mestre</p></section>`;
 }
 function abreNoJutsu(f,nome,re){
@@ -91,19 +91,6 @@ function galeriaBind(f,re){
     $$('[data-gz]',m).forEach(x=>x.onclick=()=>{i=(i+ +x.dataset.gz+L.length)%L.length;mostra()});
     m.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){i=(i+(e.key==='ArrowRight'?1:-1)+L.length)%L.length;mostra()}})});
 }
-
-/* ======================= Status: experiência e notas do mestre (junto do painel da vila) ======================= */
-{const vH=painelVila.html;painelVila.html=f=>{const base=vH(f),xp=Number(f.xp)||0,need=xpProx(f.nivel||1),N=f.notasMestre||[];
-  const extra=`<div class="xpLinha"><small>EXPERIÊNCIA</small><div class="xpBarra"><i style="width:${Math.min(100,xp/need*100)}%"></i></div><span>${(+f.nivel||1)>=tetoNivel(f)?`No teto (nível ${tetoNivel(f)}). ${xp} guardada até o Rompimento`:`${xp} / ${need} pro nível ${(+f.nivel||1)+1}`}</span></div>
-    ${N.length?`<details class="vlNotas" open><summary>Notas do mestre</summary><ul>${N.slice(0,6).map((n,i)=>`<li><p>${esc(n.t)}</p><small>${n.luta?esc(n.luta)+' · ':''}${new Date(n.em).toLocaleDateString('pt-BR')}</small>${ehMestre()?`<button type="button" class="bt mini" data-ntx="${i}" aria-label="Apagar nota">✕</button>`:''}</li>`).join('')}</ul></details>`:''}
-    ${ehMestre()?`<div class="vlM"><button type="button" class="bt mini" id="vlNota">+ Nota do mestre</button><button type="button" class="bt mini" id="vlXp">Dar experiência</button></div>`:''}`;
-  return base.replace(/<\/section>\s*$/,extra+'</section>')};
- const vB=painelVila.bind;painelVila.bind=(f,re)=>{vB(f,re);if(!ehMestre())return;
-  $$('[data-ntx]').forEach(b=>b.onclick=()=>{f.notasMestre.splice(+b.dataset.ntx,1);re()});
-  const n=$('#vlNota');if(n)n.onclick=()=>{const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">NOTA DO MESTRE</h2><div class="campo"><label for="ntT">O player vê isto na ficha</label><textarea id="ntT" maxlength="600"></textarea></div><div style="display:flex;gap:8px;margin-top:10px"><button class="bt pri" data-ok>Salvar</button><button class="bt" data-fecha>Cancelar</button></div>`);
-    $('[data-ok]',m).onclick=()=>{const t=$('#ntT',m).value.trim();if(!t)return;(f.notasMestre=f.notasMestre||[]).unshift({t,em:Date.now()});m.remove();re()}};
-  const x=$('#vlXp');if(x)x.onclick=async()=>{const v=Math.round(+await kfPergunta('Quanta experiência dar pra '+f.nome+'?','100')||0);if(v>0){const s=aplicaXp(f,v,'Dada pelo mestre');toast(`+${v} de experiência`+(s?` · subiu ${s} nível${s>1?'s':''}`:''));re()}};
- }}
 
 /* XP do inimigo no cartão do Cofre */
 {const vA=verArq;verArq=function(x){vA.apply(this,arguments);if(!x||x.pasta!=='ini'||!ehMestre())return;

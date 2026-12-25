@@ -7,7 +7,7 @@ function abreLeitura({sup='',titulo='',blocos=[]}){
   const par=t=>esc(t||'').split(/\n\n+/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
   el.innerHTML=`<div class="ltBarra"><button type="button" class="bt mini" data-lt="menor" aria-label="Letra menor">A−</button><button type="button" class="bt mini" data-lt="maior" aria-label="Letra maior">A+</button><button type="button" class="bt mini" data-lt="fecha">Fechar (Esc)</button></div>
     <article class="ltPapel">${sup?`<small class="ltSup">${esc(sup)}</small>`:''}<h1>${esc(titulo)}</h1>
-    ${blocos.map(b=>`<section>${b.tit?`<h2>${esc(b.tit)}</h2>`:''}${b.sub?`<p class="ltSub">${esc(b.sub)}</p>`:''}${(b.imgs||(b.img?[b.img]:[])).map(u=>`<figure><img src="${esc(u)}" alt=""></figure>`).join('')}${par(b.txt)}</section>`).join('<hr>')||'<p>Nada pra ler ainda.</p>'}
+    ${blocos.map(b=>`<section>${b.tit?`<h2>${esc(b.tit)}</h2>`:''}${b.sub?`<p class="ltSub">${esc(b.sub)}</p>`:''}${(b.imgs||(b.img?[b.img]:[])).map(u=>`<figure><img src="${esc(u)}" alt="${esc(b.leg||'')}">${b.leg?`<figcaption>${esc(b.leg)}</figcaption>`:''}</figure>`).join('')}${par(b.txt)}</section>`).join('<hr>')||'<p>Nada pra ler ainda.</p>'}
     <footer>${esc(sup)}</footer></article>`;
   document.body.append(el);
   let tam=Number(cfg.ltTam)||20;const aplica=()=>el.style.setProperty('--ltTam',tam+'px');aplica();
@@ -23,7 +23,7 @@ function abreLeitura({sup='',titulo='',blocos=[]}){
   const cab=document.querySelector('.j7Ferr');if(!cab||cab.querySelector('#jrLer'))return;
   const eds=(JORNAL.edicoes||[]).filter(e=>ehMestre()||jorSaiu(e)),ed=eds.find(e=>e.id===jorEd)||eds[0];if(!ed)return;
   const b=document.createElement('button');b.type='button';b.className='bt mini jrLer';b.id='jrLer';b.textContent='Modo leitura';
-  b.onclick=()=>abreLeitura({sup:`A Folha · edição nº ${ed.num} · ${ed.data||''}`,titulo:'A FOLHA',blocos:(ed.materias||[]).slice().sort((a,c)=>(c.dest?1:0)-(a.dest?1:0)).map(m=>({tit:m.tit,sub:m.sub,img:m.img,txt:m.txt}))});
+  b.onclick=()=>abreLeitura({sup:`A Folha · edição nº ${ed.num} · ${ed.data||''}`,titulo:'A FOLHA',blocos:(ed.materias||[]).slice().sort((a,c)=>(c.dest?1:0)-(a.dest?1:0)).map(m=>({tit:m.tit,sub:[m.sec==='boato'?'Boato, não confirmado.':'',m.sub].filter(Boolean).join(' '),img:m.img,leg:m.leg,txt:m.txt+(m.autor?'\n\n'+m.autor:'')}))});
   cab.append(b)}}
 /* Diário: botão em cima da lista */
 {const dH=EXTRA_ABA.diario.html,dB=EXTRA_ABA.diario.bind;

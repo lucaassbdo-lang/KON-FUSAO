@@ -39,6 +39,7 @@ function abrePainelMestre(){
       <div id="pmRes" class="pmRes" aria-live="polite"></div></section>
     <section class="pmBloco"><h3>Visão da mesa</h3><p class="trv">Todas as fichas numa tela: vida, chakra, dono, o que está pendente e o histórico de cada uma (com botão de voltar versão).</p><div class="loreAcoes"><button class="bt pri" id="pmVisao">Abrir</button></div></section>
     <section class="pmBloco"><h3>Treinos e missões solo</h3><p class="trv">Libera treino da semana ou missão solo pras fichas marcadas e aprova as recompensas. Nada aparece pros players sem tu liberar.</p><div class="loreAcoes"><button class="bt pri" id="pmTreinos">Abrir${(()=>{const n=fichas.filter(f=>esperaMestre(f).length).length;return n?` <b class="pmConta">${n}</b>`:''})()}</button></div></section>
+    <section class="pmBloco"><h3>Maestrias</h3><p class="trv">Sobem sozinhas com o uso na arena. Aqui tu confirma treino, vê quem está perto e muda o ritmo.</p><div class="loreAcoes"><button class="bt pri" id="pmMae">Abrir${(()=>{const n=maeEsperando().length;return n?` <b class="pmConta">${n}</b>`:''})()}</button></div></section>
     <section class="pmBloco"><h3>Criador rápido</h3><p class="trv">Ficha completa de NPC (clã, classe, perks e jutsus no rank do nível) ou invocação pra uma ficha, em um toque.</p><div class="loreAcoes"><button class="bt pri" id="pmCriaNpc">NPC</button><button class="bt" id="pmCriaInv">Invocação</button></div></section>
     <section class="pmBloco"><h3>Mesas</h3><p class="trv">Tag invisível por conta: quem é da Mesa 1 só vê ficha, Cofre e rede da Mesa 1. O que não tem mesa, todo mundo vê.</p><button class="bt pri" id="pmMesas">Organizar mesas</button></section>
     <section class="pmBloco"><h3>Loja ninja</h3><p class="trv">O que os players compram com ryō fora de luta: armas, armaduras, livros e pergaminhos. Preço, rank, texto e estoque são seus.</p><div class="loreAcoes"><button class="bt pri" id="pmLoja">Editar a loja</button></div></section>
@@ -59,6 +60,7 @@ function abrePainelMestre(){
   $('#pmEspect',m).onclick=async()=>{const u=location.origin+location.pathname+'?espectador';try{await navigator.clipboard.writeText(u);toast('Link copiado: '+u)}catch(e){kfPergunta('Copie o link de espectador:',u)}};
   $('#pmVisao',m).onclick=()=>{m.remove();abreVisaoMesa()};
   $('#pmTreinos',m).onclick=()=>{m.remove();abreTreinosMestre()};
+  $('#pmMae',m).onclick=()=>{m.remove();abreMaestrias()};
   $('#pmCriaNpc',m).onclick=()=>abreCriadorRapido('npc');$('#pmCriaInv',m).onclick=()=>abreCriadorRapido('inv');
   const nt=$('#pmNotas',m);nt.oninput=()=>{clearTimeout(nt._t);nt._t=setTimeout(()=>{cfg.notasSessao=nt.value;salvaCfg()},400)};
   let ultimo=null;

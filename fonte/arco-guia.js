@@ -22,7 +22,9 @@ function estadoInicial(c){
   return e;
 }
 const arcoIdItem=(aid,tipo,id)=>`arco-${aid}-${tipo}-${id}`;
-function itemDoArco(a,tipo,id){return (ARQ.itens||[]).find(x=>x.id===arcoIdItem(a.id,tipo,id))}
+/* pessoa com "banco" já mora no Cofre (personagem do site): o arco usa a mesma ficha, sem criar outra */
+function itemDoArco(a,tipo,id){const L=ARQ.itens||[],x=L.find(x=>x.id===arcoIdItem(a.id,tipo,id));if(x||tipo!=='p')return x;
+  const b=(a.c?.pessoas||[]).find(p=>p.id===id)?.banco;return b?L.find(x=>x.id==='sem-c2-'+b):undefined}
 /* o que entra no Cofre na importação (tudo escondido) */
 function itensDoArco(id,c){
   const tag=`${c.arco||'Arco'} · ${c.nome}`,L=[];
@@ -30,13 +32,14 @@ function itensDoArco(id,c){
     texto:(c.docs||[]).find(d=>d.id==='contrato')?.texto||c.frase||'',segredo:`Rank real: ${c.rankReal||'?'}. Abra o Guia do arco (Painel do mestre) pra mestrar.`});
   for(const p of c.pessoas||[])if(p.cofre){const q=p.cofre;
     L.push({id:arcoIdItem(id,'p',p.id),pasta:q.pasta||'ind',nome:p.n,img:'',kanji:p.kanji||'',tags:`${tag} · ${q.tags||p.papel||''}`,ver:'oculto',texto:q.texto||'',segredo:q.segredo||'',
-      ...(q.pasta==='ini'?{rank:q.rank||'C',nv:q.nv||20,estilo:q.estilo||'tai',...(q.qtd?{qtd:q.qtd}:{})}:{})})}
+      ...(q.pasta==='ini'?{rank:q.rank||'C',nv:q.nv||20,estilo:q.estilo||'tai',...(q.qtd?{qtd:q.qtd}:{})}:{}),...(q.ficha&&typeof q.ficha==='object'?{ficha:q.ficha}:{})})}
   for(const d of c.docs||[])L.push({id:arcoIdItem(id,'d',d.id),pasta:'not',nome:d.n,img:'',kanji:d.kanji||'',tags:tag+' · documento',ver:'oculto',texto:d.texto||'',segredo:d.quando?'Entregar em: '+d.quando:''});
   for(const l of c.lugares||[])L.push({id:arcoIdItem(id,'l',l.id),pasta:'loc',nome:l.n,img:'',tags:tag+' · lugar',ver:'oculto',texto:l.desc||'',segredo:''});
   return L;
 }
 function guardaArco(c){
   if(!ehMestre())return toast('Só o mestre importa arco.');
+  if(c?.formato==='konfusao-formas')return importaFormas(c);
   if(!c||c.formato!=='konfusao-arco'||!c.id||!c.nome)return toast('Esse arquivo não é um arco do KON//FUSÃO.');
   if(!editaCofre())return toast('O Cofre ainda está carregando. Tenta de novo em uns segundos.');
   ARQ.arcos=ARQ.arcos&&typeof ARQ.arcos==='object'?ARQ.arcos:{};
@@ -49,14 +52,39 @@ function guardaArco(c){
   toast(`${velho?'Arco atualizado':'Arco importado'}: ${c.nome}.${n?` ${n} itens novos no Cofre, escondidos dos players.`:''}`);
   return true;
 }
+/* pacote de segredos: preenche só o campo segredo, por id do item. Item que o mestre já escreveu fica como está.
+   antes: textos que o site ou o arco plantaram e que o pacote pode trocar. */
+function aplicaSegredos(itens,p){
+  const r={postos:0,iguais:0,mantidos:[],faltam:[]},P=p?.segredos&&typeof p.segredos==='object'?p.segredos:{};
+  for(const [id,s] of Object.entries(P)){
+    const novo=typeof s?.segredo==='string'?s.segredo.trim():'';if(!novo)continue;
+    const x=itens.find(y=>y?.id===id);if(!x){r.faltam.push(id);continue}
+    const ja=String(x.segredo||'').trim();
+    if(ja===novo)r.iguais++;
+    else if(!ja||(Array.isArray(s.antes)?s.antes:[]).some(t=>String(t).trim()===ja)){x.segredo=novo;r.postos++}
+    else r.mantidos.push(x.nome);
+  }
+  return r;
+}
+function guardaSegredos(c){
+  if(!ehMestre())return toast('Só o mestre importa segredos.');
+  if(c?.formato!=='konfusao-segredos'||!c.segredos)return toast('Esse arquivo não é um pacote de segredos.');
+  if(!editaCofre())return toast('O Cofre ainda está carregando. Tenta de novo em uns segundos.');
+  migraItensCofre(ARQ.itens);
+  const r=aplicaSegredos(ARQ.itens,c);if(r.postos)salvaArco(true);
+  modal(`<h2 style="font:400 26px var(--disp);margin:0 0 8px">SEGREDOS NO COFRE</h2><p><b>${r.postos}</b> ${r.postos===1?'item recebeu':'itens receberam'} o segredo.${r.iguais?` ${r.iguais} já estavam iguais.`:''}</p>
+    ${r.mantidos.length?`<p>Ficaram com o texto que você escreveu: ${r.mantidos.map(esc).join(', ')}.</p>`:''}${r.faltam.length?`<p class="trv">${r.faltam.length} ${r.faltam.length===1?'item do pacote não está':'itens do pacote não estão'} no seu Cofre. Se são do arco, importe o arco e depois este arquivo de novo.</p>`:''}
+    <p class="trv">Só você vê esse campo. O servidor tira ele antes de mandar o Cofre pros players.</p><button class="bt pri" data-fecha>Fechar</button>`);
+  if(atual==='cronica')rCronica();return true;
+}
 function importaArco(){
   if(!ehMestre())return;
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">IMPORTAR ARCO</h2>
-    <p class="trv">Escolha o arquivo do arco (<code>.konfusao.json</code>). Ele fica guardado no teu Cofre, que só tu vê. Os NPCs, documentos, lugares e a missão entram no Cofre escondidos. Importar de novo um arco que já existe atualiza o texto e mantém o andamento.</p>
+    <p class="trv">Escolha o arquivo do arco (<code>.konfusao.json</code>). Ele fica guardado no teu Cofre, que só tu vê. Os NPCs, documentos, lugares e a missão entram no Cofre escondidos. Importar de novo um arco que já existe atualiza o texto e mantém o andamento. O pacote de segredos entra por aqui também: ele só preenche o campo Segredo dos itens que você não editou.</p>
     <label class="bt pri" style="display:inline-block;cursor:pointer">Escolher arquivo<input type="file" accept=".json,application/json" id="arcoArq" hidden></label>
     <div class="campo" style="margin-top:10px"><label for="arcoTx">Ou cola o conteúdo aqui</label><textarea id="arcoTx" style="min-height:90px" placeholder='{"formato":"konfusao-arco", ...}'></textarea></div>
     <div style="display:flex;gap:8px"><button class="bt" data-ok>Importar o colado</button><button class="bt" data-fecha>Cancelar</button></div>`);
-  const usa=t=>{let c;try{c=JSON.parse(t)}catch(e){return toast('Não deu pra ler: o arquivo não é JSON válido.')}if(guardaArco(c)){m.remove();abreGuiaArco()}};
+  const usa=t=>{let c;try{c=JSON.parse(t)}catch(e){return toast('Não deu pra ler: o arquivo não é JSON válido.')}if(c?.formato==='konfusao-segredos'){if(guardaSegredos(c))m.remove();return}if(guardaArco(c)){m.remove();if(/^saga/.test(c.tipo||''))abreSagas();else if(!['konfusao-marcas','konfusao-formas'].includes(c.formato))abreGuiaArco()}};
   $('#arcoArq',m).onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>usa(fr.result);fr.readAsText(f)};
   $('[data-ok]',m).onclick=()=>usa($('#arcoTx',m).value);
 }
@@ -93,7 +121,7 @@ function desenhaGuia(){
   ligaGuia(g,a);
 }
 /* ---------- blocos ---------- */
-const gaFala=(q,t)=>`<div class="gaFala"><p><b>${esc(q)}</b> ${esc(t)}</p><span><button class="bt mini" data-gacp="${esc(falaDc(q,t))}" title="Copiar pro Discord">Copiar</button>${AR?`<button class="bt mini" data-gaan="${esc(q)}|${esc(t)}" title="Anunciar no registro da luta">Arena</button>`:''}</span></div>`;
+const gaFala=(q,t)=>`<div class="gaFala">${aparRosto(q)}<p><b>${esc(q)}</b> ${esc(t)}</p><span><button class="bt mini" data-gacp="${esc(falaDc(q,t))}" title="Copiar pro Discord">Copiar</button>${AR?`<button class="bt mini" data-gaan="${esc(q)}|${esc(t)}" title="Anunciar no registro da luta">Arena</button>`:''}</span></div>`;
 const gaCheck=(a,k,txt)=>`<label class="gaCk"><input type="checkbox" data-gack="${esc(k)}"${a.e.check?.[k]?' checked':''}> <span>${esc(txt)}</span></label>`;
 const gaLista=(t,L)=>L&&L.length?`<h4>${esc(t)}</h4><ul class="gaUl">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
 const gaTabela=T=>T&&T.length?`<table class="gaTab"><thead><tr>${T[0].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${T.slice(1).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
@@ -210,10 +238,11 @@ function disparaItem(a,x,aviso){
   if(!x)return;x.ver='tudo';delete x.oculto;salvaArco(true);
   if(aviso)enviaFeedMesa('chat',{canal:'avisos',texto:aviso}).catch(()=>{});
 }
-function montaLutaArco(a,lid,emCamada){
+async function montaLutaArco(a,lid,emCamada){
+  if(!ehMestre())return;if(!arenaPronta){const tinha=!!AR;await arenaLiga();if(!tinha&&AR&&!emCamada){toast(`${AR.nome} já está aberta na mesa. Abra como lugar nesta luta ou guarde a atual antes.`);return desenhaGuia()}}
   const L=(a.c.lutas||[]).find(x=>x.id===lid);if(!L||!ehMestre())return;
   const lug=(a.c.lugares||[]).find(l=>l.id===L.lugar)||{},e=a.e;
-  const pula=w=>{const m=/^(.+?) (ainda ativo|acordado)$/.exec(w||'');return m?(m[2]==='acordado'?['Adormecido','Morto','Fugiu']:['Abandonou o contrato','Derrotado']).includes(e.estado[m[1]]):false}; /* nomes vêm do arquivo do arco, nunca daqui: este código é público */
+  const pula=w=>{const m=/^(.+?) (ainda ativo|acordado|fora)$/.exec(w||'');if(!m)return false;const sumiu=(m[2]==='acordado'?['Adormecido','Morto','Fugiu']:['Abandonou o contrato','Derrotado']).includes(e.estado[m[1]]);return m[2]==='fora'?!sumiu:sumiu}; /* nomes vêm do arquivo do arco, nunca daqui: este código é público */
   let cam=null;
   if(!AR){AR=MOTOR.novaArena(L.n);AR.ini='i';arHist=[]}
   else{snapshot();cam=emCamada?criaCamada({nome:lug.n||L.n,fundo:lug.fundo||'',w:L.w,h:L.h,escuro:L.escuro,clima:L.clima}):null}
@@ -226,17 +255,23 @@ function montaLutaArco(a,lid,emCamada){
     if(spec.se&&pula(spec.se))return;
     const qtd=spec.qtd||1,nome=spec.cofre||spec.n;
     if(lado==='a'&&tem(spec.n||nome))return;
-    const x=(ARQ.itens||[]).find(y=>semAcento(y.nome)===semAcento(nome));
-    if(x)inimigoPraArena(x,{qtd,lado,nv:spec.nv||x.nv});
-    else for(let i=0;i<qtd;i++){const c=npc(qtd>1?`${spec.n} ${i+1}`:spec.n,spec.nv,spec.t||'tai',lado,spec.chefe||0);if(spec.kanji)c.kanji=spec.kanji;AR.comb.push(c)}
-    if(spec.oculto)AR.comb.filter(c=>!antes.has(c.id)&&semAcento(c.nome).startsWith(semAcento(spec.n||nome))).forEach(c=>c.oculto=true);
+    const x=achaCofre(nome,`arco-${a.id}-`);
+    /* banco: o arco pode pedir a ficha completa de alguém do banco do site; chefe: quanto a luta foi testada pra aguentar */
+    const doBanco=x&&!x.ficha&&spec.banco?fichaDoItem({id:'sem-'+spec.banco,pasta:'ind'}):null;
+    if(x)inimigoPraArena(doBanco?{...x,ficha:doBanco}:x,{qtd,lado,nv:spec.nv||x.nv,chefe:spec.chefe??x.chefe??0,escondido:!!spec.oculto});
+    else for(let i=0;i<qtd;i++){const c=npc(qtd>1?`${spec.n} ${i+1}`:spec.n,spec.nv,spec.t||'tai',lado,spec.chefe||0);if(spec.kanji)c.kanji=spec.kanji;if(spec.oculto)c.escondido=true;AR.comb.push(c)}
+    const meus=AR.comb.filter(c=>!antes.has(c.id)&&!c.mestreDe&&semAcento(c.nome).startsWith(semAcento(spec.n||nome)));
+    /* vidaX: aguenta mais sem virar chefe (chefe age depois de cada um do outro lado). civil: não puxa turno do chefe */
+    if(spec.vidaX>0)meus.forEach(c=>{c.st.vidaMax=Math.round(c.st.vidaMax*spec.vidaX);c.vida=c.st.vidaMax});
+    if(spec.civil)meus.forEach(c=>{c.civil=1});
   };
   for(const s of L.inimigos||[])poe(s,'i');
   for(const s of L.aliados||[])if(!s.fora)poe(s,'a');
   for(const s of L.civis||[])poe({...s},'a');
   const novos=AR.comb.filter(c=>!antes.has(c.id));
   if(cam)novos.forEach(c=>{if(!c.mestreDe)c.camada=cam});
-  MOTOR.log(AR,`地 ${L.n}${cam?' (lugar novo na luta)':''}. ${L.nota||''}`);
+  MOTOR.log(AR,`地 ${L.n}${cam?' (lugar novo na luta)':''}.`);
+  if(L.nota)AR.log.push({t:'✎ Só mestre: '+L.nota,em:Date.now(),r:AR.rodada,mestre:true}); /* o servidor tira esta linha do que manda pro player */
   marcaArco(a,`Luta montada: ${L.n}${cam?' (como lugar novo)':''}`);salvaArco();
   salvaAR();
   if(atual!=='arena')ir('arena',true);
@@ -287,7 +322,7 @@ function ligaGuia(g,a){
   $$('[data-gaver]',g).forEach(b=>b.onclick=()=>{const [id,v]=b.dataset.gaver.split('|'),x=itemDoArco(a,'p',id);if(!x)return;x.ver=v;delete x.oculto;salvaArco(true);
     if(v!=='oculto')enviaFeedMesa('chat',{canal:'avisos',texto:`人 Novo no Cofre: ${x.nome}`}).catch(()=>{});marcaArco(a,`${x.nome}: players veem ${v==='oculto'?'nada':v==='nome'?'só o nome':'a ficha'}`);re()});
   $$('[data-gapl]',g).forEach(b=>b.onclick=()=>{const x=itemDoArco(a,'p',b.dataset.gapl);if(!x||!AR)return;snapshot();const antes=new Set(AR.comb.map(c=>c.id));
-    if(x.pasta==='ini')inimigoPraArena(x,{lado:'i'});else{const p=a.c.pessoas.find(y=>y.id===b.dataset.gapl);const c=npc(x.nome,+(x.nv||5),'shi','a');c.kanji=p?.kanji||'人';AR.comb.push(c);MOTOR.log(AR,`＋ ${x.nome} entrou na luta.`)}
+    if(x.pasta==='ini'||x.ficha)inimigoPraArena(x,{lado:'i'});else{const p=a.c.pessoas.find(y=>y.id===b.dataset.gapl);const c=npc(x.nome,+(x.nv||5),'shi','a');c.kanji=p?.kanji||'人';AR.comb.push(c);MOTOR.log(AR,`＋ ${x.nome} entrou na luta.`)}
     const v=camadaVista();if(v!==CAM_BASE)AR.comb.filter(c=>!antes.has(c.id)).forEach(c=>c.camada=v);salvaAR();rArena();toast(x.nome+' na luta.')});
   $$('[data-galuta]',g).forEach(b=>b.onclick=()=>montaLutaArco(a,b.dataset.galuta,!!b.dataset.gacam));
   $$('[data-gafinal]',g).forEach(b=>b.onclick=()=>{e.final=e.final===b.dataset.gafinal?'':b.dataset.gafinal;marcaArco(a,'Final: '+(e.final||'nenhum'));if(e.final&&typeof festeja==='function')festeja(b);re()});

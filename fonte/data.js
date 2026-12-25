@@ -2,6 +2,8 @@
 /* teto da soma de bônus de dano (+%). 1 = no máximo +100%. Estágio acima disso (V, +150%) leva o teto junto. Crítico, Jutsu Supremo e ajuste do mestre ficam fora. */
 const DANO_TETO=1;
 /* jutsus que drenam % do chakra máximo do alvo quando acertam */
+/* chakra fixo por uso, pra golpe de arma que gasta (loja-catalogo.js preenche) */
+const JT_CUSTO={};
 const JT_DRENA={'Mokuton: Mokuryū no Jutsu':.1,'Suiton: Daikōdan no Jutsu':.1,'Suiton: Goshokuzame':.1};
 /* Chefe contra um grupo de 3 do mesmo nível (simulação: ferramentas/balanco.mjs chefe2) */
 const CHEFE_NIVEIS=[
@@ -473,7 +475,7 @@ const ELEM_JT = ['katon','fuuton','raiton','doton','suiton'];
 const HERANCAS = { yuki: 'Hyōton', kazekage: 'Jiton' };
 const NATUREZAS_HIDEN = {
   'Sensatsu Suishō': 'suiton', 'Makyō Hyōshō': 'hyoton',
-  'Satetsu Shigure': 'jiton', 'Satetsu Kaihō': 'jiton', 'Gōen no Jutsu': 'katon',
+  'Satetsu Shigure': 'jiton', 'Satetsu Kaihō': 'jiton', 'Satetsu Kesshū': 'jiton', 'Gōen no Jutsu': 'katon',
 };
 
 /* como cada jutsu de clã entra na calculadora da arena */
@@ -704,29 +706,29 @@ const COND=[['Atordoado','Perde as ações do próximo turno, mas ainda se defen
 
 const DJ_BASE=[
  {id:'sharingan',n:'Sharingan → Mangekyō',cla:'uchiha',cor:'#c0262c',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. Mangekyō e Susanoo dão 1 marca de cegueira por luta em que ficam ligados (o mestre conta; o Eterno não marca).',est:[
-  {n:'I — 1 tomoe',ef:'Lê o movimento: +defesa. Enxerga o fluxo de chakra, então Henge e Bunshin não enganam.',c:'chakra por turno',f:''},
-  {n:'II — 2 tomoes',ef:'Antecipa o golpe: +defesa, +ataque e resiste melhor a genjutsu.',c:'chakra por turno',f:''},
-  {n:'III — 3 tomoes',ef:'Copia técnicas vistas (o mestre libera) e lança genjutsu pelo olhar: +genjutsu e forte contra genjutsu.',c:'chakra por turno',f:''},
-  {n:'IV — Mangekyō',ef:'Tudo do 3 tomoes e +dano em tudo. Libera uma técnica do Mangekyō (Amaterasu, Tsukuyomi ou Kamui), dada pelo mestre como jutsu.',c:'chakra alto por turno',f:'1 marca de cegueira por luta'},
-  {n:'V — Susanoo',ef:'O Mangekyō no máximo e a armadura de chakra em volta: +dano, defesa muito alta. Também drena vida.',c:'chakra e vida por turno',f:'1 marca de cegueira por luta'}]},
+  {n:'I · 1 tomoe',ef:'Lê o movimento: +defesa. Enxerga o fluxo de chakra, então Henge e Bunshin não enganam.',c:'chakra por turno',f:''},
+  {n:'II · 2 tomoes',ef:'Antecipa o golpe: +defesa, +ataque e resiste melhor a genjutsu.',c:'chakra por turno',f:''},
+  {n:'III · 3 tomoes',ef:'Copia técnicas vistas (o mestre libera) e lança genjutsu pelo olhar: +genjutsu e forte contra genjutsu.',c:'chakra por turno',f:''},
+  {n:'IV · Mangekyō',ef:'Tudo do 3 tomoes e +dano em tudo. Libera uma técnica do Mangekyō (Amaterasu, Tsukuyomi ou Kamui), dada pelo mestre como jutsu.',c:'chakra alto por turno',f:'1 marca de cegueira por luta'},
+  {n:'V · Susanoo',ef:'O Mangekyō no máximo e a armadura de chakra em volta: +dano, defesa muito alta. Também drena vida.',c:'chakra e vida por turno',f:'1 marca de cegueira por luta'}]},
  {id:'byakugan',n:'Byakugan',cla:'hyuuga',cor:'#6f7fd0',obs:'Modo ligado: gasta chakra a cada turno, ligar ou desligar não gasta ação. O que o olho ignora soma no Punho Suave (até 75%). Kaiten, 64 e 128 Shō são jutsus do clã.',est:[
-  {n:'I — Visão 360°',ef:'Vê em volta toda e através de paredes: anula Oculto e Furtivo, +defesa, golpe físico ignora parte da resistência.',c:'chakra por turno',f:'ponto cego atrás da nuca'},
-  {n:'II — Rede de chakra',ef:'Enxerga os tenketsu com clareza: mais defesa e o golpe físico ignora mais resistência.',c:'chakra por turno',f:''},
-  {n:'III — Leitura completa',ef:'Lê a rede de chakra inteira do alvo: o golpe físico ignora ainda mais resistência.',c:'chakra por turno',f:''},
-  {n:'IV — Domínio da visão',ef:'Alcance de quilômetros e leitura total: o máximo do olho, com +dano.',c:'chakra por turno',f:''}]},
+  {n:'I · Visão 360°',ef:'Vê em volta toda e através de paredes: anula Oculto e Furtivo, +defesa, golpe físico ignora parte da resistência.',c:'chakra por turno',f:'ponto cego atrás da nuca'},
+  {n:'II · Rede de chakra',ef:'Enxerga os tenketsu com clareza: mais defesa e o golpe físico ignora mais resistência.',c:'chakra por turno',f:''},
+  {n:'III · Leitura completa',ef:'Lê a rede de chakra inteira do alvo: o golpe físico ignora ainda mais resistência.',c:'chakra por turno',f:''},
+  {n:'IV · Domínio da visão',ef:'Alcance de quilômetros e leitura total: o máximo do olho, com +dano.',c:'chakra por turno',f:''}]},
  {id:'ketsuryugan',n:'Ketsuryūgan',cla:'chinoike',cor:'#9b1c3a',obs:'Modo ligado: drena vida em vez de chakra a cada turno. Ligar ou desligar não gasta ação.',est:[
-  {n:'I — Genjutsu de sangue',ef:'Genjutsu pelo olhar e sente sangue derramado por perto: +genjutsu.',c:'% da vida por turno',f:''},
-  {n:'II — Controle de ferro',ef:'Sente o ferro no sangue de quem está ferido: mais genjutsu e +defesa.',c:'% da vida por turno',f:''},
-  {n:'III — Explosão de sangue',ef:'Domina o sangue: +ataque, +genjutsu e +dano.',c:'% da vida por turno',f:''},
-  {n:'IV — Genjutsu em massa',ef:'Genjutsu em vários alvos de uma vez: o máximo do olho.',c:'% da vida por turno',f:''}]},
+  {n:'I · Genjutsu de sangue',ef:'Genjutsu pelo olhar e sente sangue derramado por perto: +genjutsu.',c:'% da vida por turno',f:''},
+  {n:'II · Controle de ferro',ef:'Sente o ferro no sangue de quem está ferido: mais genjutsu e +defesa.',c:'% da vida por turno',f:''},
+  {n:'III · Explosão de sangue',ef:'Domina o sangue: +ataque, +genjutsu e +dano.',c:'% da vida por turno',f:''},
+  {n:'IV · Genjutsu em massa',ef:'Genjutsu em vários alvos de uma vez: o máximo do olho.',c:'% da vida por turno',f:''}]},
  {id:'rinnegan',n:'Rinnegan',cla:'',cor:'#7a5bc4',obs:'Despertar ou obtenção aprovados pelo mestre. Modo ligado: gasta chakra a cada turno. Os Caminhos (Deva, Naraka…) são técnicas dadas pelo mestre.',est:[
-  {n:'I — Rinnegan',ef:'Vê o chakra e o que é invisível: anula Oculto e Furtivo, +defesa, +ataque e forte contra genjutsu.',c:'chakra por turno',f:''},
-  {n:'II — Seis Caminhos',ef:'Domina os Caminhos que desbloqueou: +dano em tudo e +genjutsu.',c:'chakra alto por turno',f:''},
-  {n:'III — Chibaku Tensei',ef:'O máximo do olho: mais dano e defesa. Chibaku Tensei vira técnica de história com o mestre.',c:'chakra muito alto por turno',f:''}]},
+  {n:'I · Rinnegan',ef:'Vê o chakra e o que é invisível: anula Oculto e Furtivo, +defesa, +ataque e forte contra genjutsu.',c:'chakra por turno',f:''},
+  {n:'II · Seis Caminhos',ef:'Domina os Caminhos que desbloqueou: +dano em tudo e +genjutsu.',c:'chakra alto por turno',f:''},
+  {n:'III · Chibaku Tensei',ef:'O máximo do olho: mais dano e defesa. Chibaku Tensei vira técnica de história com o mestre.',c:'chakra muito alto por turno',f:''}]},
  {id:'tenseigan',n:'Tenseigan',cla:'',cor:'#3fa9c9',obs:'Nasce da fusão do Byakugan com o chakra Ōtsutsuki: só por história, com o mestre. Modo ligado: gasta chakra a cada turno.',est:[
-  {n:'I — Tenseigan',ef:'Tudo que o Byakugan vê, mais longe: anula Oculto e Furtivo, +defesa, +ataque e o golpe físico ignora resistência.',c:'chakra por turno',f:''},
-  {n:'II — Modo Chakra',ef:'O manto do Tenseigan: +dano em tudo e o golpe físico ignora mais resistência.',c:'chakra alto por turno',f:''},
-  {n:'III — Esferas da Verdade',ef:'Esferas da Busca da Verdade em volta do corpo: o máximo do olho.',c:'chakra muito alto por turno',f:''}]}];
+  {n:'I · Tenseigan',ef:'Tudo que o Byakugan vê, mais longe: anula Oculto e Furtivo, +defesa, +ataque e o golpe físico ignora resistência.',c:'chakra por turno',f:''},
+  {n:'II · Modo Chakra',ef:'O manto do Tenseigan: +dano em tudo e o golpe físico ignora mais resistência.',c:'chakra alto por turno',f:''},
+  {n:'III · Esferas da Verdade',ef:'Esferas da Busca da Verdade em volta do corpo: o máximo do olho.',c:'chakra muito alto por turno',f:''}]}];
 /* ===== MODO LIGADO DE CADA DOUJUTSU (um por estágio; o mestre só libera o estágio na ficha) =====
    Cada número é [Iniciante, Intermediário, Avançado] (a maestria do olho na ficha). Tudo vale pra quem está com o olho ligado.
    custo = chakra por turno · custoVida = fração da vida máxima por turno
@@ -770,8 +772,8 @@ const CONTROLE_CK={
  refino:{n:'Refino',txt:'Chakra afiado e econômico. Libera as técnicas finas (Rasengan e afins).',custo:[0,-.15,-.25],dado:[0,0,0],dano:[0,0,0]},
  total:{n:'Controle Total',txt:'Joga mais chakra em cada jutsu: maior, mais forte e com mais alcance.',custo:[0,.15,.15],dado:[0,1,1],dano:[0,.15,.25]},
 };
-const ALEM=[['Sharingan → Mangekyō','Uchiha','I 1 tomoe · II 2 tomoes, prevê 1 ataque · III 3 tomoes, copia · IV Mangekyō (Amaterasu, Tsukuyomi ou Kamui) · V Susanoo. Cada uso do MS dá 1 marca de cegueira.'],['Byakugan','Hyuuga','I 360° · II Kaiten · III 64 Shō · IV 128 Shō e Kaiten em área.'],['Ketsuryūgan','Chinoike','Genjutsu de sangue, controle de ferro, explosão de sangue, genjutsu em massa. 5% da vida por ativação.'],['Kekkei Genkai elemental','Sangue','I afinidade · II forma (+50% resistência) · III assinatura · IV domínio do campo.'],['Selo Amaldiçoado','Orochimaru','Nível 1 = II · Nível 2 = III. +2 na DT de Controle. Falhou: ataca o mais próximo.'],['Oito Portões','Taijutsu (secreto)','Cada portão um degrau, vida drenada por turno. O 8º é o V e mata.'],['Modo Sábio','Contrato','III. 2 turnos meditando. Sensor 1 km. Falhar 3x vira pedra.'],['Jinchūriki','Bijuu (só por história)','1–2 caudas I … 9 caudas V. Manto: dano em quem toca, regenera 5%. Falhou: a Bijuu toma o corpo.'],['Chaos','Bênção de outro mundo','Baixo III · médio IV · alto V. A Yuuma sente, a Termure caça.'],['Percursor','Hina','Acima do V. Final da história.']];
-const ESTAGIO=[['I','+0,2x','10%','—',12],['II','+0,4x','20%','1 imunidade',14],['III','+0,7x','35%','+1 ação',16],['IV','+1x','50%','+1 ação e área',18],['V','+1,5x','100%','mestre define',20]];
+const ALEM=[['Sharingan → Mangekyō','Uchiha','I 1 tomoe · II 2 tomoes, prevê 1 ataque · III 3 tomoes, copia · IV Mangekyō (Amaterasu, Tsukuyomi ou Kamui) · V Susanoo. Cada uso do MS dá 1 marca de cegueira.'],['Byakugan','Hyuuga','I 360° · II Kaiten · III 64 Shō · IV 128 Shō e Kaiten em área.'],['Ketsuryūgan','Chinoike','Genjutsu de sangue, controle de ferro, explosão de sangue, genjutsu em massa. 5% da vida por ativação.'],['Kekkei Genkai elemental','Sangue','I afinidade · II forma (+50% resistência) · III assinatura · IV domínio do campo.'],['Selo Amaldiçoado','Orochimaru','Nível 1 = II · Nível 2 = III. +2 na DT de Controle. Falhou: ataca o mais próximo.'],['Oito Portões','Taijutsu (secreto)','Cada portão um degrau, vida drenada por turno. O 8º é o V e mata.'],['Modo Sábio','Contrato','III. 2 turnos meditando. Sensor 1 km. Falhar 3x vira pedra.'],['Jinchūriki','Bijuu (só por história)','1–2 caudas I … 9 caudas V. Manto: dano em quem toca, regenera 5%. Falhou: a Bijuu toma o corpo.']];
+const ESTAGIO=[['I','+0,2x','10%','sem extra',12],['II','+0,4x','20%','1 imunidade',14],['III','+0,7x','35%','+1 ação',16],['IV','+1x','50%','+1 ação e área',18],['V','+1,5x','100%','mestre define',20]];
 const TIERS=[[1,10,'Academia'],[11,25,'Genin'],[26,45,'Chunin'],[46,65,'Jounin'],[66,80,'Elite / ANBU'],[81,100,'Kage']];
 
 /* rolagem de nível e afinidades na criação */

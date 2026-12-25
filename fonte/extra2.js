@@ -62,7 +62,7 @@ function rFichas2(){
   $('#selVazio').hidden=true;
   if(!selFoco||!lista.some(f=>f.id===selFoco))selFoco=lista[0].id;
   g.innerHTML=lista.map((f,i)=>{const e=est(f),c=CLA(f.cla),cl=CLSF(f.cls);return `<button class="slot${f.id===selFoco?' on':''}${f.morto?' morto':''}" data-sf="${esc(f.id)}" data-elemento="${esc(elsDe(f)[0]||'')}" style="--c:${esc(e.cor||'#ff6a13')};--i:${i}" aria-label="${esc(f.nome)}">
-    <img src="${esc(retratoDe(f))}" alt=""><span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}${iniPendente(f)&&podeIni(f)?'<span class="tAviso" title="Jutsus iniciais pendentes" aria-label="Jutsus iniciais pendentes">!</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
+    <img src="${esc(retratoDe(f,'menu'))}" alt=""><span class="nv">${f.nivel}</span>${f.teste?'<span class="tTeste">TESTE</span>':''}${iniPendente(f)&&podeIni(f)?'<span class="tAviso" title="Jutsus iniciais pendentes" aria-label="Jutsus iniciais pendentes">!</span>':''}<span class="nm">${esc(f.nome)}</span></button>`}).join('')+`<button class="slot novo" data-ir="novo" aria-label="Novo ninja"><span>+</span><small>Novo ninja</small></button>`;
   vitrine();
   {const pend=fichas.filter(f=>iniPendente(f)&&podeIni(f));if(pend.length&&!window.__avisoIni){window.__avisoIni=1;setTimeout(()=>toast(pend.length===1?pend[0].nome+' pode escolher os jutsus iniciais':pend.length+' fichas podem escolher os jutsus iniciais'),600)}}
   $$('[data-sf]',g).forEach(b=>{
@@ -78,10 +78,10 @@ function vitrine(){
   const k=calc(f),e=est(f),c=CLA(f.cla)||{n:'?'},cl=CLSF(f.cls)||{n:'?'},cor=e.cor||'#ff6a13';
   const vida=Math.max(0,Math.min(k.vida,f.vidaAt??k.vida)),chakra=Math.max(0,Math.min(k.ck,f.ckAt??k.ck));
   V.style.setProperty('--c',cor);
-  V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f))}" alt="" style="${f.ret?vzFoto(vzEst(f)):''}">${vzCamadas(f)}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
+  V.innerHTML=`<div class="vtArte" data-pat="${PAT_K(f)}"><img src="${esc(retratoDe(f,'ficha'))}" alt="" style="${retEnq(f,'ficha')?vzFoto(vzEst(f)):''}">${vzCamadas(f)}<i class="vtKj">${esc(e.kanji||'忍')}</i></div>
   <div class="vtInfo"><small>${esc(c.n)} · ${esc(cl.n)}${f.morto?' · caído':''}</small><h2>${esc(f.nome)}</h2>${vzTitulo(f)?`<p class="m7Tit">${esc(vzTitulo(f))}</p>`:''}
   <p>${esc(f.vila)} · ${esc(f.patente)} · Nível ${f.nivel} <span>${k.t[2]}</span></p>
-  ${f.afin?`<div class="vtAf">${f.afin.split(/\s*·\s*/).filter(Boolean).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${elSelo(a)}${esc(a)}</span>`).join('')}</div>`:''}
+  ${afinidadesVistas(f).length?`<div class="vtAf">${afinidadesVistas(f).map(a=>`<span class="el el-${esc(a.toLowerCase())}">${elSelo(a)}${esc(a)}</span>`).join('')}</div>`:''}
   <div class="vtNum"><div><small>Vida</small><b>${fmt(vida)}</b><meter min="0" max="${k.vida}" value="${vida}" aria-label="Vida atual"></meter></div><div><small>Chakra</small><b>${fmt(chakra)}</b><meter min="0" max="${k.ck}" value="${chakra}" aria-label="Chakra atual"></meter></div><div><small>Ações</small><b>${k.acoes}</b></div></div>
   <div class="vtRadar">${radar(k.a)}</div>
   ${iniPendente(f)&&podeIni(f)?'<button class="chipFicha" id="vtIni">Jutsus iniciais pendentes</button>':''}
@@ -163,7 +163,7 @@ function cena(texto,fundo,titulo){
   const tipo=l=>/^#/.test(l)?'tit':/^---/.test(l)?'troca':/^>/.test(l)?'fala':/^\|\|/.test(l)?'narra':/^!!/.test(l)?'alerta':/^[^:]{1,40}::/.test(l)?'nome':'narra';
   const limpa=l=>l.replace(/^(#|>|\|\||!!)\s?/,'');
   const quem=l=>{const m=l.match(/^([^:]{1,40})::\s?(.*)$/);if(!m)return null;const k=m[1].match(/^(.*?)\s*\((.{1,2})\)\s*$/);return {n:(k?k[1]:m[1]).trim(),kj:k?k[2]:'',tx:m[2]}};
-  const kjDe=n=>({'Examinador da Academia':'師','Iruka':'師','Hokage':'火','Hiruzen':'火','Kakashi':'案','Reina':'蟲','Reina Aburame':'蟲','Arthur':'剣','Arthur Leywin':'剣'})[n]||'人';
+  const kjDe=n=>({'Examinador da Academia':'師','Iruka':'師','Hokage':'火','Hiruzen':'火','Kakashi':'案','Reina':'四','Reina Sarutobi':'四','Arthur':'衡','Arthur Leywin':'衡'})[n]||'人';
   const prog=()=>{const b=$('.cpProg i',C);if(b)b.style.width=Math.min(100,i/linhas.length*100)+'%'};
   const pronto=()=>{C.classList.add('pronto');if(auto){clearTimeout(tAuto);tAuto=setTimeout(()=>{if(auto&&!digit)mostra()},1400)}};
   const escreve=(el,txt,cb)=>{let k=0;el.textContent='';C.classList.remove('pronto');clearInterval(digit);digit=setInterval(()=>{k+=2;el.textContent=txt.slice(0,k);if(k>=txt.length){clearInterval(digit);digit=null;pronto();cb&&cb()}},22)};
@@ -195,7 +195,7 @@ function cena(texto,fundo,titulo){
 /* ---------- CRÉDITOS ---------- */
 function rCreditos(){
   const R=$('#cdRolo');
-  const elenco=fichas.filter(f=>!f.teste).slice(0,16);
+  const elenco=fichas.filter(f=>!f.teste&&!f.npc).slice(0,16);
   R.innerHTML=`<div class="cdEsp"></div>
   <div class="cdTopo"><span class="cdLogo">KON<i>//</i>FUSÃO</span><small>um compêndio de mesa ninja</small></div>
   ${[['criação e mestre da mesa','Lucas','quem segura o dado atrás da máscara'],['sistema base','API//CULTURA','do j.ky, de onde quase tudo foi roubado com carinho'],['mundo original','Naruto','de Masashi Kishimoto · obra de fã, sem fins lucrativos'],['trilha sonora','Naruto Shippuden: Ultimate Ninja Storm 4','CyberConnect2 · Staff Roll, Final Showdown e a abertura'],['montagem do site, efeitos e sons','Claude','a pedido do mestre, um selo de cada vez']].map(([c,n,d])=>`<div class="cdBloco"><span>${esc(c)}</span><b>${esc(n)}</b><i>${esc(d)}</i></div>`).join('')}

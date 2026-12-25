@@ -1,0 +1,22 @@
+{"formato":"konfusao-arco","tipo":"saga","id":"saga-de-teste","nome":"Saga de teste","arco":"Teste","frase":"Serve só pra conferir o motor das sagas.",
+"verdade":"SEGREDO-DE-TESTE","pontos":true,"promove":3,
+"criterios":[{"id":"a","n":"Calma"},{"id":"b","n":"Plano"}],
+"times":[{"id":"Time 4","n":"Time 4","jog":1},{"id":"Time 12","n":"Time 12","jog":1},{"id":"rival","n":"Time Rival","membros":["r1","r2","r3"]}],
+"vinculos":[{"time":"Time 4","fase":"t1","arco":"outro-arco","mapa":{"A":"bem"}}],
+"lugares":[{"id":"patio","n":"Pátio","fundo":"assets/bm-treino.webp","desc":"Um pátio."}],
+"pessoas":[
+{"id":"r1","n":"Rival Um","papel":"rival","kanji":"一","cofre":{"pasta":"ini","texto":"Rival de teste.","segredo":"SEGREDO-DE-TESTE","nv":12,"rank":"C","ficha":{"id":"npc-r1","nome":"Rival Um","vila":"Suna","cla":"semcla","cls":"tai","nivel":12,"patente":"Genin","afin":"Fūton","livres":{"tai":18,"con":10,"agi":8},"clsp":{"tai":15,"con":10,"agi":5},"perks":{"Punho de Aço":1},"jutsus":[{"n":"Konoha Senpū","m":"Iniciante","a":0,"ma":0}],"iniOk":1}}},
+{"id":"r2","n":"Rival Dois","papel":"rival","kanji":"二","cofre":{"pasta":"ini","texto":"Rival de teste.","nv":10,"estilo":"nin"}},
+{"id":"r3","n":"Rival Três","papel":"rival","kanji":"三","cofre":{"pasta":"ini","texto":"Rival de teste.","nv":10,"estilo":"ken"}}],
+"docs":[{"id":"papel","n":"Papel de teste","texto":"Texto do papel.","quando":"fase 1"}],
+"lutas":[{"id":"treino","n":"Treino no pátio","lugar":"patio","w":24,"h":16,"duelo":1,"amistosa":true,"terreno":[["cob",0.5,0.5,1.5]],"inimigos":[{"p":"r1"},{"n":"Boneco","nv":5,"t":"shi","qtd":2}],"nota":"SEGREDO-DE-TESTE","aviso":"Treino com juiz."}],
+"edicoes":[{"id":"e1","data":"Dia 1","preco":5,"materias":[
+{"sec":"vila","tit":"{quem:Time 4} volta bem","txt":"Deu certo.","se":{"f":"t1","t":"Time 4","d":["bem"]}},
+{"sec":"vila","tit":"{quem:Time 4} volta mal","txt":"Deu errado.","se":{"f":"t1","t":"Time 4","d":["mal"]}},
+{"sec":"boato","tit":"Boato do {quem:Time 12}","txt":"Dizem.","se":{"f":"t1","t":"Time 12","d":["bem","mal"]}}]}],
+"fases":[
+{"id":"t1","n":"Começo","porTime":1,"local":"patio","quando":"Dia 1","objetivo":"Começar.","checklist":["Passo um","Passo dois"],"lerV":[["Se deu certo","Voltaram bem.",{"f":"t1","d":["bem"]}],["Se deu errado","Voltaram mal.",{"f":"t1","d":["mal"]}]],
+"testes":[{"n":"Contar direito","atr":"men","dt":12,"ok":"Contou.","erro":"Gaguejou."}],"desfechos":[{"id":"bem","n":"Deu certo","efeito":"Segue."},{"id":"mal","n":"Deu errado","efeito":"Segue com desconto.","prox":"t2"}],
+"gatilhos":[{"id":"g-jornal","tipo":"noticia","n":"Edição de teste","ed":"e1"},{"id":"g-paga","tipo":"recompensa","n":"Pagamento de teste","ryo":100,"rep":1},{"id":"g-papel","tipo":"doc","n":"Entregar o papel","doc":"papel"}],"prox":"t2"},
+{"id":"t2","n":"Meio","se":{"f":"t1","d":["mal"]},"objetivo":"Só quando alguém foi mal.","desfechos":[{"id":"ok","n":"Passou"}],"prox":"t3"},
+{"id":"t3","n":"Fim","local":"patio","ler":"Todo mundo no pátio.","objetivo":"Terminar.","checklist":["Sortear"],"gatilhos":[{"id":"g-chave","tipo":"chave","n":"Sortear a chave","ch":"final","luta":"treino"},{"id":"g-arena","tipo":"arena","n":"Treino","luta":"treino"}],"desfechos":[{"id":"fim","n":"Acabou"}]}]}

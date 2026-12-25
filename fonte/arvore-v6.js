@@ -51,20 +51,19 @@ function av6ReqLi(r){
 
 /* ---------- raiz: controle de chakra, dois caminhos ---------- */
 ckPainelHTML=function(f,k){
-  const c=f.ctrl||{},M=ehMestre(),a=k.a||attrs(f),m=+c.m||0,prox=c.ramo&&m<2?CK_SOBE[m+1]:null;
+  const c=f.ctrl||{},M=ehMestre(),a=k.a||attrs(f),m=+c.m||0;
   const lado=ramo=>{const R=CONTROLE_CK[ramo],N=CK_NIVEIS[ramo],on=c.ramo===ramo,off=!!c.ramo&&!on;
     return `<div class="av6Via ${ramo}${on?' on':''}${off?' off':''}">
       <header><span class="av6ViaK" aria-hidden="true">${ramo==='refino'?'◇':'◆'}</span><div><h4>${esc(R.n)}</h4><p>${esc(N.lema)} ${esc(R.txt)}</p></div></header>
       <ol>${N.passos.map(([n,t],i)=>`<li class="${on&&i<=m?'feito':''}${on&&i===m?' atual':''}${on&&i===m+1?' prox':''}"><span class="av6Med e-${on&&i<=m?'tem':on&&i===m+1?'mestre':c.ramo?'falta':'pode'}">${av6Forma(ramo==='refino'?'ataque':'golpe')}<i aria-hidden="true">${off?'封':'初中上'[i]}</i></span><div><b>${n}</b><span>${esc(t)}</span></div></li>`).join('')}</ol>
       ${!c.ramo&&!M&&podeIni(f)?`<button type="button" class="bt pri" data-ckesc="${ramo}">Escolher ${esc(R.n)}</button>`:''}${M&&!on?`<button type="button" class="bt" data-ckesc="${ramo}">Definir ${esc(R.n)}</button>`:''}</div>`};
-  const reqs=prox?[`Chakra ${prox.cha}`,`Nível ${prox.nv}`].map(t=>av6Req({t},f,a)).map(r=>({...r,ok:!r.dif})):[],pronto=prox&&reqs.every(r=>r.ok);
   const afin=(f.jutsus||[]).map(j=>[nomeJutsu(j.n),ckAfinado(nomeJutsu(j.n))]).filter(x=>x[1]);
   return `<section class="av6 av6Tok av6Raiz ckSec" aria-label="Controle de chakra"><div class="av6Topo"><div><small>Raiz da árvore</small><h2>Controle de chakra</h2></div>
       <p>${c.ramo?`Seu caminho: <b>${esc(CONTROLE_CK[c.ramo]?.n||'')} ${AV6_M[m]}</b>.`:'Todo ninja escolhe um caminho.'} Jutsu com ◇ é de Refino e com ◆ é de Controle Total. Rende mais com o controle certo e custa +10% com o outro.</p></div>
     <div class="av6Vias${c.ramo?' escolheu':''}">${lado('refino')}<span class="av6Nucleo${c.ramo?' aceso '+c.ramo:''}" aria-hidden="true"><b>気</b></span>${lado('total')}</div>
-    ${prox?`<div class="av6Prox"><h3>Pra chegar em ${AV6_M[m+1]}</h3><ul class="av6Reqs">${reqs.map(av6ReqLi).join('')}<li class="nao"><span class="av6V" aria-hidden="true">師</span><span>Treino confirmado pelo mestre</span><em>${pronto?'pode pedir':'depois'}</em></li></ul>${!M&&podeIni(f)&&pronto?'<button type="button" class="bt pri" id="ckPede">Pedir treino</button>':''}</div>`:''}
+    ${c.ramo?maePainelHTML(f,'ctrl',a):''}
     ${M&&c.ramo?`<div class="av6Acoes"><button type="button" class="bt" data-ckm="-1"${m<=0?' disabled':''}>− maestria</button><button type="button" class="bt pri" data-ckm="1"${m>=2?' disabled':''}>+ maestria</button><button type="button" class="bt" id="ckTira">Tirar controle</button></div>`:''}
-    ${afin.length?`<details class="av6Afin"><summary>Seus jutsus afinados <b>${afin.length}</b></summary><ul>${afin.map(([n,r])=>{const e=ckEfeito(c,n);return `<li class="${r}"><b>${r==='refino'?'◇':'◆'} ${esc(n)}</b><span>${e?`${e.custo?(e.custo>0?'+':'−')+Math.abs(Math.round(e.custo*100))+'% custo':''}${e.dano?' +'+Math.round(e.dano*100)+'% dano':''}${e.dado?' +'+e.dado+' no dado':''}`:'sem controle escolhido'}</span></li>`}).join('')}</ul></details>`:''}
+    ${afin.length?`<details class="av6Afin"><summary>Seus jutsus afinados <b>${afin.length}</b></summary><ul>${afin.map(([n,r])=>{const e=ckEfeito(c,n);return `<li class="${r}"><b>${r==='refino'?'◇':'◆'} ${esc(n)}</b><span>${e?`${e.custo?(e.custo>0?'+':'−')+Math.abs(Math.round(e.custo*100))+'% custo':''}${e.dano?' +'+Math.round(e.dano*100)+'% dano':''}${e.dado?' +'+e.dado+' no dado':''} · +${maeCtrlPts(f,n,true,maePar())} por uso`:'sem controle escolhido'}</span></li>`}).join('')}</ul></details>`:''}
   </section>`;
 };
 
@@ -126,7 +125,7 @@ function av6DetHTML(D,x){
     <header><span class="av6Med e-${x.st}" aria-hidden="true">${av6Forma(x.tipo[0])}<i>${x.st==='falta'||oculto?'封':x.tipo[1]}</i></span><div><small>${elSelo(x.cat)}${esc(EL[x.cat]||x.cat)} · rank ${x.rank} · ${x.tipo[2]}</small><h3>${esc(x.nome)}</h3></div></header>
     <p class="av6Est">${x.pend&&x.st!=='tem'?'Pedido na mão do mestre':AV6_EST[x.st]}${x.st==='tem'&&x.mae?' · '+esc(x.mae):''}</p>
     ${x.st==='falta'&&faltaT.length?`<p class="av6Falta">Falta ${esc(faltaT.join(' e '))}.</p>`:''}
-    <p class="av6Efeito">${oculto?'Alguém na vila sabe o que precisa pra liberar isso.':esc(j[3])}</p>
+    <p class="av6Efeito">${oculto?'Alguém na vila sabe o que precisa pra liberar isso.':esc(j[3])}</p>${oculto?'':jtFichaHTML(j[1],['Pede'])}
     ${c&&(c.num||c.chips.length)?`<div class="av6Chips">${c.num?`<b>${c.num} <small>${esc(c.numL)}</small></b>`:''}${c.chips.map(([,t])=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
     ${x.af?`<p class="av6Afina ${x.af}">${x.af==='refino'?'◇ Afinado com Refino':'◆ Afinado com Controle Total'}</p>`:''}
     ${x.st==='tem'?'':`<h4>Requisitos</h4><ul class="av6Reqs">${!R.length&&!jtReq(j[1])?'<li class="ok"><span class="av6V" aria-hidden="true">✓</span><span>Só a afinidade</span><em>feito</em></li>':''}${R.map(av6ReqLi).join('')}${jtReq(j[1])?`<li class="${sec?'nao':'ok'}"><span class="av6V" aria-hidden="true">${sec?'✕':'✓'}</span><span>${M?'Secreto: '+esc(jtReq(j[1])):'??? · requisito secreto'}</span><em>${sec?'falta':'feito'}</em></li>`:oculto?'<li class="nao"><span class="av6V" aria-hidden="true">✕</span><span>??? · requisito secreto</span><em>falta</em></li>':''}</ul>${acima?`<p class="av6Aviso"><b aria-hidden="true">警</b> Acima da patente ${esc(acima)}: só com mestre ou pergaminho proibido.</p>`:''}`}
@@ -261,7 +260,7 @@ painelLinhagem.html=function(f){
     if(!lhSel[t.id]||!nosLinhagem.has(lhSel[t.id]))lhSel[t.id]=(t.nos.find(([id])=>lhEstado(f,t,id)==='pronto')||[...t.nos].reverse().find(([id])=>tem.has(id))||t.nos[0])[0];
     const prox=t.nos.filter(([id])=>!tem.has(id)&&nosLinhagem.get(id).n[4].every(a=>tem.has(a))).sort((a,b)=>a[3]-b[3])[0];
     const dica=!prox?'Trilha completa':lhEstado(f,t,prox[0])==='pronto'?`Pronto: ${lhNome(f,prox[0])}`:`Próximo: ${lhNome(f,prox[0])} · falta ${[(f.nivel||0)<prox[3]&&`${prox[3]-(f.nivel||0)} ${prox[3]-(f.nivel||0)>1?'níveis':'nível'}`,saldoLinhagem(f)<prox[2]&&`${prox[2]-saldo} pt`,prox[5]&&!marcosLinhagemValidos(f).includes(prox[0])&&'o mestre'].filter(Boolean).join(' e ')}`;
-    return `<section class="av6Trilha${cols>3?' longa':''}" style="--el:${cor}" data-trilha="${t.id}"><div class="av6LinArv">
+    return `<section class="av6Trilha${cols>3?' longa':''}" data-cols="${Math.min(cols,6)}" style="--el:${cor}" data-trilha="${t.id}"><div class="av6LinArv">
         <svg class="av6Fios" aria-hidden="true"></svg><div class="av6LinSelo"><div class="av6Selo" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="av6S1" cx="100" cy="100" r="96"/><circle class="av6S2" cx="100" cy="100" r="74"/><circle class="av6S3" cx="100" cy="100" r="85" pathLength="100" stroke-dasharray="${(feitos/t.nos.length*100).toFixed(1)} 100" transform="rotate(-90 100 100)"/></svg><b>${kan}</b></div>
           <h3>${esc(lhTrilhaNome(f,t))}</h3><small>${feitos} de ${t.nos.length} etapas</small></div>
         ${[...Array(cols)].map((_,c)=>`<div class="av6LinCol">${nos.filter(x=>x.d===c).map(({n:[id,nome,custo,nivel]})=>{const st=lhEstado(f,t,id),e={on:'tem',pronto:'pode',off:'falta'}[st],s=lhSel[t.id]===id;

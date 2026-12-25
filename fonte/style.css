@@ -3715,7 +3715,7 @@ fieldset.fichaCampos:disabled :is(input,textarea):placeholder-shown{display:none
 @keyframes abCorta{to{clip-path:inset(0 0 0 0)}}
 
 /* v7 · jutsus na ficha: cartão inteiro no celular, degraus sem nome em cima de nome, cor legível em técnica sem elemento */
-@media(max-width:700px){.jt.jtV2{grid-template-columns:minmax(0,1fr)}.jt.jtV2>*{grid-column:1/-1}.jtDegraus li span{font-size:10px}
+@media(max-width:700px){.jt.jtV2{grid-template-columns:minmax(0,1fr)}.jt.jtV2>*{grid-column:1/-1}.jtDegraus li span{font-size:12px}
   .btlTurno{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.btlTurno>span{grid-column:1/-1}.btlTurno .bt,.btlGrupo .bt{word-break:normal;overflow-wrap:normal;padding-inline:8px}.btlGrupo .bt{flex:none}}
 .jtDegraus li span{font-family:Rajdhani,var(--corpo,sans-serif);letter-spacing:0;white-space:nowrap}
 .jtDegraus li:nth-child(even) span{margin-top:15px}

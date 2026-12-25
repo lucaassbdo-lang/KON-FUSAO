@@ -15,7 +15,7 @@ const seloImpacto='<svg viewBox="0 0 90 35" preserveAspectRatio="none" aria-hidd
 
 function retratoTurno(c,ativo,local,prox){
   const f=fichas.find(f=>f.id===c.fichaId);
-  const foto=c.ret||f?.ret;
+  const foto=aparViva(c)||aparImg(f,'arena');
   const percentual=Math.max(0,Math.min(100,Math.round(c.vida/Math.max(1,c.st?.vidaMax||100)*100)))||0;
   const condicoes=(c.cond||[]).map(x=>x.n);
   const rotulo=[c.nome,'Vida '+percentual+'%',c.caido?'Caído':'',ativo?'Da vez':'',local?'Sua vez':'',...condicoes].filter(Boolean).join(', ');

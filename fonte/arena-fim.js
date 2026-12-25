@@ -113,6 +113,7 @@ function encerraLuta(luta,extras={}){
       if(x.item){const ja=(f.itens=f.itens||[]).find(i=>i.n===x.item&&!i.loja);if(ja)ja.q=(+ja.q||0)+1;else f.itens.push({n:x.item,q:1,t:'item'});ganho(f,'item',x.item,'Fim da luta')}
       for(const n of x.lesoes||[]){if((f.lesoes||[]).some(l=>l.n===n))continue;(f.lesoes=f.lesoes||[]).push({n,desc:LESAO_DESC,em:Date.now()});ganho(f,'lesao',n,'Saiu da luta muito ferido')}}
     for(const fid of feitas){const f=fichas.find(y=>y.id===fid);f.ultLuta=id;f.em=Date.now()} /* a mesma luta não volta duas vezes */
+    if(typeof maeFechaLuta==='function')maeFechaLuta(luta); /* prática da luta vira maestria (fonte/maestria-ui.js) */
     salvar();AR=null;arHist=[];rArena();
   });
 }

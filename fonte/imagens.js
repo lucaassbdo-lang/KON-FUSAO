@@ -19,7 +19,7 @@ function retratoPadrao(f){
     <rect width="300" height="400" filter="url(#t)" opacity=".6"/></svg>`;
   const u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);RET_CACHE.set(chave,u);return u;
 }
-const retratoDe=f=>f.ret||retratoPadrao(f);
+/* retratoDe mora em aparencia.js */
 /* ---------- ícones de natureza (traço de pincel) ---------- */
 const ELEM_ICO={
   katon:'<path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-3 0-6 1-9z"/>',

@@ -83,10 +83,9 @@ function aplicaCenario(id){
   {const cl={ponte:{t:'nevoa',h:'dia'},invasao:{t:'limpo',h:'tarde'},resgate:{t:'chuva',h:'dia'}}[id]/* noite só quando o mestre escolhe em Clima e hora */;if(cl)M.clima=cl;else delete M.clima}
   M.terreno=(TERRENO_CEN[id]||[]).map(([k,fx,fy,rc])=>({k,x:Math.round(fx*C.w*(M.cel||48)),y:Math.round(fy*C.h*(M.cel||48)),r:Math.round(rc*(M.cel||48))}));
   AR.cenario={id:C.id,n:C.n,nota:C.nota};
-  const cof=typeof ARQ!=='undefined'?ARQ.itens:[];
   let k=0;
   for(const ini of C.inimigos){
-    const x=cof.find(y=>semAcento(y.nome)===semAcento(ini.cofre));
+    const x=achaCofre(ini.cofre,'sem-');
     const qtd=ini.qtd||1;
     if(x)inimigoPraArena(x,{lado:'i',qtd,chefe:ini.chefe||0});
     else for(let i=0;i<qtd;i++){const L=npc(qtd>1?`${ini.cofre} ${i+1}`:ini.cofre,ini.nv,ini.estilo||'tai','i',ini.chefe||0);AR.comb.push(L)}
@@ -105,7 +104,7 @@ function abreFalas(){
   const grupos=[...(C?[[C.n,C.falas]]:[]),...Object.entries(FALAS_NPC).map(([n,L])=>[n,L.map(t=>[n,t])])];
   const m=modal(`<h2 style="font:400 26px var(--disp);margin:0 0 4px">FALAS DOS NPCS</h2><p class="trv">Toque pra anunciar no registro da luta${AR?'':' (abra uma luta)'} ou copie pro Discord. Escritas pra mesa, no jeito de cada um.</p>
     ${C?`<p class="bloco" style="margin:8px 0"><b>${esc(C.n)}:</b> ${esc(C.nota)}</p>`:''}
-    <div class="flGr">${grupos.map(([g,L])=>`<details${C&&g===C.n?' open':''}><summary>${esc(g)}</summary>${L.map(([q,t])=>`<div class="flL"><p><b>${esc(q)}:</b> “${esc(t)}”</p><span><button class="bt mini" data-flan="${esc(q)}|${esc(t)}"${AR?'':' disabled'}>Anunciar</button><button class="bt mini" data-flcp="${esc(q)}: “${esc(t)}”">Copiar</button></span></div>`).join('')}</details>`).join('')}</div>
+    <div class="flGr">${grupos.map(([g,L])=>`<details${C&&g===C.n?' open':''}><summary>${esc(g)}</summary>${L.map(([q,t])=>`<div class="flL">${aparRosto(q)}<p><b>${esc(q)}:</b> “${esc(t)}”</p><span><button class="bt mini" data-flan="${esc(q)}|${esc(t)}"${AR?'':' disabled'}>Anunciar</button><button class="bt mini" data-flcp="${esc(q)}: “${esc(t)}”">Copiar</button></span></div>`).join('')}</details>`).join('')}</div>
     <div style="margin-top:10px"><button class="bt" data-fecha>Fechar</button></div>`);
   m.firstElementChild.classList.add('larga');
   $$('[data-flan]',m).forEach(b=>b.onclick=()=>{const [q,t]=b.dataset.flan.split('|');if(!AR)return toast('A luta fechou.');snapshot();MOTOR.log(AR,`言 ${q}: “${t}”`);salvaAR();rArena();toast('Anunciado no registro.')});

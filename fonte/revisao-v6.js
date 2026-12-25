@@ -5,28 +5,34 @@
 const G6_CAPS=[['ini','始','Comece aqui','Nunca joguei. O que eu preciso saber hoje?'],['ninja','己','Seu ninja','Como monto e subo minha ficha?'],['luta','戦','Na luta','É minha vez. O que eu faço, e o que me aconteceu?'],
   ['jutsu','術','Jutsus','O que essa técnica faz, quanto custa e quem usa?'],['perk','技','Perks','Em que gasto minha proficiência?'],['alem','極','Além do Limite','O que é esse poder e qual o preço?'],
   ['vila','里','Vila e missão','O que faço entre uma luta e outra?'],['ap','附','Apêndice','De onde saiu esse número?']];
-const G6_EL={katon:['火','Katon','#ff7a4d'],fuuton:['風','Fūton','#8fe09a'],raiton:['雷','Raiton','#ffe14d'],doton:['土','Doton','#d0a76f'],suiton:['水','Suiton','#5cc8ff'],kekkei:['血','Kekkei genkai','#ff8d7a'],cla:['家','De clã','#e0b35a'],corpo:['体','Corpo e arma','#ff7384'],gen:['幻','Genjutsu','#c3a4ff'],med:['医','Medicina','#7fe5ac'],fuu:['封','Fuuinjutsu','#d6b35a'],yy:['陰','Yin-Yang','#9aa7b8'],neutro:['忍','Sem elemento','#ecebd6']};
+const G6_EL={katon:['火','Katon','#ff7a4d'],fuuton:['風','Fūton','#8fe09a'],raiton:['雷','Raiton','#ffe14d'],doton:['土','Doton','#d0a76f'],suiton:['水','Suiton','#5cc8ff'],kekkei:['血','Kekkei e raros','#ff8d7a'],cla:['家','De clã','#e0b35a'],corpo:['体','Corpo e arma','#ff7384'],gen:['幻','Genjutsu','#c3a4ff'],med:['医','Medicina','#7fe5ac'],fuu:['封','Fuuinjutsu','#d6b35a'],yy:['陰','Yin-Yang','#9aa7b8'],neutro:['忍','Sem elemento','#ecebd6']};
 const G6_KK={mokuton:['木','#8fae5a'],yoton:['熔','#e0562a'],futton:['沸','#d7d2c8'],bakuton:['爆','#ff9d2e'],ranton:['嵐','#6f8cff'],shakuton:['灼','#ff7b4a'],hyoton:['氷','#9fe3ff'],jiton:['磁','#b49a7a']};
 const CLA_COR={uchiha:'#a51c30',uzumaki:'#c4481c',senju:'#3f6b35',kaguya:'#8c8874',yuki:'#2f7f9c',chinoike:'#7d1326',hyuuga:'#69639a',namikaze:'#b98a18',sarutobi:'#8a4b22',haruno:'#b3506e',aburame:'#4b5a38',inuzuka:'#7a3a22',nara:'#3a4048',akimichi:'#b0561d',yamanaka:'#6a5296',kazekage:'#a67c3b',hoshigaki:'#2c5d7c',semcla:'#59614f'};
 const G6_ATR={tai:'体',con:'耐',agi:'速',nin:'忍',cha:'気',gen:'幻',men:'心',ger:'全'};
 const G6_COND={Atordoado:'眩',Preso:'縛',Derrubado:'倒',Sangrando:'血',Envenenado:'毒',Cego:'盲',Exausto:'疲',Selado:'封',Amedrontado:'恐',Queimado:'炎',Paralisado:'雷',Molhado:'濡'};
 /* o que já vinha marcado como secreto no próprio texto aparece com lacre pro player; o mestre vê tudo */
 /* pro player o guia só traz o que qualquer shinobi formado saberia: os três primeiros estágios dos olhos de clã e as kekkei genkai.
-   Mangekyō, Rinnegan, Portões, Sábio, Bijū, selo amaldiçoado, Chaos e o resto só o mestre lê */
+   Mangekyō, Rinnegan, Portões, Sábio, Bijū, selo amaldiçoado e o resto só o mestre lê */
 const G6_ALEM_ABERTO=/^Kekkei Genkai/;
 const g6Lacre=(a,d)=>d?!d.cla:!G6_ALEM_ABERTO.test(a[0]);
 const g6JtSelado=n=>!ehMestre()&&(!!jtReq(n)||jutsuSegredo(null,n)&&!fichas.some(f=>EU()?.id&&f.dono===EU().id&&!jutsuSegredo(f,n)))&&!fichas.some(f=>jtCumpriu(f,n)||(EU()?.id&&f.dono===EU().id&&(f.jutsus||[]).some(j=>nomeJutsu(j.n)===nomeJutsu(n))));
-const g6={cap:'ini',g:'katon',rk:'',cla:'',pk:'tai'};
+const g6={cap:'ini',g:'katon',rk:'',cla:'',el:'',pk:'tai'};
+/* o que não cabe no texto do jutsu novo: alvo, rolagem, defesa, falha e contrajogo (jutsus-novos.js) */
+const jtFichaHTML=(n,fora=[])=>{const L=jtFicha(n);return L?`<dl class="jtFx">${L.filter(([k])=>!['Custo','Alcance','Efeito','Recarga',...fora].includes(k)).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''};
+/* no grupo dos raros dá pra escolher um elemento: aí entram também os de clã daquele elemento */
+const g6Mostra=j=>g6.g==='kekkei'&&g6.el?elDoJutsu(j)===g6.el:g6Grupo(j)===g6.g;
 const g6Marca=(t,q)=>{t=String(t??'');if(!q)return esc(t);const n=nomeLore(t),i=nomeLore(q)&&n.length===t.length?n.indexOf(nomeLore(q)):t.toLowerCase().indexOf(q.toLowerCase());
   return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
 const g6Rk=r=>`<span class="rk6 r-${r}">${r}</span>`;
 const g6Li=(kj,cor,nome,dir,corpo,q,rank)=>`<details class="g6Li"><summary style="--e:${cor}"><i aria-hidden="true">${kj}</i><b>${g6Marca(nome,q)}</b><small>${esc(dir)}</small>${rank?g6Rk(rank):'<span></span>'}</summary><div>${corpo}</div></details>`;
 const g6Cd=(kj,nome,txt,sai,q,cls='')=>`<article class="g6Cd ${cls}">${kj?`<i aria-hidden="true">${kj}</i>`:''}<b>${g6Marca(nome,q)}</b><p>${g6Marca(txt,q)}</p>${sai?`<u><em>Como sai</em>${g6Marca(sai,q)}</u>`:''}</article>`;
 const g6Grupo=j=>G6_KK[j[0]]?'kekkei':G6_EL[j[0]]?j[0]:'neutro';
+/* o multiplicador do rank só vale pra quem tira vida */
+const g6Bate=j=>['jutsu','genjutsu','tecnica','arma'].includes(presetJutsu({n:j[1]}).tipo)&&!JT_EFEITOS[j[1]]?.semDano;
 function g6Jutsu(j,q){
   const kk=G6_KK[j[0]],g=G6_EL[g6Grupo(j)],s=SELOS[j[1]],c=j[4]&&CLA(j[4]);
-  return g6Li(j[0]==='cla'?CLA_KJ[j[4]]||'家':kk?kk[0]:g[0],kk?kk[1]:g[2],j[1],fmt(RK[j[2]]?.[1]||0)+' chakra',
-    `<p>${g6Marca(j[3],q)}</p><p class="g6Mt">Dano ×${String(RK[j[2]]?.[0]||1).replace('.',',')}${c?` · ${esc(c.n)} · ${esc(rotuloNaturezaJutsu(j))}`:''}</p>${s?`<div class="g6Selos" aria-label="Selos de mão">${[...s].map(x=>`<span>${esc(x)}<small>${SELO_N[x]||'Cruz'}</small></span>`).join('')}</div>`:''}`,q,j[2]);
+  return g6Li(j[0]==='cla'?CLA_KJ[j[4]]||'家':kk?kk[0]:g[0],kk?kk[1]:g[2],j[1],fmt((RK[j[2]]?.[1]||0)*(presetJutsu({n:j[1]}).tipo==='tecnica'?.5:1))+' chakra',
+    `<p>${g6Marca(j[3],q)}</p>${jtFichaHTML(j[1])}<p class="g6Mt">${g6Bate(j)?'Dano ×'+String(RK[j[2]]?.[0]||1).replace('.',','):'Sem dano direto'}${c?` · ${esc(c.n)} · ${esc(rotuloNaturezaJutsu(j))}`:''}</p>${s?`<div class="g6Selos" aria-label="Selos de mão">${[...s].map(x=>`<span>${esc(x)}<small>${SELO_N[x]||'Cruz'}</small></span>`).join('')}</div>`:''}`,q,j[2]);
 }
 /* troca o quadrado do jutsu pelo selo do elemento */
 {const _j=g6Jutsu;g6Jutsu=(j,q)=>{const n=elDoJutsu(j),s=j[0]==='cla'&&n==='cla'?'':elSelo(n);return s?_j(j,q).replace(/<i aria-hidden="true">[^<]*<\/i>/,()=>s):_j(j,q)}}
@@ -67,10 +73,10 @@ const G6_CORPO={
     ${g6H('Ferimento','pelo ponto mais baixo da sua vida na luta')}<div class="g6Fer"><div style="--f:#8fd16a"><b>Leve</b>Abaixo de 75%. Nada muda.</div><div style="--f:#e8c54a"><b>Médio</b>Abaixo de 50%. Cura rende 90%.</div><div style="--f:#ff8a2b"><b>Grave</b>Abaixo de 25%. Rende 80%, até 90% da vida.</div><div style="--f:#d7263d"><b>Mortal</b>Chegou a 0. Rende 75%, até 70% da vida.</div></div>${g6Cb(['Ferimento','Queda','Corta-cura'])}
     ${g6H('Lesões',`saram em ${LESAO_DESC} descansos longos`)}<p class="g6Mt">Quem sai da luta com 20% da vida ou menos, ou caído, pode levar uma.</p><div class="g6Cds">${LESOES.map(l=>g6Cd('傷',l[0],l[1])).join('')}</div>
     ${g6H('Condições',COND.length)}<div class="g6Pula" aria-label="Pular pra condição">${COND.map((c,i)=>`<button type="button" data-g6cond="${i}" title="${esc(c[0])}" aria-label="${esc(c[0])}">${g6CondKj(c)}</button>`).join('')}</div><div class="g6Cds">${COND.map((c,i)=>g6Cd(g6CondKj(c),c[0],c[1],c[2]).replace('<article ',`<article id="g6cond${i}" tabindex="-1" `)).join('')}</div>${g6Folha('Ranks','Ranks de jutsu')}`,
-  jutsu:()=>{const n={};for(const j of JT){if(g6JtSelado(j[1]))continue;const g=g6Grupo(j);n[g]=(n[g]||0)+1}const sel=JT.filter(j=>g6Grupo(j)===g6.g&&g6JtSelado(j[1])).length,L=JT.filter(j=>!g6JtSelado(j[1])&&g6Grupo(j)===g6.g&&(!g6.rk||j[2]===g6.rk)&&(g6.g!=='cla'||!g6.cla||j[4]===g6.cla)).sort((a,b)=>'DCBAS'.indexOf(a[2])-'DCBAS'.indexOf(b[2]));
+  jutsu:()=>{const n={};for(const j of JT){if(g6JtSelado(j[1]))continue;const g=g6Grupo(j);n[g]=(n[g]||0)+1}const sel=JT.filter(j=>g6Mostra(j)&&g6JtSelado(j[1])).length,L=JT.filter(j=>!g6JtSelado(j[1])&&g6Mostra(j)&&(!g6.rk||j[2]===g6.rk)&&(g6.g!=='cla'||!g6.cla||j[4]===g6.cla)).sort((a,b)=>'DCBAS'.indexOf(a[2])-'DCBAS'.indexOf(b[2]));
     const cl=[...new Set(JT.filter(j=>j[0]==='cla').map(j=>j[4]))];
     return `<div class="g6Selecao" role="group" aria-label="Natureza">${Object.entries(G6_EL).filter(([k])=>n[k]).map(([k,v])=>`<button type="button" data-g6g="${k}" aria-pressed="${k===g6.g}" style="--e:${v[2]}">${elSelo(k)}${v[1]}<small>${n[k]}</small></button>`).join('')}</div>
-      <div class="g6Fil"><span role="group" aria-label="Rank">${['','D','C','B','A','S'].map(r=>`<button type="button" data-g6r="${r}" aria-pressed="${r===g6.rk}">${r||'Todos'}</button>`).join('')}</span>${g6.g==='cla'?`<select id="g6SelCla" aria-label="Clã"><option value="">Todos os clãs</option>${cl.map(c=>`<option value="${c}"${c===g6.cla?' selected':''}>${esc(CLA(c)?.n||c)}</option>`).join('')}</select>`:''}</div>${L.map(j=>g6Jutsu(j)).join('')||'<p class="g6Nada">Nenhum jutsu com esse rank aqui.</p>'}${sel?`<div class="g6Lacre"><i aria-hidden="true">封</i><b>${sel===1?'1 técnica selada':sel+' técnicas seladas'}</b><span>Você descobre jogando.</span></div>`:''}`},
+      <div class="g6Fil"><span role="group" aria-label="Rank">${['','D','C','B','A','S'].map(r=>`<button type="button" data-g6r="${r}" aria-pressed="${r===g6.rk}">${r||'Todos'}</button>`).join('')}</span>${g6.g==='cla'?`<select id="g6SelCla" aria-label="Clã"><option value="">Todos os clãs</option>${cl.map(c=>`<option value="${c}"${c===g6.cla?' selected':''}>${esc(CLA(c)?.n||c)}</option>`).join('')}</select>`:''}${g6.g==='kekkei'?`<select id="g6SelEl" aria-label="Elemento"><option value="">Todos os elementos</option>${ELEMENTOS.filter(e=>JT.some(j=>j[0]===e.id&&G6_KK[e.id])).map(e=>`<option value="${e.id}"${e.id===g6.el?' selected':''}>${esc(e.jp&&e.jp!==e.n?e.n+' · '+e.jp:e.n)}</option>`).join('')}</select>`:''}</div>${L.map(j=>g6Jutsu(j)).join('')||'<p class="g6Nada">Nenhum jutsu com esse rank aqui.</p>'}${sel?`<div class="g6Lacre"><i aria-hidden="true">封</i><b>${sel===1?'1 técnica selada':sel+' técnicas seladas'}</b><span>Você descobre jogando.</span></div>`:''}`},
   perk:()=>`<div class="g6Selecao" role="group" aria-label="Atributo">${Object.entries(PKCAT).map(([k,n])=>`<button type="button" data-g6k="${k}" aria-pressed="${k===g6.pk}" style="--e:var(--selo2)"><i aria-hidden="true">${G6_ATR[k]||'技'}</i>${esc(n)}<small>${PK.filter(p=>p[0]===k).length}</small></button>`).join('')}</div><div class="g6Lista">${PK.filter(p=>p[0]===g6.pk).map(p=>g6Perk(p)).join('')}</div>`,
   alem:()=>`<p class="g6Mt">Todo poder é um modo que se liga: custa 1 ação, dura 3 a 5 turnos, rola Controle a cada turno e deixa Exausto no fim, pelo tempo que o mestre disser. O dano do estágio soma com os outros bônus até +100%; no estágio V, o limite sobe pra +150%.</p>${g6H('Os cinco estágios')}<div class="g6Est">${ESTAGIO.map(e=>`<div><i>${e[0]}</i><b>Dano ${e[1]}</b><span>Escudo ${e[2]}</span><span>${e[3]==='—'?'Sem extra':esc(e[3])}</span><small>DT ${e[4]}</small></div>`).join('')}</div>${g6H('Os poderes')}${g6Poderes()}`,
   vila:()=>`${g6H('Reputação','o que cada nível abre')}<div class="g6Trilho">${REP_NIVEIS.map(r=>`<div><i>${r[0]<0?'−':r[0]}</i><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div>`).join('')}</div>
@@ -115,7 +121,7 @@ $('#compendio').addEventListener('click',e=>{
   else if(d.g6g){g6.g=d.g6g;g6.rk='';foco=`[data-g6g="${d.g6g}"]`}else if(d.g6k){g6.pk=d.g6k;foco=`[data-g6k="${d.g6k}"]`}else{g6.rk=d.g6r;foco=`[data-g6r="${d.g6r}"]`}
   toca('aba');rComp();$('#compendio '+foco)?.focus({preventScroll:true});if(d.g6cap)$('#compendio').scrollTop=0;
 });
-$('#compendio').addEventListener('change',e=>{if(e.target.id==='g6SelCla'){g6.cla=e.target.value;rComp();$('#g6SelCla')?.focus({preventScroll:true})}});
+$('#compendio').addEventListener('change',e=>{if(e.target.id==='g6SelEl'){g6.el=e.target.value;rComp();$('#g6SelEl')?.focus({preventScroll:true})}if(e.target.id==='g6SelCla'){g6.cla=e.target.value;rComp();$('#g6SelCla')?.focus({preventScroll:true})}});
 
 /* ======================= TÍTULO COM PALCO ======================= */
 {
@@ -130,7 +136,7 @@ $('#compendio').addEventListener('change',e=>{if(e.target.id==='g6SelCla'){g6.cl
     const chave=b=>b.matches('summary')?'campanha':b.dataset.loja!==undefined?'loja':b.dataset.cofre?'cofre':b.dataset.ir;
     let some=0;
     const mostra=k=>{const c=CENA6[k];if(!c)return;clearTimeout(some);let src=c[2];
-      if(k==='fichas'){const f=[...fichas].filter(x=>!x.teste).sort((a,b)=>(b.em||0)-(a.em||0))[0];src=f?.ret||'assets/academia.webp'}
+      if(k==='fichas'){const f=[...fichas].filter(x=>!x.teste&&!x.npc).sort((a,b)=>(b.em||0)-(a.em||0))[0];src=f?.ret||'assets/academia.webp'}
       if(q.dataset.k===k&&q.classList.contains('on'))return;q.dataset.k=k;$('.t6Arte',q).style.backgroundImage=`url("${String(src).replace(/"/g,'')}")`;$('i',q).textContent=c[0];$('b',q).textContent=c[1];
       q.classList.remove('on');void q.offsetWidth;q.classList.add('on');T.classList.add('t6Cena')};
     const tira=()=>{clearTimeout(some);some=setTimeout(()=>{q.classList.remove('on');T.classList.remove('t6Cena')},260)};

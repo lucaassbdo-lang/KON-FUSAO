@@ -5,6 +5,7 @@ import { sala, vendedor, segredos, S } from './sala.mjs';
 const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(1); document.body.append(R.domElement);
 const foto = (C, cam, w, h) => { R.setSize(w, h, false); R.setClearColor(0, 0); R.clear(); R.render(C, cam); return R.domElement.toDataURL('image/png'); };
 abreCapas();
+export const nitidez = k => { abreCapas(k); }; /* letra de capa e selo em k vezes a resolução, pra imagem grande */
 /* ---- item: três quartos, luz de estúdio, arma na diagonal ---- */
 export function item(it, N = 420) {
   const C = new T.Scene(), g = modelo(it), c = new T.Group(); g.children.forEach(m => m.position.sub(g.userData.centro)); c.add(g);

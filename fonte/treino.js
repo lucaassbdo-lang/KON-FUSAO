@@ -88,7 +88,7 @@ function abreSolo(f){
 /* ----- mestre: liberar, ver resultados e dar recompensa ----- */
 function abreTreinosMestre(){
   if(!ehMestre())return;
-  const vivas=fichas.filter(f=>!f.morto&&!f.teste);
+  const vivas=fichas.filter(f=>!f.morto&&!f.teste&&!f.npc);
   const solos=(typeof ARQ!=='undefined'?ARQ.itens:[]).filter(x=>x.pasta==='mis'&&(x.solo||[]).length);
   const m=modal('<div id="tmCorpo"></div>');m.firstElementChild.classList.add('larga');
   const desenha=()=>{
@@ -122,7 +122,7 @@ function abreTreinosMestre(){
       salvar();toast('Missão liberada pra '+q.length+' ficha'+(q.length>1?'s':''));desenha()};
     $('#tmTira',m).onclick=()=>{const q=marcados();if(!q.length)return toast('Marque as fichas.');for(const f of q){delete f.treinoLib;delete f.soloLib}salvar();desenha()};
     $$('[data-tmok]',m).forEach(b=>b.onclick=()=>{const f=fichas.find(x=>x.id===b.dataset.tmok),t=f?.treinoRes;if(!t)return;const v=$(`[data-tmp="${CSS.escape(f.id)}"]`,m).value;
-      if(v==='ma10'||v==='ma20'){const j=(f.jutsus||[]).find(j=>j.n===t.alvo);const mais=treinoRende(f,v==='ma10'?10:20);if(j){j.ma=Math.min(100,(j.ma||0)+mais);ganho(f,'maestria','+'+mais+'%','Treino: '+t.alvo)}}
+      if(v==='ma10'||v==='ma20'){const j=(f.jutsus||[]).find(j=>j.n===t.alvo);const mais=treinoRende(f,v==='ma10'?10:20);if(j){j.ma=(j.ma||0)+mais;ganho(f,'maestria','+'+mais+'%','Treino: '+t.alvo);maeReavalia(f)}}
       else if(v==='pk1'){f.pkExtra=(f.pkExtra||0)+1;ganho(f,'perk','+1','Treino')}
       else if(v==='ryo'){f.ryo=(f.ryo||0)+500;ganho(f,'ryo',500,'Treino')}
       t.visto=Date.now();t.premio=v;salvar();desenha()});

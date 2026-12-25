@@ -48,6 +48,6 @@ const BANCO_NPC_MAIS2=[
   ['Foras da lei · mais',[
     {id:'fl-gato',nome:'Capanga de magnata',rank:'D',nv:7,tipo:'tai',qtd:4,kanji:'棒',tecs:'Porrete, espada barata',texto:'Pago por dia. Foge quando o chefe foge.'},
     {id:'fl-veneno',nome:'Envenenador de aluguel',rank:'C',nv:18,tipo:'nin',qtd:1,kanji:'毒',tecs:'Névoa venenosa, agulhas',texto:'Prepara o veneno antes e espera o alvo cansar.',jt:['Dokugiri','Kawarimi','Shunshin']},
-    {id:'fl-samurai',nome:'Samurai sem senhor',rank:'B',nv:40,tipo:'ken',qtd:1,chefe:1,kanji:'侍',tecs:'Iai, espada com chakra',texto:'Saiu do País do Ferro por desonra. Não usa jutsu, só a espada, e não precisa.',jt:['Iai','Mikazuki no Mai']},
+    {id:'fl-semsenhor',nome:'Samurai sem senhor',rank:'B',nv:40,tipo:'ken',qtd:1,chefe:1,kanji:'侍',tecs:'Iai, espada com chakra',texto:'Saiu do País do Ferro por desonra. Não usa jutsu, só a espada, e não precisa.',jt:['Iai','Mikazuki no Mai']},
   ]],
 ];

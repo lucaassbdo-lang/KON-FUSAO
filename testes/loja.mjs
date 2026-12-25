@@ -23,6 +23,8 @@ const ficha=async store=>(await store.get('dados:fichas')).v.find(f=>f.id==='f1'
 test('compra na loja: o servidor confere ryō e dono, desconta e põe na bolsa',async()=>{
   const store=new Memoria(),dados=criarDados(()=>store);
   const aoi=await pessoa(store,'1'),kai=await pessoa(store,'2');
+  /* a prateleira gira todo dia: aqui tudo fica fixo pra testar só a compra */
+  await store.setJSON('dados:loja',{v:{itens:LOJA_BASE.map(i=>({...i,fixo:true}))}});
   await store.setJSON('dados:fichas',{v:[{id:'f1',nome:'Shiro',cla:'semcla',cls:'ken',nivel:12,dono:aoi.perfil,ryo:1000,itens:[],em:1}],apagadas:{}});
   /* outro player não compra com o ryō dos outros */
   let r=await post(dados,{k:'compra',ficha:'f1',item:'arm-tanto',qtd:1,...kai});

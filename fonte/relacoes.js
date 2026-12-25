@@ -40,11 +40,11 @@ function relLe(f){
   const nos=base.map((r,i)=>{const k=['nota','img','grupo'].includes(r.k)?r.k:'pessoa',o=relQuem(r),a=relArq(r),t=relT(f,r.tipo);
     const an=i*2*Math.PI/base.length+.4,[lx,ly]=k==='pessoa'?RD[pi++]:[Math.round(Math.cos(an)*480),Math.round(Math.sin(an)*430)];
     return {i,id:String(r.id||'r'+i),k,x:relNum(r.x??NaN,lx),y:relNum(r.y??NaN,ly),w:Math.max(80,Math.min(1600,relNum(r.w,k==='grupo'?360:200))),h:Math.max(60,Math.min(1600,relNum(r.h,240))),
-      nome:String(o?.nome||r.nome||a?.nome||'').slice(0,60),img:imgOk(r.img)||imgOk(o?.ret)||imgOk(a?.img||a?.ficha?.ret),nota:String(r.nota||'').slice(0,1200),tipo:t,af:relAf(r.af),cor:relCor(r.cor,k==='pessoa'?t[2]:k==='nota'?'#e0a73a':'#c58966'),corP:relCor(r.cor),tam:REL_TAM[r.tam]?r.tam:'m',forma:r.forma==='redonda'?'redonda':'quadro',solta:!!r.solta,fichaId:o?r.fichaId:'',arqId:r.arqId||''}});
+      nome:String(o?.nome||r.nome||a?.nome||'').slice(0,60),img:imgOk(r.img)||imgOk(aparImg(o,'menu'))||imgOk(aparImg(a,'menu')),nota:String(r.nota||'').slice(0,1200),tipo:t,af:relAf(r.af),cor:relCor(r.cor,k==='pessoa'?t[2]:k==='nota'?'#e0a73a':'#c58966'),corP:relCor(r.cor),tam:REL_TAM[r.tam]?r.tam:'m',forma:r.forma==='redonda'?'redonda':'quadro',solta:!!r.solta,fichaId:o?r.fichaId:'',arqId:r.arqId||''}});
   const ids=new Set(['eu',...nos.map(n=>n.id)]);
   const lin=(Array.isArray(f.relL)?f.relL:[]).filter(l=>l&&ids.has(l.a)&&ids.has(l.b)&&l.a!==l.b).map(l=>({id:String(l.id),a:l.a,b:l.b,rot:String(l.rot||'').slice(0,60),cor:relCor(l.cor,'#7a6a58'),est:['tracejada','grossa'].includes(l.est)?l.est:'cheia',seta:['ida','dois'].includes(l.seta)?l.seta:''}));
   const c=f.relCfg||{};
-  return {nos,lin,eu:{id:'eu',k:'eu',x:relNum(f.relEu?.x),y:relNum(f.relEu?.y),nome:String(f.nome||'?'),img:imgOk(f.ret),cor:'var(--selo)',tam:'g'},cfg:{fundo:REL_FUNDOS.some(x=>x[0]===c.fundo)?c.fundo:'papel',rot:c.rot!==0}};
+  return {nos,lin,eu:{id:'eu',k:'eu',x:relNum(f.relEu?.x),y:relNum(f.relEu?.y),nome:String(f.nome||'?'),img:imgOk(aparImg(f,'menu')),cor:'var(--selo)',tam:'g'},cfg:{fundo:REL_FUNDOS.some(x=>x[0]===c.fundo)?c.fundo:'papel',rot:c.rot!==0}};
 }
 function relacoesHTML(f){
   const pode=podeIni(f),n=(f.rel||[]).length;

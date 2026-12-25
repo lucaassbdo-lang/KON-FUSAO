@@ -20,7 +20,7 @@ function fxLetreiro(autor,nome,tipo){
 function fxSuaVez(c,anima){
   $$('.fxVez').forEach(x=>x.remove());
   const el=document.createElement('div');el.className='fxVez'+(anima?'':' quieto');el.setAttribute('role','status');
-  el.innerHTML=`<span>${c.ret?`<img src="${esc(c.ret)}" alt="">`:`<b>${esc(c.kanji||'忍')}</b>`}</span><div><small>${esc(c.nome)}</small><strong>SUA VEZ</strong></div>`;
+  el.innerHTML=`<span>${aparViva(c)?`<img src="${esc(aparViva(c))}" alt="">`:`<b>${esc(c.kanji||'忍')}</b>`}</span><div><small>${esc(c.nome)}</small><strong>SUA VEZ</strong></div>`;
   document.body.append(el);setTimeout(()=>el.remove(),anima?1900:2600);
   try{navigator.vibrate?.(120)}catch(e){}
 }

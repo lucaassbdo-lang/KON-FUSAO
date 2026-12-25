@@ -98,7 +98,7 @@ setInterval(m6Pinta,2500);
 
 /* ---------- painel Mais: lista vertical com descrição ---------- */
 function m6AbreMais(){
-  const G=[['Mesa',['arena','mapa','rede','jornal','loja']],['Registro',['fichas','minha','novo','compendio','cronica']],['Mestre',['painel','cofre','arco','nota']],['Sistema',['buscar','dado','conta','config','creditos','titulo']]];
+  const G=[['Mesa',['arena','mapa','rede','jornal','loja']],['Registro',['fichas','minha','novo','compendio','cronica']],['Mestre',['painel','cofre','arco','sagas','nota']],['Sistema',['buscar','dado','conta','config','creditos','titulo']]];
   const aqui=atual==='ficha'?'fichas':atual,s=m6Nav.dataset.sync;
   const m=modal(`<h2>Pra onde agora?</h2>${s?`<p class="m6Sync">${esc(s)}</p>`:''}<div class="m6Lista">${G.map(([t,L])=>{L=L.filter(m6Pode);return L.length?`<section><h3>${t}</h3>${L.map(k=>{const x=M6[k];return `<button type="button" class="m6Op" data-m6v="${k}"${k===aqui?' aria-current="page"':''}><i aria-hidden="true">${x.kj}</i><span><b>${x.n}</b><small>${esc(x.d)}</small></span></button>`}).join('')}</section>`:''}).join('')}</div>`);
   m.classList.add('m6Mais');

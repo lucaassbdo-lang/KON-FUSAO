@@ -1,0 +1,15 @@
+/* ===== IMAGENS E FORMAS (editor da ficha, do Cofre e troca na luta) ===== */
+.modal.apM .caixa{width:min(860px,100%)}
+.apCx{display:grid;gap:14px;font:500 15px/1.45 var(--body)}.apCx h2{margin:0;font:400 28px/1.1 var(--disp);overflow-wrap:anywhere}.apCx h3{margin:0;font:400 19px/1.2 var(--disp)}.apCx p{margin:0}
+.apDois{display:grid;grid-template-columns:290px minmax(0,1fr);gap:22px;align-items:start}.apVe,.apLista{display:grid;gap:12px;min-width:0}
+.apQ{display:grid;place-items:center;aspect-ratio:3/4;overflow:hidden;background:var(--sumi2);border:2px solid var(--linha)}.apQ img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}.apQ i{font:400 34px/1 var(--brush);opacity:.7}
+.apQ.grande{width:min(230px,100%);border-width:3px;border-color:var(--txt)}.apQ.grande i{font-size:90px}.apQ.fraca img{opacity:.45}
+.apCartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}.apCartas.lugares{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.apCarta{display:grid;gap:5px;align-content:start;padding:0;border:0;background:none;color:inherit;font:600 14px/1.2 var(--body);text-align:left;cursor:pointer}.apCarta b{overflow-wrap:anywhere}.apCarta small{font-size:12px;opacity:.85}
+.apCarta.on .apQ{border-color:var(--selo2);box-shadow:0 0 0 2px var(--selo2)}.apCarta:focus-visible{outline:3px solid var(--selo2);outline-offset:4px}.apCarta:disabled{opacity:.5;cursor:not-allowed}.apCarta.nova .apQ{border-style:dashed}
+.apBts{display:flex;flex-wrap:wrap;gap:8px}.apBts .bt{min-height:44px}.apBts label.bt{position:relative;cursor:pointer}.apBts input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}.apBts label.bt:focus-within{outline:3px solid var(--selo2);outline-offset:2px}
+.apVe .campo{margin:0}.apVe :is(input:not([type=checkbox]):not([type=file]),select){width:100%;min-height:44px}.apVe .aChk{min-height:44px}.apNota{font-size:14px;opacity:.88}
+.apPose{display:flex;gap:10px;align-items:center}.apPose .apQ{width:54px;flex:none}.apPose span:last-child{display:grid;justify-items:start}.apPose .linkBt{min-height:44px}
+.apDura{max-width:260px;margin:0}.apDura select{min-height:44px}
+.apRosto{width:44px;height:44px;flex:none;object-fit:cover;object-position:50% 12%;border:2px solid var(--linha)}
+@media(max-width:700px){.apDois{grid-template-columns:minmax(0,1fr);gap:16px}.apQ.grande{width:min(170px,50vw);justify-self:center}.apCartas,.apCartas.lugares{grid-template-columns:repeat(3,minmax(0,1fr))}}

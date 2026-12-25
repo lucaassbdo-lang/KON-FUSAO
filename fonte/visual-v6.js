@@ -213,7 +213,7 @@ function aplicaVisual(f){
   P('--vz-c',c1);P('--vz-c2',vzCores(e)[1]);P('--vz-sobre',vzSobre(c1));
   const camadas=vzCamadas(f),velha=$('.vzCam',cab),ret=$('.f6Ret',cab)||$('.ret',cab);
   if(velha)velha.outerHTML=camadas;else ret?.insertAdjacentHTML('beforeend',camadas);
-  const img=ret&&$('img',ret);if(img){for(const p of ['object-position','transform-origin','transform','clip-path'])img.style.removeProperty(p);const s=f.ret?vzFoto(e):'';if(s)img.style.cssText+=';'+s}
+  const img=ret&&$('img',ret);if(img){for(const p of ['object-position','transform-origin','transform','clip-path'])img.style.removeProperty(p);const s=retEnq(f,'ficha')?vzFoto(e):'';if(s)img.style.cssText+=';'+s}
   $$('.vzEf.em-cab',cab).forEach(x=>x.remove());
   const alvo=$('.f6Cab',cab.parentNode)||cab;$$('.vzEf.em-cab',alvo).forEach(x=>x.remove());
   if(e.efeito&&e.efeOnde!=='ret')alvo.insertAdjacentHTML('afterbegin',vzEfeito(e,'cab'));
@@ -318,7 +318,7 @@ const VZ_CATS=[['conj','揃','Conjuntos'],['ret','顔','Retrato'],['mold','枠',
 let vzCat='conj';const VZ_HIST=new Map();
 const vzVars=e=>{const [a,b]=vzCores(e),p=vzTomHex(e);return `--vz-c:${a};--vz-c2:${b};--vz-sobre:${vzSobre(a)};--vzP:${p};--vzT:${e.tinta?vzTintaOk(e.tinta,p):'#1a1612'}`};
 const vzFonte=e=>(FONTES.find(x=>x[0]===e.fonte)||FONTES[0])[3].replace(/"/g,"'");
-const vzRetHTML=(f,e,cam=1)=>`<span class="vzRet"><img src="${esc(retratoDe(f))}" alt=""${f.ret?` style="${vzFoto(e)}"`:''}>${cam?vzCamadasE(e,vzVilaK(f)):''}</span>`;
+const vzRetHTML=(f,e,cam=1)=>`<span class="vzRet"><img src="${esc(retratoDe(f,'ficha'))}" alt=""${retEnq(f,'ficha')?` style="${vzFoto(e)}"`:''}>${cam?vzCamadasE(e,vzVilaK(f)):''}</span>`;
 const vzPlacaHTML=(f,e,id=e.placa)=>`<span class="vzPlaca" data-p="${id||'padrao'}" style="--fNome:${vzFonte(e)}"><b>${esc(f.nome||'Ninja')}</b></span>`;
 const vzAbasHTML=(id,L=[['状','Status',1],['術','Jutsus'],['具','Bolsa']])=>`<span class="vzAbasM" data-p="${id||'padrao'}">${L.map(([k,n,on])=>`<span class="vzAbaM${on?' on':''}"><i>${k}</i><span>${n}</span></span>`).join('')}</span>`;
 const vzCeu=e=>{const u=vzFundoURL(e);return `<span class="vzCeu" style="${u?`background-image:url(&quot;${esc(u)}&quot;);`:''}filter:brightness(${e.luz}%)${e.blur?` blur(${Math.round(e.blur/3)}px)`:''};--vin:${e.vin/100}"></span>`};
@@ -337,7 +337,7 @@ function vzPainel(f,cat){
   const op=(k,L)=>`<div class="vzOps" role="group">${L.map(x=>`<button type="button" class="${e[k]===x[0]?'on':''}" data-vk="${k}" data-vv="${esc(x[0])}" aria-pressed="${e[k]===x[0]}"><b>${esc(x[1])}</b>${x[2]&&!x[2].startsWith('#')?`<u>${esc(x[2])}</u>`:''}</button>`).join('')}</div>`;
   const ret0=o=>vzRetHTML(f,{...e,moldura:'',efeito:'',carimbo:'',banda:'',...o});
   if(cat==='conj')return `<p class="vzNota">Troca tudo de uma vez. Foto, título, frase e kanji continuam os seus.</p><div class="vzGrade conj">${vzConjuntos(f).map(c=>{const x={...e,...c.est};return `<button type="button" class="vzPeca conj" data-vconj="${c.id}" style="${vzVars(x)}"><span class="vzMini" aria-hidden="true">${vzCeu(x)}${vzRetHTML(f,x)}<span class="vzCjK">${esc(c.k)}</span></span><b>${esc(c.nome)}</b>${c.auto?'<em>do seu ninja</em>':''}</button>`}).join('')}</div>`;
-  if(cat==='ret')return `<h3>Foto principal</h3><label class="bt vzFotoBt">Trocar foto<input type="file" accept="image/*" id="vzFoto"></label>
+  if(cat==='ret')return `<h3>Foto principal</h3><label class="bt vzFotoBt">Trocar foto<input type="file" accept="image/*" id="vzFoto"></label><button type="button" class="bt vzFotoBt" data-apar="ficha">Imagens e formas</button>
     ${f.ret?`<h3>Enquadramento</h3><p class="vzNota">Arraste a foto na prévia ou use os controles.</p>${sl('zoom','Zoom',100,250,'%')}${sl('px','Lados',0,100,'%')}${sl('py','Altura',0,100,'%')}<button type="button" class="bt mini" data-vcentra>Centralizar</button>`:'<p class="vzNota">Suba uma foto pra ajustar zoom e posição.</p>'}`;
   if(cat==='mold')return G('moldura',VZ_MOLDURA,x=>ret0({moldura:x[0]}));
   if(cat==='nome')return `<h3>Placa</h3>${G('placa',VZ_PLACA,x=>vzPlacaHTML(f,e,x[0]),'larga')}<h3>Letra</h3><div class="vzOps">${FONTES.map(x=>`<button type="button" class="${e.fonte===x[0]?'on':''}" data-vk="fonte" data-vv="${x[0]}" aria-pressed="${e.fonte===x[0]}"><b style="font-family:${x[3].replace(/"/g,"'")}">${esc(f.nome||'Ninja')}</b><u>${x[2]}</u></button>`).join('')}</div>

@@ -9,7 +9,7 @@ function btlHabs(L){const ant=typeof arHabs!=='undefined'?arHabs:null;const g=ha
 /* custo de chakra da carta: o mesmo da arena, também pra apoio, controle e utilidade (antes saíam de graça aqui) */
 const btlCusto=(L,p)=>p.tipo==='habil'?(+p.custo||0):['jutsu','genjutsu','cura','escudo','tecnica','apoio','controle'].includes(p.tipo)?custoPreset(L,{...p,rank:p.rank||'C',maestria:p.maestria||'Intermediário'}):0;
 function btlValor(L,p){if(['cura','escudo'].includes(p.tipo))return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C'));
-  if(!['soco','arma','tecnica','jutsu','genjutsu'].includes(p.tipo))return 0;return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C',{distancia:!!p.distancia,nomeTec:p.nomeTec||''})*(MOTOR.efeitoJutsu(p).mult||1))}
+  if(!['soco','arma','tecnica','jutsu','genjutsu'].includes(p.tipo))return 0;return Math.round(MOTOR.danoBase(L,p.tipo,p.rank||'C',{distancia:!!p.distancia,nomeTec:p.nomeTec||'',assinatura:!!p.assinatura})*(MOTOR.efeitoJutsu(p).mult||1))}
 function abreBatalha(f){
   if(!f)return;BTL.fid=f.id;
   const m=modal('<div id="btlRaiz"></div>');m.classList.add('btlModal');
@@ -36,9 +36,9 @@ function btlPinta(m,f,pinta){
   const pips=Array.from({length:acoesTot},(_,i)=>`<i class="${i<e.usadas?'gasta':''}"></i>`).join('');
   const card=x=>{const v=btlValor(L,x),cu=btlCusto(L,x);
     const inc=['soco','tecnica'].includes(x.tipo)?[pl(f,'Punho de Aço')?'Punho de Aço +'+fmt(MOTOR.bonusPunho(k.a.tai,pl(f,'Punho de Aço'))):'',k.escalaT?'estilo +'+fmt(k.escalaT):'',k.juken&&x.tipo==='tecnica'&&TENKETSU.golpes[x.nomeTec]?'Punho Suave +'+fmt(k.juken):'',f.cls==='bar'?'Tai+Nin':''].filter(Boolean).join(' · '):'';
-    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'—'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em>${cu?`<small class="ctConta">${esc(MOTOR.custoTexto(['apoio','habil','controle'].includes(x.tipo)?'jutsu':x.tipo,x.rank||'C',L,x.maestria||'Intermediário',x.nomeTec))}</small>`:''}</button>`};
+    return `<button class="btlAtk${x.k===BTL.acao?' on':''}" data-bk="${esc(x.k)}"><span class="ic">${x.ic||'✦'}</span><b>${esc(x.n)}</b><small>${esc(x.sub||'')}${inc?' · inclui '+esc(inc):''}${x.rank&&x.nomeTec?' · rank '+x.rank:''}</small><em>${v?fmt(v):'0'}${cu?` <u>${fmt(cu)} ck</u>`:''}</em>${cu?`<small class="ctConta">${esc(MOTOR.custoTexto(['apoio','habil','controle'].includes(x.tipo)?'jutsu':x.tipo,x.rank||'C',L,x.maestria||'Intermediário',x.nomeTec))}</small>`:''}</button>`};
   const R0=$('#btlRaiz',m);
-  R0.innerHTML=`<header class="btlCab">${f.ret?`<img class="btlRet" src="${esc(f.ret)}" alt="">`:`<span class="btlRet kj">${esc(est(f).kanji||'忍')}</span>`}
+  R0.innerHTML=`<header class="btlCab">${aparImg(f,'arena')?`<img class="btlRet" src="${esc(aparImg(f,'arena'))}" alt="">`:`<span class="btlRet kj">${esc(est(f).kanji||'忍')}</span>`}
     <div class="btlId"><h2>${esc(f.nome)} <small>NV ${f.nivel} · ${esc(CLA(f.cla)?.n||'')} · ${esc(CLSF(f.cls)?.n||'')}</small></h2>
       <div class="btlHp"><span>VIDA</span><div class="btlBarra"><i style="width:${Math.round(e.vida/k.vida*100)}%"></i>${e.escudo?`<i class="esc" style="width:${Math.min(100,Math.round(e.escudo/k.vida*100))}%"></i>`:''}</div><b>${fmt(e.vida)}<small>/${fmt(k.vida)}${e.escudo?' · escudo '+fmt(e.escudo):''}</small></b></div>
       <div class="btlHp ck"><span>CHAKRA</span><div class="btlBarra"><i style="width:${Math.round(e.ck/k.ck*100)}%"></i></div><b>${fmt(e.ck)}<small>/${fmt(k.ck)}</small></b></div>
@@ -52,7 +52,7 @@ function btlPinta(m,f,pinta){
       ${ataque?`<div class="btlCampos"><label><span>${p.tipo==='genjutsu'?'Chakra (atributo) do alvo':'Resistência'}</span><input type="number" min="0" data-bv="alvo.res" value="${esc(BTL.alvo.res)}" placeholder="0"></label><label><span>Redução %</span><input type="number" min="0" max="100" data-bv="alvo.red" value="${esc(BTL.alvo.red)}" placeholder="0"></label><label><span>Vida dele %</span><input type="number" min="0" max="100" data-bv="alvo.pct" value="${esc(BTL.alvo.pct)}"></label></div>
       <label class="btlChk"><input type="checkbox" data-bv="alvo.def"${BTL.alvo.def?' checked':''}> defendendo <small>resistência ×${String(MOTOR.multBloqueio(L,null,fis)).replace('.',',')}</small></label>
       ${f.cls==='bar'?`<label class="btlChk"><input type="checkbox" data-bv="alvo.adapt"${BTL.alvo.adapt?' checked':''}> adaptado a ele <small>já tirou vida sua nesta luta</small></label>`:''}
-      <div class="btlCrit"><label class="btlChk"><input type="checkbox" data-bv="crit"${BTL.crit?' checked':''}> crítico <small>no ${critMin}+ natural</small></label><label class="btlD20"><span>d20</span><input type="number" min="1" max="20" data-bv="d20" value="${esc(BTL.d20)}" placeholder="—"></label></div>
+      <div class="btlCrit"><label class="btlChk"><input type="checkbox" data-bv="crit"${BTL.crit?' checked':''}> crítico <small>no ${critMin}+ natural</small></label><label class="btlD20"><span>d20</span><input type="number" min="1" max="20" data-bv="d20" value="${esc(BTL.d20)}" placeholder="?"></label></div>
       <div class="btlRes"><small>${esc(p.n.toUpperCase())}${crit?' · CRÍTICO':''}</small><b>${fmt(R.total)}</b><span>sai da mão ${fmt(R.bruto)} · chega ${fmt(R.total)}${custo?' · custa '+fmt(custo)+' de chakra':''}</span>
         <span>seu ataque: d20 ${R.atk.b<0?'−':'+'} ${Math.abs(R.atk.b)}${R.atk.nota.length?' ('+esc(R.atk.nota.join(', '))+')':''}</span>
         <div class="btlBts"><button class="bt pri" id="btlAcertou">Acertou ▸ aplicar</button><button class="bt red" id="btlErrou">Errou</button></div>

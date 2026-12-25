@@ -1,0 +1,43 @@
+/* ---------- brasões de clã e símbolos de vila (fonte/brasoes.js) ----------
+   --bs-contorno é a borda clara do brasão; --bs-tinta e --bs-papel trocam o preto e o branco do desenho */
+#bsSprite{position:absolute;width:0;height:0;overflow:hidden}
+/* a regra vale dentro do <use>, onde não existe pai: só a classe */
+.bsB{fill:var(--bs-contorno,#f6ecd4);stroke:var(--bs-contorno,#f6ecd4);stroke-width:36;stroke-linejoin:round}
+.bs{display:inline-block;width:1.6em;height:1.6em;flex:none;vertical-align:middle;overflow:visible;pointer-events:none}
+.comBs{display:grid;place-items:center}
+.comBs>.bs{width:78%;height:auto;aspect-ratio:1}
+/* faixas do clã: Guia, criação, compêndio e ficha */
+.g6Cla>summary>i.comBs>.bs,.cl6 .cl6Fx.comBs>.bs{width:46px;margin-bottom:10px}
+.cCls .kj.comBs{right:-10px;bottom:-14px;opacity:.3}.cCls .kj.comBs>.bs{width:120px}
+.dCls header .kj.comBs>.bs{width:72px}
+#ficha .kf-l .kfK.comBs>.bs{width:40px}
+#ficha .f6CKj.comBs{padding-top:12px;align-content:start}#ficha .f6CKj.comBs>.bs{width:46px}
+/* cabeçalho da ficha */
+#ficha .f6Metal b.comBs{width:32px;height:32px}#ficha .f6Metal b.comBs>.bs{width:30px;filter:drop-shadow(0 1px 0 #fffa)}
+#ficha .f6Vk.comBs{width:240px;height:240px;right:-54px;top:-26px}#ficha .f6Vk.comBs>.bs{width:100%}
+.fCab.v3 .fcVilaKj.comBs{width:clamp(110px,16vw,200px)}
+#ficha .sub2.comBsSub{display:flex;align-items:center;gap:9px}#ficha .sub2 .bsSub{width:36px;height:36px;margin:-4px 0}
+/* mural */
+.m7Tarja i.comBs{width:24px;height:24px}.m7Tarja i.comBs>.bs{width:22px}
+.m7Vk.comBs{width:112px;height:112px;top:6px;right:-10px}.m7Vk.comBs>.bs{width:100%}
+.mfNv .bsMural{width:50px;height:50px;margin-top:8px}
+/* linhagem */
+.bsLinhagem{width:1.5em;height:1.5em;margin:-.3em .35em -.1em 0}
+.av6 .av6Selo b.comBs{width:74px;height:74px}.av6 .av6Selo b.comBs>.bs{position:static;width:100%;height:100%}
+/* mapa */
+.mpVila i.comBs>.bs{width:94%}
+#mapa #mpAbas .comBsAba::before{content:none!important}
+#mapa #mpAbas .bsAba{width:30px;height:30px;padding:4px;color:var(--selo2);background:var(--sumi3)}#mapa #mpAbas .on .bsAba{background:#c7261f;color:#fff4df}
+.mpPais .vk.comBs{display:inline-grid;width:26px;height:26px;vertical-align:middle}
+.mpCartao>.bs{width:clamp(56px,9vw,104px);height:auto;aspect-ratio:1;color:var(--sumi);filter:drop-shadow(0 0 6px #fff)}
+/* jornal e menu */
+#jornal .j7Lema .bs{width:24px;height:24px;margin-right:7px;font-style:normal}
+#titulo.t6 .t5Vk.comBs{width:44px;height:44px}#titulo.t6 .t5Vk.comBs>.bs{width:100%}
+@media(max-width:700px){
+  .m7Tarja i.comBs{width:19px;height:19px}.m7Tarja i.comBs>.bs{width:18px}
+  .m7Vk.comBs{width:84px;height:84px}
+  .m7Reg .mfNv .bsMural{position:absolute;right:5px;top:calc(100% + 76px);width:38px;height:38px;margin:0;padding:4px;overflow:hidden;background:var(--m7p);box-shadow:0 0 0 1.5px var(--m7t)}
+}
+@media(max-width:900px){#ficha .f6Vk.comBs{width:190px;height:190px;right:-44px;top:-6px}#ficha .f6CKj.comBs>.bs{width:36px}#ficha .f6Metal b.comBs>.bs{width:26px}
+  #titulo.t6 .t5Vk.comBs{display:none}}
+.comBs>.bsOlho{width:78%;height:auto;aspect-ratio:1}

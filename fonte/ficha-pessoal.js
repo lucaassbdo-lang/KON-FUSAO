@@ -42,44 +42,11 @@ EXTRA_ABA.bio={
     };
   },
 };
-function equipamentoHTML(f){
-  const tipo=classeEquipamento(f),e=validaEquipamento(f,f.equipamento);
-  const nome=tipo==='arma'?'Arma de assinatura':'Marionete de assinatura';
-  return `<section class="bloco equipFicha"><h2>${nome}</h2>
-    <p>${tipo==='arma'?'Selecione o nome da arma nos comandos de ataque da arena para usar sua propriedade.':
-      'O mestre pode colocar a marionete na arena. Ela age no seu turno e usa sua Mente para calcular vida e dano.'}</p>
-    <fieldset class="fichaCampos"${podeIni(f)?'':' disabled'}><div class="campos">
-      ${campoPessoal('nome','Nome',e?.nome,60)}
-      ${campoPessoal('modelo',tipo==='arma'?'Tipo de arma':'Modelo e mecanismo',e?.modelo,60)}
-      ${campoPessoal('material','Material',e?.material,60)}
-      ${campoPessoal('alcance','Alcance',e?.alcance,60)}
-      <label class="campo">Propriedade <select name="propriedade">${Object.entries(propriedadesEquipamento)
-        .map(([id,[n,fx]])=>`<option value="${id}"${e?.propriedade===id?' selected':''}>${n} · ${fx}</option>`).join('')}</select></label>
-    </div>${campoPessoal('detalhes','História e detalhes',e?.detalhes,500,'area')}</fieldset></section>`;
-}
-function leEquipamento(f,campos){
-  return validaEquipamento(f,{tipo:classeEquipamento(f),...Object.fromEntries(
-    ['nome','modelo','material','alcance','propriedade','detalhes'].map(k=>[k,$('[name="'+k+'"]',campos).value]))});
-}
-EXTRA_ABA.equip={
-  html(f){
-    return `<form id="equipForm">${equipamentoHTML(f)}
-      ${podeIni(f)?'<button class="bt pri" type="submit">Salvar equipamento</button>':''}</form>`;
-  },
-  bind(f,re){
-    $('#equipForm').onsubmit=e=>{
-      e.preventDefault();
-      if(!podeIni(f))return;
-      const item=leEquipamento(f,e.currentTarget);
-      if(!item)return toast('Dê um nome ao equipamento.');
-      f.equipamento=item;
-      re();toast('Equipamento salvo.');
-    };
-  },
-};
+/* a tela é de equip-escolha.js; classes-v7.js pendura o Estilo da Lâmina aqui */
+EXTRA_ABA.equip={html:()=>'',bind(){}};
 function parceirosDaFicha(f){
   const e=validaEquipamento(f,f?.equipamento);
   const base=f?.parceiros||[];
-  return e?.tipo==='marionete'?[{id:'assinatura',nome:e.nome,tipo:'marionete',nv:f.nivel,
+  return e?.tipo==='marionete'?[{id:'assinatura',nome:e.nome,tipo:'marionete',nv:f.nivel,ret:e.art?eqArteSrc(e.art,1):'',
     notas:[e.modelo,e.material,e.alcance,e.detalhes].filter(Boolean).join(' · '),equipamento:e}, ...base]:base;
 }

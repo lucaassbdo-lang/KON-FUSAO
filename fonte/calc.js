@@ -149,7 +149,7 @@ function kcConta(src,vars){
 }
 const KC_TECLAS=[['C','limpar'],['(',''],[')',''],['⌫','apagar'],['7'],['8'],['9'],['÷'],['4'],['5'],['6'],['×'],['1'],['2'],['3'],['−'],['0'],[','],['%'],['+'],['k','mil'],['^','potência'],['ans','último'],['=','guardar']];
 function kcOrigens(){
-  const o=fichas.filter(f=>!f.morto).map(f=>['f:'+f.id,'Ficha · '+f.nome]);
+  const o=fichas.filter(f=>!f.morto&&!f.pubNpc).map(f=>['f:'+f.id,'Ficha · '+f.nome]);
   if(typeof AR!=='undefined'&&AR)for(const c of AR.comb)o.push(['l:'+c.id,'Luta · '+c.nome]);
   return o;
 }

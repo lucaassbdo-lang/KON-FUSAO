@@ -37,7 +37,7 @@ function montaMesaAR(){
     antes:()=>{if(ehMestre())snapshot()},
     podeUsar:ferr=>ehMestre()||['mover','mira','regua'].includes(ferr),
     tokens:()=>{if(!AR)return[];const vez=MOTOR.daVez(AR);return AR.comb.filter(c=>vePlayer(c)&&(!c.oculto||ehMestre()||podeMexer(c)||enxergaOculto(c))).map(c=>{const f=c.fichaId&&fichas.find(x=>x.id===c.fichaId);
-      return {apagado:typeof arFiltroEsconde==='function'&&!!arFiltroEsconde(c),id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:c.ret||f?.ret||'',lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
+      return {apagado:typeof arFiltroEsconde==='function'&&!!arFiltroEsconde(c),id:c.id,nome:c.nome,cor:c.cor||(c.lado==='a'?'#4cc3ff':'#d7263d'),rot:c.kanji||'忍',img:aparViva(c)||aparImg(f,'arena'),lado:c.lado,condicoes:c.cond?.map(x=>x.n)||[],vida:c.vida,vidaMax:c.st.vidaMax,ck:c.ck,ckMax:c.st.ckMax,caido:c.caido,vez:!!(vez&&vez.id===c.id),oculto:!!c.oculto,dono:c.mestreDe||null,tam:c.chefe?1.5:c.mestreDe?.72:1}})},
     movTexto:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return '';const k=movCusto(AR,c,d);if(!k.cobra)return '';
       return k.acoes===0?` · livre (sobram ${String(Math.floor(k.sobra*10)/10).replace(".",",")} m)`:k.acoes>k.restam?' · sem ação pra isso':` · gasta ${k.acoes} ação`},
     aoMover:(id,d)=>{const c=MOTOR.achar(AR,id);if(!c)return false;
@@ -98,7 +98,7 @@ function montaMesaAR(){
 }}
 /* alcance que o texto do jutsu dá, em metros. Sem número no texto, golpe físico é corpo a corpo e o resto o mestre julga. */
 function alcanceMetros(acao,M){
-  if(!acao)return null;const j=MOTOR.catalogo(acao.nomeTec),t=/Alcance: ([^.]+)\./.exec(j?.[3]||'')?.[1]||'';
+  if(!acao)return null;if(+acao.alc>0)return +acao.alc;const j=MOTOR.catalogo(acao.nomeTec),t=/Alcance: ([^.]+)\./.exec(j?.[3]||'')?.[1]||'';
   const km=/(\d+) km/.exec(t),m=/(\d+) m\b/.exec(t);
   if(km)return +km[1]*1000;if(m)return +m[1];if(/toque/i.test(t))return M?.faixas?.[0]?.[0]||2;
   if(t)return null;return ['soco','tecnica'].includes(acao.tipo)||acao.tipo==='arma'&&!acao.distancia?M?.faixas?.[0]?.[0]||2:null;
@@ -106,7 +106,7 @@ function alcanceMetros(acao,M){
 /* aviso quando a peça está longe demais: não trava, porque o mestre pode querer assim */
 function avisoAlcance(autor,alvo,acao){
   const M=AR&&autor&&mesaDe(autor),a=M?.pos?.[autor.id],b=M?.pos?.[alvo?.id];if(!a||!b||autor.id===alvo.id||camadaDe(alvo)!==camadaDe(autor))return '';
-  const lim=alcanceMetros(acao,M);if(lim==null)return '';const d=Mesa.metros(M,a,b);
+  const lim=alcanceEquip(autor,acao)??alcanceMetros(acao,M);if(lim==null)return '';const d=Mesa.metros(M,a,b);
   return d>lim+.25?`${alvo.nome} está a ${String(Math.round(d*10)/10).replace('.',',')} m e o alcance é ${lim} m`:'';
 }
 /* distância de quem age até cada alvo, na prévia da ação */
